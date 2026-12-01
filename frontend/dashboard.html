@@ -6,13 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Dashboard | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
@@ -477,6 +481,29 @@
             background: #f1f5f9;
             border-color: #cbd5e1;
             color: #334155;
+        }
+
+        .seasonal-skeleton-shimmer {
+            animation: seasonalSkeletonPulse 1.6s ease-in-out infinite;
+        }
+        @keyframes seasonalSkeletonPulse {
+            0% { opacity: 0.45; }
+            50% { opacity: 0.9; }
+            100% { opacity: 0.45; }
+        }
+        .seasonal-skeleton-card {
+            background: var(--card-bg, #0d151c);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 220px;
+        }
+        [data-theme='light'] .seasonal-skeleton-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
         }
 
         /* Horizontal Category Filter Strip */
@@ -2211,6 +2238,30 @@
             background: #e0f2fe;
             color: #0369a1;
             border-color: #bae6fd;
+
+        }
+
+        .agri-intel-skeleton-loading .agri-intel-col {
+            position: relative;
+            overflow: hidden;
+            opacity: 0.6;
+        }
+        .agri-intel-skeleton-loading .agri-intel-col::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+            animation: agriIntelShimmer 1.5s infinite;
+        }
+        @keyframes agriIntelShimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        @media (max-width: 640px) {
+            .agri-intel-mini-row {
+                flex-direction: column !important;
+                gap: 0.5rem !important;
+            }
         }
 
         .agri-intel-highlight-title {
@@ -2225,7 +2276,7 @@
         }
 
         .agri-intel-desc-text {
-            font-size: 0.78rem;
+            font-size: 0.9rem !important;
             line-height: 1.45;
             color: var(--text-secondary, #94a3b8);
             margin: 0;
@@ -2253,6 +2304,8 @@
             word-break: break-word;
             overflow-wrap: break-word;
             min-width: 0;
+            font-size: 0.95rem !important;
+            line-height: 1.4;
         }
         .agri-intel-action-num {
             flex-shrink: 0;
@@ -2496,6 +2549,15 @@
         }
     </style>
     <script src="assets/js/commodityImages.js"></script>
+    <meta name="description" content="Personalized dashboard for farmers: tracked crops, real-time mandi prices, rainfall forecast, and voice-assisted agricultural tools.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Farmer Dashboard - KRISHI VAANI">
+    <meta property="og:description" content="Personalized dashboard for farmers: tracked crops, real-time mandi prices, rainfall forecast, and voice-assisted agricultural tools.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/dashboard.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 
 <body>
@@ -2506,7 +2568,7 @@
             <div class="header-container-top">
                 <!-- Left: Brand Logo -->
                 <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
-                    <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
@@ -2530,6 +2592,7 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -2620,7 +2683,7 @@
         <!-- Drawer Header with Logo & Close Button -->
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
-                <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                 <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
             </div>
             <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -2770,14 +2833,23 @@
         <div class="agri-intel-panel" id="todayAgriStatusSection">
             <div class="agri-intel-header">
                 <div>
-                    <div class="agri-intel-title-group">
+                    <div class="agri-intel-title-group" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                         <span class="agri-intel-title" id="agriStatusTitle">
                             <i class="fas fa-satellite-dish" style="color: #22c55e;"></i> <span data-i18n="dash_agri_status_title">Today's Agricultural Status</span>
                         </span>
                         <span class="agri-intel-live-badge" id="agriStatusLivePill"><span class="agri-intel-live-dot"></span>LIVE</span>
+                        <span class="agri-intel-live-badge" id="agriStatusStalePill" style="display: none; background: rgba(234, 88, 12, 0.15); color: #ea580c; border: 1px solid rgba(234, 88, 12, 0.3);"><i class="fas fa-clock-rotate-left"></i> STALE</span>
                     </div>
-                    <div class="agri-intel-location" id="agriStatusLocSummary">
-                        <i class="fas fa-location-dot"></i> <span id="agriStatusPlaceName">Local Farm</span>
+                    <div class="agri-intel-location" id="agriStatusLocSummary" style="margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem;">
+                        <span><i class="fas fa-location-dot"></i> <span id="agriStatusPlaceName">Local Farm</span></span>
+                        <span id="agriStatusDistrictBadge" style="opacity: 0.85;">Based on forecast for Local District</span>
+                        <span id="agriStatusUpdatedTime" style="opacity: 0.75;">• Updated --</span>
+                        <button type="button" id="linkHowCalculated" onclick="openThresholdsModal(event)" style="background: none; border: none; padding: 0 4px; font-size: 0.75rem; color: #22c55e; text-decoration: underline; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fas fa-circle-question"></i> <span data-i18n="how_calculated">How is this calculated?</span>
+                        </button>
+                    </div>
+                    <div id="agriStatusForecastUnavailable" style="display: none; margin-top: 4px; font-size: 0.75rem; color: #f59e0b; font-weight: 600;">
+                        <i class="fas fa-triangle-exclamation"></i> Forecast unavailable, showing current conditions only
                     </div>
                 </div>
                 <div class="agri-intel-telemetry-chip" id="agriStatusTelemetryChip">
@@ -2785,7 +2857,15 @@
                 </div>
             </div>
 
-            <div class="agri-intel-grid">
+            <!-- Error State Container -->
+            <div id="agriStatusErrorContainer" style="display: none; padding: 1rem; text-align: center; background: rgba(239, 68, 68, 0.08); border-radius: 12px; border: 1px solid rgba(239, 68, 68, 0.2); margin-top: 0.75rem;">
+                <p style="color: #ef4444; margin: 0 0 0.5rem 0; font-size: 0.85rem; font-weight: 600;">
+                    <i class="fas fa-exclamation-circle"></i> <span id="agriStatusErrorMsg">Failed to load daily agricultural advisory</span>
+                </p>
+                <button type="button" class="btn-primary" style="padding: 4px 14px; font-size: 0.78rem;" onclick="refreshAgriculturalTelemetry(true)">Retry</button>
+            </div>
+
+            <div class="agri-intel-grid" id="agriIntelGridCards">
                 <!-- 1. Crop & Disease Risk -->
                 <div class="agri-intel-col" id="cardCropAlerts">
                     <div>
@@ -2800,6 +2880,10 @@
                     <p class="agri-intel-desc-text" id="descCropAlerts">
                         Analyzing crop susceptibility for current humidity and temperature...
                     </p>
+                    <div class="agri-intel-action-item" id="actionCropAlertsWrap" style="margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, rgba(255,255,255,0.08));">
+                        <span class="agri-intel-action-num">1</span>
+                        <span id="actionCropAlerts">Monitoring recommended</span>
+                    </div>
                 </div>
 
                 <!-- 2. Weather / Rain Risk -->
@@ -2816,6 +2900,10 @@
                     <p class="agri-intel-desc-text" id="descWeatherRisk">
                         Calculating 24-48 hour rainfall probability and atmospheric trends...
                     </p>
+                    <div class="agri-intel-action-item" id="actionWeatherRiskWrap" style="margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, rgba(255,255,255,0.08));">
+                        <span class="agri-intel-action-num">1</span>
+                        <span id="actionWeatherRisk">Safe for routine work</span>
+                    </div>
                 </div>
 
                 <!-- 3. Recommended Action -->
@@ -2829,14 +2917,24 @@
                         </div>
                         <div class="agri-intel-highlight-title" id="subRecAction">Monitor + Irrigate</div>
                     </div>
-                    <div class="agri-intel-action-list" id="descRecAction">
+                    <p class="agri-intel-desc-text" id="descRecAction">
                         Preparing field operation advisory based on verified weather conditions...
+                    </p>
+                    <div class="agri-intel-action-item" id="actionRecActionWrap" style="margin-top: auto; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, rgba(255,255,255,0.08));">
+                        <span class="agri-intel-action-num">1</span>
+                        <span id="actionRecAction">Plan next field operation</span>
                     </div>
                 </div>
             </div>
+
+            <!-- Mini row under the cards: 24h & 48h rain and spraying window -->
+            <div class="agri-intel-mini-row" id="agriStatusMiniRow" style="display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-color, rgba(255,255,255,0.1)); font-size: 0.8rem; color: var(--text-secondary);">
+                <div id="miniRain24h"><i class="fas fa-cloud-rain" style="color: #3b82f6;"></i> <strong>24h Rain:</strong> <span id="miniRain24hVal">-- mm (--% prob)</span></div>
+                <div id="miniRain48h"><i class="fas fa-cloud-showers-heavy" style="color: #6366f1;"></i> <strong>24-48h Rain:</strong> <span id="miniRain48hVal">-- mm (--% prob)</span></div>
+                <div id="miniSprayWindow"><i class="fas fa-wind" style="color: #10b981;"></i> <strong>Spray Window:</strong> <span id="miniSprayWindowVal">--</span></div>
+            </div>
         </div>
 
-        <!-- 24-Hour Forecast (Efficient Horizontal Grid) -->
         <div class="glass glass-card" style="margin-top: 1.5rem;" id="forecastSectionCard">
             <div class="section-header">
                 <div class="section-title">
@@ -2919,7 +3017,7 @@
                 </div>
 
                 <div class="mandi-preview-item">
-                    <img src="assets/images/commodities/paddy.png" alt="Paddy" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, 'Paddy')" loading="lazy">
+                    <img src="assets/images/commodities/paddy.webp" alt="Paddy" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, 'Paddy')" loading="lazy">
                     <div class="mandi-item-content">
                         <div class="mandi-item-top">
                             <span class="mandi-commodity-name">Paddy (Rice)</span>
@@ -2931,7 +3029,7 @@
                 </div>
 
                 <div class="mandi-preview-item">
-                    <img src="assets/images/commodities/Tomatoes.jpg" alt="Tomato" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, 'Tomato')" loading="lazy">
+                    <img src="assets/images/commodities/tomatoes.webp" alt="Tomato" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, 'Tomato')" loading="lazy">
                     <div class="mandi-item-content">
                         <div class="mandi-item-top">
                             <span class="mandi-commodity-name">Tomato (Hybrid)</span>
@@ -3056,12 +3154,19 @@
         updateDateDisplay(currentLang);
 
         // Location State
-        let currentLat = farmer.location?.coordinates?.[1] || 17.3850;
-        let currentLon = farmer.location?.coordinates?.[0] || 78.4867;
-        let currentCity = farmer.city || 'Hyderabad';
-        let currentState = farmer.state || 'Telangana';
-        let currentDistrict = farmer.district || '';
-        let currentAccuracy = farmer.accuracy || 0;
+        const savedGpsLoc = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+        let currentLat = (farmer.location?.coordinates && farmer.location.coordinates[1])
+            || parseFloat(farmer.latitude)
+            || savedGpsLoc.lat
+            || 12.9716;
+        let currentLon = (farmer.location?.coordinates && farmer.location.coordinates[0])
+            || parseFloat(farmer.longitude)
+            || savedGpsLoc.lon
+            || 77.5946;
+        let currentCity = farmer.city || savedGpsLoc.city || 'Bengaluru';
+        let currentState = farmer.state || savedGpsLoc.state || 'Karnataka';
+        let currentDistrict = farmer.district || savedGpsLoc.district || '';
+        let currentAccuracy = farmer.accuracy || savedGpsLoc.accuracy || 0;
         let pendingDetectedLoc = null;
 
         // Display current location
@@ -3115,7 +3220,7 @@
                 src = `${API_BASE_URL.replace('/api', '')}/uploads/profiles/${imageUrl}`;
             }
             if (avatarDisplay) {
-                avatarDisplay.outerHTML = `<img class="profile-avatar" id="avatarDisplay" src="${src}" alt="Profile" onerror="this.outerHTML='<div class=\\'avatar-initials\\' id=\\'avatarDisplay\\' loading="lazy">${getInitials(farmer.name || 'Farmer')}</div>'">`;
+                avatarDisplay.outerHTML = `<img class="profile-avatar" id="avatarDisplay" src="${src}" alt="Farmer Profile" width="48" height="48" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'avatar-initials\\' id=\\'avatarDisplay\\' loading="lazy">${getInitials(farmer.name || 'Farmer')}</div>'">`;
             }
         }
 
@@ -3157,6 +3262,7 @@
         }
 
         let lastWeatherData = null;
+        let lastForecastData = null;
 
         function updateUILanguage(lang) {
             currentLang = lang || getAppLanguage();
@@ -3228,6 +3334,11 @@
 
             const txtReadNews = document.getElementById('txtReadAllNews');
             if (txtReadNews) txtReadNews.innerText = t('dash_read_all_news');
+
+            // 6. Seasonal Crops instant re-render on language change (0 network calls)
+            if (typeof reRenderSeasonalCropsCurrentLanguage === 'function') {
+                reRenderSeasonalCropsCurrentLanguage(currentLang);
+            }
         }
 
         updateUILanguage(currentLang);
@@ -3388,36 +3499,42 @@
         window.addEventListener('krishi:languageChanged', (e) => {
             currentLang = e.detail.language || getAppLanguage();
             updateUILanguage(currentLang);
-            fetchSeasonalCrops();
-            // Refresh Today's Agricultural Status with new language
-            refreshAgriculturalTelemetry(true);
-            // Refresh Marketplace preview immediately in new language
-            if (typeof fetchDashboardMarketPrices === 'function') fetchDashboardMarketPrices();
-            // Refresh News preview in new language
-            if (typeof fetchDashboardNews === 'function') fetchDashboardNews();
-            // Auto-regenerate AI Crop Advisor if an advisory was already generated
-            const cropInput = document.getElementById('cropInput');
-            const adviceBox = document.getElementById('cropAdviceBox');
-            if (cropInput && cropInput.value.trim() && adviceBox && adviceBox.querySelector('.advisor-result-card')) {
-                fetchCropAdvice(cropInput.value.trim());
+            // Instant render Today's Agricultural Status from cached multi-language bundle (0 extra API calls)
+            if (typeof renderAdvisoryCardsFromPayload === 'function' && window.lastAdvisoryPayload) {
+                renderAdvisoryCardsFromPayload(window.lastAdvisoryPayload, currentLang);
+            }
+            if (typeof reRenderSeasonalCropsCurrentLanguage === 'function') {
+                reRenderSeasonalCropsCurrentLanguage(currentLang);
             }
         });
 
         // ========== INTERACTIVE MAP ==========
         const map = L.map('map').setView([currentLat, currentLon], 11);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© OpenStreetMap contributors'
-        }).addTo(map);
+        if (typeof getMapTileLayer === 'function') {
+            getMapTileLayer(map).then(layer => {
+                if (layer) layer.addTo(map);
+            }).catch(err => {
+                console.warn('Map tile layer loading error:', err);
+                if (typeof showMapUnavailableOverlay === 'function') {
+                    showMapUnavailableOverlay(map);
+                }
+            });
+        }
 
-        let currentMarker = L.marker([currentLat, currentLon]).addTo(map)
+        let currentMarker = L.marker([currentLat, currentLon], { draggable: true }).addTo(map)
             .bindPopup(`<b>${farmer.name || 'Farmer'}'s Farm</b><br>${currentCity}`).openPopup();
+
+        currentMarker.on('dragend', async (e) => {
+            const pos = e.target.getLatLng();
+            await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
+        });
 
         setTimeout(() => map.invalidateSize(), 400);
         window.addEventListener('resize', () => map.invalidateSize());
 
         map.on('click', async (e) => {
             const { lat, lng } = e.latlng;
-            await syncLocationToDatabase(lat, lng, { source: 'MANUAL' });
+            await applyLocationChange({ lat, lon: lng, source: 'MANUAL' });
         });
 
         async function detectFarmerGpsLocation(promptUser = false) {
@@ -3515,72 +3632,123 @@
         async function confirmAndSaveDetectedLocation() {
             closeLocationConfirmModal();
             if (pendingDetectedLoc) {
-                await syncLocationToDatabase(pendingDetectedLoc.lat, pendingDetectedLoc.lng, pendingDetectedLoc);
+                await applyLocationChange({
+                    ...pendingDetectedLoc,
+                    lon: pendingDetectedLoc.lng
+                });
             }
         }
 
-        async function syncLocationToDatabase(lat, lng, locMeta = {}) {
+        async function applyLocationChange(loc = {}) {
+            const lat = parseFloat(loc.lat !== undefined ? loc.lat : loc.latitude);
+            const lng = parseFloat(loc.lon !== undefined ? loc.lon : (loc.lng !== undefined ? loc.lng : loc.longitude));
+
+            if (isNaN(lat) || isNaN(lng)) {
+                console.warn('Invalid coordinates passed to applyLocationChange:', loc);
+                return false;
+            }
+
+            // Save previous state for rollback if PUT fails
+            const previousState = {
+                lat: currentLat,
+                lon: currentLon,
+                city: currentCity,
+                state: currentState,
+                district: currentDistrict,
+                accuracy: currentAccuracy,
+                farmer: JSON.parse(JSON.stringify(farmer || {}))
+            };
+
             currentLat = lat;
             currentLon = lng;
-            currentCity = locMeta.city || currentCity;
-            currentState = locMeta.state || currentState;
-            currentDistrict = locMeta.district || currentDistrict;
-            currentAccuracy = locMeta.accuracy || 0;
+            currentCity = loc.city || currentCity;
+            currentState = loc.state || currentState;
+            currentDistrict = loc.district || currentDistrict;
+            currentAccuracy = loc.accuracy || 0;
+            const source = loc.source || 'MANUAL';
 
-            if (currentMarker) map.removeLayer(currentMarker);
-            currentMarker = L.marker([lat, lng]).addTo(map);
+            // 1. Update Marker (Draggable) and View
+            if (currentMarker) {
+                currentMarker.setLatLng([lat, lng]);
+                if (currentMarker.dragging) {
+                    currentMarker.dragging.enable();
+                }
+            } else {
+                currentMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                currentMarker.on('dragend', async (e) => {
+                    const pos = e.target.getLatLng();
+                    await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
+                });
+            }
+            currentMarker.bindPopup(`<b>${escapeHtml(farmer.name || 'Farmer')}'s Farm</b><br>${escapeHtml(currentCity)}${currentState ? ', ' + escapeHtml(currentState) : ''}`).openPopup();
             map.setView([lat, lng], 12);
-            currentMarker.bindPopup(`<b>${farmer.name || 'Farmer'}'s Farm</b><br>${currentCity}, ${currentState}`).openPopup();
 
-            updateLocationUI(currentCity, currentState, currentDistrict, lat, lng, currentAccuracy, locMeta.source || 'GPS');
+            // 2. Update Header & Badges
+            updateLocationUI(currentCity, currentState, currentDistrict, lat, lng, currentAccuracy, source);
 
+            // 3. Database Sync via apiFetch
             try {
                 if (token) {
-                    const res = await fetch(`${API_BASE_URL}/farmer/location`, {
+                    const res = await apiFetch(`${API_BASE_URL}/farmer/location`, {
                         method: 'PUT',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        },
+                        headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
                             lat,
                             lng,
-                            accuracy: locMeta.accuracy || 0,
-                            state: locMeta.state || '',
-                            district: locMeta.district || '',
-                            city: locMeta.city || '',
-                            village: locMeta.village || '',
-                            postalCode: locMeta.postalCode || '',
-                            formattedAddress: locMeta.formattedAddress || '',
-                            source: locMeta.source || 'GPS'
+                            accuracy: currentAccuracy,
+                            state: loc.state || '',
+                            district: loc.district || '',
+                            city: loc.city || '',
+                            village: loc.village || '',
+                            postalCode: loc.postalCode || '',
+                            formattedAddress: loc.formattedAddress || '',
+                            source: source
                         })
                     });
+
+                    if (!res.ok) {
+                        throw new Error(`Location update failed with status ${res.status}`);
+                    }
 
                     const data = await res.json();
                     if (data.success && data.farmer) {
                         farmer = { ...farmer, ...data.farmer };
-                        localStorage.setItem('farmer', JSON.stringify(farmer));
-                        
                         currentCity = data.farmer.city || currentCity;
                         currentState = data.farmer.state || currentState;
                         currentDistrict = data.farmer.district || currentDistrict;
                         currentAccuracy = data.farmer.accuracy || currentAccuracy;
 
-                        updateLocationUI(currentCity, currentState, currentDistrict, lat, lng, currentAccuracy, data.farmer.locationSource);
+                        updateLocationUI(currentCity, currentState, currentDistrict, lat, lng, currentAccuracy, data.farmer.locationSource || source);
                     }
                 }
             } catch (err) {
-                console.warn('Sync location API note:', err);
+                console.warn('applyLocationChange PUT notice (handled rollback):', err.message || err);
+                
+                // Rollback on failure as required by ITEM 6
+                currentLat = previousState.lat;
+                currentLon = previousState.lon;
+                currentCity = previousState.city;
+                currentState = previousState.state;
+                currentDistrict = previousState.district;
+                currentAccuracy = previousState.accuracy;
+                farmer = previousState.farmer;
+
+                if (currentMarker) currentMarker.setLatLng([currentLat, currentLon]);
+                map.setView([currentLat, currentLon], 12);
+                updateLocationUI(currentCity, currentState, currentDistrict, currentLat, currentLon, currentAccuracy, farmer.locationSource || 'MANUAL');
+
+                alert('Could not update location on server: ' + (err.message || 'Network error') + '. Reverting to previous location.');
+                return false;
             }
 
-            // Always update localStorage caches with fresh verified coordinates
+            // 4. Update localStorage
             farmer = {
                 ...farmer,
                 city: currentCity,
                 state: currentState,
                 district: currentDistrict,
                 accuracy: currentAccuracy,
-                locationSource: locMeta.source || 'GPS',
+                locationSource: source,
                 location: { type: 'Point', coordinates: [lng, lat] }
             };
             localStorage.setItem('farmer', JSON.stringify(farmer));
@@ -3591,29 +3759,67 @@
                 state: currentState,
                 district: currentDistrict,
                 accuracy: currentAccuracy,
-                source: locMeta.source || 'GPS',
+                source: source,
                 timestamp: Date.now()
             }));
 
-            // Refresh all location-dependent telemetry and views
-            await refreshAgriculturalTelemetry(true);
-            fetchSeasonalCrops();
-            if (typeof fetchDashboardMarketPrices === 'function') {
-                fetchDashboardMarketPrices();
+            // Cross-tab broadcast trigger
+            localStorage.setItem('krishi_location_updated_at', Date.now().toString());
+
+            // 5. Clear Seasonal Crops cache keys (force refresh)
+            for (let i = localStorage.length - 1; i >= 0; i--) {
+                const k = localStorage.key(i);
+                if (k && (k.startsWith('krishi_seasonal_rec_') || k.startsWith('krishi_seasonal_crops_'))) {
+                    localStorage.removeItem(k);
+                }
+            }
+            delete window.lastSeasonalRecommendationRaw;
+            delete window.lastSeasonalServerCrops;
+
+            // 6. Refresh all location-dependent telemetry and views
+            try {
+                await refreshAgriculturalTelemetry(true);
+            } catch (e) {
+                console.warn('Telemetry refresh note:', e);
             }
 
-            // Auto-refresh AI crop advisor if active
+            try {
+                if (typeof fetchSeasonalCrops === 'function') {
+                    fetchSeasonalCrops(true);
+                }
+            } catch (e) {
+                console.warn('Seasonal crops refresh note:', e);
+            }
+
+            try {
+                if (typeof fetchDashboardMarketPrices === 'function') {
+                    fetchDashboardMarketPrices();
+                }
+            } catch (e) {
+                console.warn('Market prices refresh note:', e);
+            }
+
+            // 7. Auto-refresh AI Crop Advisor if active
             const cropInput = document.getElementById('cropInput');
-            if (cropInput && cropInput.value.trim() && lastAdvisedCrop) {
+            if (cropInput && cropInput.value.trim() && (typeof lastAdvisedCrop !== 'undefined' && lastAdvisedCrop)) {
                 fetchCropAdvice(lastAdvisedCrop);
             }
 
-            window.dispatchEvent(new CustomEvent('krishi:locationUpdated', {
-                detail: { lat, lon: lng, city: currentCity, state: currentState, district: currentDistrict, accuracy: currentAccuracy, source: locMeta.source || 'GPS' }
+            // 8. Fire events for same-page listeners
+            window.dispatchEvent(new CustomEvent('locationchanged', {
+                detail: { lat, lon: lng, city: currentCity, state: currentState, district: currentDistrict, accuracy: currentAccuracy, source }
             }));
+            window.dispatchEvent(new CustomEvent('krishi:locationUpdated', {
+                detail: { lat, lon: lng, city: currentCity, state: currentState, district: currentDistrict, accuracy: currentAccuracy, source }
+            }));
+
+            return true;
         }
 
-
+        // Backward-compatibility alias & global export
+        window.applyLocationChange = applyLocationChange;
+        window.syncLocationToDatabase = applyLocationChange;
+        const syncLocationToDatabase = applyLocationChange;
 
         // Programmatic Event Bindings for Location UI
         const btnRefGps = document.getElementById('btnRefreshGpsLocation');
@@ -3625,7 +3831,7 @@
             btnAccLoc.addEventListener('click', confirmAndSaveDetectedLocation);
         }
 
-        // Map Search
+        // Map Search via Backend Proxy
         const searchInput = document.getElementById('mapSearch');
         const searchResults = document.getElementById('mapSearchResults');
 
@@ -3650,18 +3856,19 @@
             if (!query) return;
 
             try {
-                const res = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&countrycodes=in&accept-language=en`);
-                const results = await res.json();
+                const res = await apiFetch(`${API_BASE_URL}/farmer/location/search?q=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                const results = data.results || [];
 
                 if (results.length === 0) {
-                    searchResults.innerHTML = '<div class="result-item"><i class="fas fa-exclamation-circle"></i> No results found in India</div>';
+                    searchResults.innerHTML = '<div class="result-item"><i class="fas fa-exclamation-circle"></i> No results found in India. Please check the spelling.</div>';
                     searchResults.style.display = 'block';
                     return;
                 }
 
                 searchResults.innerHTML = results.map(r => `
-                    <div class="result-item" data-lat="${r.lat}" data-lon="${r.lon}" data-name="${r.display_name.split(',')[0]}" data-full="${r.display_name}">
-                        <i class="fas fa-map-marker-alt"></i> ${r.display_name}
+                    <div class="result-item" data-lat="${r.lat}" data-lon="${r.lon}" data-name="${escapeHtml(r.city || r.display_name.split(',')[0])}" data-state="${escapeHtml(r.state || '')}" data-district="${escapeHtml(r.district || '')}" data-full="${escapeHtml(r.display_name)}">
+                        <i class="fas fa-map-marker-alt"></i> ${escapeHtml(r.display_name)}
                     </div>
                 `).join('');
                 searchResults.style.display = 'block';
@@ -3671,12 +3878,18 @@
                         const lat = parseFloat(item.dataset.lat);
                         const lon = parseFloat(item.dataset.lon);
                         const name = item.dataset.name;
+                        const state = item.dataset.state;
+                        const district = item.dataset.district;
                         const full = item.dataset.full;
                         searchResults.style.display = 'none';
                         searchInput.value = name;
-                        
-                        await syncLocationToDatabase(lat, lon, {
+
+                        await applyLocationChange({
+                            lat,
+                            lon,
                             city: name,
+                            district: district,
+                            state: state,
                             formattedAddress: full,
                             source: 'MANUAL',
                             accuracy: 100
@@ -3684,7 +3897,7 @@
                     });
                 });
             } catch (e) {
-                searchResults.innerHTML = '<div class="result-item"><i class="fas fa-exclamation-circle"></i> Search error</div>';
+                searchResults.innerHTML = '<div class="result-item"><i class="fas fa-exclamation-circle"></i> Location search temporarily unavailable. Current location kept.</div>';
                 searchResults.style.display = 'block';
             }
         }
@@ -3718,14 +3931,6 @@
                 Math.sin(dLon / 2) * Math.sin(dLon / 2);
             const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
             return R * c;
-        }
-
-        function getAgriStatusStorageKey(lat, lon, dateStr, lang) {
-            const rLat = parseFloat(lat || currentLat || 0).toFixed(2);
-            const rLon = parseFloat(lon || currentLon || 0).toFixed(2);
-            const d = dateStr || getTodayDateString();
-            const l = lang || (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
-            return `krishi_agri_status_${d}_${rLat}_${rLon}_${l}`;
         }
 
         function purgeStaleAgriStatusCaches() {
@@ -3824,368 +4029,353 @@
             if (fb) fb.innerHTML = html;
         }
 
-        // Apply evaluated Agricultural Status to DOM
-        function applyAgriStatusToUI(status) {
-            if (!status) return;
+        // Apply evaluated Agricultural Status to DOM from /api/advisory/today
+        window.lastAdvisoryPayload = null;
 
+        function openThresholdsModal(e) {
+            if (e && e.preventDefault) e.preventDefault();
+            const modal = document.getElementById('thresholdsModal');
+            if (modal) modal.style.display = 'flex';
+        }
+        window.openThresholdsModal = openThresholdsModal;
+
+        function closeThresholdsModal() {
+            const modal = document.getElementById('thresholdsModal');
+            if (modal) modal.style.display = 'none';
+        }
+        window.closeThresholdsModal = closeThresholdsModal;
+
+        function renderAdvisoryCardsFromPayload(payload, lang) {
+            if (!payload || !payload.cards) return;
+            const currentLang = lang || getAppLanguage() || 'en';
+            const bundle = payload.cards[currentLang] || payload.cards['en'] || {};
+            const card1 = bundle.card1;
+            const card2 = bundle.card2;
+            const card3 = bundle.card3;
+
+            // Section Title & Place Name
             const titleEl = document.getElementById('agriStatusTitle');
             if (titleEl && typeof t === 'function') {
-                titleEl.innerHTML = `<i class="fas fa-satellite-dish" style="color: #22c55e;"></i> ${t('dash_agri_status_title') || "Today's Agricultural Status"}`;
+                titleEl.innerHTML = '<i class="fas fa-satellite-dish" style="color: #22c55e;"></i> ' + (t('dash_agri_status_title') || "Today's Agricultural Status");
             }
-            const lblCropEl = document.getElementById('lblCropAlerts');
-            if (lblCropEl && typeof t === 'function') {
-                lblCropEl.innerHTML = `<i class="fas fa-shield-virus" style="color: #ea580c;"></i> ${t('dash_crop_alerts') || "Crop & Disease Risk"}`;
-            }
-            const lblWeatherEl = document.getElementById('lblWeatherRisk');
-            if (lblWeatherEl && typeof t === 'function') {
-                lblWeatherEl.innerHTML = `<i class="fas fa-cloud-sun-rain" style="color: #3b82f6;"></i> ${t('dash_weather_risk') || "Weather / Rain Risk"}`;
-            }
-            const lblRecEl = document.getElementById('lblRecAction');
-            if (lblRecEl && typeof t === 'function') {
-                lblRecEl.innerHTML = `<i class="fas fa-list-check" style="color: #10b981;"></i> ${t('dash_rec_action') || "Recommended Action"}`;
-            }
-
             const placeEl = document.getElementById('agriStatusPlaceName');
             if (placeEl) {
-                placeEl.innerText = status.locationName || [currentCity, currentDistrict, currentState].filter(Boolean).join(', ') || 'Local Farm';
+                placeEl.innerText = payload.location?.district || payload.location?.city || [currentCity, currentDistrict, currentState].filter(Boolean).join(', ') || 'Local Farm';
             }
 
+            // District & Freshness metadata (Item 4)
+            const distBadge = document.getElementById('agriStatusDistrictBadge');
+            if (distBadge) {
+                const prefix = currentLang === 'kn' ? 'ಮುನ್ಸೂಚನೆ ಆಧರಿಸಿದೆ: ' :
+                               currentLang === 'hi' ? 'पूर्वानुमान पर आधारित: ' :
+                               currentLang === 'te' ? 'వాతావరణ సూచన ఆధారంగా: ' :
+                               currentLang === 'ta' ? 'வானிலை முன்னறிவிப்பு அடிப்படையில்: ' :
+                               currentLang === 'ml' ? 'കാലാവസ്ഥ പ്രവചനം അടിസ്ഥാനമാക്കി: ' :
+                               currentLang === 'mr' ? 'हवामान अंदाजावर आधारित: ' : 'Based on forecast for ';
+                distBadge.innerText = prefix + (payload.location?.district || currentDistrict || 'Local District');
+            }
+
+            const updatedEl = document.getElementById('agriStatusUpdatedTime');
+            if (updatedEl && payload.updatedAt) {
+                const dateObj = new Date(payload.updatedAt);
+                const timeStr = dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const upPrefix = currentLang === 'kn' ? '• ನವೀಕರಿಸಲಾಗಿದೆ ' :
+                                 currentLang === 'hi' ? '• अपडेट किया गया ' :
+                                 currentLang === 'te' ? '• నవీకరించబడింది ' :
+                                 currentLang === 'ta' ? '• புதுப்பிக்கப்பட்டது ' :
+                                 currentLang === 'ml' ? '• പുതുക്കിയത് ' :
+                                 currentLang === 'mr' ? '• अपडेट केले ' : '• Updated ';
+                updatedEl.innerText = upPrefix + timeStr;
+            }
+
+            // Forecast Unavailable notice (Item 4)
+            const unavailEl = document.getElementById('agriStatusForecastUnavailable');
+            if (unavailEl) {
+                if (payload.forecastAvailable === false) {
+                    unavailEl.style.display = 'block';
+                    unavailEl.innerText = currentLang === 'kn' ? '⚠️ ಮುನ್ಸೂಚನೆ ಲಭ್ಯವಿಲ್ಲ, ಪ್ರಸ್ತುತ ಹವಾಮಾನ ಮಾತ್ರ ತೋರಿಸಲಾಗುತ್ತಿದೆ' : '⚠️ Forecast unavailable, showing current conditions only';
+                } else {
+                    unavailEl.style.display = 'none';
+                }
+            }
+
+            // Telemetry Chips
             const telemTemp = document.getElementById('intelTelemTemp');
             const telemHum = document.getElementById('intelTelemHum');
-            if (telemTemp && status.temp !== undefined) telemTemp.innerText = `${status.temp}°C`;
-            if (telemHum && status.humidity !== undefined) telemHum.innerText = `${status.humidity}% Humidity`;
+            if (telemTemp && payload.raw?.current?.temp !== undefined) telemTemp.innerText = payload.raw.current.temp + '°C';
+            if (telemHum && payload.raw?.current?.humidity !== undefined) telemHum.innerText = payload.raw.current.humidity + '% Humidity';
 
-            // 1. Crop Alerts
-            const badgeCropAlerts = document.getElementById('badgeCropAlerts');
-            const subCropAlerts = document.getElementById('subCropAlerts');
-            const descCropAlerts = document.getElementById('descCropAlerts');
-            if (badgeCropAlerts && status.cropRisk) {
-                badgeCropAlerts.className = `agri-intel-status-pill ${status.cropRisk.badgeClass}`;
-                badgeCropAlerts.innerText = status.cropRisk.badge;
-            }
-            if (subCropAlerts && status.cropRisk) subCropAlerts.innerText = status.cropRisk.sub;
-            if (descCropAlerts && status.cropRisk) descCropAlerts.innerText = status.cropRisk.desc;
+            // Card 1: Crop Alerts
+            const lblCrop = document.getElementById('lblCropAlerts');
+            const badgeCrop = document.getElementById('badgeCropAlerts');
+            const subCrop = document.getElementById('subCropAlerts');
+            const descCrop = document.getElementById('descCropAlerts');
+            const actionCrop = document.getElementById('actionCropAlerts');
 
-            // 2. Weather Risk
-            const badgeWeatherRisk = document.getElementById('badgeWeatherRisk');
-            const subWeatherRisk = document.getElementById('subWeatherRisk');
-            const descWeatherRisk = document.getElementById('descWeatherRisk');
-            if (badgeWeatherRisk && status.weatherRisk) {
-                badgeWeatherRisk.className = `agri-intel-status-pill ${status.weatherRisk.badgeClass}`;
-                badgeWeatherRisk.innerText = status.weatherRisk.badge;
-            }
-            if (subWeatherRisk && status.weatherRisk) subWeatherRisk.innerText = status.weatherRisk.sub;
-            if (descWeatherRisk && status.weatherRisk) descWeatherRisk.innerText = status.weatherRisk.desc;
-
-            // 3. Recommended Action
-            const badgeRecAction = document.getElementById('badgeRecAction');
-            const subRecAction = document.getElementById('subRecAction');
-            const descRecAction = document.getElementById('descRecAction');
-            if (badgeRecAction && status.recAction) {
-                badgeRecAction.className = `agri-intel-status-pill ${status.recAction.badgeClass}`;
-                badgeRecAction.innerText = status.recAction.badge;
-            }
-            if (subRecAction && status.recAction) subRecAction.innerText = status.recAction.sub;
-            if (descRecAction && status.recAction && Array.isArray(status.recAction.actions)) {
-                descRecAction.innerHTML = status.recAction.actions.map((act, idx) => `
-                    <div class="agri-intel-action-item">
-                        <span class="agri-intel-action-num">${idx + 1}</span>
-                        <span>${escapeHtml(act)}</span>
-                    </div>
-                `).join('');
-            }
-        }
-
-        // Evaluate Rules and Save Today's Agricultural Status
-        function evaluateAndSaveTodayAgriStatus(weatherData, forecastData, lat, lon, dateStr, lang) {
-            if (!weatherData || !weatherData.main) return;
-
-            const temp = Math.round(weatherData.main.temp);
-            const humidity = weatherData.main.humidity || 0;
-            const wind = weatherData.wind?.speed || 0;
-            const weatherMain = (weatherData.weather?.[0]?.main || '').toLowerCase();
-
-            // 1. Crop Risk Evaluation
-            let cropBadgeText = '';
-            let cropBadgeClass = '';
-            let cropSubText = '';
-            let cropDescText = '';
-
-            if (humidity >= 80) {
-                cropBadgeText = lang === 'kn' ? 'ಹೆಚ್ಚು' : lang === 'te' ? 'అధికం' : lang === 'ta' ? 'அதிகம்' : lang === 'ml' ? 'ഉയർന്നത്' : lang === 'hi' ? 'उच्च' : 'High';
-                cropBadgeClass = 'status-pill-high';
-                cropSubText = lang === 'kn' ? 'ಶಿಲೀಂಧ್ರ ರೋಗದ ಅಪಾಯ' : lang === 'te' ? 'శిలీంధ్ర వ్యాధి ముప్పు' : lang === 'ta' ? 'பூஞ்சை நோய் ஆபத்து' : lang === 'ml' ? 'കുമിൾ രോഗ സാധ്യത' : lang === 'hi' ? 'फफूंद रोग जोखिम' : 'High Fungal Spore Risk';
-                cropDescText = lang === 'kn' ? `ಹೆಚ್ಚಿನ ತೇವಾಂಶ (${humidity}%) ನಿಂದ ಎಲೆ ಚುಕ್ಕೆ ಮತ್ತು ಬೂದಿ ರೋಗ ಹರಡುವ ಸಾಧ್ಯತೆ ಹೆಚ್ಚು. ಎಲೆಗಳ ಕೆಳಭಾಗವನ್ನು ಪರೀಕ್ಷಿಸಿ.` :
-                               lang === 'te' ? `అధిక తేమ (${humidity}%) కారణంగా ఆకుమచ్చ మరియు బూడిద తెగులు వ్యాపించే అవకాశం ఉంది. ఆకుల అడుగు భాగాన్ని గమనించండి.` :
-                               lang === 'ta' ? `அதிக ஈரப்பதம் (${humidity}%) காரணமாக இலைப்புள்ளி மற்றும் பூஞ்சை நோய் பரவ வாய்ப்புள்ளது. இலைகளின் அடிப்பகுதியை கண்காணிக்கவும்.` :
-                               lang === 'ml' ? `കൂടിയ ഈർപ്പം (${humidity}%) കാരണം ഇലപ്പുള്ളി, കുമിൾ രോഗങ്ങൾ പടരാൻ സാധ്യത. ഇലകളുടെ അടിഭാഗം പരിശോധിക്കുക.` :
-                               lang === 'hi' ? `अत्यधिक नमी (${humidity}%) के कारण पत्तियों पर धब्बा व फफूंद जनित रोगों का जोखिम अधिक है। निचली पत्तियों का निरीक्षण करें।` :
-                               `Elevated humidity (${humidity}%) creates prime conditions for foliar fungal pathogens and leaf spots. Inspect lower canopy.`;
-            } else if (humidity >= 65 || temp >= 34) {
-                cropBadgeText = lang === 'kn' ? 'ಮಧ್ಯಮ' : lang === 'te' ? 'మధ్యస్థం' : lang === 'ta' ? 'மிதமான' : lang === 'ml' ? 'മിതമായത്' : lang === 'hi' ? 'मध्यम' : 'Moderate';
-                cropBadgeClass = 'status-pill-moderate';
-                cropSubText = lang === 'kn' ? 'ತೇವಾಂಶ ಮತ್ತು ಕೀಟ ನಿಗಾ' : lang === 'te' ? 'తేమ మరియు కీటక నిఘా' : lang === 'ta' ? 'ஈரப்பதம் மற்றும் பூச்சி கண்காணிப்பு' : lang === 'ml' ? 'കീട നിരീക്ഷണം' : lang === 'hi' ? 'कीट व नमी निगरानी' : 'Pest & Moisture Risk';
-                cropDescText = lang === 'kn' ? `ಪ್ರಸ್ತುತ ${temp}°C ತಾಪಮಾನ ಮತ್ತು ${humidity}% ತೇವಾಂಶವಿದ್ದು ಕೀಟಗಳ ಬಾಧೆ ಸಾಧಾರಣವಾಗಿದೆ. ಬೆಳೆಗೆ ನಿಯಮಿತ ನೀರೊದಗಿಸಿ.` :
-                               lang === 'te' ? `ప్రస్తుత ${temp}°C ఉష్ణోగ్రత మరియు ${humidity}% తేమతో రసం పీల్చే పురుగుల ప్రభావం మోస్తరుగా ఉంది. పంటను నిరంతరం గమనించండి.` :
-                               lang === 'ta' ? `தற்போதைய ${temp}°C வெப்பநிலை மற்றும் ${humidity}% ஈரப்பதத்தில் பூச்சி தாக்குதல் மிதமாக இருக்கும். பயிரை தொடர்ந்து கண்காணிக்கவும்.` :
-                               lang === 'ml' ? `നിലവിലെ ${temp}°C താപനിലയിലും ${humidity}% ഈർപ്പത്തിലും കീടബാധ മിതമായ തോതിൽ ഉണ്ടാകാം. നിരീക്ഷണം തുടരുക.` :
-                               lang === 'hi' ? `वर्तमान ${temp}°C तापमान और ${humidity}% नमी में कीट प्रकोप मध्यम स्तर पर है। नियमित खेत निरीक्षण बनाए रखें।` :
-                               `Current conditions (${temp}°C, ${humidity}% humidity) show moderate pest activity. Monitor field boundaries regularly.`;
-            } else {
-                cropBadgeText = lang === 'kn' ? 'ಕಡಿಮೆ' : lang === 'te' ? 'తక్కువ' : lang === 'ta' ? 'குறைவு' : lang === 'ml' ? 'കുറഞ്ഞത്' : lang === 'hi' ? 'निम्न' : 'Low';
-                cropBadgeClass = 'status-pill-low';
-                cropSubText = lang === 'kn' ? 'ಸಾಮಾನ್ಯ ಬೆಳೆ ಆರೋಗ್ಯ' : lang === 'te' ? 'సాధారణ పంట ఆరోగ్యం' : lang === 'ta' ? 'சாதாரண பயிர் நிலை' : lang === 'ml' ? 'സാധാരണ വിള ആരോഗ്യം' : lang === 'hi' ? 'सामान्य फसल स्वास्थ्य' : 'Normal Crop Health';
-                cropDescText = lang === 'kn' ? `ತಾಪಮಾನ (${temp}°C) ಮತ್ತು ತೇವಾಂಶ (${humidity}%) ಹತೋಟಿಯಲ್ಲಿದ್ದು ಬೆಳೆಗಳ ಬೆಳವಣಿಗೆಗೆ ಅನುಕೂಲಕರ ವಾತಾವರಣವಿದೆ.` :
-                               lang === 'te' ? `ఉష్ణోగ్రత (${temp}°C) మరియు తేమ (${humidity}%) సాధారణంగా ఉండి పంట ఆరోగ్యకరమైన ఎదుగుదలకు అనుకూలంగా ఉంది.` :
-                               lang === 'ta' ? `வெப்பநிலை (${temp}°C) மற்றும் ஈரப்பதம் (${humidity}%) கட்டுக்குள் உள்ளதால் பயிர்கள் ஆரோக்கியமாக வளர உகந்தது.` :
-                               lang === 'ml' ? `താപനിലയും (${temp}°C) ഈർപ്പവും (${humidity}%) അനുകൂലമായതിനാൽ വിളകൾക്ക് കാര്യമായ രോഗസാധ്യതയില്ല.` :
-                               lang === 'hi' ? `तापमान (${temp}°C) और नमी (${humidity}%) अनुकूल स्तर पर हैं। फसलों में किसी गंभीर रोग का खतरा नहीं है।` :
-                               `Balanced weather conditions (${temp}°C, ${humidity}% RH) support healthy vegetative development without immediate threat.`;
-            }
-
-            // 2. Weather Risk Evaluation
-            let weatherBadgeText = '';
-            let weatherBadgeClass = '';
-            let weatherSubText = '';
-            let weatherDescText = '';
-
-            let forecastRainCount = 0;
-            let forecastRainVol = 0;
-            if (forecastData && Array.isArray(forecastData.list)) {
-                forecastData.list.slice(0, 8).forEach(item => {
-                    const r = item.rain?.['3h'] || 0;
-                    forecastRainVol += r;
-                    if (r > 0 || (item.weather?.[0]?.main || '').toLowerCase().includes('rain')) {
-                        forecastRainCount++;
-                    }
-                });
-            }
-
-            const isCurrentlyRaining = weatherMain.includes('rain') || weatherMain.includes('drizzle') || weatherMain.includes('thunderstorm');
-
-            if (isCurrentlyRaining || forecastRainCount >= 4 || forecastRainVol >= 15) {
-                weatherBadgeText = lang === 'kn' ? 'ಹೆಚ್ಚು' : lang === 'te' ? 'అధికం' : lang === 'ta' ? 'அதிகம்' : lang === 'ml' ? 'ഉയർന്നത്' : lang === 'hi' ? 'उच्च' : 'High';
-                weatherBadgeClass = 'status-pill-high';
-                weatherSubText = lang === 'kn' ? 'ಭಾರೀ ಮಳೆಯ ಎಚ್ಚರಿಕೆ' : lang === 'te' ? 'భారీ వర్ష సూచన' : lang === 'ta' ? 'கனமழை எச்சரிக்கை' : lang === 'ml' ? 'ശക്തമായ മഴ മുന്നറിയിപ്പ്' : lang === 'hi' ? 'भारी वर्षा चेतावनी' : 'Heavy Rainfall Alert';
-                weatherDescText = lang === 'kn' ? `ಮುಂದಿನ 24 ಗಂಟೆಗಳಲ್ಲಿ ಗಮನಾರ್ಹ ಮಳೆಯಾಗುವ ಸಾಧ್ಯತೆ ಇದೆ. ಜಮೀನಿನಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ಕಾಲುವೆಗಳನ್ನು ತೆರೆಯಿರಿ.` :
-                                  lang === 'te' ? `రాబోయే 24 గంటల్లో భారీ వర్ష సూచన ఉంది. పొలంలో మురుగునీరు నిల్వ ఉండకుండా తక్షణ చర్యలు తీసుకోండి.` :
-                                  lang === 'ta' ? `அடுத்த 24 மணி நேரத்தில் கனமழை பெய்ய வாய்ப்புள்ளது. வயலில் நீர் தேங்குவதை தவிர்க்க வடிகால்களை சரிசெய்யவும்.` :
-                                  lang === 'ml' ? `അടുത്ത 24 മണിക്കൂറിൽ കനത്ത മഴയ്ക്ക് സാധ്യത. പാടങ്ങളിൽ വെള്ളം കയറാതെ ഡ്രെയിനേജ് സുഗമമാക്കുക.` :
-                                  lang === 'hi' ? `अगले 24 घंटों में भारी बारिश की संभावना है। खेतों से पानी निकासी के लिए तुरंत नालियां साफ रखें।` :
-                                  `Significant rainfall projected in the next 24-48 hours. Ensure field drainage channels are clear of debris.`;
-            } else if (forecastRainCount > 0 || forecastRainVol > 0 || weatherMain.includes('cloud')) {
-                weatherBadgeText = lang === 'kn' ? 'ಮಧ್ಯಮ' : lang === 'te' ? 'ಮಧ್ಯಸ್ಥಂ' : lang === 'ta' ? 'மிதமான' : lang === 'ml' ? 'மிതമായത്' : lang === 'hi' ? 'मध्यम' : 'Moderate';
-                weatherBadgeClass = 'status-pill-moderate';
-                weatherSubText = lang === 'kn' ? 'ಮಳೆ ಮತ್ತು ಮೋಡ ಕವಿದ ವಾತಾವರಣ' : lang === 'te' ? 'తేలికపాటి జల్లులు' : lang === 'ta' ? 'மிதமான மழை வாய்ப்பு' : lang === 'ml' ? 'ചെറിയ മഴ സാധ്യത' : lang === 'hi' ? 'हल्की बारिश व बादल' : 'Light Showers Expected';
-                weatherDescText = lang === 'kn' ? `ಮೋಡ ಕವಿದ ವಾತಾವರಣ ಮತ್ತು ಅಲ್ಲಲ್ಲಿ ಲಘು ಮಳೆಯ ಸಾಧ್ಯತೆ ಇದೆ. ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆಗೆ ಮಳೆಯಿಲ್ಲದ ಸಮಯವನ್ನು ಆರಿಸಿ.` :
-                                  lang === 'te' ? `మేఘావృత వాతావరణం మరియు తేలికపాటి జల్లులు కురిసే అవకాశం ఉంది. పురుగుమందుల పిచికారీని వాయిదా వేయండి.` :
-                                  lang === 'ta' ? `மேகமூட்டத்துடன் லேசான மழை பெய்ய வாய்ப்புள்ளது. பூச்சிக்கொல்லி தெளிப்பதை தற்காலிகமாக தள்ளிப்போடவும்.` :
-                                  lang === 'ml' ? `മേഘാവൃതമായ അന്തരീക്ഷവും ചെറിയ മഴയും ഉണ്ടാകാം. മരുന്ന് തളിക്കുന്നത് മഴ ഒഴിഞ്ഞ സമയത്തേക്ക് മാറ്റുക.` :
-                                  lang === 'hi' ? `बादल छाए रहने और हल्की बूंदाबांदी की संभावना है। कीटनाशक छिड़काव के लिए वर्षा रहित समय चुनें।` :
-                                  `Intermittent cloud cover and scattered light showers expected. Plan pesticide spraying during dry intervals.`;
-            } else {
-                weatherBadgeText = lang === 'kn' ? 'ಕಡಿಮೆ' : lang === 'te' ? 'తక్కువ' : lang === 'ta' ? 'குறைவு' : lang === 'ml' ? 'കുറഞ്ഞത്' : lang === 'hi' ? 'निम्न' : 'Low';
-                weatherBadgeClass = 'status-pill-low';
-                weatherSubText = lang === 'kn' ? 'ಸ್ವಚ್ಛ ಹವಾಮಾನ' : lang === 'te' ? 'అనుకూల వాతావరణಂ' : lang === 'ta' ? 'தெளிவான வானிலை' : lang === 'ml' ? 'തെളിഞ്ഞ കാലാവസ്ഥ' : lang === 'hi' ? 'स्वच्छ मौसम' : 'Clear Conditions';
-                weatherDescText = lang === 'kn' ? `ಹವಾಮಾನ ಸ್ವಚ್ಛವಾಗಿದ್ದು ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಇಲ್ಲ. ಕಟಾವು, ಉಳುಮೆ ಹಾಗೂ ರಸಗೊಬ್ಬರ ಹಾಕಲು ಅತ್ಯಂತ ಸೂಕ್ತವಾಗಿದೆ.` :
-                                  lang === 'te' ? `వాతావరణం స్వచ్ఛంగా ఉంది మరియు వర్ష సూచన లేదు. పంట కోత మరియు ఎరువుల నిర్వహణకు అనువైన రోజు.` :
-                                  lang === 'ta' ? `வானிலை சீராகவும் தெளிவாகவும் உள்ளது. அறுவடை மற்றும் உரமிடுதல் பணிகளை தடையின்றி செய்யலாம்.` :
-                                  lang === 'ml' ? `തെളിഞ്ഞ കാലാവസ്ഥയാണ് നിലവിലുള്ളത്. കൊയ്ത്ത്, വളപ്രയോഗം എന്നിവയ്ക്ക് ഏറ്റവും അനുയോജ്യം.` :
-                                  lang === 'hi' ? `मौसम साफ है और बारिश की संभावना नहीं है। कटाई, जुताई और उर्वरक देने के लिए दिन अनुकूल है।` :
-                                  `Clear to stable skies with no rain interference. Ideal for harvesting, field preparation, and fertilizing.`;
-            }
-
-            // 3. Recommended Action Evaluation
-            let recBadgeText = lang === 'kn' ? 'ಶಿಫಾರಸು' : lang === 'te' ? 'సిఫార్సు' : lang === 'ta' ? 'பரிந்துரை' : lang === 'ml' ? 'നിർദ്ദേശം' : lang === 'hi' ? 'अनुशंसित' : 'Recommended';
-            let recBadgeClass = 'status-pill-action';
-            let recSubText = '';
-            let recActions = [];
-
-            if (weatherBadgeClass === 'status-pill-high') {
-                recSubText = lang === 'kn' ? 'ನೀರು ಬಸಿದು ಹೋಗುವಿಕೆ' : lang === 'te' ? 'మురుగు నీటి యాజమాన్యం' : lang === 'ta' ? 'வடிகால் மேலாண்மை' : lang === 'ml' ? 'ഡ്രെയിനേജ് ക്രമീകരണം' : lang === 'hi' ? 'जल निकासी प्रबंधन' : 'Drainage & Sheltering';
-                recActions = lang === 'kn' ? [
-                    'ಜಮೀನಿನಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ಕಾಲುವೆಗಳನ್ನು ಸಿದ್ಧಪಡಿಸಿ.',
-                    'ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಮತ್ತು ಮೇಲುಗೊಬ್ಬರ ಹಾಕುವುದನ್ನು ನಿಲ್ಲಿಸಿ.',
-                    'ಕಟಾವು ಮಾಡಿದ ಬೆಳೆಗಳನ್ನು ಸುರಕ್ಷಿತ ಸ್ಥಳದಲ್ಲಿ ರಕ್ಷಿಸಿ.'
-                ] : lang === 'te' ? [
-                    'పొలంలో నీరు నిల్వ ఉండకుండా మురుగు కాలువలు శుభ్రం చేయండి.',
-                    'పురుగుమందులు మరియు పైపాటు ఎరువుల వాడకాన్ని నిలిపివేయండి.',
-                    'కోత కోసిన ధాన్యాన్ని సురక్షితమైన ప్రదేశంలో నిల్వ చేయండి.'
-                ] : lang === 'ta' ? [
-                    'வயலில் நீர் தேங்காமல் வடிகால் அமைக்கவும்.',
-                    'பூச்சிக்கொல்லி தெளிப்பதை தவிர்க்கவும்.',
-                    'அறுவடை செய்த பயிர்களை பாதுகாப்பாக வைக்கவும்.'
-                ] : lang === 'ml' ? [
-                    'വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ വൃത്തിയാക്കുക.',
-                    'മരുന്ന് തളിക്കുന്നത് മാറ്റിവെക്കുക.',
-                    'വിളവെടുത്ത ധാന്യങ്ങൾ സുരക്ഷിതമായി സൂക്ഷിക്കുക.'
-                ] : lang === 'hi' ? [
-                    'खेतों से अतिरिक्त पानी निकासी की व्यवस्था करें।',
-                    'किसी भी प्रकार का रासायनिक छिड़काव रोकें।',
-                    'कटी हुई फसल को सुरक्षित सूखे स्थान पर रखें।'
-                ] : [
-                    'Ensure clear field drainage to prevent waterlogging.',
-                    'Suspend foliar spray and top-dressing fertilizers.',
-                    'Secure harvested crops under waterproof shelter.'
-                ];
-            } else if (humidity >= 75) {
-                recSubText = lang === 'kn' ? 'ಕಳೆ ಕೀಳುವಿಕೆ ಮತ್ತು ನಿಗಾ' : lang === 'te' ? 'కలుపు తీత & పర్యవేక్షణ' : lang === 'ta' ? 'களை மேலாண்மை & கவனிப்பு' : lang === 'ml' ? 'കളപറി & നിരീക്ഷണം' : lang === 'hi' ? 'निराई व निगरानी' : 'Weeding & Monitoring';
-                recActions = lang === 'kn' ? [
-                    'ಸಸ್ಯಗಳ ನಡುವೆ ಉತ್ತಮ ಗಾಳಿ ಬೀಸಲು ಕಳೆ ಕೀಳಿರಿ.',
-                    'ಎಲೆಗಳ ತಳಭಾಗದಲ್ಲಿ ಬೂದಿ ರೋಗ ಲಕ್ಷಣಗಳನ್ನು ಗಮನಿಸಿ.',
-                    'ಅಗತ್ಯವಿದ್ದರೆ ಮಾತ್ರ ಮುನ್ನೆಚ್ಚರಿಕೆಯಾಗಿ ಜೈವಿಕ ಶಿಲೀಂಧ್ರನಾಶಕ ಬಳಸಿ.'
-                ] : lang === 'te' ? [
-                    'గాలి ప్రసరణ మెరుగుపరచడానికి కలుపు మొక్కలను తొలగించండి.',
-                    'తెగుళ్ల ఆనవాళ్లను ఎప్పటికప్పుడు గమనించండి.',
-                    'అవసరమైతే జీవ శిలీంధ్రనాశిని పిచికారీ చేయండి.'
-                ] : lang === 'ta' ? [
-                    'காற்றோட்டத்திற்காக களையெடுப்பு செய்யவும்.',
-                    'இலைகளில் பூஞ்சை தாக்குதல் உள்ளதா என பார்க்கவும்.',
-                    'தேவைப்பட்டால் உயிரியல் பூஞ்சாணக்கொல்லி தெளிக்கவும்.'
-                ] : lang === 'ml' ? [
-                    'കാറ്റ് കടക്കാൻ കളകൾ നീക്കം ചെയ്യുക.',
-                    'കുമിൾ രോഗങ്ങൾ ശ്രദ്ധിക്കുക.',
-                    'ആവശ്യമെങ്കിൽ ജൈവ കുമിൾനാശിനി ഉപയോഗിക്കുക.'
-                ] : lang === 'hi' ? [
-                    'पौधों के बीच हवा के संचार के लिए खरपतवार निकालें।',
-                    'पत्तियों पर फफूंद के लक्षणों की जांच करें।',
-                    'आवश्यकतानुसार ट्राइकोडर्मा या जैविक फफूंदनाशी का उपयोग करें।'
-                ] : [
-                    'Perform weeding to improve aeration between crop rows.',
-                    'Inspect lower foliage for fungal spots or white powder.',
-                    'Consider preventive bio-fungicide if symptoms emerge.'
-                ];
-            } else {
-                recSubText = lang === 'kn' ? 'ನೀರಾವರಿ ಮತ್ತು ಮಲ್ಚಿಂಗ್' : lang === 'te' ? 'నీటితడులు & మల్చింగ్' : lang === 'ta' ? 'பாசனம் & மூடாக்கு' : lang === 'ml' ? 'നന & പുതയിടൽ' : lang === 'hi' ? 'संतुलित सिंचाई' : 'Monitor + Irrigate';
-                recActions = lang === 'kn' ? [
-                    'ಬೆಳೆಗಳಿಗೆ ಅಗತ್ಯಕ್ಕೆ ತಕ್ಕಂತೆ ಲಘು ನೀರಾವರಿ ಒದಗಿಸಿ.',
-                    'ಹೊಲದಲ್ಲಿ ಕಳೆ ತೆಗೆಯುವಿಕೆ ಹಾಗೂ ಮಣ್ಣು ಸಡಿಲಗೊಳಿಸುವ ಕೆಲಸ ಮುಗಿಸಿ.',
-                    'ಮಣ್ಣಿನ ತೇವಾಂಶ ಕಾಪಾಡಲು ಸಾವಯವ ಹೊದಿಕೆ ಬಳಸಿ.'
-                ] : lang === 'te' ? [
-                    'పంట అవసరాన్ని బట్టి సమతుల్య నీటి తడులు అందించండి.',
-                    'ಕಲುపు తీత మరియు అంతరకృషి పనులను పూర్తి చేయండి.',
-                    'నేలలో తేమ ఆరిపోకుండా రక్షక ಕವಚం (ಮಲ್ಚಿಂಗ್) ఏర్పాటు చేయండి.'
-                ] : lang === 'ta' ? [
-                    'பயிர்களுக்கு தேவையான அளவு பாசனம் செய்யவும்.',
-                    'களையெடுத்தல் மற்றும் மண் தளர்த்துதல் பணிகளை மேற்கொள்ளவும்.',
-                    'மண்ணின் ஈரப்பதத்தை காக்க மூடாக்கு இடவும்.'
-                ] : lang === 'ml' ? [
-                    'ആവശ്യാനുസരണം നന നൽകുക.',
-                    'കളപറി, ഇടയിളക്കൽ ജോലികൾ പൂർത്തിയാക്കുക.',
-                    'ഈർപ്പം നിലനിർത്താൻ പുതയിടുക.'
-                ] : lang === 'hi' ? [
-                    'आवश्यकतानुसार हल्की एवं संतुलित सिंचाई करें।',
-                    'निराई-गुड़ाई और खेत की तैयारी के कार्य निपटाएं।',
-                    'मिट्टी में नमी बनाए रखने के लिए पलवार (मल्चिंग) का प्रयोग करें।'
-                ] : [
-                    'Apply scheduled protective irrigation during early morning.',
-                    'Carry out intercultural operations and weed management.',
-                    'Maintain soil mulch to conserve root zone moisture.'
-                ];
-            }
-
-            const locParts = [currentCity, currentDistrict, currentState].filter(Boolean);
-            const locationName = locParts.length > 0 ? locParts.join(', ') : 'Local Farm';
-
-            // Construct Data Identity object
-            const statusData = {
-                dateStr: dateStr || getTodayDateString(),
-                lat: lat,
-                lon: lon,
-                locationName: locationName,
-                lang: lang,
-                evaluatedAt: Date.now(),
-                weatherDt: weatherData.dt || Math.floor(Date.now() / 1000),
-                temp: temp,
-                humidity: humidity,
-                wind: wind,
-                cropRisk: {
-                    badge: cropBadgeText,
-                    badgeClass: cropBadgeClass,
-                    sub: cropSubText,
-                    desc: cropDescText
-                },
-                weatherRisk: {
-                    badge: weatherBadgeText,
-                    badgeClass: weatherBadgeClass,
-                    sub: weatherSubText,
-                    desc: weatherDescText
-                },
-                recAction: {
-                    badge: recBadgeText,
-                    badgeClass: recBadgeClass,
-                    sub: recSubText,
-                    actions: recActions
+            if (lblCrop) lblCrop.innerHTML = '<i class="fas fa-shield-virus" style="color: #ea580c;"></i> ' + (card1?.title || 'Crop Alerts');
+            if (card1) {
+                if (badgeCrop) {
+                    badgeCrop.className = 'agri-intel-status-pill ' + (card1.badgeClass || 'status-pill-moderate');
+                    badgeCrop.innerText = card1.badge || 'MODERATE';
                 }
-            };
+                if (subCrop) subCrop.innerText = card1.sub || card1.title || '';
+                if (descCrop) descCrop.innerText = card1.desc || '';
+                if (actionCrop) actionCrop.innerText = card1.action || '';
+            }
 
-            // Store in localStorage tagged with Date + Location + Lang identity
-            const storageKey = getAgriStatusStorageKey(lat, lon, statusData.dateStr, lang);
-            try {
-                localStorage.setItem(storageKey, JSON.stringify(statusData));
-                localStorage.setItem('krishi_current_agri_status', JSON.stringify(statusData));
-            } catch(e) {}
+            // Card 2: Weather Risk
+            const lblWeather = document.getElementById('lblWeatherRisk');
+            const badgeWeather = document.getElementById('badgeWeatherRisk');
+            const subWeather = document.getElementById('subWeatherRisk');
+            const descWeather = document.getElementById('descWeatherRisk');
+            const actionWeather = document.getElementById('actionWeatherRisk');
 
-            // Apply immediately to UI
-            applyAgriStatusToUI(statusData);
-            return statusData;
+            if (lblWeather) lblWeather.innerHTML = '<i class="fas fa-cloud-sun-rain" style="color: #3b82f6;"></i> ' + (card2?.title || 'Rain & Weather Risk');
+            if (card2) {
+                if (badgeWeather) {
+                    badgeWeather.className = 'agri-intel-status-pill ' + (card2.badgeClass || 'status-pill-low');
+                    badgeWeather.innerText = card2.badge || 'LOW';
+                }
+                if (subWeather) subWeather.innerText = card2.sub || card2.title || '';
+                if (descWeather) descWeather.innerText = card2.desc || '';
+                if (actionWeather) actionWeather.innerText = card2.action || '';
+            }
+
+            // Card 3: Recommended Action
+            const lblRec = document.getElementById('lblRecAction');
+            const badgeRec = document.getElementById('badgeRecAction');
+            const subRec = document.getElementById('subRecAction');
+            const descRec = document.getElementById('descRecAction');
+            const actionRec = document.getElementById('actionRecAction');
+
+            if (lblRec) lblRec.innerHTML = '<i class="fas fa-list-check" style="color: #10b981;"></i> ' + (card3?.title || 'Recommended Action');
+            if (card3) {
+                if (badgeRec) {
+                    badgeRec.className = 'agri-intel-status-pill ' + (card3.badgeClass || 'status-pill-action');
+                    badgeRec.innerText = card3.badge || 'RECOMMENDED';
+                }
+                if (subRec) subRec.innerText = card3.sub || card3.title || '';
+                if (descRec) descRec.innerText = card3.desc || '';
+                if (actionRec) actionRec.innerText = card3.action || '';
+            }
+
+            // Mini row under cards: localized labels & values
+            const r24 = document.getElementById('miniRain24hVal');
+            const r48 = document.getElementById('miniRain48hVal');
+            const spw = document.getElementById('miniSprayWindowVal');
+            const lbl24El = document.getElementById('miniRain24h') || document.getElementById('miniRain24');
+            const lbl48El = document.getElementById('miniRain48h') || document.getElementById('miniRain48');
+            const lblSpwEl = document.getElementById('miniSprayWindow');
+
+            if (bundle.miniRow) {
+                if (lbl24El) lbl24El.innerHTML = '<i class="fas fa-cloud-rain" style="color: #3b82f6;"></i> <strong>' + bundle.miniRow.lbl24 + '</strong> <span id="miniRain24hVal">' + bundle.miniRow.val24 + '</span>';
+                if (lbl48El) lbl48El.innerHTML = '<i class="fas fa-cloud-showers-heavy" style="color: #6366f1;"></i> <strong>' + bundle.miniRow.lbl48 + '</strong> <span id="miniRain48hVal">' + bundle.miniRow.val48 + '</span>';
+                if (lblSpwEl) lblSpwEl.innerHTML = '<i class="fas fa-wind" style="color: #10b981;"></i> <strong>' + bundle.miniRow.lblSpw + '</strong> <span id="miniSprayWindowVal">' + bundle.miniRow.valSpw + '</span>';
+            } else {
+                if (r24 && payload.raw?.forecast24h) r24.innerText = payload.raw.forecast24h.rainMm + ' mm (' + payload.raw.forecast24h.maxProbPercent + '% prob)';
+                if (r48 && payload.raw?.forecast48h) r48.innerText = payload.raw.forecast48h.rainMm + ' mm (' + payload.raw.forecast48h.maxProbPercent + '% prob)';
+                if (spw && payload.rules?.sprayingWindow) spw.innerText = payload.rules.sprayingWindow.summary;
+            }
+        }
+        window.renderAdvisoryCardsFromPayload = renderAdvisoryCardsFromPayload;
+
+        function applyAgriStatusToUI(status) {
+            if (status && status.cards) {
+                renderAdvisoryCardsFromPayload(status, getAppLanguage());
+            }
         }
 
-        // Synchronized Parallel Fetch & Evaluation
+        // Listen for language changes across the app: instant render with 0 extra API calls (Item 5)
+        window.addEventListener('krishi:languageChanged', function(e) {
+            const newLang = e.detail?.language || getAppLanguage();
+            if (window.lastAdvisoryPayload) {
+                renderAdvisoryCardsFromPayload(window.lastAdvisoryPayload, newLang);
+            }
+            if (typeof reRenderSeasonalCropsCurrentLanguage === 'function') {
+                reRenderSeasonalCropsCurrentLanguage(newLang);
+            }
+        });
+
+        // 30-minute freshness cache & background refresh (Item 1, 4, 5)
         async function refreshAgriculturalTelemetry(force = false) {
             const lat = currentLat;
             const lon = currentLon;
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const todayStr = getTodayDateString();
-            const storageKey = getAgriStatusStorageKey(lat, lon, todayStr, lang);
+            const cacheKey = 'krishi_advisory_payload_cache';
+            const weatherCacheKey = 'krishi_hero_weather_cache';
+            const forecastCacheKey = 'krishi_hero_forecast_cache';
+            const stalePill = document.getElementById('agriStatusStalePill');
+            const errBox = document.getElementById('agriStatusErrorContainer');
+            const panel = document.getElementById('todayAgriStatusSection');
 
-            // 1. Check if calendar day rolled over (midnight pass)
-            checkCalendarDateRollover();
+            if (errBox) errBox.style.display = 'none';
 
-            // 2. If not forcing fresh network call, check valid cached status for today
-            if (!force) {
-                try {
-                    const cachedRaw = localStorage.getItem(storageKey);
-                    if (cachedRaw) {
-                        const cached = JSON.parse(cachedRaw);
-                        const isSameDay = cached.dateStr === todayStr;
-                        const isFresh = (Date.now() - (cached.evaluatedAt || 0)) < WEATHER_FRESHNESS_TTL;
-                        const dist = getCoordsDistanceKm(lat, lon, cached.lat, cached.lon);
+            // 1. Check local cache (instant render on load)
+            let cachedItem = null;
+            let hasRenderedWeather = false;
+            let hasRenderedForecast = false;
+            try {
+                // Restore weather hero from cache instantly
+                const rawWeather = localStorage.getItem(weatherCacheKey);
+                if (rawWeather) {
+                    const parsedW = JSON.parse(rawWeather);
+                    if (parsedW && parsedW.main) {
+                        lastWeatherData = parsedW;
+                        renderCurrentWeatherBox(parsedW);
+                        hasRenderedWeather = true;
+                    }
+                }
+                const rawForecast = localStorage.getItem(forecastCacheKey);
+                if (rawForecast) {
+                    const parsedF = JSON.parse(rawForecast);
+                    if (parsedF && Array.isArray(parsedF.list) && parsedF.list.length > 0) {
+                        lastForecastData = parsedF;
+                        renderForecastBox(parsedF);
+                        hasRenderedForecast = true;
+                    }
+                }
 
-                        if (isSameDay && isFresh && dist < 2.0) {
-                            applyAgriStatusToUI(cached);
-                            if (lastWeatherData) return;
+                const raw = localStorage.getItem(cacheKey);
+                if (raw) {
+                    cachedItem = JSON.parse(raw);
+                    const isFresh = (Date.now() - (cachedItem.timestamp || 0)) < (30 * 60 * 1000);
+                    const dist = getCoordsDistanceKm(lat, lon, cachedItem.lat, cachedItem.lon);
+                    if (cachedItem.payload && dist < 2.0) {
+                        window.lastAdvisoryPayload = cachedItem.payload;
+                        renderAdvisoryCardsFromPayload(cachedItem.payload, lang);
+
+                        // If weather hero hasn't rendered yet but advisory cache has raw.current, render it!
+                        if (!hasRenderedWeather && cachedItem.payload.raw?.current) {
+                            const cur = cachedItem.payload.raw.current;
+                            const fallbackFromAdvisory = {
+                                name: currentCity || 'Local Farm',
+                                main: { temp: cur.temp, feels_like: cur.temp, humidity: cur.humidity, pressure: 1013 },
+                                wind: { speed: cur.windSpeedKmH ? parseFloat((cur.windSpeedKmH / 3.6).toFixed(1)) : 2.5 },
+                                visibility: 10000,
+                                weather: [{ main: cur.weatherMain || 'Clear', description: (cur.weatherMain || 'Clear').toLowerCase(), icon: '01d' }]
+                            };
+                            lastWeatherData = fallbackFromAdvisory;
+                            renderCurrentWeatherBox(fallbackFromAdvisory);
+                            hasRenderedWeather = true;
+                        }
+
+                        if (isFresh && !force && hasRenderedWeather && hasRenderedForecast) {
+                            if (stalePill) stalePill.style.display = 'none';
+                            return; // Fast cache hit only when both weather hero AND 24h forecast are shown
                         }
                     }
-                } catch(e) {}
-            }
+                }
+            } catch(e) {}
 
-            // 3. Concurrently fetch fresh current weather and 24-48h forecast
+            // 2. Fetch from /api/advisory/today in parallel with weather/current & weather/forecast
+            if (panel) panel.classList.add('agri-intel-skeleton-loading');
+
             try {
-                const [weatherRes, forecastRes] = await Promise.all([
-                    fetch(`${API_BASE_URL}/weather/current?lat=${lat}&lon=${lon}`),
-                    fetch(`${API_BASE_URL}/weather/forecast?lat=${lat}&lon=${lon}`)
+                const [advisoryRes, weatherRes, forecastRes] = await Promise.allSettled([
+                    apiFetch(API_BASE_URL + '/advisory/today?lat=' + lat + '&lon=' + lon),
+                    fetch(API_BASE_URL + '/weather/current?lat=' + lat + '&lon=' + lon),
+                    fetch(API_BASE_URL + '/weather/forecast?lat=' + lat + '&lon=' + lon)
                 ]);
 
-                if (!weatherRes.ok) throw new Error('Weather API error');
-                const weatherData = await weatherRes.json();
-                const forecastData = forecastRes.ok ? await forecastRes.json() : null;
-
-                lastWeatherData = weatherData;
-                lastForecastData = forecastData;
-                lastWeatherFetchTime = Date.now();
-
-                renderCurrentWeatherBox(weatherData);
-                if (forecastData) renderForecastBox(forecastData);
-
-                evaluateAndSaveTodayAgriStatus(weatherData, forecastData, lat, lon, todayStr, lang);
-            } catch (err) {
-                console.warn('Weather telemetry refresh note:', err);
-                if (lastWeatherData) {
-                    evaluateAndSaveTodayAgriStatus(lastWeatherData, lastForecastData, lat, lon, todayStr, lang);
+                // Handle Advisory
+                let freshAdvisoryData = null;
+                if (advisoryRes.status === 'fulfilled' && advisoryRes.value.ok) {
+                    const data = await advisoryRes.value.json();
+                    if (data && data.success) {
+                        freshAdvisoryData = data;
+                        window.lastAdvisoryPayload = data;
+                        try {
+                            localStorage.setItem(cacheKey, JSON.stringify({
+                                payload: data,
+                                timestamp: Date.now(),
+                                lat: lat,
+                                lon: lon
+                            }));
+                        } catch(e) {}
+                        renderAdvisoryCardsFromPayload(data, lang);
+                        if (stalePill) stalePill.style.display = 'none';
+                    }
+                } else {
+                    console.warn('Advisory fetch warning, using stale or cached fallback');
+                    if (cachedItem && cachedItem.payload) {
+                        renderAdvisoryCardsFromPayload(cachedItem.payload, lang);
+                        if (stalePill) stalePill.style.display = 'inline-flex';
+                    } else {
+                        if (errBox) errBox.style.display = 'block';
+                    }
                 }
+
+                // Handle Weather for Hero and Weather Stats
+                if (weatherRes.status === 'fulfilled' && weatherRes.value.ok) {
+                    const wData = await weatherRes.value.json();
+                    if (wData && wData.main) {
+                        lastWeatherData = wData;
+                        try { localStorage.setItem(weatherCacheKey, JSON.stringify(wData)); } catch(e) {}
+                        renderCurrentWeatherBox(wData);
+                        hasRenderedWeather = true;
+                    }
+                } else if (!hasRenderedWeather) {
+                    // Fallback to fresh advisory raw current weather if weather/current failed
+                    const cur = freshAdvisoryData?.raw?.current || cachedItem?.payload?.raw?.current;
+                    if (cur) {
+                        const fallbackW = {
+                            name: currentCity || 'Local Farm',
+                            main: { temp: cur.temp, feels_like: cur.temp, humidity: cur.humidity, pressure: 1013 },
+                            wind: { speed: cur.windSpeedKmH ? parseFloat((cur.windSpeedKmH / 3.6).toFixed(1)) : 2.5 },
+                            visibility: 10000,
+                            weather: [{ main: cur.weatherMain || 'Clear', description: (cur.weatherMain || 'Clear').toLowerCase(), icon: '01d' }]
+                        };
+                        lastWeatherData = fallbackW;
+                        renderCurrentWeatherBox(fallbackW);
+                        hasRenderedWeather = true;
+                    } else {
+                        // Clean user-friendly retry box instead of eternal spinner
+                        const box = document.getElementById('currentWeatherBox');
+                        if (box) {
+                            box.innerHTML = `
+                                <i class="fas fa-cloud-sun fa-2x" style="color: var(--primary);"></i>
+                                <div>
+                                    <h2 style="font-size: 2.2rem; font-weight: 300;">--°</h2>
+                                    <p style="font-size: 0.85rem; color: var(--text-secondary);">Weather temporarily unavailable <button onclick="refreshAgriculturalTelemetry(true)" style="background:none; border:none; color:var(--primary); text-decoration:underline; cursor:pointer; font-weight:600;">Retry</button></p>
+                                </div>
+                            `;
+                        }
+                    }
+                }
+
+                // Handle Forecast for 24h Strip
+                if (forecastRes.status === 'fulfilled' && forecastRes.value.ok) {
+                    const fData = await forecastRes.value.json();
+                    if (fData && Array.isArray(fData.list) && fData.list.length > 0) {
+                        lastForecastData = fData;
+                        try { localStorage.setItem(forecastCacheKey, JSON.stringify(fData)); } catch(e) {}
+                        renderForecastBox(fData);
+                        hasRenderedForecast = true;
+                    }
+                } else if (!hasRenderedForecast) {
+                    const fb = document.getElementById('forecastBox');
+                    if (fb) {
+                        fb.innerHTML = `
+                            <div style="padding: 1.5rem; text-align: center; color: var(--text-secondary); width: 100%;">
+                                <i class="fas fa-clock-rotate-left fa-2x" style="margin-bottom: 0.5rem; opacity: 0.6;"></i>
+                                <p style="font-size: 0.9rem;">24-hour forecast temporarily unavailable <button onclick="fetchForecast(currentLat, currentLon)" style="background:none; border:none; color:var(--primary); text-decoration:underline; cursor:pointer; font-weight:600;">Retry</button></p>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (err) {
+                console.error('refreshAgriculturalTelemetry error:', err);
+                if (cachedItem && cachedItem.payload) {
+                    renderAdvisoryCardsFromPayload(cachedItem.payload, lang);
+                    if (stalePill) stalePill.style.display = 'inline-flex';
+                } else if (errBox) {
+                    errBox.style.display = 'block';
+                }
+            } finally {
+                if (panel) panel.classList.remove('agri-intel-skeleton-loading');
             }
         }
+        window.refreshAgriculturalTelemetry = refreshAgriculturalTelemetry;
 
         // Backwards compatibility wrappers
         async function fetchWeather(lat, lon) {
@@ -4198,7 +4388,7 @@
             const todayStr = getTodayDateString();
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
             if (wData && wData.main) {
-                evaluateAndSaveTodayAgriStatus(wData, fData || lastForecastData, currentLat, currentLon, todayStr, lang);
+                if (window.lastAdvisoryPayload) renderAdvisoryCardsFromPayload(window.lastAdvisoryPayload, lang); else refreshAgriculturalTelemetry(false);
             } else {
                 refreshAgriculturalTelemetry(false);
             }
@@ -4293,7 +4483,9 @@
                 default_variety: 'Certified High-Yield Variety',
                 default_sowing: 'Seasonal Window',
                 default_soil: 'Well-drained fertile agricultural soil',
-                default_water: 'Medium water requirement (400–550 mm)'
+                default_water: 'Medium water requirement (400–550 mm)',
+                default_tip: 'Seed treatment with Trichoderma improves germination and protects seedlings from soil-borne diseases.',
+                default_caution: 'Moderate temperatures and seasonal moisture prevailing. Monitor field drainage and crop emergence.'
             },
             te: {
                 seasonal_crops_title: "ఋతువు పంటలు",
@@ -4343,7 +4535,9 @@
                 default_variety: 'ప్రమాణీకరించిన అధిక దిగుబడి రకం',
                 default_sowing: 'ప్రస్తుత సీజన్ సమయం',
                 default_soil: 'నీరు ఇంకే సారవంతమైన వ్యవసాయ నేల',
-                default_water: 'మధ్యస్థ నీటి అవసరం (400–550 మి.మీ)'
+                default_water: 'మధ్యస్థ నీటి అవసరం (400–550 మి.మీ)',
+                default_tip: 'ట్రైకోడెర్మ తో విత్తనశుద్ధి చేయడం వల్ల మొలకశాతం పెరిగి నేల ద్వారా వచ్చే తెగుళ్ల నుండి రక్షణ లభిస్తుంది.',
+                default_caution: 'వాతావరణ తేమను బట్టి పొలంలో నీటి నిల్వ ఉండకుండా చూసుకోండి మరియు సకాలంలో తడులు ఇవ్వండి.'
             },
             kn: {
                 seasonal_crops_title: "ಋತುಮಾನದ ಬೆಳೆಗಳು",
@@ -4393,7 +4587,9 @@
                 default_variety: 'ದೃಢೀಕೃತ ಅಧಿಕ ಇಳುವರಿ ತಳಿ',
                 default_sowing: 'ಪ್ರಸ್ತುತ ಹಂಗಾಮಿನ ಸಮಯ',
                 default_soil: 'ಉತ್ತಮ ನೀರು ಬಸಿದುಹೋಗುವ ಫಲವತ್ತಾದ ಕೃಷಿ ಮಣ್ಣು',
-                default_water: 'ಮಧ್ಯಮ ನೀರಿನ ಅಗತ್ಯತೆ (400–550 ಮಿ.ಮೀ)'
+                default_water: 'ಮಧ್ಯಮ ನೀರಿನ ಅಗತ್ಯತೆ (400–550 ಮಿ.ಮೀ)',
+                default_tip: 'ಟ್ರೈಕೋಡರ್ಮಾ ಮೂಲಕ ಬೀಜೋಪಚಾರ ಮಾಡುವುದರಿಂದ ಮೊಳಕೆಯೊಡೆಯುವಿಕೆ ಉತ್ತಮಗೊಳ್ಳುತ್ತದೆ ಮತ್ತು ರೋಗಗಳಿಂದ ರಕ್ಷಣೆ ಸಿಗುತ್ತದೆ.',
+                default_caution: 'ಸಾಧಾರಣ ತಾಪಮಾನ ಮತ್ತು ತೇವಾಂಶ ಇರುವುದರಿಂದ ಹೊಲದಲ್ಲಿ ನೀರು ನಿಲ್ಲದಂತೆ ಎಚ್ಚರಿಕೆ ವಹಿಸಿ.'
             },
             hi: {
                 seasonal_crops_title: "मौसमी फसलें",
@@ -4443,7 +4639,9 @@
                 default_variety: 'प्रमाणित उन्नत अधिक उपज वाली किस्म',
                 default_sowing: 'वर्तमान बुवाई का समय',
                 default_soil: 'अच्छी जल निकासी वाली उपजाऊ कृषि मिट्टी',
-                default_water: 'मध्यम जल आवश्यकता (400–550 मिमी)'
+                default_water: 'मध्यम जल आवश्यकता (400–550 मिमी)',
+                default_tip: 'ट्राइकोडर्मा से बीजोपचार करने से अंकुरण क्षमता बढ़ती है और मृदा जनित रोगों से बचाव होता है।',
+                default_caution: 'अनुकूल तापमान और नमी को देखते हुए खेत में जल निकासी और समय पर सिंचाई की निगरानी रखें।'
             },
             ta: {
                 seasonal_crops_title: "பருவகால பயிர்கள்",
@@ -4544,6 +4742,58 @@
                 default_sowing: 'സീസൺ വിതയ്ക്കൽ സമയം',
                 default_soil: 'നല്ല നീർവാർച്ചയുള്ള ഫലഭൂയിഷ്ഠമായ മണ്ണ്',
                 default_water: 'ഇടത്തരം ജല ആവശ്യകത (400–550 മി.മീ)'
+            },
+            mr: {
+                seasonal_crops_title: "हंगामी पिके",
+                seasonal_crops_subtitle: "हवामान, हंगाम आणि जमिनीच्या स्थितीनुसार शिफारसी",
+                refresh: "रिफ्रेश करा",
+                cat_all: "सर्व पिके",
+                cat_cereals: "धान्य पिके",
+                cat_pulses: "कडधान्ये",
+                cat_vegetables: "भाजीपाला",
+                cat_fruits: "फळे",
+                cat_oilseeds: "गळीत धान्ये",
+                cat_fodder: "चारा पिके",
+                highly_suitable: "● अत्यंत योग्य",
+                suitable: "● योग्य",
+                moderately_suitable: "● मध्यम योग्य",
+                high_suit: "अत्यंत योग्य",
+                suit: "योग्य",
+                mod_suit: "मध्यम योग्य",
+                view_details: "तपशील पहा",
+                view_more: "अधिक पिके पहा ▼",
+                show_less: "कमी दाखवा ▲",
+                farming_tip_header: "शेतकरी सल्ला",
+                weather_advisory_header: "हवामान सल्ला",
+                read_more: "अधिक वाचा →",
+                view_details_link: "तपशील पहा →",
+                why_recommended: "हे पीक का शिफारस केले आहे?",
+                weather_alignment: "हवामान अनुकूलता: सध्याचे तापमान ({temp}°C) आणि {humidity}% आर्द्रता पीकवाढीसाठी उत्तम आहे.",
+                seasonal_window: "हंगामी अनुकूलता: {loc} मधील सध्याच्या {season} हंगामाशी परिपूर्ण जुळते.",
+                agronomic_match: "कृषी अनुकूलता",
+                market_adaptability: "बाजार मागणी: स्थानिक कृषी बाजारपेठेत चांगली मागणी आणि रास्त भाव मिळण्याची शक्यता.",
+                weather_compat: "हवामान सुसंगतता",
+                temp_label: "तापमान",
+                optimal: "अनुकूल",
+                humidity_label: "आर्द्रता",
+                favorable: "चांगले",
+                season_label: "हंगाम",
+                active_window: "चालू काळ",
+                rec_varieties: "शिफारस केलेल्या जाती",
+                farming_info: "शेती माहिती",
+                sowing_window: "पेरणीची वेळ",
+                water_req: "पाण्याची गरज",
+                soil_req: "जमिनीचा प्रकार",
+                ask_ai_btn: "AI सल्लागाराला विचारा",
+                close_btn: "बंद करा",
+                meta_factors: "शिफारस: हवामान • हंगाम • स्थान",
+                seasons: { kharif: 'खरीप', rabi: 'रब्बी', summer: 'उन्हाळी' },
+                default_variety: 'प्रमाणित सुधारित अधिक उत्पादन देणारी जात',
+                default_sowing: 'सध्याचा पेरणीचा काळ',
+                default_soil: 'उत्तम निचरा होणारी सुपीक काळी किंवा कसदार जमीन',
+                default_water: 'मध्यम पाण्याची गरज (400–550 मिमी)',
+                default_tip: 'ट्रायकोडर्माने बीजप्रक्रिया केल्याने उगवण क्षमता वाढते आणि जमिनीतील बुरशीजन्य रोगांपासून संरक्षण मिळते.',
+                default_caution: 'हवामानातील आर्द्रता आणि तापमान पाहून शेतात पाणी साचू न देणे आणि वेळेवर पाणी व्यवस्थापन करणे आवश्यक आहे.'
             }
         };
 
@@ -4555,7 +4805,8 @@
                 kn: 'ಭತ್ತ (Paddy / Rice)',
                 ta: 'நெல் (Paddy / Rice)',
                 ml: 'നെല്ല് (Paddy / Rice)',
-                hi: 'धान / चावल (Paddy / Rice)'
+                hi: 'धान / चावल (Paddy / Rice)',
+                mr: 'भात / तांदूळ (Paddy / Rice)'
             },
             'ragi': {
                 en: 'Ragi (Finger Millet)',
@@ -4563,7 +4814,8 @@
                 kn: 'ರಾಗಿ (Ragi)',
                 ta: 'கேழ்வரகு / ராகி (Ragi)',
                 ml: 'റാഗി / പഞ്ഞപ്പുല്ല് (Ragi)',
-                hi: 'रागी / मडुआ (Finger Millet)'
+                hi: 'रागी / मडुआ (Finger Millet)',
+                mr: 'नाचणी / रागी (Ragi)'
             },
             'tur dal': {
                 en: 'Tur Dal (Pigeon Pea)',
@@ -4571,7 +4823,8 @@
                 kn: 'ತೊಗರಿ ಬೇಳೆ (Tur Dal)',
                 ta: 'துவரை (Tur Dal)',
                 ml: 'തുവരപ്പരിപ്പ് (Tur Dal)',
-                hi: 'अरहर / तुअर दाल (Pigeon Pea)'
+                hi: 'अरहर / तुअर दाल (Pigeon Pea)',
+                mr: 'तूर डाळ (Tur Dal / Pigeon Pea)'
             },
             'okra': {
                 en: 'Okra (Bhindi)',
@@ -4579,7 +4832,8 @@
                 kn: 'ಬೆಂಡೆಕಾಯಿ (Okra)',
                 ta: 'வெண்டைக்காய் (Okra)',
                 ml: 'വെണ്ടയ്ക്ക (Okra)',
-                hi: 'भिंडी (Okra)'
+                hi: 'भिंडी (Okra)',
+                mr: 'भेंडी (Okra / Bhindi)'
             },
             'groundnut': {
                 en: 'Groundnut (Peanut)',
@@ -4587,7 +4841,8 @@
                 kn: 'ಕಡಲೆಕಾಯಿ (Groundnut)',
                 ta: 'வேர்க்கடலை (Groundnut)',
                 ml: 'നിലക്കടല (Groundnut)',
-                hi: 'मूंगफली (Groundnut)'
+                hi: 'मूंगफली (Groundnut)',
+                mr: 'भुईमूग (Groundnut)'
             },
             'green gram': {
                 en: 'Green Gram (Moong)',
@@ -4595,7 +4850,8 @@
                 kn: 'ಹೆಸರು ಕಾಳು (Green Gram)',
                 ta: 'பாசிப்பயறு (Green Gram)',
                 ml: 'ചെറുപയർ (Green Gram)',
-                hi: 'मूंग दाल (Green Gram)'
+                hi: 'मूंग दाल (Green Gram)',
+                mr: 'मूग (Green Gram / Moong)'
             },
             'black gram': {
                 en: 'Black Gram (Urad)',
@@ -4603,7 +4859,8 @@
                 kn: 'ಉದ್ದಿನ ಕಾಳು (Black Gram)',
                 ta: 'உளுந்து (Black Gram)',
                 ml: 'ഉഴുന്ന് (Black Gram)',
-                hi: 'उड़द दाल (Black Gram)'
+                hi: 'उड़द दाल (Black Gram)',
+                mr: 'उडीद (Black Gram / Urad)'
             },
             'bengal gram': {
                 en: 'Bengal Gram (Chickpea)',
@@ -4611,7 +4868,8 @@
                 kn: 'ಕಡಲೆ ಕಾಳು (Bengal Gram)',
                 ta: 'கொண்டைக்கடலை (Bengal Gram)',
                 ml: 'കടല (Bengal Gram)',
-                hi: 'चना / छोले (Bengal Gram)'
+                hi: 'चना / छोले (Bengal Gram)',
+                mr: 'हरभरा / चणा (Bengal Gram / Chickpea)'
             },
             'coconut': {
                 en: 'Coconut',
@@ -4619,7 +4877,8 @@
                 kn: 'ತೆಂಗಿನಕಾಯಿ (Coconut)',
                 ta: 'தேங்காய் (Coconut)',
                 ml: 'തേങ്ങ (Coconut)',
-                hi: 'नारियल (Coconut)'
+                hi: 'नारियल (Coconut)',
+                mr: 'नारळ (Coconut)'
             },
             'arecanut': {
                 en: 'Arecanut (Betel Nut)',
@@ -4627,7 +4886,8 @@
                 kn: 'ಅಡಿಕೆ (Arecanut)',
                 ta: 'பாக்கு (Arecanut)',
                 ml: 'അടയ്ക്ക (Arecanut)',
-                hi: 'सुपारी (Arecanut)'
+                hi: 'सुपारी (Arecanut)',
+                mr: 'सुपारी (Arecanut)'
             },
             'maize': {
                 en: 'Maize (Corn)',
@@ -4635,7 +4895,8 @@
                 kn: 'ಮುಸುಕಿನ ಜೋಳ (Maize)',
                 ta: 'மக்காச்சோளம் (Maize)',
                 ml: 'ചോളം (Maize)',
-                hi: 'मक्का (Maize / Corn)'
+                hi: 'मक्का (Maize / Corn)',
+                mr: 'मका (Maize / Corn)'
             },
             'banana': {
                 en: 'Banana',
@@ -4643,7 +4904,8 @@
                 kn: 'ಬಾಳೆಹಣ್ಣು (Banana)',
                 ta: 'வாழை (Banana)',
                 ml: 'വാഴ (Banana)',
-                hi: 'केला (Banana)'
+                hi: 'केला (Banana)',
+                mr: 'केळी (Banana)'
             },
             'cotton': {
                 en: 'Cotton (Kapas)',
@@ -4651,7 +4913,8 @@
                 kn: 'ಹತ್ತಿ (Cotton)',
                 ta: 'பருத்தி (Cotton)',
                 ml: 'പരുത്തി (Cotton)',
-                hi: 'कपास / रूई (Cotton)'
+                hi: 'कपास / रूई (Cotton)',
+                mr: 'कापूस (Cotton)'
             },
             'tomato': {
                 en: 'Tomato',
@@ -4659,15 +4922,17 @@
                 kn: 'ಟೊಮೆಟೊ (Tomato)',
                 ta: 'தக்காளி (Tomato)',
                 ml: 'തക്കാളി (Tomato)',
-                hi: 'टमाटर (Tomato)'
+                hi: 'टमाटर (Tomato)',
+                mr: 'टोमॅटो (Tomato)'
             },
             'onion': {
                 en: 'Onion',
                 te: 'ఉల్లిపాయ (Onion)',
                 kn: 'ಈರುಳ್ಳಿ (Onion)',
                 ta: 'வெங்காயம் (Onion)',
-                ml: 'സவாള / ഉള്ളി (Onion)',
-                hi: 'प्याज (Onion)'
+                ml: 'സവാള / ഉള്ളി (Onion)',
+                hi: 'प्याज (Onion)',
+                mr: 'कांदा (Onion)'
             },
             'sugarcane': {
                 en: 'Sugarcane',
@@ -4675,7 +4940,8 @@
                 kn: 'ಕಬ್ಬು (Sugarcane)',
                 ta: 'கரும்பு (Sugarcane)',
                 ml: 'കരിമ്പ് (Sugarcane)',
-                hi: 'गन्ना (Sugarcane)'
+                hi: 'गन्ना (Sugarcane)',
+                mr: 'ऊस (Sugarcane)'
             },
             'chilli': {
                 en: 'Chilli (Green / Red)',
@@ -4683,7 +4949,8 @@
                 kn: 'ಮೆಣಸಿನಕಾಯಿ (Chilli)',
                 ta: 'மிளகாய் (Chilli)',
                 ml: 'പച്ചമുളക് (Chilli)',
-                hi: 'मिर्च (Chilli)'
+                hi: 'मिर्च (Chilli)',
+                mr: 'मिरची (Chilli)'
             },
             'wheat': {
                 en: 'Wheat',
@@ -4691,7 +4958,8 @@
                 kn: 'ಗೋಧಿ (Wheat)',
                 ta: 'கோதுமை (Wheat)',
                 ml: 'ഗോതമ്പ് (Wheat)',
-                hi: 'गेहूं (Wheat)'
+                hi: 'गेहूं (Wheat)',
+                mr: 'गहू (Wheat)'
             },
             'potato': {
                 en: 'Potato',
@@ -4699,7 +4967,8 @@
                 kn: 'ಆಲೂಗಡ್ಡೆ (Potato)',
                 ta: 'உருளைக்கிழங்கு (Potato)',
                 ml: 'ഉരുളക്കിഴങ്ങ് (Potato)',
-                hi: 'आलू (Potato)'
+                hi: 'आलू (Potato)',
+                mr: 'बटाटा (Potato)'
             },
             'mustard': {
                 en: 'Mustard',
@@ -4707,7 +4976,8 @@
                 kn: 'ಸಾಸಿವೆ (Mustard)',
                 ta: 'கடுகு (Mustard)',
                 ml: 'കടുക് (Mustard)',
-                hi: 'सरसों (Mustard)'
+                hi: 'सरसों (Mustard)',
+                mr: 'मोहरी (Mustard)'
             },
             'soybean': {
                 en: 'Soybean',
@@ -4715,7 +4985,8 @@
                 kn: 'ಸೋಯಾಬೀನ್ (Soybean)',
                 ta: 'சோயாபீன் (Soybean)',
                 ml: 'സോയാബീൻ (Soybean)',
-                hi: 'सोयाबीन (Soybean)'
+                hi: 'सोयाबीन (Soybean)',
+                mr: 'सोयाबीन (Soybean)'
             },
             'sunflower': {
                 en: 'Sunflower',
@@ -4723,7 +4994,8 @@
                 kn: 'ಸೂರ್ಯಕಾಂತಿ (Sunflower)',
                 ta: 'சூரியகாந்தி (Sunflower)',
                 ml: 'സൂര്യകാന്തി (Sunflower)',
-                hi: 'सूरजमुखी (Sunflower)'
+                hi: 'सूरजमुखी (Sunflower)',
+                mr: 'सूर्यफूल (Sunflower)'
             },
             'ginger': {
                 en: 'Ginger',
@@ -4731,7 +5003,8 @@
                 kn: 'ಶುಂಠಿ (Ginger)',
                 ta: 'இஞ்சி (Ginger)',
                 ml: 'ഇഞ്ചി (Ginger)',
-                hi: 'अदरक (Ginger)'
+                hi: 'अदरक (Ginger)',
+                mr: 'आले (Ginger)'
             },
             'turmeric': {
                 en: 'Turmeric',
@@ -4739,7 +5012,8 @@
                 kn: 'ಅರಿಶಿನ (Turmeric)',
                 ta: 'மஞ்சள் (Turmeric)',
                 ml: 'മഞ്ഞൾ (Turmeric)',
-                hi: 'हल्दी (Turmeric)'
+                hi: 'हल्दी (Turmeric)',
+                mr: 'हळद (Turmeric)'
             },
             'intercropping': {
                 en: 'Vegetables (Intercropping)',
@@ -4747,7 +5021,8 @@
                 kn: 'ತರಕಾರಿಗಳು (ಮಿಶ್ರ ಬೆಳೆ / Intercropping)',
                 ta: 'காய்கறிகள் (ஊடுபயிர் / Intercropping)',
                 ml: 'തെങ്ങിൽ ഇടവിള (Intercropping)',
-                hi: 'सब्जियां (अंतर-फसल / Intercropping)'
+                hi: 'सब्जियां (अंतर-फसल / Intercropping)',
+                mr: 'भाज्या (आंतरपीक / Intercropping)'
             },
             'bajra': {
                 en: 'Bajra (Pearl Millet)',
@@ -4755,7 +5030,8 @@
                 kn: 'ಸಜ್ಜೆ (Bajra)',
                 ta: 'கம்பு (Bajra)',
                 ml: 'കമ്പം (Bajra)',
-                hi: 'बाजरा (Pearl Millet)'
+                hi: 'बाजरा (Pearl Millet)',
+                mr: 'बाजरी (Bajra / Pearl Millet)'
             },
             'jowar': {
                 en: 'Jowar (Sorghum)',
@@ -4763,7 +5039,8 @@
                 kn: 'ಜೋಳ (Jowar)',
                 ta: 'சோளம் (Jowar)',
                 ml: 'ചോളം (Jowar)',
-                hi: 'ज्वार (Sorghum)'
+                hi: 'ज्वार (Sorghum)',
+                mr: 'ज्वारी (Jowar / Sorghum)'
             },
             'sesame': {
                 en: 'Sesame (Til)',
@@ -4771,7 +5048,8 @@
                 kn: 'ಎಳ್ಳು (Sesame / Til)',
                 ta: 'எள் (Sesame / Til)',
                 ml: 'എള്ള് (Sesame / Til)',
-                hi: 'तिल (Sesame / Til)'
+                hi: 'तिल (Sesame / Til)',
+                mr: 'तीळ (Sesame / Til)'
             },
             'cowpea': {
                 en: 'Cowpea (Alsande)',
@@ -4779,7 +5057,8 @@
                 kn: 'ಅಲಸಂದೆ (Cowpea)',
                 ta: 'காராமணி (Cowpea)',
                 ml: 'പയർ (Cowpea)',
-                hi: 'लोबिया / चौलाई (Cowpea)'
+                hi: 'लोबिया / चौलाई (Cowpea)',
+                mr: 'चवळी (Cowpea)'
             },
             'bitter gourd': {
                 en: 'Bitter Gourd (Karela)',
@@ -4787,7 +5066,8 @@
                 kn: 'ಹಾಗಲಕಾಯಿ (Bitter Gourd)',
                 ta: 'பாகற்காய் (Bitter Gourd)',
                 ml: 'പാവയ്ക്ക (Bitter Gourd)',
-                hi: 'करेला (Bitter Gourd)'
+                hi: 'करेला (Bitter Gourd)',
+                mr: 'कारले (Bitter Gourd)'
             },
             'brinjal': {
                 en: 'Brinjal (Eggplant)',
@@ -4795,15 +5075,17 @@
                 kn: 'ಬದನೆಕಾಯಿ (Brinjal)',
                 ta: 'கத்தரிக்காய் (Brinjal)',
                 ml: 'വഴുതനങ്ങ (Brinjal)',
-                hi: 'बैंगन (Brinjal / Eggplant)'
+                hi: 'बैंगन (Brinjal / Eggplant)',
+                mr: 'वांगी (Brinjal / Eggplant)'
             },
             'guava': {
-                en: 'Guava',
+                en: 'Guava (Amrood)',
                 te: 'జామకాయ (Guava)',
                 kn: 'ಸೀಬೆಹಣ್ಣು (Guava)',
                 ta: 'கொய்யா (Guava)',
                 ml: 'പേരയ്ക്ക (Guava)',
-                hi: 'अमरूद (Guava)'
+                hi: 'अमरूद (Guava)',
+                mr: 'पेरू (Guava)'
             },
             'pepper': {
                 en: 'Black Pepper (Kali Mirchi)',
@@ -4811,7 +5093,8 @@
                 kn: 'ಕಾಳುಮೆಣಸು (Black Pepper)',
                 ta: 'மிளகு (Black Pepper)',
                 ml: 'കുരുമുളക് (Black Pepper)',
-                hi: 'काली मिर्च (Black Pepper)'
+                hi: 'काली मिर्च (Black Pepper)',
+                mr: 'काळी मिरी (Black Pepper)'
             },
             'custard apple': {
                 en: 'Custard Apple (Sitaphal)',
@@ -4819,7 +5102,116 @@
                 kn: 'ಸೀತಾಫಲ (Custard Apple)',
                 ta: 'சீத்தாப்பழம் (Custard Apple)',
                 ml: 'സീതപ്പഴം (Custard Apple)',
-                hi: 'सीताफल / शरीफा (Custard Apple)'
+                hi: 'सीताफल / शरीफा (Custard Apple)',
+                mr: 'सीताफळ (Custard Apple)'
+            },
+            'barley': {
+                en: 'Barley (Jau)',
+                te: 'బార్లీ (Barley)',
+                kn: 'ಬಾರ್ಲಿ (Barley)',
+                ta: 'பார்லி (Barley)',
+                ml: 'ബാർലി (Barley)',
+                hi: 'जौ (Barley)',
+                mr: 'सातू / जव (Barley)'
+            },
+            'horsegram': {
+                en: 'Horse Gram (Kulthi)',
+                te: 'ఉలవలు (Horse Gram)',
+                kn: 'ಹುರುಳಿ (Horse Gram)',
+                ta: 'கொள்ளு (Horse Gram)',
+                ml: 'മുതിര (Horse Gram)',
+                hi: 'कुलथी (Horse Gram)',
+                mr: 'कुळीथ (Horse Gram)'
+            },
+            'lentil': {
+                en: 'Lentil (Masur)',
+                te: 'ఎర్ర కందిపప్పు (Lentil)',
+                kn: 'ಮಸೂರ (Lentil)',
+                ta: 'மைசூர் பருப்பு (Lentil)',
+                ml: 'മസൂർ പരിപ്പ് (Lentil)',
+                hi: 'मसूर (Lentil)',
+                mr: 'मसूर (Lentil)'
+            },
+            'carrot': {
+                en: 'Carrot',
+                te: 'క్యారెట్ (Carrot)',
+                kn: 'ಕ್ಯಾರೆಟ್ (Carrot)',
+                ta: 'கேரட் (Carrot)',
+                ml: 'കാരറ്റ് (Carrot)',
+                hi: 'गाजर (Carrot)',
+                mr: 'गाजर (Carrot)'
+            },
+            'pomegranate': {
+                en: 'Pomegranate (Anar)',
+                te: 'దానిమ్మ (Pomegranate)',
+                kn: 'ದಾಳಿಂಬೆ (Pomegranate)',
+                ta: 'மாதுளை (Pomegranate)',
+                ml: 'മാതളനാരങ്ങ (Pomegranate)',
+                hi: 'अनार (Pomegranate)',
+                mr: 'डाळिंब (Pomegranate)'
+            },
+            'safflower': {
+                en: 'Safflower (Kusum)',
+                te: 'కుసుమ (Safflower)',
+                kn: 'ಕುಸುಬೆ (Safflower)',
+                ta: 'குசும்பப் பூ (Safflower)',
+                ml: 'കുസുമം (Safflower)',
+                hi: 'कुसुम (Safflower)',
+                mr: 'करडई (Safflower)'
+            },
+            'oat': {
+                en: 'Fodder Oat',
+                te: 'ఓట్స్ మేత (Oat)',
+                kn: 'ಓಟ್ಸ್ ಮೇವು (Oat)',
+                ta: 'ஓட்ஸ் தீவனம் (Oat)',
+                ml: 'ഓട്സ് തീറ്റപ്പുല്ല് (Oat)',
+                hi: 'जई चारा (Oat)',
+                mr: 'ओट चारा (Oat)'
+            },
+            'berseem': {
+                en: 'Berseem (Egyptian Clover)',
+                te: 'బర్సీమ్ (Berseem)',
+                kn: 'ಬರ್ಸೀಮ್ (Berseem)',
+                ta: 'பர்சீம் (Berseem)',
+                ml: 'ബർസീം (Berseem)',
+                hi: 'बरसीम (Berseem)',
+                mr: 'बरसीम (Berseem)'
+            },
+            'papaya': {
+                en: 'Papaya',
+                te: 'బొప్పాయి (Papaya)',
+                kn: 'ಪಪ್ಪಾಯಿ (Papaya)',
+                ta: 'பப்பாளி (Papaya)',
+                ml: 'പപ്പായ (Papaya)',
+                hi: 'पपीता (Papaya)',
+                mr: 'पपई (Papaya)'
+            },
+            'watermelon': {
+                en: 'Watermelon',
+                te: 'పుచ్చకాయ (Watermelon)',
+                kn: 'ಕಲ್ಲಂಗಡಿ (Watermelon)',
+                ta: 'தர்பூசணி (Watermelon)',
+                ml: 'തണ്ണിമത്തൻ (Watermelon)',
+                hi: 'तरबूज (Watermelon)',
+                mr: 'कलिंगड (Watermelon)'
+            },
+            'muskmelon': {
+                en: 'Muskmelon',
+                te: 'కర్బూజా (Muskmelon)',
+                kn: 'ಕರ್ಬೂಜ (Muskmelon)',
+                ta: 'முலாம் பழம் (Muskmelon)',
+                ml: 'തണ്ണീർപന്തൽ (Muskmelon)',
+                hi: 'खरबूजा (Muskmelon)',
+                mr: 'खरबूज (Muskmelon)'
+            },
+            'cucumber': {
+                en: 'Cucumber',
+                te: 'దోసకాయ (Cucumber)',
+                kn: 'ಸೌತೆಕಾಯಿ (Cucumber)',
+                ta: 'வெள்ளரிக்காய் (Cucumber)',
+                ml: 'വെള്ളരിക്ക (Cucumber)',
+                hi: 'खीरा (Cucumber)',
+                mr: 'काकडी (Cucumber)'
             }
         };
 
@@ -4831,7 +5223,8 @@
                 kn: 'ಧಾನ್ಯ ಬೆಳೆ',
                 ta: 'தானியப் பயிர்',
                 ml: 'ധാന്യവിള',
-                hi: 'अनाज फसल'
+                hi: 'अनाज फसल',
+                mr: 'धान्य पीक'
             },
             pulses: {
                 en: 'Pulse Crop',
@@ -4839,7 +5232,8 @@
                 kn: 'ದ್ವಿದಳ ಧಾನ್ಯ ಬೆಳೆ',
                 ta: 'பயறு வகைப் பயிர்',
                 ml: 'പയറുവർഗ്ഗവിള',
-                hi: 'दलहन फसल'
+                hi: 'दलहन फसल',
+                mr: 'कडधान्य पीक'
             },
             vegetables: {
                 en: 'Vegetable Crop',
@@ -4847,7 +5241,8 @@
                 kn: 'ತರಕಾರಿ ಬೆಳೆ',
                 ta: 'காய்கறிப் பயிர்',
                 ml: 'പച്ചക്കറിവിള',
-                hi: 'सब्जी फसल'
+                hi: 'सब्जी फसल',
+                mr: 'भाजीपाला पीक'
             },
             fruits: {
                 en: 'Fruit Crop',
@@ -4855,7 +5250,8 @@
                 kn: 'ಹಣ್ಣಿನ ಬೆಳೆ',
                 ta: 'பழப் பயிர்',
                 ml: 'ഫലവർഗ്ഗവിള',
-                hi: 'फल फसल'
+                hi: 'फल फसल',
+                mr: 'फळ पीक'
             },
             oilseeds: {
                 en: 'Oilseed Crop',
@@ -4863,7 +5259,8 @@
                 kn: 'ಎಣ್ಣೆಕಾಳು ಬೆಳೆ',
                 ta: 'எண்ணெய் வித்துப் பயிர்',
                 ml: 'എണ്ണക്കുരുവിള',
-                hi: 'तिलहन फसल'
+                hi: 'तिलहन फसल',
+                mr: 'गळीत धान्य पीक'
             },
             fodder: {
                 en: 'Fodder Crop',
@@ -4871,7 +5268,8 @@
                 kn: 'ಮೇವು ಬೆಳೆ',
                 ta: 'தீவனப் பயிர்',
                 ml: 'തീറ്റപ്പുൽവിള',
-                hi: 'चारा फसल'
+                hi: 'चारा फसल',
+                mr: 'चारा पीक'
             },
             all: {
                 en: 'Seasonal Crop',
@@ -4879,7 +5277,8 @@
                 kn: 'ಋತುಮಾನದ ಬೆಳೆ',
                 ta: 'பருவகாலப் பயிர்',
                 ml: 'സീസണൽ വിള',
-                hi: 'मौसमी फसल'
+                hi: 'मौसमी फसल',
+                mr: 'हंगामी पीक'
             }
         };
 
@@ -4940,19 +5339,19 @@
 
                 // ================= CROP IMAGE PATH MAPPING =================
         const CROP_IMAGE_MAP = {
-                        'black gram': 'assets/images/commodities/Black Gram (Urad).png',
-            'urad': 'assets/images/commodities/Black Gram (Urad).png',
-            'cowpea': 'assets/images/commodities/cowpea.png',
-            'alsande': 'assets/images/commodities/cowpea.png',
-            'guava': 'assets/images/commodities/Guava.png',
-            'pepper': 'assets/images/commodities/pepper.png',
-            'black pepper': 'assets/images/commodities/pepper.png',
-            'custard apple': 'assets/images/commodities/custard-apple.jpg',
-            'sitaphal': 'assets/images/commodities/custard-apple.jpg',
-            'sugarcane': 'assets/images/commodities/sugarcane.jpg',
-            'sunflower': 'assets/images/commodities/sunflower.jpg',
-            'paddy': 'assets/images/commodities/paddy.png',
-            'rice': 'assets/images/commodities/paddy.png',
+                        'black gram': 'assets/images/commodities/black-gram-urad.webp',
+            'urad': 'assets/images/commodities/black-gram-urad.webp',
+            'cowpea': 'assets/images/commodities/cowpea.webp',
+            'alsande': 'assets/images/commodities/cowpea.webp',
+            'guava': 'assets/images/commodities/guava.webp',
+            'pepper': 'assets/images/commodities/pepper.webp',
+            'black pepper': 'assets/images/commodities/pepper.webp',
+            'custard apple': 'assets/images/commodities/custard-apple.webp',
+            'sitaphal': 'assets/images/commodities/custard-apple.webp',
+            'sugarcane': 'assets/images/commodities/sugarcane.webp',
+            'sunflower': 'assets/images/commodities/sunflower.webp',
+            'paddy': 'assets/images/commodities/paddy.webp',
+            'rice': 'assets/images/commodities/paddy.webp',
             'ragi': 'assets/images/commodities/ragi.webp',
             'finger millet': 'assets/images/commodities/ragi.webp',
             'tur dal': 'assets/images/commodities/tur-dal.webp',
@@ -4964,46 +5363,46 @@
             'lady finger': 'assets/images/commodities/bhindi.webp',
             'green gram': 'assets/images/commodities/green-gram.webp',
             'moong': 'assets/images/commodities/green-gram.webp',
-            'maize': 'assets/images/commodities/Maize.png',
-            'corn': 'assets/images/commodities/Maize.png',
-            'groundnut': 'assets/images/commodities/Groundnet.jpg',
-            'peanut': 'assets/images/commodities/Groundnet.jpg',
+            'maize': 'assets/images/commodities/maize.webp',
+            'corn': 'assets/images/commodities/maize.webp',
+            'groundnut': 'assets/images/commodities/groundnet.webp',
+            'peanut': 'assets/images/commodities/groundnet.webp',
             'cotton': 'assets/images/commodities/cotton.webp',
-            'tomato': 'assets/images/commodities/Tomatoes.jpg',
-            'tomatoes': 'assets/images/commodities/Tomatoes.jpg',
-            'onion': 'assets/images/commodities/onion.png',
-            'spring onion': 'assets/images/commodities/Green Onion (Spring Onion).png',
-            'mango': 'assets/images/commodities/Mango.png',
-            'lime': 'assets/images/commodities/Lime.png',
-            'lemon': 'assets/images/commodities/Lemon.png',
-            'cumin': 'assets/images/commodities/Cummin Seed(Jeera).png',
-            'jeera': 'assets/images/commodities/Cummin Seed(Jeera).png',
-            'coconut oil': 'assets/images/commodities/cocount oil.png',
-            'coconut': 'assets/images/commodities/coconut.jpg',
-            'arecanut': 'assets/images/commodities/Arecanut.png',
-            'betel nut': 'assets/images/commodities/Arecanut.png',
-            'banana': 'assets/images/commodities/banana.png',
-            'wheat': 'assets/images/commodities/Wheat.webp',
-            'mustard': 'assets/images/commodities/Mustard.webp',
+            'tomato': 'assets/images/commodities/tomatoes.webp',
+            'tomatoes': 'assets/images/commodities/tomatoes.webp',
+            'onion': 'assets/images/commodities/onion.webp',
+            'spring onion': 'assets/images/commodities/green-onion-spring-onion.webp',
+            'mango': 'assets/images/commodities/mango.webp',
+            'lime': 'assets/images/commodities/lime.webp',
+            'lemon': 'assets/images/commodities/lemon.webp',
+            'cumin': 'assets/images/commodities/cummin-seed-jeera.webp',
+            'jeera': 'assets/images/commodities/cummin-seed-jeera.webp',
+            'coconut oil': 'assets/images/commodities/cocount-oil.webp',
+            'coconut': 'assets/images/commodities/coconut.webp',
+            'arecanut': 'assets/images/commodities/arecanut.webp',
+            'betel nut': 'assets/images/commodities/arecanut.webp',
+            'banana': 'assets/images/commodities/banana.webp',
+            'wheat': 'assets/images/commodities/wheat.webp',
+            'mustard': 'assets/images/commodities/mustard.webp',
             'soybean': 'assets/images/commodities/soybean.webp',
             'chilli': 'assets/images/commodities/green-chilli.webp',
-            'bengal gram': 'assets/images/commodities/Bengal Gram.jpeg',
-            'chickpea': 'assets/images/commodities/Bengal Gram.jpeg',
-            'chana': 'assets/images/commodities/Bengal Gram.jpeg',
-            'potato': 'assets/images/commodities/potato.jpg',
-            'bajra': 'assets/images/commodities/bajra.jpg',
-            'pearl millet': 'assets/images/commodities/bajra.jpg',
-            'jowar': 'assets/images/commodities/Jowar.png',
-            'sorghum': 'assets/images/commodities/Jowar.png',
+            'bengal gram': 'assets/images/commodities/bengal-gram.webp',
+            'chickpea': 'assets/images/commodities/bengal-gram.webp',
+            'chana': 'assets/images/commodities/bengal-gram.webp',
+            'potato': 'assets/images/commodities/potato.webp',
+            'bajra': 'assets/images/commodities/bajra.webp',
+            'pearl millet': 'assets/images/commodities/bajra.webp',
+            'jowar': 'assets/images/commodities/jowar.webp',
+            'sorghum': 'assets/images/commodities/jowar.webp',
             'sesame': 'assets/images/commodities/sesamum.webp',
             'til': 'assets/images/commodities/sesamum.webp',
             'bitter gourd': 'assets/images/commodities/bitter-gourd.webp',
             'karela': 'assets/images/commodities/bitter-gourd.webp',
             'brinjal': 'assets/images/commodities/brinjal.webp',
             'eggplant': 'assets/images/commodities/brinjal.webp',
-            'turmeric': 'assets/images/commodities/turmeric.jpg',
-            'ginger': 'assets/images/commodities/green ginger.webp',
-            'garlic': 'assets/images/commodities/Garlic.jpg'
+            'turmeric': 'assets/images/commodities/turmeric.webp',
+            'ginger': 'assets/images/commodities/green-ginger.webp',
+            'garlic': 'assets/images/commodities/garlic.webp'
         };
 
         function getCropImageUrl(cropKey, cropName, fallbackSlug) {
@@ -5472,7 +5871,7 @@
             if (imgEl) {
                 imgEl.src = meta.image || getCropImageUrl(key, crop.rawName || crop.name, meta.slug);
                 imgEl.alt = displayName;
-                imgEl.onerror = function() { this.src = 'assets/images/commodities/ragi.webp'; };
+                imgEl.onerror = function() { this.onerror = null; this.src = 'assets/images/placeholder.webp'; };
             }
 
             // Populated Reasons List
@@ -5575,16 +5974,74 @@
             }
         }
 
+        // Category Normalizer (Task 14B)
+        function normalizeCategory(value) {
+            if (!value || typeof value !== 'string') return 'other';
+            const s = value.toLowerCase().trim().replace(/[-_]+/g, ' ');
+            if (/\b(cereal|cereals|grain|grains)\b/.test(s)) return 'cereals';
+            if (/\b(pulse|pulses|legume|legumes|dal|lentil|lentils)\b/.test(s)) return 'pulses';
+            if (/\b(vegetable|vegetables|veggie|veggies)\b/.test(s)) return 'vegetables';
+            if (/\b(fruit|fruits|orchard)\b/.test(s)) return 'fruits';
+            if (/\b(oilseed|oilseeds|oil\s*seed|oil\s*seeds)\b/.test(s)) return 'oilseeds';
+            if (/\b(fodder|fodders|forage|forages|pasture|silage)\b/.test(s)) return 'fodder';
+            return 'other';
+        }
+        window.normalizeCategory = normalizeCategory;
+
+        // Built-in client-side fallback list (Item 4) - at least 2 crops per category for current Rabi season
+        const CLIENT_SEASONAL_FALLBACK = [
+            { id: "fallback-wheat", name: "Wheat", category: "cereals", sowingWindow: "Oct - Nov", reason: "Suited for cool post-monsoon temperatures and residual moisture.",
+              names: { en: "Wheat", hi: "गेहूं (Wheat)", kn: "ಗೋಧಿ (Wheat)", te: "గోధుమలు (Wheat)", ta: "கோதுமை (Wheat)", ml: "ഗോതമ്പ് (Wheat)", mr: "गहू (Wheat)" } },
+            { id: "fallback-barley", name: "Barley (Jau)", category: "cereals", sowingWindow: "Oct - Nov", reason: "Hardy cereal requiring minimal water and tolerant to saline soils.",
+              names: { en: "Barley (Jau)", hi: "जौ (Barley)", kn: "ಬಾರ್ಲಿ (Barley)", te: "బార్లీ (Barley)", ta: "பார்லி (Barley)", ml: "ബാർലി (Barley)", mr: "सातू / जव (Barley)" } },
+            { id: "fallback-chana", name: "Bengal Gram (Chickpea / Chana)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Deep rooting pulse well-adapted to post-monsoon soils.",
+              names: { en: "Bengal Gram (Chana)", hi: "चना (Bengal Gram)", kn: "ಕಡಲೆ ಕಾಳು (Bengal Gram)", te: "శనగలు (Bengal Gram)", ta: "கொண்டைக்கடலை (Bengal Gram)", ml: "കടല (Bengal Gram)", mr: "हरभरा / चणा (Bengal Gram)" } },
+            { id: "fallback-horsegram", name: "Horse Gram (Kulthi)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Extremely hardy post-paddy pulse for regional soils.",
+              names: { en: "Horse Gram (Kulthi)", hi: "कुलथी (Horse Gram)", kn: "ಹುರುಳಿ (Horse Gram)", te: "ఉలవలు (Horse Gram)", ta: "கொள்ளு (Horse Gram)", ml: "മുതിര (Horse Gram)", mr: "कुळीथ (Horse Gram)" } },
+            { id: "fallback-lentil", name: "Lentil (Masur)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Cold-tolerant pulse crop that enriches soil nitrogen in winter.",
+              names: { en: "Lentil (Masur)", hi: "मसूर (Lentil)", kn: "ಮಸೂರ (Lentil)", te: "ఎర్ర కందిపప్పు (Lentil)", ta: "மைசூர் பருப்பு (Lentil)", ml: "മസൂർ പരിപ്പ് (Lentil)", mr: "मसूर (Lentil)" } },
+            { id: "fallback-potato", name: "Potato", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Tubers develop well under sunny days and cool nights.",
+              names: { en: "Potato", hi: "आलू (Potato)", kn: "ಆಲೂಗಡ್ಡೆ (Potato)", te: "బంగాళాదుంప (Potato)", ta: "உருளைக்கிழங்கு (Potato)", ml: "ഉരുളക്കിഴങ്ങ് (Potato)", mr: "बटाटा (Potato)" } },
+            { id: "fallback-tomato", name: "Tomato", category: "vegetables", sowingWindow: "Oct - Dec", reason: "High value vegetable crop with strong market returns.",
+              names: { en: "Tomato", hi: "टमाटर (Tomato)", kn: "ಟೊಮೆಟೊ (Tomato)", te: "టమోటా (Tomato)", ta: "தக்காளி (Tomato)", ml: "തക്കാളി (Tomato)", mr: "टोमॅटो (Tomato)" } },
+            { id: "fallback-carrot", name: "Carrot", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Root vegetable thriving in cool weather and loose fertile soils.",
+              names: { en: "Carrot", hi: "गाजर (Carrot)", kn: "ಕ್ಯಾರೆಟ್ (Carrot)", te: "క్యారెట్ (Carrot)", ta: "கேரட் (Carrot)", ml: "കാരറ്റ് (Carrot)", mr: "गाजर (Carrot)" } },
+            { id: "fallback-guava", name: "Guava (Amrood)", category: "fruits", sowingWindow: "Oct - Dec", reason: "Winter flush produces crisp sweet fruit with peak market returns.",
+              names: { en: "Guava (Amrood)", hi: "अमरूद (Guava)", kn: "ಸೀಬೆಹಣ್ಣು (Guava)", te: "జామపండు (Guava)", ta: "கொய்யா (Guava)", ml: "പേരയ്ക്ക (Guava)", mr: "पेरू (Guava)" } },
+            { id: "fallback-pomegranate", name: "Pomegranate (Anar)", category: "fruits", sowingWindow: "Oct - Nov", reason: "Thrives in dry sunny days and cool nights yielding high value fruit.",
+              names: { en: "Pomegranate (Anar)", hi: "अनार (Pomegranate)", kn: "ದಾಳಿಂಬೆ (Pomegranate)", te: "దానిమ్మ (Pomegranate)", ta: "மாதுளை (Pomegranate)", ml: "മാതളനാരങ്ങ (Pomegranate)", mr: "डाळिंब (Pomegranate)" } },
+            { id: "fallback-mustard", name: "Mustard", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Major Rabi oilseed requiring cool climate and low irrigation.",
+              names: { en: "Mustard", hi: "सरसों (Mustard)", kn: "ಸಾಸಿವೆ (Mustard)", te: "ఆవాలు (Mustard)", ta: "கடுகு (Mustard)", ml: "കടുക് (Mustard)", mr: "मोहरी (Mustard)" } },
+            { id: "fallback-sunflower", name: "Sunflower", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Photo-insensitive oilseed crop with drought tolerance.",
+              names: { en: "Sunflower", hi: "सूरजमुखी (Sunflower)", kn: "ಸೂರ್ಯಕಾಂತಿ (Sunflower)", te: "పొద్దుతిరుగుడు (Sunflower)", ta: "சூரியகாந்தி (Sunflower)", ml: "സൂര്യകാന്തി (Sunflower)", mr: "सूर्यफूल (Sunflower)" } },
+            { id: "fallback-safflower", name: "Safflower (Kusum)", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Deep-rooted oilseed extracting subsoil moisture in post-monsoon fields.",
+              names: { en: "Safflower (Kusum)", hi: "कुसुम (Safflower)", kn: "ಕುಸುಬೆ (Safflower)", te: "కుసుమ (Safflower)", ta: "குசும்பப் பூ (Safflower)", ml: "കുസുമം (Safflower)", mr: "करडई (Safflower)" } },
+            { id: "fallback-oat", name: "Fodder Oat", category: "fodder", sowingWindow: "Oct - Nov", reason: "Nutritious multi-cut green fodder for dairy livestock in winter.",
+              names: { en: "Fodder Oat", hi: "जई चारा (Oat)", kn: "ಓಟ್ಸ್ ಮೇವು (Oat)", te: "ఓట్స్ మేత (Oat)", ta: "ஓட்ஸ் தீவனம் (Oat)", ml: "ഓട്സ് തീറ്റപ്പുല്ല് (Oat)", mr: "ओट चारा (Oat)" } },
+            { id: "fallback-berseem", name: "Berseem (Egyptian Clover)", category: "fodder", sowingWindow: "Oct - Nov", reason: "High protein palatable green forage for milk-yielding animals.",
+              names: { en: "Berseem (Egyptian Clover)", hi: "बरसीम (Berseem)", kn: "ಬರ್ಸೀಮ್ (Berseem)", te: "బర్సీమ్ (Berseem)", ta: "பர்சீம் (Berseem)", ml: "ബർസീം (Berseem)", mr: "बरसीम (Berseem)" } }
+        ];
+        window.CLIENT_SEASONAL_FALLBACK = CLIENT_SEASONAL_FALLBACK;
+
+        // Class name validator: must match /^[a-z0-9-]+$/
+        function sanitizeClassName(val) {
+            if (!val || typeof val !== 'string') return '';
+            const s = val.toLowerCase().trim();
+            return /^[a-z0-9-]+$/.test(s) ? s : '';
+        }
+
         // ================= EXACT VISUAL RENDERER FOR SEASONAL CROPS =================
-        function renderSeasonalCropsUI(rawText) {
+        function renderSeasonalCropsUI(rawText, serverCrops) {
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
             const i18n = CROP_MODAL_I18N[lang] || CROP_MODAL_I18N['en'];
 
-            if (!rawText || !rawText.trim()) {
-                return `<div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-secondary); font-size: 0.85rem;"><i class="fas fa-circle-info"></i> No seasonal recommendations available.</div>`;
+            // Item 5d: Never show "No seasonal recommendations available"
+            if ((!rawText || !rawText.trim()) && (!Array.isArray(serverCrops) || serverCrops.length === 0)) {
+                serverCrops = CLIENT_SEASONAL_FALLBACK;
             }
 
-            let cleanText = rawText
+            let cleanText = (rawText || '')
+                .replace(/<think>[\s\S]*?<\/think>/gi, '')
                 .replace(/🌾|🌿|🧑‍🌾|🌱|☀️|💧|🌧️|🚜/g, '')
                 .trim();
 
@@ -5593,47 +6050,137 @@
             let tip = '';
             let caution = '';
 
-            lines.forEach(line => {
-                const numMatch = line.match(/^(\d+)[\.\)]\s*(.+)/);
-                if (numMatch) {
-                    const fullContent = numMatch[2].trim();
-                    let cropName = '';
-                    let cropReason = '';
-
-                    const dashSplit = fullContent.split(/\s*[-–—:]\s*(.+)/);
-                    if (dashSplit.length > 1) {
-                        cropName = dashSplit[0].replace(/[*_]/g, '').trim();
-                        cropReason = dashSplit[1].replace(/[*_]/g, '').trim();
-                    } else {
-                        const boldMatch = fullContent.match(/^\*\*(.*?)\*\*(.*)/);
-                        if (boldMatch) {
-                            cropName = boldMatch[1].trim();
-                            cropReason = boldMatch[2].replace(/^[-/s:]+/, '').trim();
-                        } else {
-                            cropName = fullContent.replace(/[*_]/g, '').trim();
-                        }
-                    }
-
-                    const cropKey = getCropKeyFromName(cropName);
-                    const localizedName = getLocalizedCropName(cropName, lang);
+            // Priority 1: If server sent structured crops, populate directly
+            if (Array.isArray(serverCrops) && serverCrops.length > 0) {
+                serverCrops.forEach(sc => {
+                    const rawName = (typeof sc.name === 'string' && sc.name.trim()) 
+                        ? sc.name.trim().slice(0, 300) 
+                        : (sc.names?.en || sc.id || 'Crop');
+                    const localizedName = (sc.names && sc.names[lang]) ? sc.names[lang] : getLocalizedCropName(rawName, lang);
+                    const cat = normalizeCategory(sc.category);
+                    const localizedCatLabel = (sc.catLabels && sc.catLabels[lang]) ? sc.catLabels[lang] : getLocalizedCatLabel(cat, lang);
+                    const cropKey = sanitizeClassName(sc.slug || sc.id || getCropKeyFromName(rawName)) || 'crop';
+                    const reason = (typeof sc.reason === 'string' && sc.reason.trim()) 
+                        ? sc.reason.trim().slice(0, 300) 
+                        : (sc.aiTip?.[lang] || sc.aiTip?.en || `${localizedName} is well-suited for the current season and region.`);
+                    const sowingWindow = (typeof sc.sowingWindow === 'string' && sc.sowingWindow.trim())
+                        ? sc.sowingWindow.trim().slice(0, 300)
+                        : (sc.sowing?.[lang] || sc.sowing?.en || i18n.default_sowing || 'Seasonal sowing');
 
                     crops.push({
                         key: cropKey,
-                        rawName: cropName,
+                        rawName: rawName,
                         name: localizedName,
-                        reason: cropReason,
-                        meta: matchCropMetadata(cropName, lang)
+                        reason: reason,
+                        meta: {
+                            slug: sc.slug || cropKey,
+                            image: sc.image || getCropImageUrl(cropKey, rawName, sc.slug),
+                            category: cat,
+                            catLabel: localizedCatLabel,
+                            score: sc.evaluation?.score || 85,
+                            secondary: sc.secondary?.[lang] || sc.secondary?.en || (sc.names?.en ? `${sc.names.en}` : ''),
+                            varieties: sc.varieties || [i18n.default_variety || 'High Yielding Hybrid'],
+                            sowing: sowingWindow,
+                            soil: sc.soil?.[lang] || sc.soil?.en || (i18n.default_soil || 'Well-drained fertile loam'),
+                            water: sc.waterNeed || (i18n.default_water || 'Medium'),
+                            icon: sc.icon || 'fa-seedling'
+                        }
                     });
+                });
+            } else {
+                // Priority 2: Parse rawText safely and filter out any LLM reasoning or garbage lines
+                lines.forEach(line => {
+                    const numMatch = line.match(/^(\d+)[\.\)]\s*(.+)/);
+                    if (numMatch) {
+                        let fullContent = numMatch[2].trim();
+
+                        if (fullContent.match(/^(analyze|determine|thinking|consider|step\s*\d|weather telemetry|verified farmer|current month|agricultural season)/i)) {
+                            return;
+                        }
+
+                        fullContent = fullContent.replace(/^(\*{0,2}(?:cereals?|pulses?|vegetables?|fruits?|oilseeds?|cash crops?|fodder|commercial)\*{0,2}\s*[:\-–—]\s*)/i, '');
+                        fullContent = fullContent.replace(/^[\[\(](.*?)[\]\)]\s*[-–—:]*\s*/, '$1 - ');
+
+                        let cropName = '';
+                        let cropReason = '';
+
+                        const dashSplit = fullContent.split(/\s*[-–—]\s*(.+)/);
+                        if (dashSplit.length > 1) {
+                            cropName = dashSplit[0].replace(/[*_\[\]]/g, '').trim();
+                            cropReason = dashSplit[1].replace(/[*_]/g, '').trim();
+                        } else {
+                            const boldMatch = fullContent.match(/^\*\*(.*?)\*\*(.*)/);
+                            if (boldMatch) {
+                                cropName = boldMatch[1].trim();
+                                cropReason = boldMatch[2].replace(/^[-/s:]+/, '').trim();
+                            } else {
+                                const colonSplit = fullContent.split(/\s*[:]\s*(.+)/);
+                                if (colonSplit.length > 1) {
+                                    cropName = colonSplit[0].replace(/[*_\[\]]/g, '').trim();
+                                    cropReason = colonSplit[1].replace(/[*_]/g, '').trim();
+                                } else {
+                                    cropName = fullContent.replace(/[*_\[\]]/g, '').trim();
+                                }
+                            }
+                        }
+
+                        cropName = cropName.replace(/^(cereal|pulse|vegetable|fruit|oilseed|cash crop|commercial)\s*[:\-–—]\s*/i, '').trim();
+
+                        if (!cropName || cropName.match(/^(cereal|pulse|vegetable|fruit|oilseed|cash crop|crops?|none)$/i)) {
+                            return;
+                        }
+
+                        const cropKey = sanitizeClassName(getCropKeyFromName(cropName)) || 'crop';
+                        const localizedName = getLocalizedCropName(cropName, lang);
+
+                        crops.push({
+                            key: cropKey,
+                            rawName: cropName,
+                            name: localizedName,
+                            reason: cropReason,
+                            meta: matchCropMetadata(cropName, lang)
+                        });
+                    }
+                });
+            }
+
+            // Fallback guarantee: ensure at least 8 crops
+            if (crops.length === 0) {
+                CLIENT_SEASONAL_FALLBACK.forEach(sc => {
+                    const rawName = sc.name;
+                    const localizedName = getLocalizedCropName(rawName, lang);
+                    const cat = normalizeCategory(sc.category);
+                    const cropKey = sanitizeClassName(sc.id || getCropKeyFromName(rawName)) || 'crop';
+                    crops.push({
+                        key: cropKey,
+                        rawName: rawName,
+                        name: localizedName,
+                        reason: sc.reason,
+                        meta: {
+                            slug: cropKey,
+                            image: getCropImageUrl(cropKey, rawName),
+                            category: cat,
+                            catLabel: getLocalizedCatLabel(cat, lang),
+                            score: 85,
+                            secondary: rawName,
+                            varieties: [i18n.default_variety || 'High Yielding Hybrid'],
+                            sowing: sc.sowingWindow,
+                            soil: i18n.default_soil || 'Well-drained fertile loam',
+                            water: i18n.default_water || 'Medium',
+                            icon: 'fa-seedling'
+                        }
+                    });
+                });
+            }
+
+            lines.forEach(line => {
+                if (line.match(/Tip|Farming Tip|ರೈತರ ಸಲಹೆ|రైతు సూచన|వివరణ|ವಿவசாய குறிப்பு|കർഷക കുറിപ്പ്|किसान सलाह/i)) {
+                    tip = line.replace(/^.*?(Tip|Farming Tip|ರೈತರ ಸಲಹೆ|రైతు సూచన|వివరణ|ವಿவசாய குறிப்பு|കർഷക കുറിപ്പ്|किसान सलाह)\s*[:：\*\-]+\s*/i, '').replace(/[*_]/g, '').trim();
                     return;
                 }
 
-                if (line.match(/Tip|Farming Tip|ರೈತರ ಸಲಹೆ|రైతు సూచన|వివరణ|விவசாய குறிப்பு|കർഷക കുറിപ്പ്|किसान सलाह/i)) {
-                    tip = line.replace(/^.*?(Tip|Farming Tip|ರೈತರ ಸಲಹೆ|రైతు సూచన|వివరణ|விவசாய குறிப்பு|കർഷക കുറിപ്പ്|किसान सलाह)\s*[:：\*\-]+\s*/i, '').replace(/[*_]/g, '').trim();
-                    return;
-                }
-
-                if (line.match(/Caution|Warning|Alert|ఎచ్చరికే|హెచ్చరిక|జాగ్రత్త|எச்சரிக்கை|ജാഗ്രത|सावधानी/i)) {
-                    caution = line.replace(/^.*?(Caution|Warning|Alert|ఎచ్చరికే|హెచ్చరిక|జాగ్రత్త|எச்சரிக்கை|ജാഗ്രത|सावधानी)\s*[:：\*\-]+\s*/i, '').replace(/[*_]/g, '').trim();
+                if (line.match(/Caution|Warning|Alert|ಎಚ್ಚರಿಕೆ|ಹೆಚ್ಚరిక|జాగ్రత్త|எச்சரிக்கை|ജാഗ്രത|सावधानी/i)) {
+                    caution = line.replace(/^.*?(Caution|Warning|Alert|ಎಚ್ಚರಿಕೆ|ಹೆಚ್ಚరిక|జాగ్రత్త|எச்சரிக்கை|ജാഗ്രത|सावधानी)\s*[:：\*\-]+\s*/i, '').replace(/[*_]/g, '').trim();
                     return;
                 }
             });
@@ -5656,14 +6203,16 @@
             const dynamicLoc = locParts.length > 0 ? locParts.join(', ') : (currentState || 'Karnataka');
 
             const activeTip = tip || 'Seed treatment with Trichoderma improves germination and protects seedlings from soil-borne diseases.';
-            const activeCaution = caution || 'High humidity (65%) in the region. Ensure proper drainage and monitor for fungal diseases in crops.';
+            const activeCaution = caution || 'Moderate temperatures and seasonal moisture prevailing. Monitor field drainage and crop emergence.';
 
             // Category Filtering
-            const activeCat = window.currentSeasonalActiveCat || 'all';
+            const rawActiveCat = window.currentSeasonalActiveCat || 'all';
+            const activeCat = rawActiveCat === 'all' ? 'all' : normalizeCategory(rawActiveCat);
+
             const filteredCrops = activeCat === 'all'
                 ? crops
-                : crops.filter(c => (c.meta?.category || 'cereals') === activeCat || (activeCat === 'all'));
-            const displayCrops = filteredCrops.length > 0 ? filteredCrops : crops;
+                : crops.filter(c => normalizeCategory(c.meta?.category || c.category) === activeCat);
+            const displayCrops = filteredCrops;
 
             // EXACT 2-ROW CONSTRAINT: 3 columns x 2 rows = 6 crop cards initially
             const maxInitialRowsCount = 6;
@@ -5683,51 +6232,67 @@
             ];
 
             const categoryTabsHtml = categories.map(cat => {
-                const isActive = activeCat === cat.key ? 'seasonal-cat-pill active' : 'seasonal-cat-pill';
-                return `<button type="button" class="${isActive}" onclick="filterSeasonalCategory('${cat.key}')"><i class="${cat.iconClass}"></i> <span>${escapeHtml(cat.label)}</span></button>`;
+                const count = cat.key === 'all'
+                    ? crops.length
+                    : crops.filter(c => normalizeCategory(c.meta?.category || c.category) === cat.key).length;
+                const isActive = (activeCat === cat.key) ? 'seasonal-cat-pill active' : 'seasonal-cat-pill';
+                const isDimmed = count === 0 ? ' opacity: 0.55;' : '';
+                return `<button type="button" class="${isActive}" style="${isDimmed}" onclick="filterSeasonalCategory('${cat.key}')" data-category="${cat.key}" data-count="${count}"><i class="${cat.iconClass}"></i> <span>${escapeHtml(cat.label)} (${count})</span></button>`;
             }).join('');
 
             let cardsHtml = '';
-            cropsToShow.forEach((c, idx) => {
-                const originalIdx = window.lastSeasonalCropsList.indexOf(c);
-                const cardIdx = originalIdx >= 0 ? originalIdx : idx;
-                const imgSrc = c.meta?.image || getCropImageUrl(c.key, c.rawName || c.name, c.meta?.slug);
-
-                const score = c.meta.score || (idx < 2 ? 90 : (idx < 5 ? 80 : 75));
-                const suitPillClass = score >= 85 ? 'suit-pill-high' : (score >= 78 ? 'suit-pill-suitable' : 'suit-pill-moderate');
-                const suitLabel = score >= 85 
-                    ? (i18n.highly_suitable || '● Highly Suitable')
-                    : (score >= 78)
-                        ? (i18n.suitable || '● Suitable')
-                        : (i18n.moderately_suitable || '● Moderately Suitable');
-
-                const localizedCardName = getLocalizedCropName(c.rawName || c.name, lang);
-                const localizedCatLabel = getLocalizedCatLabel(c.meta.category, lang);
-
-                cardsHtml += `
-                    <div class="seasonal-card" onclick="openCropDetailsModal(${cardIdx})" tabindex="0" role="button" aria-label="${escapeHtml(localizedCardName)} - ${escapeHtml(i18n.view_details)}">
-                        <!-- Crop Image -->
-                        <div class="seasonal-card-thumb-box">
-                            <img src="${imgSrc}" alt="${escapeHtml(localizedCardName)}" class="seasonal-card-img" loading="lazy" onerror="this.onerror=null; this.src='assets/images/commodities/ragi.webp';">
-                        </div>
-
-                        <!-- Body -->
-                        <div class="seasonal-card-body">
-                            <h4 class="seasonal-card-title">${escapeHtml(localizedCardName)}</h4>
-                            <span class="seasonal-card-cat-label">${escapeHtml(localizedCatLabel)}</span>
-                            <div class="seasonal-card-suitability-pill ${suitPillClass}">
-                                <span>${escapeHtml(suitLabel)}</span>
-                            </div>
-                        </div>
-
-                        <!-- Footer -->
-                        <div class="seasonal-card-footer">
-                            <span>${escapeHtml(i18n.view_details || 'View Details')}</span>
-                            <i class="fas fa-arrow-right"></i>
-                        </div>
+            if (displayCrops.length === 0) {
+                const activeCatObj = categories.find(c => c.key === activeCat);
+                const activeCatLabel = activeCatObj ? activeCatObj.label : activeCat;
+                cardsHtml = `
+                    <div class="seasonal-empty-msg" style="grid-column: 1 / -1; width: 100%; text-align: center; padding: 2.5rem 1rem; color: var(--text-secondary); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; margin: 0.5rem 0;">
+                        <i class="fas fa-seedling" style="font-size: 1.8rem; margin-bottom: 0.6rem; opacity: 0.5; display: block;"></i>
+                        <span style="font-size: 0.95rem; font-weight: 500;">No ${escapeHtml(activeCatLabel)} recommendations for this season</span>
                     </div>
                 `;
-            });
+            } else {
+                cropsToShow.forEach((c, idx) => {
+                    const originalIdx = window.lastSeasonalCropsList.indexOf(c);
+                    const cardIdx = originalIdx >= 0 ? originalIdx : idx;
+                    const imgSrc = c.meta?.image || getCropImageUrl(c.key, c.rawName || c.name, c.meta?.slug);
+
+                    const score = c.meta?.score || (idx < 2 ? 90 : (idx < 5 ? 80 : 75));
+                    const rawSuit = score >= 85 ? 'suit-pill-high' : (score >= 78 ? 'suit-pill-suitable' : 'suit-pill-moderate');
+                    const suitPillClass = sanitizeClassName(rawSuit) || 'suit-pill-high';
+                    const suitLabel = score >= 85 
+                        ? (i18n.highly_suitable || '● Highly Suitable')
+                        : (score >= 78)
+                            ? (i18n.suitable || '● Suitable')
+                            : (i18n.moderately_suitable || '● Moderately Suitable');
+
+                    const localizedCardName = getLocalizedCropName(c.rawName || c.name, lang);
+                    const localizedCatLabel = getLocalizedCatLabel(c.meta?.category, lang);
+
+                    cardsHtml += `
+                        <div class="seasonal-card" onclick="openCropDetailsModal(${cardIdx})" tabindex="0" role="button" aria-label="${escapeHtml(localizedCardName)} - ${escapeHtml(i18n.view_details)}">
+                            <!-- Crop Image -->
+                            <div class="seasonal-card-thumb-box">
+                                <img src="${imgSrc}" alt="${escapeHtml(localizedCardName)}" class="seasonal-card-img" width="120" height="90" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='assets/images/placeholder.webp';">
+                            </div>
+
+                            <!-- Body -->
+                            <div class="seasonal-card-body">
+                                <h4 class="seasonal-card-title">${escapeHtml(localizedCardName)}</h4>
+                                <span class="seasonal-card-cat-label">${escapeHtml(localizedCatLabel)}</span>
+                                <div class="seasonal-card-suitability-pill ${suitPillClass}">
+                                    <span>${escapeHtml(suitLabel)}</span>
+                                </div>
+                            </div>
+
+                            <!-- Footer -->
+                            <div class="seasonal-card-footer">
+                                <span>${escapeHtml(i18n.view_details || 'View Details')}</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
 
             // Centered View More Crops Button
             let viewMoreBtnHtml = '';
@@ -5760,7 +6325,7 @@
                                 </div>
                                 <div class="seasonal-subtitle-text">${escapeHtml(i18n.seasonal_crops_subtitle || 'Recommendations based on weather, season & soil conditions')}</div>
                             </div>
-                            <button type="button" class="btn-seasonal-refresh" onclick="fetchSeasonalCrops(true)" title="Refresh Seasonal Crops">
+                            <button type="button" id="refreshSeasonalBtn" class="btn-seasonal-refresh" onclick="fetchSeasonalCrops(true)" title="Refresh Seasonal Crops">
                                 <i class="fas fa-sync-alt"></i> <span>${escapeHtml(i18n.refresh || 'Refresh')}</span>
                             </button>
                         </div>
@@ -5806,18 +6371,18 @@
         }
 
         function filterSeasonalCategory(catKey) {
-            window.currentSeasonalActiveCat = catKey;
+            window.currentSeasonalActiveCat = sanitizeClassName(catKey) || 'all';
             const box = document.getElementById('seasonalCropBox');
-            if (box && window.lastSeasonalRecommendationRaw) {
-                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw);
+            if (box && (window.lastSeasonalServerCrops || window.lastSeasonalRecommendationRaw)) {
+                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw, window.lastSeasonalServerCrops);
             }
         }
 
         function toggleSeasonalCropsExpansion() {
             window.seasonalCropsExpanded = !window.seasonalCropsExpanded;
             const box = document.getElementById('seasonalCropBox');
-            if (box && window.lastSeasonalRecommendationRaw) {
-                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw);
+            if (box && (window.lastSeasonalServerCrops || window.lastSeasonalRecommendationRaw)) {
+                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw, window.lastSeasonalServerCrops);
             }
             if (!window.seasonalCropsExpanded) {
                 const seasonalHeader = document.querySelector('.seasonal-header-row') || document.getElementById('seasonalCropBox');
@@ -5827,31 +6392,121 @@
             }
         }
 
+        
+        // Instant In-Memory Zero-Network Re-renderer on Language Switch
+        function reRenderSeasonalCropsCurrentLanguage(targetLang) {
+            const box = document.getElementById('seasonalCropBox');
+            if (!box) return;
+            let fallback = null;
+            try {
+                if (typeof CLIENT_SEASONAL_FALLBACK !== 'undefined') fallback = CLIENT_SEASONAL_FALLBACK;
+            } catch(e) {}
+            if (!fallback && window.CLIENT_SEASONAL_FALLBACK) fallback = window.CLIENT_SEASONAL_FALLBACK;
+            const crops = window.lastSeasonalServerCrops || fallback;
+            const rawRec = window.lastSeasonalRecommendationRaw || '';
+            if (crops && crops.length > 0 && typeof renderSeasonalCropsUI === 'function') {
+                box.innerHTML = renderSeasonalCropsUI(rawRec, crops);
+            }
+        }
+        window.reRenderSeasonalCropsCurrentLanguage = reRenderSeasonalCropsCurrentLanguage;
+
         async function fetchSeasonalCrops(force = false) {
             const box = document.getElementById('seasonalCropBox');
             if (!box) return;
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const cachedRec = localStorage.getItem('krishi_seasonal_rec_' + lang);
+            const i18n = CROP_MODAL_I18N[lang] || CROP_MODAL_I18N['en'];
 
-            // Instant Cache-First Render
-            if (cachedRec && !force) {
-                window.lastSeasonalRecommendationRaw = cachedRec;
-                box.innerHTML = renderSeasonalCropsUI(cachedRec);
-            } else if (!cachedRec && (!box.innerHTML || box.innerHTML.includes('Analyzing seasonal crop'))) {
-                box.innerHTML = `
-                    <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-secondary); font-size: 0.85rem;">
-                        <i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.3rem; margin-bottom: 0.5rem;"></i><br>
-                        Analyzing seasonal crop recommendations...
-                    </div>
-                `;
+            const currentDist = currentDistrict || currentCity || 'default';
+            const currentMonth = new Date().getMonth();
+            const neutralCacheKey = `krishi_seasonal_neutral_${currentDist}_${currentMonth}`;
+
+            // Refresh button clears cache and refetches
+            if (force) {
+                try {
+                    localStorage.removeItem(neutralCacheKey);
+                    localStorage.removeItem(`${neutralCacheKey}_rec`);
+                    localStorage.removeItem('krishi_seasonal_rec_' + lang);
+                    localStorage.removeItem('krishi_seasonal_crops_' + lang);
+                } catch(e) {}
+                delete window.lastSeasonalRecommendationRaw;
+                delete window.lastSeasonalServerCrops;
             }
+
+            // Instant In-Memory Re-render (0 network calls on language switch)
+            if (window.lastSeasonalServerCrops && window.lastSeasonalServerCrops.length > 0 && !force) {
+                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw, window.lastSeasonalServerCrops);
+                return;
+            }
+
+            let cachedCrops = null;
+            let cachedRec = null;
+            try {
+                cachedCrops = JSON.parse(localStorage.getItem(neutralCacheKey));
+                cachedRec = localStorage.getItem(`${neutralCacheKey}_rec`);
+            } catch(e) {}
+
+            // Instant Neutral Cache-First Render
+            if (cachedCrops && cachedCrops.length > 0 && !force) {
+                window.lastSeasonalRecommendationRaw = cachedRec;
+                window.lastSeasonalServerCrops = cachedCrops;
+                box.innerHTML = renderSeasonalCropsUI(cachedRec, cachedCrops);
+                return;
+            }
+
+            // Item 5b: Show loading skeleton while waiting
+            const skeletonCards = Array.from({ length: 6 }).map(() => `
+                <div class="seasonal-skeleton-card">
+                    <div class="seasonal-skeleton-shimmer" style="height: 110px; border-radius: 10px; background: rgba(255,255,255,0.06);"></div>
+                    <div class="seasonal-skeleton-shimmer" style="height: 18px; width: 65%; border-radius: 4px; background: rgba(255,255,255,0.06);"></div>
+                    <div class="seasonal-skeleton-shimmer" style="height: 14px; width: 40%; border-radius: 4px; background: rgba(255,255,255,0.06);"></div>
+                    <div class="seasonal-skeleton-shimmer" style="height: 22px; width: 50%; border-radius: 12px; background: rgba(255,255,255,0.06); margin-top: auto;"></div>
+                </div>
+            `).join('');
+
+            box.innerHTML = `
+                <div class="seasonal-section-container" id="seasonalContainerLayout" aria-busy="true">
+                    <div class="seasonal-main-box">
+                        <div class="seasonal-header-row">
+                            <div class="seasonal-title-wrap">
+                                <div class="seasonal-title-line">
+                                    <i class="fas fa-leaf seasonal-leaf-icon"></i>
+                                    <h3 class="seasonal-title-text">${escapeHtml(i18n.seasonal_crops_title || 'Seasonal Crops')}</h3>
+                                </div>
+                                <div class="seasonal-subtitle-text">${escapeHtml(i18n.seasonal_crops_subtitle || 'Recommendations based on weather, season & soil conditions')}</div>
+                            </div>
+                        </div>
+                        <div class="seasonal-cards-grid" style="margin-top: 1rem;">
+                            ${skeletonCards}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const renderFallback = (fallbackServerData = null) => {
+                const cropsToUse = (fallbackServerData && Array.isArray(fallbackServerData.crops) && fallbackServerData.crops.length >= 6)
+                    ? fallbackServerData.crops
+                    : CLIENT_SEASONAL_FALLBACK;
+                const summaryToUse = (fallbackServerData && (fallbackServerData.summary || fallbackServerData.recommendation))
+                    ? (fallbackServerData.summary || fallbackServerData.recommendation)
+                    : 'Seasonal crop recommendations';
+                window.lastSeasonalRecommendationRaw = summaryToUse;
+                window.lastSeasonalServerCrops = cropsToUse;
+                try {
+                    localStorage.setItem(neutralCacheKey, JSON.stringify(cropsToUse));
+                    if (summaryToUse) localStorage.setItem(`${neutralCacheKey}_rec`, summaryToUse);
+                    localStorage.setItem('krishi_seasonal_rec_' + lang, summaryToUse);
+                    localStorage.setItem('krishi_seasonal_crops_' + lang, JSON.stringify(cropsToUse));
+                } catch(e) {}
+                box.innerHTML = renderSeasonalCropsUI(summaryToUse, cropsToUse);
+            };
 
             try {
                 const locParts = [currentDistrict || currentCity, currentState].filter(Boolean);
                 const locString = locParts.length > 0 ? `${locParts.join(', ')}, India` : (currentState ? `${currentState}, India` : 'Karnataka, India');
 
+                // Item 5a: Raise AbortController timeout from 6000 to 20000 ms
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 6000);
+                const timeoutId = setTimeout(() => controller.abort(), 20000);
 
                 const res = await fetch(`${API_BASE_URL}/ai-advisory/seasonal`, {
                     method: 'POST',
@@ -5867,36 +6522,48 @@
                 });
                 clearTimeout(timeoutId);
 
-                const data = await res.json();
-                if (data.recommendation) {
-                    window.lastSeasonalRecommendationRaw = data.recommendation;
-                    try { localStorage.setItem('krishi_seasonal_rec_' + lang, data.recommendation); } catch(e) {}
-                    box.innerHTML = renderSeasonalCropsUI(data.recommendation);
-                } else if (!cachedRec) {
-                    box.innerHTML = '<p style="color: var(--text-secondary); padding: 0.5rem 0; font-size: 0.84rem;">No seasonal recommendations available at this time.</p>';
+                // Handle HTTP error responses (e.g. 429, 500)
+                if (!res.ok) {
+                    let errBody = null;
+                    try {
+                        const errText = await res.text();
+                        errBody = errText ? JSON.parse(errText) : null;
+                    } catch(e) {}
+                    renderFallback(errBody);
+                    return;
+                }
+
+                let data = null;
+                try {
+                    const text = await res.text();
+                    data = text ? JSON.parse(text) : null;
+                } catch(parseErr) {
+                    data = null;
+                }
+
+                if (data && Array.isArray(data.crops) && data.crops.length >= 6) {
+                    const recText = data.summary || data.recommendation || '';
+                    window.lastSeasonalRecommendationRaw = recText;
+                    window.lastSeasonalServerCrops = data.crops;
+                    try { 
+                        localStorage.setItem(neutralCacheKey, JSON.stringify(data.crops));
+                        if (recText) localStorage.setItem(`${neutralCacheKey}_rec`, recText);
+                        if (recText) localStorage.setItem('krishi_seasonal_rec_' + lang, recText);
+                        localStorage.setItem('krishi_seasonal_crops_' + lang, JSON.stringify(data.crops));
+                    } catch(e) {}
+                    box.innerHTML = renderSeasonalCropsUI(recText, data.crops);
+                } else if (data && data.crops && Array.isArray(data.crops) && data.crops.length > 0) {
+                    box.innerHTML = renderSeasonalCropsUI(data.summary || '', data.crops);
+                } else {
+                    renderFallback(data);
                 }
             } catch (e) {
-                if (!cachedRec) {
-                    const fallbackRec = `
-1. Paddy (Rice) - Good rainfall and humidity favor vegetative growth.
-2. Ragi (Finger Millet) - Drought resilient with high nutritional value.
-3. Tur Dal (Pigeon Pea) - Enriches soil nitrogen through root nodulation.
-4. Okra (Bhindi) - Fast growing vegetable for current season.
-5. Groundnut - Well aerated sandy loam soils in the region.
-6. Green Gram (Moong) - Short duration pulse for crop rotation.
-7. Coconut - Highly suitable for coastal and tropical agro-climatic conditions.
-8. Arecanut - Suitable coastal red laterite soil and humid regime.
-9. Maize (Corn) - Favorable temperature and sunshine.
-Tip: Seed treatment with Trichoderma improves germination and protects seedlings from soil-borne diseases.
-Caution: High humidity (65%) in the region. Ensure proper drainage and monitor for fungal diseases in crops.
-`;
-                    window.lastSeasonalRecommendationRaw = fallbackRec;
-                    try { localStorage.setItem('krishi_seasonal_rec_' + lang, fallbackRec); } catch(err) {}
-                    box.innerHTML = renderSeasonalCropsUI(fallbackRec);
-                }
+                // Timeout, network failure, or abort -> fallback
+                renderFallback(null);
             }
         }
 
+        window.fetchSeasonalCrops = fetchSeasonalCrops;
         setTimeout(() => fetchSeasonalCrops(false), 50);
         document.getElementById('refreshSeasonalBtn')?.addEventListener('click', () => fetchSeasonalCrops(true));
 
@@ -5967,6 +6634,7 @@ Caution: High humidity (65%) in the region. Ensure proper drainage and monitor f
         document.getElementById('closeChat')?.addEventListener('click', () => chatbotWidget.classList.remove('active'));
 
         let chatPending = false; // Prevent duplicate sends
+        const chatHistory = [];  // Rolling conversation history for context-aware follow-ups
 
         function formatBotMessage(text) {
             if (!text) return '';
@@ -5986,16 +6654,22 @@ Caution: High humidity (65%) in the region. Ensure proper drainage and monitor f
             chatPending = true;
             const sendBtn = document.getElementById('sendChat');
             if (sendBtn) sendBtn.disabled = true;
+            chatInputEl.disabled = true;
 
             const chatBody = document.getElementById('chatBody');
             // Escape user message to prevent XSS
             chatBody.innerHTML += `<div class="chat-bubble user">${escapeHtml(msg)}</div>`;
+            chatHistory.push({ role: 'user', content: msg });
+            if (chatHistory.length > 8) chatHistory.splice(0, chatHistory.length - 8);
             chatInputEl.value = '';
             chatBody.scrollTop = chatBody.scrollHeight;
 
             const typingId = 'typing-' + Date.now();
             chatBody.innerHTML += `<div id="${typingId}" class="chat-bubble bot"><i class="fas fa-ellipsis-h fa-fade"></i></div>`;
             chatBody.scrollTop = chatBody.scrollHeight;
+
+            const abortController = new AbortController();
+            const timeoutId = setTimeout(() => abortController.abort(), 12000); // 12s client timeout
 
             try {
                 // Build location string from verified app state
@@ -6008,13 +6682,16 @@ Caution: High humidity (65%) in the region. Ensure proper drainage and monitor f
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`
                     },
+                    signal: abortController.signal,
                     body: JSON.stringify({
                         weatherData: lastWeatherData,
                         message: msg,
                         language: currentLang,
-                        location: locString
+                        location: locString,
+                        history: chatHistory.slice(-6)
                     })
                 });
+                clearTimeout(timeoutId);
 
                 const typingEl = document.getElementById(typingId);
                 if (typingEl) typingEl.remove();
@@ -6027,6 +6704,7 @@ Caution: High humidity (65%) in the region. Ensure proper drainage and monitor f
                     const data = await res.json();
                     const advice = data.advice;
                     if (advice && advice.trim()) {
+                        chatHistory.push({ role: 'assistant', content: advice.trim() });
                         chatBody.innerHTML += `<div class="chat-bubble bot">${formatBotMessage(advice)}</div>`;
                     } else {
                         chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #f59e0b;"><i class="fas fa-info-circle"></i> No response received. Please try rephrasing your question.</div>`;
@@ -6034,13 +6712,19 @@ Caution: High humidity (65%) in the region. Ensure proper drainage and monitor f
                 }
                 chatBody.scrollTop = chatBody.scrollHeight;
             } catch (e) {
+                clearTimeout(timeoutId);
                 const typingEl = document.getElementById(typingId);
                 if (typingEl) typingEl.remove();
-                chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-wifi"></i> Network error. Please check your connection and try again.</div>`;
+                if (e.name === 'AbortError') {
+                    chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-clock"></i> Request timed out. Please try again.</div>`;
+                } else {
+                    chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-wifi"></i> Network error. Please check your connection and try again.</div>`;
+                }
                 chatBody.scrollTop = chatBody.scrollHeight;
             } finally {
                 chatPending = false;
                 if (sendBtn) sendBtn.disabled = false;
+                chatInputEl.disabled = false;
                 chatInputEl.focus();
             }
         }
@@ -6065,13 +6749,7 @@ function openFarmerSettingsModal(e) {
             if (modal) modal.classList.remove('active');
         }
 
-        window.addEventListener('krishi:languageChanged', () => {
-            fetchSeasonalCrops();
-            if (lastAdvisedCrop) {
-                fetchCropAdvice(lastAdvisedCrop);
-            }
-            updateTodayAgriStatus(lastWeatherData, lastForecastData);
-        });
+// Duplicate language listener removed (0 extra API calls)
     </script>
 
     
@@ -6081,7 +6759,7 @@ function openFarmerSettingsModal(e) {
             <!-- Modal Header -->
             <div class="crop-modal-header">
                 <div class="crop-modal-hero">
-                    <img id="cropModalImg" src="assets/images/commodities/ragi.webp" alt="Crop" class="crop-modal-thumb" onerror="this.src='assets/images/commodities/ragi.webp';" loading="lazy">
+                    <img id="cropModalImg" src="assets/images/commodities/ragi.webp" alt="Crop Preview" class="crop-modal-thumb" width="80" height="80" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='assets/images/placeholder.webp';">
                     <div class="crop-modal-title-box">
                         <h3 id="cropModalTitle">Crop Details</h3>
                         <div class="crop-modal-sub" id="cropModalSecondary">Cereal Crop</div>
@@ -6291,7 +6969,7 @@ function openFarmerSettingsModal(e) {
                 
                 return `
                     <div class="mandi-preview-item">
-                        <img src="${imgUrl}" alt="${escapeHtml(translatedComm)}" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(item.commodity)}')" loading="lazy">
+                        <img src="${imgUrl}" alt="${escapeHtml(translatedComm)}" class="mandi-preview-thumb" width="48" height="48" loading="lazy" decoding="async" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(item.commodity)}')">
                         <div class="mandi-item-content">
                             <div class="mandi-item-top">
                                 <span class="mandi-commodity-name">${escapeHtml(translatedComm)}</span>
@@ -6324,14 +7002,14 @@ function openFarmerSettingsModal(e) {
                     : rawCommodity;
                 const imgUrl = (window.CommodityImageService && CommodityImageService.getCommodityImageUrl)
                     ? CommodityImageService.getCommodityImageUrl(rawCommodity)
-                    : 'assets/images/commodities/paddy.png';
+                    : 'assets/images/commodities/paddy.webp';
                 const safeCommodity = escapeHtml(translatedComm);
                 const safeMarket = escapeHtml(r.market || 'Local Mandi');
                 const price = Number(r.modal_price || r.max_price || 0).toLocaleString('en-IN');
                 
                 return `
                     <div class="mandi-preview-item">
-                        <img src="${imgUrl}" alt="${safeCommodity}" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(rawCommodity)}')" loading="lazy">
+                        <img src="${imgUrl}" alt="${safeCommodity}" class="mandi-preview-thumb" width="48" height="48" loading="lazy" decoding="async" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(rawCommodity)}')">
                         <div class="mandi-item-content">
                             <div class="mandi-item-top">
                                 <span class="mandi-commodity-name">${safeCommodity}</span>
@@ -6356,20 +7034,26 @@ function openFarmerSettingsModal(e) {
                 return;
             }
 
-            renderDefaultMandiFallbackItems(lang);
-
             try {
                 if (marketFetchAbortController) marketFetchAbortController.abort();
                 marketFetchAbortController = new AbortController();
 
                 const queryState = currentState || 'Karnataka';
-                const res = await fetch(`${API_BASE_URL}/market-prices?state=${encodeURIComponent(queryState)}&limit=4`, {
+                let res = await fetch(`${API_BASE_URL}/market-prices?state=${encodeURIComponent(queryState)}&limit=4`, {
                     signal: marketFetchAbortController.signal
                 });
-                const data = await res.json();
+                let data = await res.json();
+                if ((!data.success || !Array.isArray(data.records) || data.records.length === 0) && queryState) {
+                    res = await fetch(`${API_BASE_URL}/market-prices?limit=4`, {
+                        signal: marketFetchAbortController.signal
+                    });
+                    data = await res.json();
+                }
                 if (data.success && Array.isArray(data.records) && data.records.length > 0) {
                     lastMarketRecords = data.records.slice(0, 4);
                     renderMandiPreviewItems(lastMarketRecords, lang);
+                } else {
+                    renderDefaultMandiFallbackItems(lang);
                 }
             } catch(e) {
                 if (e.name !== 'AbortError') {
@@ -6396,7 +7080,7 @@ function openFarmerSettingsModal(e) {
 
             grid.innerHTML = articles.map(art => {
                 const imgHtml = art.urlToImage
-                    ? `<img src="${escapeHtml(art.urlToImage)}" loading="lazy" class="news-preview-img" alt="News Image" onerror="this.outerHTML='<div class=\\'news-no-img-placeholder\\' style=\\'height:120px; display:flex; align-items:center; justify-content:center; background:#1e293b; color:#94a3b8; font-size:0.75rem;\\'><i class=\\'fas fa-image\\'></i>&nbsp;${escapeHtml(imgUnavailable)}</div>'">`
+                    ? `<img src="${escapeHtml(art.urlToImage)}" width="200" height="120" loading="lazy" decoding="async" class="news-preview-img" alt="${escapeHtml(art.title || 'News Image')}" onerror="this.outerHTML='<div class=\\'news-no-img-placeholder\\' style=\\'height:120px; display:flex; align-items:center; justify-content:center; background:#1e293b; color:#94a3b8; font-size:0.75rem;\\'><i class=\\'fas fa-image\\'></i>&nbsp;${escapeHtml(imgUnavailable)}</div>'">`
                     : `<div class="news-no-img-placeholder" style="height:120px; display:flex; align-items:center; justify-content:center; background:#1e293b; color:#94a3b8; font-size:0.75rem;"><i class="fas fa-image"></i>&nbsp;${escapeHtml(imgUnavailable)}</div>`;
                 
                 const pubDateStr = art.publishedAt ? new Date(art.publishedAt).toLocaleDateString() : todayText;
@@ -6468,7 +7152,7 @@ function openFarmerSettingsModal(e) {
         <div class="crop-modal-dialog">
             <div class="crop-modal-header">
                 <div class="crop-modal-hero">
-                    <img id="cropModalImg" src="assets/images/commodities/ragi.webp" alt="Crop" class="crop-modal-thumb" loading="lazy">
+                    <img id="cropModalImg" src="assets/images/commodities/ragi.webp" alt="Crop Preview" class="crop-modal-thumb" width="80" height="80" loading="lazy" decoding="async" onerror="this.onerror=null; this.src='assets/images/placeholder.webp';">
                     <div class="crop-modal-title-box">
                         <h3 id="cropModalTitle">Crop Name</h3>
                         <div class="crop-modal-sub" id="cropModalSecondary">Secondary / Botanical Name</div>
@@ -6553,28 +7237,72 @@ function openFarmerSettingsModal(e) {
 
     
 
-        <!-- In-App Notification Center Modal -->
-    <div id="notificationCenterModal" class="loc-modal-backdrop" style="display: none;">
-        <div class="loc-modal-box" style="max-width: 480px;">
-            <div class="loc-modal-header" style="justify-content: space-between;">
-                <h3 style="margin: 0; font-size: 1.05rem;"><i class="fas fa-bell" style="color: #22c55e;"></i> &nbsp;Live Alerts & Notifications</h3>
-                <button type="button" onclick="krishiFCM.closeNotificationCenter()" style="background: none; border: none; color: var(--text-secondary); font-size: 1.1rem; cursor: pointer;"><i class="fas fa-xmark"></i></button>
-            </div>
-            <div style="padding: 0.75rem 1.25rem; background: var(--bg-subtle, rgba(255,255,255,0.02)); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem;">
-                <span style="color: var(--text-secondary);">Push Status:</span>
-                <button type="button" onclick="krishiFCM.requestPermissionAndRegister()" style="background: var(--primary, #16a34a); color: white; border: none; padding: 0.25rem 0.65rem; border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;"><i class="fas fa-shield-halved"></i> Enable Push Alerts</button>
-            </div>
-            <div id="notificationHistoryList" style="max-height: 380px; overflow-y: auto; padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.6rem;">
-                <!-- Rendered dynamically by krishiFCM.openNotificationCenter() -->
-            </div>
-            <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--border-color); text-align: right; background: var(--bg-subtle);">
-                <button type="button" onclick="krishiFCM.closeNotificationCenter()" style="background: var(--bg-surface); border: 1px solid var(--border-color); color: var(--text-primary); padding: 0.4rem 0.9rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;">Close</button>
-            </div>
-        </div>
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;">
+        <!-- Rendered dynamically by krishiFCM -->
     </div>
 
     <!-- Firebase Cloud Messaging Client -->
-    <script src="assets/js/fcm-client.js"></script>
+    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+
+    <!-- How is this calculated? Thresholds Modal (Item 4) -->
+    <div id="thresholdsModal" class="loc-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">
+        <div class="glass glass-card" style="background: var(--bg-surface, #1e293b); color: var(--text-primary, #ffffff); max-width: 620px; width: 92%; max-height: 85vh; overflow-y: auto; border-radius: 16px; padding: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
+                <h3 style="margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 8px;">
+                    <i class="fas fa-sliders" style="color: #22c55e;"></i> Agronomic Advisory Thresholds
+                </h3>
+                <button type="button" onclick="closeThresholdsModal()" style="background: none; border: none; font-size: 1.2rem; color: var(--text-secondary); cursor: pointer;" aria-label="Close">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <div style="font-size: 0.84rem; line-height: 1.6; color: var(--text-secondary);">
+                <p style="margin-top: 0; color: var(--text-primary);">Our daily agricultural status is calculated deterministically from verified numerical weather models. Zero AI models generate facts or severity thresholds.</p>
+                <div style="margin-bottom: 0.75rem; background: var(--bg-subtle, rgba(255,255,255,0.03)); padding: 0.75rem; border-radius: 8px;">
+                    <strong style="color: var(--text-primary);"><i class="fas fa-cloud-showers-heavy" style="color: #3b82f6;"></i> Rainfall Thresholds (24h & 48h)</strong>
+                    <ul style="margin: 4px 0 0 1.2rem; padding: 0;">
+                        <li><strong>None:</strong> &lt; 1 mm (Dry window)</li>
+                        <li><strong>Light:</strong> 1 - 2.5 mm</li>
+                        <li><strong>Moderate:</strong> 2.5 - 7.5 mm/h or 10 - 25 mm/day</li>
+                        <li><strong>Heavy:</strong> &ge; 7.5 mm/h or &ge; 50 mm/day (Delay operations, clear drains)</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 0.75rem; background: var(--bg-subtle, rgba(255,255,255,0.03)); padding: 0.75rem; border-radius: 8px;">
+                    <strong style="color: var(--text-primary);"><i class="fas fa-temperature-high" style="color: #ef4444;"></i> Temperature & Stress Thresholds</strong>
+                    <ul style="margin: 4px 0 0 1.2rem; padding: 0;">
+                        <li><strong>Caution:</strong> Day Max &ge; 35°C</li>
+                        <li><strong>Severe Heat Stress:</strong> Day Max &ge; 40°C (Irrigate before 8 AM)</li>
+                        <li><strong>Cold Stress:</strong> Night Min &le; 10°C (Winter / Rabi season)</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 0.75rem; background: var(--bg-subtle, rgba(255,255,255,0.03)); padding: 0.75rem; border-radius: 8px;">
+                    <strong style="color: var(--text-primary);"><i class="fas fa-shield-virus" style="color: #ea580c;"></i> Humidity & Disease Risk Thresholds</strong>
+                    <ul style="margin: 4px 0 0 1.2rem; padding: 0;">
+                        <li><strong>High Risk:</strong> Humidity &ge; 80% for &ge; 6 hours with temperature 20°C - 30°C (Fungal risk)</li>
+                        <li><strong>Moderate Risk:</strong> Humidity 70% - 80%</li>
+                        <li><strong>Low Risk:</strong> Humidity &lt; 60%</li>
+                    </ul>
+                </div>
+                <div style="margin-bottom: 0.75rem; background: var(--bg-subtle, rgba(255,255,255,0.03)); padding: 0.75rem; border-radius: 8px;">
+                    <strong style="color: var(--text-primary);"><i class="fas fa-wind" style="color: #10b981;"></i> Wind Speed & Spraying Window Thresholds</strong>
+                    <ul style="margin: 4px 0 0 1.2rem; padding: 0;">
+                        <li><strong>Spraying Not Advised:</strong> Wind speed &gt; 15 km/h (chemical drift risk)</li>
+                        <li><strong>Crop Damage Risk:</strong> Wind speed &gt; 40 km/h (foliage damage / lodging)</li>
+                    </ul>
+                </div>
+                <div style="background: var(--bg-subtle, rgba(255,255,255,0.03)); padding: 0.75rem; border-radius: 8px;">
+                    <strong style="color: var(--text-primary);"><i class="fas fa-faucet-drip" style="color: #06b6d4;"></i> Irrigation Need Threshold</strong>
+                    <p style="margin: 4px 0 0 0;">Irrigation is automatically deferred if &ge; 10 mm rainfall is forecasted within the next 24 hours.</p>
+                </div>
+            </div>
+            <div style="text-align: right; margin-top: 1rem;">
+                <button type="button" onclick="closeThresholdsModal()" class="btn-primary" style="padding: 6px 16px; font-size: 0.85rem;">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
 </body>
 
 </html>

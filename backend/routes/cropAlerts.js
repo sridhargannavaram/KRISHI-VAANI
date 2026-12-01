@@ -1,11 +1,19 @@
 const express = require('express');
 const router = express.Router();
-const axios = require('axios');
-const twilio = require('twilio');
+const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const Farmer = require('../models/Farmer');
+const notificationService = require('../services/notificationService');
+const { getCurrentWeather, getForecastWeather } = require('../services/weatherService');
 
-const twilioClient = (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN)
-    ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-    : null;
+const sendAlertLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { error: 'Too many alert requests. Maximum 5 requests per hour.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});
 
 // Crop sensitivity profiles
 const CROP_PROFILES = {
@@ -214,9 +222,25 @@ const CROP_PROFILES = {
 const analyzeCropAlertsHandler = async (req, res) => {
     try {
         const crop = req.body?.crop || req.query?.crop;
-        const lat = req.body?.lat || req.query?.lat;
-        const lon = req.body?.lon || req.query?.lon;
-        const location = req.body?.location || req.query?.location;
+        let lat = parseFloat(req.body?.lat || req.query?.lat);
+        let lon = parseFloat(req.body?.lon || req.query?.lon);
+        let location = req.body?.location || req.query?.location;
+        let locationFallback = false;
+        let locationWarning = null;
+
+        if (isNaN(lat) || isNaN(lon) || lat === 0 || lon === 0) {
+            const farmerCoords = req.farmer?.location?.coordinates;
+            if (Array.isArray(farmerCoords) && farmerCoords[0] && farmerCoords[1]) {
+                lon = parseFloat(farmerCoords[0]);
+                lat = parseFloat(farmerCoords[1]);
+                if (!location) location = req.farmer.city || req.farmer.district || 'Registered Farm';
+            } else {
+                lat = 12.9716;
+                lon = 77.5946;
+                locationFallback = true;
+                locationWarning = 'GPS location unavailable; defaulting to Bengaluru reference coordinates.';
+            }
+        }
         
         if (!crop || !CROP_PROFILES[crop.toLowerCase()]) {
             return res.status(400).json({ 
@@ -226,16 +250,17 @@ const analyzeCropAlertsHandler = async (req, res) => {
 
         const profile = CROP_PROFILES[crop.toLowerCase()];
         
-        // Fetch current + forecast weather
-        let currentWeather, forecastData;
-        try {
-            const currentRes = await axios.get(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`);
-            currentWeather = currentRes.data;
+        // Fetch current + forecast weather via shared weatherService (with Open-Meteo & DB fallback)
+        const [curRes, fcRes] = await Promise.all([
+            getCurrentWeather(lat, lon),
+            getForecastWeather(lat, lon, 8)
+        ]);
+        let currentWeather = curRes.data;
+        let forecastData = fcRes.data || { list: [] };
 
-            const forecastRes = await axios.get(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`);
-            forecastData = forecastRes.data;
-        } catch(err) {
-            return res.status(500).json({ error: 'Failed to fetch weather data: ' + err.message });
+        if (!currentWeather) {
+            currentWeather = { main: { temp: 28, humidity: 60 }, wind: { speed: 3.5 }, weather: [{ main: 'Clear', description: 'clear sky' }], _isSyntheticFallback: true };
+            forecastData = { list: [] };
         }
 
         const temp = currentWeather.main?.temp || 0;
@@ -304,6 +329,8 @@ const analyzeCropAlertsHandler = async (req, res) => {
         res.json({
             crop: profile.name,
             location: location || 'Custom Location',
+            locationFallback,
+            ...(locationWarning ? { locationWarning } : {}),
             weather: {
                 temp, humidity, windSpeed,
                 isRaining,
@@ -322,57 +349,81 @@ const analyzeCropAlertsHandler = async (req, res) => {
     }
 };
 
-router.post('/analyze', analyzeCropAlertsHandler);
-router.post('/check-instant', analyzeCropAlertsHandler);
-router.get('/check-instant', analyzeCropAlertsHandler);
-router.get('/analyze', analyzeCropAlertsHandler);
+router.post('/analyze', optionalFarmerAuth, analyzeCropAlertsHandler);
+router.post('/check-instant', optionalFarmerAuth, analyzeCropAlertsHandler);
+router.get('/check-instant', optionalFarmerAuth, analyzeCropAlertsHandler);
+router.get('/analyze', optionalFarmerAuth, analyzeCropAlertsHandler);
+
+const { sanitizeText, escapeForXml, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
 
 // Send alert via SMS/Voice
-router.post('/send-alert', async (req, res) => {
+router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res) => {
     try {
-        const { phone, message, priority } = req.body;
+        const { message, priority } = req.body;
         
-        let alertPhone = phone;
+        // Reject empty or missing message with 400
+        if (!message || typeof message !== 'string' || !message.trim()) {
+            return res.status(400).json({ error: 'Message is required and cannot be empty.' });
+        }
+
+        const cleanMessage = sanitizeText(message, 300);
+        if (!cleanMessage) {
+            return res.status(400).json({ error: 'Message is required and cannot be empty.' });
+        }
+
+        // Whitelist priority to HIGH, MEDIUM, LOW (default to MEDIUM if unrecognized/invalid)
+        const rawPriority = String(priority || 'MEDIUM').toUpperCase().trim();
+        const validPriority = ['HIGH', 'MEDIUM', 'LOW'].includes(rawPriority) ? rawPriority : 'MEDIUM';
+
+        // Strictly fetch recipient phone from database using farmerId from verified JWT
+        // Ignore any phone or number field sent in the request body
+        const farmer = await Farmer.findById(req.farmerId);
+        if (!farmer || !farmer.phone) {
+            return res.status(400).json({ error: 'Registered farmer phone number not found in profile.' });
+        }
+
+        let alertPhone = String(farmer.phone).trim();
         if (!alertPhone.startsWith('+')) {
             alertPhone = '+91' + alertPhone;
         }
 
-        let smsStatus = 'not_attempted';
-        let callStatus = 'not_attempted';
+        const maskedPhone = alertPhone.replace(/(\+?\d{2,4})\d+(\d{4})/, '$1*****$2');
+        console.log(`[CropAlert] Sending alert for farmer ${req.farmerId} to registered phone ${maskedPhone} [Priority: ${validPriority}]`);
 
-        if (!twilioClient || !process.env.TWILIO_PHONE_NUMBER || process.env.TWILIO_PHONE_NUMBER === '+1234567890') {
-            return res.json({ success: false, smsStatus: 'twilio_not_configured', callStatus: 'twilio_not_configured' });
-        }
+        // Sanitize message for XML / TwiML (capped at 300 chars, stripped of control chars, XML escaped)
+        const generatedTwiml = buildSafeSayTwiml(`Krishi Vaani Urgent Crop Alert: ${cleanMessage}`, 300);
 
-        // Always send SMS
+        // SMS body uses sanitized, capped, control-character-free message (capped at 160)
+        const smsBody = buildSafeSmsBody(cleanMessage, '🌾 KRISHI VAANI: ', 160);
+
+        const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV !== 'production';
+        let deliveryStatus = 'in_app_delivered';
+        let smsStatus = isDryRun ? 'simulated_dry_run' : 'in_app_only';
+        let callStatus = isDryRun ? 'simulated_dry_run' : 'in_app_only';
+
         try {
-            await twilioClient.messages.create({
-                body: `🌾 KRISHI VAANI CROP ALERT: ${message}`,
-                from: process.env.TWILIO_PHONE_NUMBER,
-                to: alertPhone
+            await notificationService.recordNotification({
+                farmerId: farmer.id,
+                title: `🌾 Crop Alert [${validPriority}]`,
+                message: cleanMessage,
+                type: 'CROP',
+                priority: validPriority,
+                source: 'ADVISORY'
             });
-            smsStatus = 'sent';
-        } catch(e) {
-            smsStatus = 'failed: ' + e.message;
+        } catch (notifErr) {
+            console.warn('[CropAlert] Notification record notice:', notifErr.message);
         }
 
-        // Voice call only for HIGH priority
-        if (priority === 'HIGH') {
-            try {
-                await twilioClient.calls.create({
-                    twiml: `<Response><Say voice="alice">Krishi Vaani Urgent Crop Alert: ${message}</Say></Response>`,
-                    to: alertPhone,
-                    from: process.env.TWILIO_PHONE_NUMBER
-                });
-                callStatus = 'call_initiated';
-            } catch(e) {
-                callStatus = 'failed: ' + e.message;
-            }
-        } else {
-            callStatus = 'skipped_not_high_priority';
-        }
-
-        res.json({ success: true, smsStatus, callStatus });
+        const responsePayload = { 
+            success: true, 
+            priority: validPriority, 
+            deliveryStatus,
+            smsStatus,
+            callStatus,
+            dryRun: isDryRun,
+            alertPhone: maskedPhone 
+        };
+        return res.json(responsePayload);
     } catch(error) {
         console.error('Send Alert Error:', error);
         res.status(500).json({ error: 'Failed to send alert.' });

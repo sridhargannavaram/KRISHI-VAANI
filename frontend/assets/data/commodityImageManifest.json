@@ -4,104 +4,104 @@
     "filename": "amla.webp",
     "localPath": "assets/images/commodities/amla.webp",
     "status": "available",
-    "fileSizeBytes": 205501
+    "fileSizeBytes": 23334
   },
   "apple": {
     "name": "Apple",
     "filename": "apple.webp",
     "localPath": "assets/images/commodities/apple.webp",
     "status": "available",
-    "fileSizeBytes": 140943
+    "fileSizeBytes": 47340
   },
   "arecanut": {
     "name": "Arecanut",
-    "filename": "Arecanut.png",
-    "localPath": "assets/images/commodities/Arecanut.png",
+    "filename": "arecanut.webp",
+    "localPath": "assets/images/commodities/arecanut.webp",
     "status": "available",
-    "fileSizeBytes": 3102782
+    "fileSizeBytes": 71528
   },
   "ash-gourd": {
     "name": "Ash Gourd",
     "filename": "ash-gourd.webp",
     "localPath": "assets/images/commodities/ash-gourd.webp",
     "status": "available",
-    "fileSizeBytes": 182410
+    "fileSizeBytes": 77128
   },
   "baby-corn": {
     "name": "Baby Corn",
-    "filename": "baby-corn.jpg",
-    "localPath": "assets/images/commodities/baby-corn.jpg",
+    "filename": "baby-corn.webp",
+    "localPath": "assets/images/commodities/baby-corn.webp",
     "status": "available",
-    "fileSizeBytes": 42195
+    "fileSizeBytes": 40828
   },
   "bajra": {
     "name": "Bajra",
-    "filename": "bajra.jpg",
-    "localPath": "assets/images/commodities/bajra.jpg",
+    "filename": "bajra.webp",
+    "localPath": "assets/images/commodities/bajra.webp",
     "status": "available",
-    "fileSizeBytes": 479275
+    "fileSizeBytes": 59488
   },
   "banana-green": {
     "name": "Banana Green",
-    "filename": "Green Banana.png",
-    "localPath": "assets/images/commodities/Green Banana.png",
+    "filename": "green-banana.webp",
+    "localPath": "assets/images/commodities/green-banana.webp",
     "status": "available",
-    "fileSizeBytes": 2298191
+    "fileSizeBytes": 39384
   },
   "banana": {
     "name": "Banana",
-    "filename": "banana.png",
-    "localPath": "assets/images/commodities/banana.png",
+    "filename": "banana.webp",
+    "localPath": "assets/images/commodities/banana.webp",
     "status": "available",
-    "fileSizeBytes": 2116488
+    "fileSizeBytes": 45446
   },
   "beans": {
     "name": "Beans",
     "filename": "beans.webp",
     "localPath": "assets/images/commodities/beans.webp",
     "status": "available",
-    "fileSizeBytes": 119763
+    "fileSizeBytes": 49222
   },
   "beetroot": {
     "name": "Beetroot",
     "filename": "beetroot.webp",
     "localPath": "assets/images/commodities/beetroot.webp",
     "status": "available",
-    "fileSizeBytes": 134267
+    "fileSizeBytes": 44806
   },
   "bengal-gram": {
     "name": "Bengal Gram",
-    "filename": "Bengal Gram.jpeg",
-    "localPath": "assets/images/commodities/Bengal Gram.jpeg",
+    "filename": "bengal-gram.webp",
+    "localPath": "assets/images/commodities/bengal-gram.webp",
     "status": "available",
-    "fileSizeBytes": 165803
+    "fileSizeBytes": 54282
   },
   "betel-leaf": {
     "name": "Betel Leaf",
     "filename": "betel-leaf.webp",
     "localPath": "assets/images/commodities/betel-leaf.webp",
     "status": "available",
-    "fileSizeBytes": 225952
+    "fileSizeBytes": 72720
   },
   "bhindi": {
     "name": "Bhindi",
     "filename": "bhindi.webp",
     "localPath": "assets/images/commodities/bhindi.webp",
     "status": "available",
-    "fileSizeBytes": 74532
+    "fileSizeBytes": 18550
   },
   "bitter-gourd": {
     "name": "Bitter Gourd",
     "filename": "bitter-gourd.webp",
     "localPath": "assets/images/commodities/bitter-gourd.webp",
     "status": "available",
-    "fileSizeBytes": 211573
+    "fileSizeBytes": 70612
   },
   "bottle-gourd": {
     "name": "Bottle Gourd",
-    "filename": "bottle-gourd.webp",
-    "localPath": "assets/images/commodities/bottle-gourd.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 113728
   },
   "brinjal": {
@@ -109,83 +109,83 @@
     "filename": "brinjal.webp",
     "localPath": "assets/images/commodities/brinjal.webp",
     "status": "available",
-    "fileSizeBytes": 267285
+    "fileSizeBytes": 41092
   },
   "cabbage": {
     "name": "Cabbage",
     "filename": "cabbage.webp",
     "localPath": "assets/images/commodities/cabbage.webp",
     "status": "available",
-    "fileSizeBytes": 267285
+    "fileSizeBytes": 23598
   },
   "capsicum": {
     "name": "Capsicum",
-    "filename": "Capsicum.png",
-    "localPath": "assets/images/commodities/Capsicum.png",
+    "filename": "capsicum.webp",
+    "localPath": "assets/images/commodities/capsicum.webp",
     "status": "available",
-    "fileSizeBytes": 2926798
+    "fileSizeBytes": 68642
   },
   "carrot": {
     "name": "Carrot",
     "filename": "carrot.webp",
     "localPath": "assets/images/commodities/carrot.webp",
     "status": "available",
-    "fileSizeBytes": 211573
+    "fileSizeBytes": 37324
   },
   "castor-seed": {
     "name": "Castor Seed",
-    "filename": "Castor Seed.png",
-    "localPath": "assets/images/commodities/Castor Seed.png",
+    "filename": "castor-seed.webp",
+    "localPath": "assets/images/commodities/castor-seed.webp",
     "status": "available",
-    "fileSizeBytes": 3018851
+    "fileSizeBytes": 67828
   },
   "cauliflower": {
     "name": "Cauliflower",
     "filename": "cauliflower.webp",
     "localPath": "assets/images/commodities/cauliflower.webp",
     "status": "available",
-    "fileSizeBytes": 93375
+    "fileSizeBytes": 12430
   },
   "chikoo": {
     "name": "Chikoo",
-    "filename": "Chikoo (Sapota).png",
-    "localPath": "assets/images/commodities/Chikoo (Sapota).png",
+    "filename": "chikoo-sapota.webp",
+    "localPath": "assets/images/commodities/chikoo-sapota.webp",
     "status": "available",
-    "fileSizeBytes": 2603453
+    "fileSizeBytes": 40256
   },
   "cluster-beans": {
     "name": "Cluster Beans",
     "filename": "cluster-beans.webp",
     "localPath": "assets/images/commodities/cluster-beans.webp",
     "status": "available",
-    "fileSizeBytes": 119763
+    "fileSizeBytes": 81130
   },
   "coconut-oil": {
     "name": "Coconut Oil",
-    "filename": "cocount oil.png",
-    "localPath": "assets/images/commodities/cocount oil.png",
+    "filename": "cocount-oil.webp",
+    "localPath": "assets/images/commodities/cocount-oil.webp",
     "status": "available",
-    "fileSizeBytes": 2288925
+    "fileSizeBytes": 45320
   },
   "coconut": {
     "name": "Coconut",
-    "filename": "coconut.jpg",
-    "localPath": "assets/images/commodities/coconut.jpg",
+    "filename": "coconut.webp",
+    "localPath": "assets/images/commodities/coconut.webp",
     "status": "available",
-    "fileSizeBytes": 175677
+    "fileSizeBytes": 53786
   },
   "copra": {
     "name": "Copra",
-    "filename": "Copra.png",
-    "localPath": "assets/images/commodities/Copra.png",
+    "filename": "copra.webp",
+    "localPath": "assets/images/commodities/copra.webp",
     "status": "available",
-    "fileSizeBytes": 2845453
+    "fileSizeBytes": 66864
   },
   "coriander": {
     "name": "Coriander",
-    "filename": "coriander.webp",
-    "localPath": "assets/images/commodities/coriander.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 225952
   },
   "cotton": {
@@ -193,210 +193,210 @@
     "filename": "cotton.webp",
     "localPath": "assets/images/commodities/cotton.webp",
     "status": "available",
-    "fileSizeBytes": 81273
+    "fileSizeBytes": 54154
   },
   "cowpea": {
     "name": "Cowpea",
-    "filename": "cowpea.png",
-    "localPath": "assets/images/commodities/cowpea.png",
+    "filename": "cowpea.webp",
+    "localPath": "assets/images/commodities/cowpea.webp",
     "status": "available",
-    "fileSizeBytes": 2620992
+    "fileSizeBytes": 72498
   },
   "cucumber": {
     "name": "Cucumber",
     "filename": "cucumber.webp",
     "localPath": "assets/images/commodities/cucumber.webp",
     "status": "available",
-    "fileSizeBytes": 200460
+    "fileSizeBytes": 75334
   },
   "cumin": {
     "name": "Cummin Seed (Jeera)",
-    "filename": "Cummin Seed(Jeera).png",
-    "localPath": "assets/images/commodities/Cummin Seed(Jeera).png",
+    "filename": "cummin-seed-jeera.webp",
+    "localPath": "assets/images/commodities/cummin-seed-jeera.webp",
     "status": "available",
-    "fileSizeBytes": 2750380
+    "fileSizeBytes": 75622
   },
   "custard-apple": {
     "name": "Custard Apple",
-    "filename": "custard-apple.jpg",
-    "localPath": "assets/images/commodities/custard-apple.jpg",
+    "filename": "custard-apple.webp",
+    "localPath": "assets/images/commodities/custard-apple.webp",
     "status": "available",
-    "fileSizeBytes": 53396
+    "fileSizeBytes": 29078
   },
   "drumstick": {
     "name": "Drumstick",
     "filename": "drumstick.webp",
     "localPath": "assets/images/commodities/drumstick.webp",
     "status": "available",
-    "fileSizeBytes": 113728
+    "fileSizeBytes": 79588
   },
   "dry-chilli": {
     "name": "Dry Chilli",
-    "filename": "Dry Chillies.webp",
-    "localPath": "assets/images/commodities/Dry Chillies.webp",
+    "filename": "dry-chillies.webp",
+    "localPath": "assets/images/commodities/dry-chillies.webp",
     "status": "available",
-    "fileSizeBytes": 52456
+    "fileSizeBytes": 57632
   },
   "fig": {
     "name": "Fig",
-    "filename": "Fig (Anjeer).png",
-    "localPath": "assets/images/commodities/Fig (Anjeer).png",
+    "filename": "fig-anjeer.webp",
+    "localPath": "assets/images/commodities/fig-anjeer.webp",
     "status": "available",
-    "fileSizeBytes": 2377927
+    "fileSizeBytes": 45326
   },
   "garlic": {
     "name": "Garlic",
-    "filename": "Garlic.jpg",
-    "localPath": "assets/images/commodities/Garlic.jpg",
+    "filename": "garlic.webp",
+    "localPath": "assets/images/commodities/garlic.webp",
     "status": "available",
-    "fileSizeBytes": 131876
+    "fileSizeBytes": 77256
   },
   "gerbera": {
     "name": "Gerbera",
-    "filename": "gerbera.webp",
-    "localPath": "assets/images/commodities/gerbera.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 86131
   },
   "ginger": {
     "name": "Ginger",
-    "filename": "green ginger.webp",
-    "localPath": "assets/images/commodities/green ginger.webp",
+    "filename": "green-ginger.webp",
+    "localPath": "assets/images/commodities/green-ginger.webp",
     "status": "available",
-    "fileSizeBytes": 60890
+    "fileSizeBytes": 33502
   },
   "grapes": {
     "name": "Grapes",
-    "filename": "grapes.jpg",
-    "localPath": "assets/images/commodities/grapes.jpg",
+    "filename": "grapes.webp",
+    "localPath": "assets/images/commodities/grapes.webp",
     "status": "available",
-    "fileSizeBytes": 88942
+    "fileSizeBytes": 47460
   },
   "green-chilli": {
     "name": "Green Chilli",
     "filename": "green-chilli.webp",
     "localPath": "assets/images/commodities/green-chilli.webp",
     "status": "available",
-    "fileSizeBytes": 722009
+    "fileSizeBytes": 18168
   },
   "green-gram": {
     "name": "Green Gram",
     "filename": "green-gram.webp",
     "localPath": "assets/images/commodities/green-gram.webp",
     "status": "available",
-    "fileSizeBytes": 141990
+    "fileSizeBytes": 71252
   },
   "green-peas": {
     "name": "Green Peas",
     "filename": "green-peas.webp",
     "localPath": "assets/images/commodities/green-peas.webp",
     "status": "available",
-    "fileSizeBytes": 109010
+    "fileSizeBytes": 33908
   },
   "groundnut": {
     "name": "Groundnut",
-    "filename": "Groundnet.jpg",
-    "localPath": "assets/images/commodities/Groundnet.jpg",
+    "filename": "groundnet.webp",
+    "localPath": "assets/images/commodities/groundnet.webp",
     "status": "available",
-    "fileSizeBytes": 229030
+    "fileSizeBytes": 76204
   },
   "guava": {
     "name": "Guava",
-    "filename": "Guava.png",
-    "localPath": "assets/images/commodities/Guava.png",
+    "filename": "guava.webp",
+    "localPath": "assets/images/commodities/guava.webp",
     "status": "available",
-    "fileSizeBytes": 2412522
+    "fileSizeBytes": 49058
   },
   "horse-gram": {
     "name": "Horse Gram",
-    "filename": "Horse Gram (Kulthi).png",
-    "localPath": "assets/images/commodities/Horse Gram (Kulthi).png",
+    "filename": "horse-gram.webp",
+    "localPath": "assets/images/commodities/horse-gram.webp",
     "status": "available",
-    "fileSizeBytes": 2849730
+    "fileSizeBytes": 70684
   },
   "jackfruit": {
     "name": "Jackfruit",
-    "filename": "jackfruit.webp",
-    "localPath": "assets/images/commodities/jackfruit.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 86439
   },
   "jaggery": {
     "name": "Jaggery",
-    "filename": "Jaggery (Gur).png",
-    "localPath": "assets/images/commodities/Jaggery (Gur).png",
+    "filename": "jaggery-gur.webp",
+    "localPath": "assets/images/commodities/jaggery-gur.webp",
     "status": "available",
-    "fileSizeBytes": 2923987
+    "fileSizeBytes": 56788
   },
   "jasmine": {
     "name": "Jasmine",
-    "filename": "Jasmin.jpeg",
-    "localPath": "assets/images/commodities/Jasmin.jpeg",
+    "filename": "jasmin.webp",
+    "localPath": "assets/images/commodities/jasmin.webp",
     "status": "available",
-    "fileSizeBytes": 176575
+    "fileSizeBytes": 47792
   },
   "jowar": {
     "name": "Jowar",
-    "filename": "Jowar.png",
-    "localPath": "assets/images/commodities/Jowar.png",
+    "filename": "jowar.webp",
+    "localPath": "assets/images/commodities/jowar.webp",
     "status": "available",
-    "fileSizeBytes": 2258596
+    "fileSizeBytes": 37188
   },
   "lemon": {
     "name": "Lemon",
-    "filename": "Lemon.png",
-    "localPath": "assets/images/commodities/Lemon.png",
+    "filename": "lemon.webp",
+    "localPath": "assets/images/commodities/lemon.webp",
     "status": "available",
-    "fileSizeBytes": 2416450
+    "fileSizeBytes": 52690
   },
   "lentil": {
     "name": "Lentil",
-    "filename": "Lentil (Masur).png",
-    "localPath": "assets/images/commodities/Lentil (Masur).png",
+    "filename": "lentil-masur.webp",
+    "localPath": "assets/images/commodities/lentil-masur.webp",
     "status": "available",
-    "fileSizeBytes": 2561961
+    "fileSizeBytes": 64848
   },
   "maize": {
     "name": "Maize",
-    "filename": "Maize.png",
-    "localPath": "assets/images/commodities/Maize.png",
+    "filename": "maize.webp",
+    "localPath": "assets/images/commodities/maize.webp",
     "status": "available",
-    "fileSizeBytes": 2449346
+    "fileSizeBytes": 53156
   },
   "mango": {
     "name": "Mango",
-    "filename": "Mango.png",
-    "localPath": "assets/images/commodities/Mango.png",
+    "filename": "mango.webp",
+    "localPath": "assets/images/commodities/mango.webp",
     "status": "available",
-    "fileSizeBytes": 2218239
+    "fileSizeBytes": 38984
   },
   "marigold": {
     "name": "Marigold",
-    "filename": "Marigold.jpg",
-    "localPath": "assets/images/commodities/Marigold.jpg",
+    "filename": "marigold.webp",
+    "localPath": "assets/images/commodities/marigold.webp",
     "status": "available",
-    "fileSizeBytes": 154523
+    "fileSizeBytes": 49898
   },
   "mentha-oil": {
     "name": "Mentha Oil",
     "filename": "mentha-oil.webp",
     "localPath": "assets/images/commodities/mentha-oil.webp",
     "status": "available",
-    "fileSizeBytes": 76239
+    "fileSizeBytes": 58298
   },
   "mentha": {
     "name": "Mentha",
-    "filename": "mentha.webp",
-    "localPath": "assets/images/commodities/mentha.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 103190
   },
   "methi": {
     "name": "Methi",
-    "filename": "Methi (Fenugreek).png",
-    "localPath": "assets/images/commodities/Methi (Fenugreek).png",
+    "filename": "methi-fenugreek.webp",
+    "localPath": "assets/images/commodities/methi-fenugreek.webp",
     "status": "available",
-    "fileSizeBytes": 2801016
+    "fileSizeBytes": 73420
   },
   "mint": {
     "name": "Mint",
@@ -414,199 +414,199 @@
   },
   "muskmelon": {
     "name": "Muskmelon",
-    "filename": "muskmelon.webp",
-    "localPath": "assets/images/commodities/muskmelon.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 211573
   },
   "mustard": {
     "name": "Mustard",
-    "filename": "Mustard.webp",
-    "localPath": "assets/images/commodities/Mustard.webp",
+    "filename": "mustard.webp",
+    "localPath": "assets/images/commodities/mustard.webp",
     "status": "available",
-    "fileSizeBytes": 48882
+    "fileSizeBytes": 31488
   },
   "onion-green": {
     "name": "Green Onion (Spring Onion)",
-    "filename": "Green Onion (Spring Onion).png",
-    "localPath": "assets/images/commodities/Green Onion (Spring Onion).png",
+    "filename": "green-onion-spring-onion.webp",
+    "localPath": "assets/images/commodities/green-onion-spring-onion.webp",
     "status": "available",
-    "fileSizeBytes": 3150210
+    "fileSizeBytes": 79552
   },
   "onion": {
     "name": "Onion",
-    "filename": "onion.png",
-    "localPath": "assets/images/commodities/onion.png",
+    "filename": "onion.webp",
+    "localPath": "assets/images/commodities/onion.webp",
     "status": "available",
-    "fileSizeBytes": 2553620
+    "fileSizeBytes": 59708
   },
   "orange": {
     "name": "Orange",
-    "filename": "Orange.jpg",
-    "localPath": "assets/images/commodities/Orange.jpg",
+    "filename": "orange.webp",
+    "localPath": "assets/images/commodities/orange.webp",
     "status": "available",
-    "fileSizeBytes": 582495
+    "fileSizeBytes": 31748
   },
   "paddy": {
     "name": "Paddy",
-    "filename": "paddy.png",
-    "localPath": "assets/images/commodities/paddy.png",
+    "filename": "paddy.webp",
+    "localPath": "assets/images/commodities/paddy.webp",
     "status": "available",
-    "fileSizeBytes": 161238
+    "fileSizeBytes": 15116
   },
   "papaya": {
     "name": "Papaya",
-    "filename": "Papaya.jpg",
-    "localPath": "assets/images/commodities/Papaya.jpg",
+    "filename": "papaya.webp",
+    "localPath": "assets/images/commodities/papaya.webp",
     "status": "available",
-    "fileSizeBytes": 167743
+    "fileSizeBytes": 54204
   },
   "pear": {
     "name": "Pear",
     "filename": "pear.webp",
     "localPath": "assets/images/commodities/pear.webp",
     "status": "available",
-    "fileSizeBytes": 126134
+    "fileSizeBytes": 42350
   },
   "pineapple": {
     "name": "Pineapple",
-    "filename": "pineapple.jpg",
-    "localPath": "assets/images/commodities/pineapple.jpg",
+    "filename": "pineapple.webp",
+    "localPath": "assets/images/commodities/pineapple.webp",
     "status": "available",
-    "fileSizeBytes": 178729
+    "fileSizeBytes": 52958
   },
   "plum": {
     "name": "Plum",
-    "filename": "plum.webp",
-    "localPath": "assets/images/commodities/plum.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 140943
   },
   "pointed-gourd": {
     "name": "Pointed Gourd",
-    "filename": "Pointed Gourd (Parval).png",
-    "localPath": "assets/images/commodities/Pointed Gourd (Parval).png",
+    "filename": "pointed-gourd-parval.webp",
+    "localPath": "assets/images/commodities/pointed-gourd-parval.webp",
     "status": "available",
-    "fileSizeBytes": 2656937
+    "fileSizeBytes": 54630
   },
   "pomegranate": {
     "name": "Pomegranate",
-    "filename": "Pomegranate.jpg",
-    "localPath": "assets/images/commodities/Pomegranate.jpg",
+    "filename": "pomegranate.webp",
+    "localPath": "assets/images/commodities/pomegranate.webp",
     "status": "available",
-    "fileSizeBytes": 77977
+    "fileSizeBytes": 39538
   },
   "potato": {
     "name": "Potato",
-    "filename": "potato.jpg",
-    "localPath": "assets/images/commodities/potato.jpg",
+    "filename": "potato.webp",
+    "localPath": "assets/images/commodities/potato.webp",
     "status": "available",
-    "fileSizeBytes": 2543055
+    "fileSizeBytes": 62418
   },
   "pumpkin": {
     "name": "Pumpkin",
     "filename": "pumpkin.webp",
     "localPath": "assets/images/commodities/pumpkin.webp",
     "status": "available",
-    "fileSizeBytes": 96446
+    "fileSizeBytes": 30978
   },
   "radish": {
     "name": "Radish",
-    "filename": "Radish.png",
-    "localPath": "assets/images/commodities/Radish.png",
+    "filename": "radish.webp",
+    "localPath": "assets/images/commodities/radish.webp",
     "status": "available",
-    "fileSizeBytes": 2946755
+    "fileSizeBytes": 68104
   },
   "ragi": {
     "name": "Ragi",
     "filename": "ragi.webp",
     "localPath": "assets/images/commodities/ragi.webp",
     "status": "available",
-    "fileSizeBytes": 154562
+    "fileSizeBytes": 81480
   },
   "red-gram": {
     "name": "Red Gram",
     "filename": "red-gram.webp",
     "localPath": "assets/images/commodities/red-gram.webp",
     "status": "available",
-    "fileSizeBytes": 141990
+    "fileSizeBytes": 53298
   },
   "rice": {
     "name": "Rice",
     "filename": "rice.webp",
     "localPath": "assets/images/commodities/rice.webp",
     "status": "available",
-    "fileSizeBytes": 141990
+    "fileSizeBytes": 53298
   },
   "ridge-gourd": {
     "name": "Ridge Gourd",
-    "filename": "ridge-gourd.jpeg",
-    "localPath": "assets/images/commodities/ridge-gourd.jpeg",
+    "filename": "ridge-gourd.webp",
+    "localPath": "assets/images/commodities/ridge-gourd.webp",
     "status": "available",
-    "fileSizeBytes": 194143
+    "fileSizeBytes": 69366
   },
   "rose": {
     "name": "Rose",
     "filename": "rose.webp",
     "localPath": "assets/images/commodities/rose.webp",
     "status": "available",
-    "fileSizeBytes": 127192
+    "fileSizeBytes": 71018
   },
   "sesamum": {
     "name": "Sesamum",
     "filename": "sesamum.webp",
     "localPath": "assets/images/commodities/sesamum.webp",
     "status": "available",
-    "fileSizeBytes": 71723
+    "fileSizeBytes": 43714
   },
   "snake-gourd": {
     "name": "Snake Gourd",
-    "filename": "snake-gourd.png",
-    "localPath": "assets/images/commodities/snake-gourd.png",
+    "filename": "snake-gourd.webp",
+    "localPath": "assets/images/commodities/snake-gourd.webp",
     "status": "available",
-    "fileSizeBytes": 2335053
+    "fileSizeBytes": 51508
   },
   "soybean": {
     "name": "Soybean",
     "filename": "soybean.webp",
     "localPath": "assets/images/commodities/soybean.webp",
     "status": "available",
-    "fileSizeBytes": 430706
+    "fileSizeBytes": 12696
   },
   "spinach": {
     "name": "Spinach",
-    "filename": "spinach.jpeg",
-    "localPath": "assets/images/commodities/spinach.jpeg",
+    "filename": "spinach.webp",
+    "localPath": "assets/images/commodities/spinach.webp",
     "status": "available",
-    "fileSizeBytes": 187078
+    "fileSizeBytes": 72156
   },
   "sponge-gourd": {
     "name": "Sponge Gourd",
     "filename": "sponge-gourd.webp",
     "localPath": "assets/images/commodities/sponge-gourd.webp",
     "status": "available",
-    "fileSizeBytes": 113728
+    "fileSizeBytes": 27850
   },
   "sweet-corn": {
     "name": "Sweet Corn",
-    "filename": "sweet-corn.webp",
-    "localPath": "assets/images/commodities/sweet-corn.webp",
-    "status": "available",
+    "filename": "placeholder.webp",
+    "localPath": "assets/images/placeholder.webp",
+    "status": "placeholder",
     "fileSizeBytes": 119763
   },
   "sweet-lime": {
     "name": "Sweet Lime",
-    "filename": "sweet-lime.jpg",
-    "localPath": "assets/images/commodities/sweet-lime.jpg",
+    "filename": "sweet-lime.webp",
+    "localPath": "assets/images/commodities/sweet-lime.webp",
     "status": "available",
-    "fileSizeBytes": 81092
+    "fileSizeBytes": 64920
   },
   "sweet-potato": {
     "name": "Sweet Potato",
-    "filename": "sweet potato.jpg",
-    "localPath": "assets/images/commodities/sweet potato.jpg",
+    "filename": "sweet-potato.webp",
+    "localPath": "assets/images/commodities/sweet-potato.webp",
     "status": "available",
-    "fileSizeBytes": 210624
+    "fileSizeBytes": 49790
   },
   "tamarind": {
     "name": "Tamarind",
@@ -620,35 +620,35 @@
     "filename": "tapioca.webp",
     "localPath": "assets/images/commodities/tapioca.webp",
     "status": "available",
-    "fileSizeBytes": 211573
+    "fileSizeBytes": 47194
   },
   "tender-coconut": {
     "name": "Tender Coconut",
     "filename": "tender-coconut.webp",
     "localPath": "assets/images/commodities/tender-coconut.webp",
     "status": "available",
-    "fileSizeBytes": 119049
+    "fileSizeBytes": 42384
   },
   "tobacco": {
     "name": "Tobacco",
     "filename": "tobacco.webp",
     "localPath": "assets/images/commodities/tobacco.webp",
     "status": "available",
-    "fileSizeBytes": 13833
+    "fileSizeBytes": 55660
   },
   "tomato": {
     "name": "Tomato",
-    "filename": "Tomatoes.jpg",
-    "localPath": "assets/images/commodities/Tomatoes.jpg",
+    "filename": "tomatoes.webp",
+    "localPath": "assets/images/commodities/tomatoes.webp",
     "status": "available",
-    "fileSizeBytes": 82413
+    "fileSizeBytes": 22298
   },
   "turmeric": {
     "name": "Turmeric",
-    "filename": "turmeric.jpg",
-    "localPath": "assets/images/commodities/turmeric.jpg",
+    "filename": "turmeric.webp",
+    "localPath": "assets/images/commodities/turmeric.webp",
     "status": "available",
-    "fileSizeBytes": 1005540
+    "fileSizeBytes": 81256
   },
   "turnip": {
     "name": "Turnip",
@@ -669,62 +669,62 @@
     "filename": "wheat-atta.webp",
     "localPath": "assets/images/commodities/wheat-atta.webp",
     "status": "available",
-    "fileSizeBytes": 171278
+    "fileSizeBytes": 34458
   },
   "wheat": {
     "name": "Wheat",
-    "filename": "Wheat.webp",
-    "localPath": "assets/images/commodities/Wheat.webp",
+    "filename": "wheat.webp",
+    "localPath": "assets/images/commodities/wheat.webp",
     "status": "available",
-    "fileSizeBytes": 31902
+    "fileSizeBytes": 34458
   },
   "wood": {
     "name": "Wood",
-    "filename": "Wood.png",
-    "localPath": "assets/images/commodities/Wood.png",
+    "filename": "wood.webp",
+    "localPath": "assets/images/commodities/wood.webp",
     "status": "available",
-    "fileSizeBytes": 3702068
+    "fileSizeBytes": 77190
   },
   "yam": {
     "name": "Yam",
     "filename": "yam.webp",
     "localPath": "assets/images/commodities/yam.webp",
     "status": "available",
-    "fileSizeBytes": 211573
+    "fileSizeBytes": 70766
   },
   "black-gram": {
     "name": "Black Gram (Urad)",
-    "filename": "Black Gram (Urad).png",
-    "localPath": "assets/images/commodities/Black Gram (Urad).png",
+    "filename": "black-gram-urad.webp",
+    "localPath": "assets/images/commodities/black-gram-urad.webp",
     "status": "available",
-    "fileSizeBytes": 2565831
+    "fileSizeBytes": 61900
   },
   "pepper": {
     "name": "Pepper",
-    "filename": "pepper.png",
-    "localPath": "assets/images/commodities/pepper.png",
+    "filename": "pepper.webp",
+    "localPath": "assets/images/commodities/pepper.webp",
     "status": "available",
-    "fileSizeBytes": 2483744
+    "fileSizeBytes": 63210
   },
   "sugarcane": {
     "name": "Sugarcane",
-    "filename": "sugarcane.jpg",
-    "localPath": "assets/images/commodities/sugarcane.jpg",
+    "filename": "sugarcane.webp",
+    "localPath": "assets/images/commodities/sugarcane.webp",
     "status": "available",
-    "fileSizeBytes": 73251
+    "fileSizeBytes": 34260
   },
   "sunflower": {
     "name": "Sunflower",
-    "filename": "sunflower.jpg",
-    "localPath": "assets/images/commodities/sunflower.jpg",
+    "filename": "sunflower.webp",
+    "localPath": "assets/images/commodities/sunflower.webp",
     "status": "available",
-    "fileSizeBytes": 58720
+    "fileSizeBytes": 48186
   },
   "lime": {
     "name": "Lime",
-    "filename": "Lime.png",
-    "localPath": "assets/images/commodities/Lime.png",
+    "filename": "lime.webp",
+    "localPath": "assets/images/commodities/lime.webp",
     "status": "available",
-    "fileSizeBytes": 2435444
+    "fileSizeBytes": 48316
   }
 }

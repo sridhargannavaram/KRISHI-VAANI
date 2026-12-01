@@ -3,20 +3,24 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const Farmer = require('../models/Farmer');
+const { query } = require('../config/db');
+
+const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 
 // Configure multer storage in memory (Zero local disk writes, 100% Vercel compatible)
 const storage = multer.memoryStorage();
 
 const upload = multer({
     storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+    limits: { fileSize: 200 * 1024 }, // 200 KB limit stored as data URL in PostgreSQL
     fileFilter: (req, file, cb) => {
-        const allowed = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
+        const allowedExts = ['.jpg', '.jpeg', '.png', '.webp'];
+        const allowedMimes = ['image/jpeg', 'image/png', 'image/webp'];
         const ext = path.extname(file.originalname).toLowerCase();
-        if (allowed.includes(ext)) {
+        if (allowedExts.includes(ext) && allowedMimes.includes(file.mimetype)) {
             cb(null, true);
         } else {
-            cb(new Error('Only image files (JPG, PNG, WEBP, GIF) are allowed.'));
+            cb(new Error('Only image files (JPEG, PNG, WEBP) up to 200 KB are allowed.'));
         }
     }
 });
@@ -71,13 +75,18 @@ router.get('/avatar/:id', async (req, res) => {
 });
 
 /**
- * 2. Upload profile image directly to Database (Zero local disk writes, 100% Vercel compatible)
+ * 2. Upload profile image directly to Database (Authenticated & IDOR protected)
  * POST /api/profile/upload/:id
  */
-router.post('/upload/:id', upload.single('profileImage'), async (req, res) => {
+router.post('/upload/:id', requireFarmerAuth, upload.single('profileImage'), async (req, res) => {
     try {
         if (!req.file) {
             return res.status(400).json({ error: 'No image file provided.' });
+        }
+
+        // IDOR Prevention: Ensure the authenticated farmer is updating their own avatar
+        if (String(req.farmerId) !== String(req.params.id)) {
+            return res.status(403).json({ error: 'Forbidden: You can only update your own profile avatar.' });
         }
 
         const farmer = await Farmer.findById(req.params.id);
@@ -104,16 +113,67 @@ router.post('/upload/:id', upload.single('profileImage'), async (req, res) => {
 });
 
 /**
- * 3. Get profile image & user info
+ * 2b. Update authenticated farmer profile / alertPreferences (used by AlertGuard)
+ * PUT /api/farmer/profile & PUT /api/profile
+ */
+router.put('/', requireFarmerAuth, async (req, res) => {
+    try {
+        const farmer = await Farmer.findById(req.farmerId);
+        if (!farmer) return res.status(404).json({ success: false, error: 'Farmer not found.' });
+
+        const incomingPrefs = req.body?.alertPreferences;
+        if (!incomingPrefs || typeof incomingPrefs !== 'object') {
+            return res.status(400).json({ success: false, error: 'alertPreferences object is required.' });
+        }
+
+        const mergedPrefs = {
+            ...(farmer.alertPreferences || {}),
+            ...incomingPrefs
+        };
+
+        const updatedFarmer = await Farmer.updateAlertPreferences(req.farmerId, mergedPrefs);
+
+        // Sync selectedCrop into farmer_crops if provided
+        const cropName = (incomingPrefs.selectedCrop || (Array.isArray(incomingPrefs.crops) && incomingPrefs.crops[0]) || '').trim();
+        if (cropName) {
+            await query(`
+                INSERT INTO farmer_crops (farmer_id, crop_name)
+                SELECT $1, $2
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM farmer_crops WHERE farmer_id = $1 AND LOWER(crop_name) = LOWER($2)
+                )
+            `, [req.farmerId, cropName]).catch(() => {});
+        }
+
+        res.json({
+            success: true,
+            message: 'Preferences saved successfully.',
+            farmer: updatedFarmer
+        });
+    } catch (error) {
+        console.error('Profile Update Error:', error.message);
+        res.status(500).json({ success: false, error: 'Failed to update profile preferences.' });
+    }
+});
+
+/**
+ * 3. Get profile image & user info (Privacy protected with phone masking)
  * GET /api/profile/:id
  */
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalFarmerAuth, async (req, res) => {
     try {
         const farmer = await Farmer.findById(req.params.id);
         if (!farmer) return res.status(404).json({ error: 'Farmer not found.' });
+
+        const isOwner = req.farmerId && String(req.farmerId) === String(farmer.id);
+        const rawPhone = farmer.phone || '';
+        const safePhone = isOwner 
+            ? rawPhone 
+            : (rawPhone.length > 4 ? rawPhone.slice(0, 3) + '******' + rawPhone.slice(-2) : '******');
+
         res.json({
             name: farmer.name,
-            phone: farmer.phone,
+            phone: safePhone,
             city: farmer.city,
             profileImage: farmer.profileImage
         });

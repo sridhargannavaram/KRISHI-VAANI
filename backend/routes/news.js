@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const https = require('https');
+const { query } = require('../config/db');
 
 // In-memory cache for news: { [cacheKey]: { data: [...], timestamp: number } }
 const newsCache = new Map();
@@ -440,6 +441,21 @@ router.get('/', async (req, res) => {
             }
         }
 
+        // Persistent DB cache fallback across serverless cold starts
+        try {
+            const dbCacheRes = await query(
+                'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+                [`news_${cacheKey}`]
+            );
+            if (dbCacheRes.rows[0]?.payload && Array.isArray(dbCacheRes.rows[0].payload)) {
+                const rollingDb = filterActiveRollingWindow(dbCacheRes.rows[0].payload, maxAgeDays);
+                if (rollingDb.length > 0) {
+                    newsCache.set(cacheKey, { data: rollingDb, timestamp: Date.now() });
+                    return res.json({ articles: rollingDb, source: 'db_cache' });
+                }
+            }
+        } catch (_) {}
+
         if (!process.env.NEWS_API_KEY) {
             if (cached && cached.data.length > 0) {
                 const rollingArticles = filterActiveRollingWindow(cached.data, maxAgeDays);
@@ -458,6 +474,12 @@ router.get('/', async (req, res) => {
                 timestamp: Date.now()
             });
             newsFallbackStore.set(category, articles);
+            query(
+                `INSERT INTO seasonal_cache (key, payload, expires_at)
+                 VALUES ($1, $2::jsonb, NOW() + INTERVAL '15 minutes')
+                 ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+                [`news_${cacheKey}`, JSON.stringify(articles)]
+            ).catch(() => {});
         } else {
             // Graceful fallback on rate limit or zero items
             const fallbackList = newsFallbackStore.get(category) || newsFallbackStore.get('all') || [];

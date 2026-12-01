@@ -1,4 +1,6 @@
-require('dotenv').config();
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+}
 const axios = require('axios');
 const cron = require('node-cron');
 const { query } = require('../config/db');
@@ -31,14 +33,91 @@ function parseArrivalDate(dateStr) {
   return new Date().toISOString().split('T')[0];
 }
 
-async function syncMandiData(limit = 1000) {
+// In-memory mutex and freshness check guards
+let isSyncInProgress = false;
+let lastAutoCheckAt = 0;
+let lastKnownFreshDate = null;
+const AUTO_CHECK_COOLDOWN_MS = 60 * 60 * 1000; // 1 hour
+const syncCompleteListeners = new Set();
+
+function getTodayIstDate() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+}
+
+function onSyncComplete(listener) {
+  if (typeof listener === 'function') {
+    syncCompleteListeners.add(listener);
+  }
+}
+
+// Bounded exponential backoff retry helper for transient network & HTTP 5xx errors
+async function fetchWithRetry(url, options = {}, maxRetries = 3) {
+  let attempt = 0;
+  let lastError;
+
+  while (attempt < maxRetries) {
+    attempt++;
+    try {
+      const response = await axios.get(url, { ...options, timeout: 20000 });
+      // Detect Data.gov.in JSON-embedded errors returned with HTTP 200
+      if (response.data && response.data.status === 'error') {
+        const msg = typeof response.data.message === 'string' ? response.data.message : 'Unknown provider error';
+        throw new Error(`Data.gov.in returned error status: ${msg.slice(0, 200)}`);
+      }
+      return response;
+    } catch (err) {
+      lastError = err;
+      const status = err.response?.status;
+      const isTransient = !status || (status >= 500 && status <= 599) || 
+                          err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT' || 
+                          err.code === 'ECONNRESET' || err.code === 'ECONNREFUSED';
+
+      // Do not retry client/auth errors (400, 401, 403, 404)
+      if (!isTransient || attempt >= maxRetries) {
+        break;
+      }
+
+      const backoffMs = Math.min(8000, Math.pow(2, attempt) * 1000 + Math.floor(Math.random() * 500));
+      console.warn(`⚠️ Mandi Sync API attempt ${attempt} failed (${err.code || err.message}). Retrying in ${backoffMs}ms...`);
+      await new Promise(r => setTimeout(r, backoffMs));
+    }
+  }
+
+  throw lastError;
+}
+
+/**
+ * Synchronize mandi prices from data.gov.in using bounded pagination.
+ * @param {number|Object} options - Total limit (as number) or options object { maxRecords, pageSize, maxPages }
+ */
+async function syncMandiData(options = 6000) {
+  if (isSyncInProgress) {
+    console.warn('⚠️ Mandi synchronization is already in progress. Skipping overlapping run.');
+    return { success: false, error: 'Synchronization already in progress.' };
+  }
+
+  let maxRecords = 6000;
+  let pageSize = 500;
+  let maxPages = 12;
+
+  if (typeof options === 'number') {
+    maxRecords = Math.max(1, Math.min(options, 10000));
+    pageSize = Math.min(500, maxRecords);
+    maxPages = Math.ceil(maxRecords / pageSize);
+  } else if (typeof options === 'object' && options !== null) {
+    maxRecords = Math.max(1, Math.min(options.maxRecords || 6000, 10000));
+    pageSize = Math.min(options.pageSize || 500, maxRecords);
+    maxPages = options.maxPages || Math.ceil(maxRecords / pageSize);
+  }
+
   const apiKey = process.env.DATA_GOV_API_KEY;
   if (!apiKey) {
     console.warn('⚠️ DATA_GOV_API_KEY is not defined. Mandi sync skipped.');
     return { success: false, error: 'DATA_GOV_API_KEY is missing.' };
   }
 
-  console.log(`🌾 Starting Mandi Data Sync from data.gov.in (limit: ${limit})...`);
+  isSyncInProgress = true;
+  console.log(`🌾 Starting Mandi Data Sync (maxRecords: ${maxRecords}, pageSize: ${pageSize}, maxPages: ${maxPages})...`);
 
   // Create sync log entry
   let logId = null;
@@ -53,126 +132,253 @@ async function syncMandiData(limit = 1000) {
     console.warn('Could not create sync log:', e.message);
   }
 
-  let received = 0;
-  let insertedOrUpdated = 0;
-  let failed = 0;
+  let totalReceived = 0;
+  let totalProcessed = 0;
+  let totalFailed = 0;
+  let offset = 0;
+  let pageNum = 0;
+  let pageFailed = false;
 
   try {
-    const url = `${DATA_GOV_URL}?api-key=${apiKey}&format=json&limit=${limit}`;
-    const response = await axios.get(url, { timeout: 25000 });
-    const records = response.data?.records || [];
-    received = records.length;
+    while (offset < maxRecords && pageNum < maxPages) {
+      pageNum++;
+      const currentLimit = Math.min(pageSize, maxRecords - offset);
+      // Valid Data.gov.in parameters only: format=json, limit, offset, api-key
+      const url = `${DATA_GOV_URL}?api-key=${apiKey}&format=json&limit=${currentLimit}&offset=${offset}`;
 
-    console.log(`📦 Received ${received} records from Open Government Data API.`);
+      const response = await fetchWithRetry(url);
+      const records = response.data?.records || [];
 
-    // Batch upsert in chunks of 50
-    const CHUNK_SIZE = 50;
-    for (let i = 0; i < records.length; i += CHUNK_SIZE) {
-      const chunk = records.slice(i, i + CHUNK_SIZE);
-      const valueTuples = [];
-      const params = [];
-      let pIdx = 1;
-
-      for (const item of chunk) {
-        const state = (item.state || 'Unknown').trim();
-        const district = (item.district || 'Unknown').trim();
-        const market = (item.market || 'Unknown').trim();
-        const commodity = (item.commodity || 'General').trim();
-        const variety = (item.variety || 'Other').trim();
-        const grade = (item.grade || 'FAQ').trim();
-        const arrivalDate = parseArrivalDate(item.arrival_date || item.arrivalDate);
-        
-        let minPrice = parseFloat(item.min_price || item.minPrice) || 0;
-        let maxPrice = parseFloat(item.max_price || item.maxPrice) || 0;
-        let modalPrice = parseFloat(item.modal_price || item.modalPrice) || 0;
-
-        if (modalPrice === 0 && (minPrice > 0 || maxPrice > 0)) {
-          modalPrice = maxPrice > 0 && minPrice > 0 ? (minPrice + maxPrice) / 2 : (maxPrice || minPrice);
-        }
-        if (minPrice === 0 && modalPrice > 0) minPrice = modalPrice;
-        if (maxPrice === 0 && modalPrice > 0) maxPrice = modalPrice;
-
-        const coords = resolveMarketCoordinates(market, district, state);
-        const lon = coords ? coords.lon : null;
-        const lat = coords ? coords.lat : null;
-
-        valueTuples.push(`(
-          $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++},
-          $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, '₹/Quintal', 'data.gov.in',
-          $${pIdx++}, $${pIdx++},
-          CASE WHEN $${pIdx - 2}::float IS NOT NULL AND $${pIdx - 1}::float IS NOT NULL
-               THEN ST_SetSRID(ST_MakePoint($${pIdx - 2}, $${pIdx - 1}), 4326)
-               ELSE NULL END,
-          NOW()
-        )`);
-
-        params.push(state, district, market, commodity, variety, grade, arrivalDate, minPrice, maxPrice, modalPrice, lon, lat);
+      if (!Array.isArray(records) || records.length === 0) {
+        console.log(`ℹ️ No more records returned at offset ${offset} (page ${pageNum}). Ending pagination.`);
+        break;
       }
 
-      if (valueTuples.length > 0) {
-        try {
-          const batchSql = `
-            INSERT INTO market_prices (
-              state, district, market, commodity, variety, grade,
-              arrival_date, min_price, max_price, modal_price, price_unit,
-              source, longitude, latitude, geom, fetched_at
-            ) VALUES ${valueTuples.join(', ')}
-            ON CONFLICT (state, district, market, commodity, variety, grade, arrival_date)
-            DO UPDATE SET
-              min_price = EXCLUDED.min_price,
-              max_price = EXCLUDED.max_price,
-              modal_price = EXCLUDED.modal_price,
-              longitude = COALESCE(EXCLUDED.longitude, market_prices.longitude),
-              latitude = COALESCE(EXCLUDED.latitude, market_prices.latitude),
-              geom = COALESCE(EXCLUDED.geom, market_prices.geom),
-              updated_at = NOW(),
-              fetched_at = NOW();
-          `;
-          await query(batchSql, params);
-          insertedOrUpdated += chunk.length;
-        } catch (batchErr) {
-          console.warn('Batch insert error, processing individually:', batchErr.message);
-          failed += chunk.length;
+      totalReceived += records.length;
+      offset += records.length;
+
+      console.log(`📦 Page ${pageNum}: Received ${records.length} records (cumulative: ${totalReceived}).`);
+
+      // Batch upsert in chunks of 50
+      const CHUNK_SIZE = 50;
+      for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+        const chunk = records.slice(i, i + CHUNK_SIZE);
+        const valueTuples = [];
+        const params = [];
+        let pIdx = 1;
+        const chunkSeen = new Set();
+
+        for (const item of chunk) {
+          const state = (item.state || 'Unknown').trim();
+          const district = (item.district || 'Unknown').trim();
+          const market = (item.market || 'Unknown').trim();
+          const commodity = (item.commodity || 'General').trim();
+          const variety = (item.variety || 'Other').trim();
+          const grade = (item.grade || 'FAQ').trim();
+          const arrivalDate = parseArrivalDate(item.arrival_date || item.arrivalDate);
+          
+          // Deduplicate within the same multi-row insert batch
+          const dedupeKey = `${state}|${district}|${market}|${commodity}|${variety}|${grade}|${arrivalDate}`.toLowerCase();
+          if (chunkSeen.has(dedupeKey)) {
+            continue;
+          }
+          chunkSeen.add(dedupeKey);
+
+          let minPrice = parseFloat(item.min_price || item.minPrice) || 0;
+          let maxPrice = parseFloat(item.max_price || item.maxPrice) || 0;
+          let modalPrice = parseFloat(item.modal_price || item.modalPrice) || 0;
+
+          if (modalPrice === 0 && (minPrice > 0 || maxPrice > 0)) {
+            modalPrice = maxPrice > 0 && minPrice > 0 ? (minPrice + maxPrice) / 2 : (maxPrice || minPrice);
+          }
+          if (minPrice === 0 && modalPrice > 0) minPrice = modalPrice;
+          if (maxPrice === 0 && modalPrice > 0) maxPrice = modalPrice;
+
+          const coords = resolveMarketCoordinates(market, district, state);
+          const lon = coords ? coords.lon : null;
+          const lat = coords ? coords.lat : null;
+
+          valueTuples.push(`(
+            $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++},
+            $${pIdx++}, $${pIdx++}, $${pIdx++}, $${pIdx++}, '₹/Quintal', 'data.gov.in',
+            $${pIdx++}, $${pIdx++},
+            CASE WHEN $${pIdx - 2}::float IS NOT NULL AND $${pIdx - 1}::float IS NOT NULL
+                 THEN ST_SetSRID(ST_MakePoint($${pIdx - 2}, $${pIdx - 1}), 4326)
+                 ELSE NULL END,
+            NOW()
+          )`);
+
+          params.push(state, district, market, commodity, variety, grade, arrivalDate, minPrice, maxPrice, modalPrice, lon, lat);
         }
+
+        if (valueTuples.length > 0) {
+          try {
+            const batchSql = `
+              INSERT INTO market_prices (
+                state, district, market, commodity, variety, grade,
+                arrival_date, min_price, max_price, modal_price, price_unit,
+                source, longitude, latitude, geom, fetched_at
+              ) VALUES ${valueTuples.join(', ')}
+              ON CONFLICT (state, district, market, commodity, variety, grade, arrival_date)
+              DO UPDATE SET
+                min_price = EXCLUDED.min_price,
+                max_price = EXCLUDED.max_price,
+                modal_price = EXCLUDED.modal_price,
+                longitude = COALESCE(EXCLUDED.longitude, market_prices.longitude),
+                latitude = COALESCE(EXCLUDED.latitude, market_prices.latitude),
+                geom = COALESCE(EXCLUDED.geom, market_prices.geom),
+                updated_at = NOW(),
+                fetched_at = NOW();
+            `;
+            await query(batchSql, params);
+            totalProcessed += valueTuples.length;
+          } catch (batchErr) {
+            console.warn('Batch insert error, processing individually:', batchErr.message);
+            totalFailed += valueTuples.length;
+            pageFailed = true;
+          }
+        }
+      }
+
+      // If fewer records returned than requested, we reached the end of upstream data
+      if (records.length < currentLimit) {
+        break;
       }
     }
 
-    // Update sync log
+    // 1. If 0 records were received from provider, do NOT mark SUCCESS
+    if (totalReceived === 0) {
+      if (logId) {
+        await query(`
+          UPDATE market_sync_logs
+          SET status = 'SKIPPED', completed_at = NOW(),
+              error_message = 'Upstream provider returned 0 records',
+              records_received = 0, records_inserted = 0, records_updated = 0, records_failed = 0
+          WHERE id = $1
+        `, [logId]);
+      }
+      return { success: false, error: 'Upstream provider returned 0 records', received: 0, processed: 0, failed: 0 };
+    }
+
+    // 2. If any page or batch insert failed, mark FAILED (never falsely claim SUCCESS)
+    if (pageFailed || totalFailed > 0 || totalProcessed === 0) {
+      const errMsg = `${totalFailed} records failed to upsert into database`;
+      if (logId) {
+        await query(`
+          UPDATE market_sync_logs
+          SET status = 'FAILED', completed_at = NOW(), error_message = $1,
+              records_received = $2, records_inserted = $3, records_updated = 0, records_failed = $4
+          WHERE id = $5
+        `, [errMsg, totalReceived, totalProcessed, totalFailed, logId]);
+      }
+      return { success: false, error: errMsg, received: totalReceived, processed: totalProcessed, failed: totalFailed };
+    }
+
+    // 3. Mark SUCCESS only when valid records were processed with zero failures
     if (logId) {
       await query(`
         UPDATE market_sync_logs
         SET status = 'SUCCESS', completed_at = NOW(),
-            records_received = $1, records_inserted = $2, records_updated = 0, records_failed = $3
-        WHERE id = $4
-      `, [received, insertedOrUpdated, failed, logId]);
+            records_received = $1, records_inserted = $2, records_updated = 0, records_failed = 0
+        WHERE id = $3
+      `, [totalReceived, totalProcessed, logId]);
     }
 
-    console.log(`✅ Mandi Sync Completed: Received ${received} | Processed ${insertedOrUpdated} | Failed ${failed}`);
+    console.log(`✅ Mandi Sync Completed: Received ${totalReceived} | Processed ${totalProcessed} | Failed ${totalFailed}`);
+    for (const listener of syncCompleteListeners) {
+      try {
+        listener();
+      } catch (e) {
+        console.warn('Mandi sync listener warning:', e.message);
+      }
+    }
     return {
       success: true,
-      received,
-      processed: insertedOrUpdated,
-      failed
+      received: totalReceived,
+      processed: totalProcessed,
+      failed: totalFailed
     };
   } catch (apiError) {
-    console.error('❌ Mandi Sync API Error:', apiError.message);
+    // Mask any potential key in error messages before logging or saving
+    const safeMsg = (apiError.message || 'Mandi sync failed').replace(/[a-zA-Z0-9]{30,}/g, '[MASKED]');
+    console.error('❌ Mandi Sync API Error:', safeMsg);
     if (logId) {
-      await query(`
-        UPDATE market_sync_logs
-        SET status = 'FAILED', completed_at = NOW(), error_message = $1
-        WHERE id = $2
-      `, [apiError.message, logId]);
+      try {
+        await query(`
+          UPDATE market_sync_logs
+          SET status = 'FAILED', completed_at = NOW(), error_message = $1,
+              records_received = $2, records_inserted = $3, records_failed = $4
+          WHERE id = $5
+        `, [safeMsg, totalReceived, totalProcessed, totalFailed, logId]);
+      } catch (logErr) {
+        console.warn('Could not update failed sync log:', logErr.message);
+      }
     }
-    return { success: false, error: apiError.message };
+    return { success: false, error: safeMsg, received: totalReceived, processed: totalProcessed, failed: totalFailed };
+  } finally {
+    isSyncInProgress = false;
   }
 }
 
-// Scheduled daily sync at 06:00 AM
-cron.schedule('0 6 * * *', async () => {
-  console.log('⏰ Running daily Mandi synchronization cron job...');
-  await syncMandiData(1000);
-});
+/**
+ * Ensure database mandi prices are synced up to today's IST date.
+ * Safe to invoke on startup or lazily when stale data is detected;
+ * guarded by an in-memory cooldown and sync mutex.
+ */
+async function ensureFreshMandiData(maxRecords = 6000) {
+  if (!process.env.DATA_GOV_API_KEY || isSyncInProgress) {
+    return { skipped: true, reason: isSyncInProgress ? 'sync_in_progress' : 'missing_api_key' };
+  }
+
+  const todayIst = getTodayIstDate();
+  if (lastKnownFreshDate && lastKnownFreshDate >= todayIst) {
+    return { skipped: true, reason: 'already_fresh_cached', latestDate: lastKnownFreshDate };
+  }
+
+  const now = Date.now();
+  if (now - lastAutoCheckAt < AUTO_CHECK_COOLDOWN_MS) {
+    return { skipped: true, reason: 'cooldown' };
+  }
+  lastAutoCheckAt = now;
+
+  try {
+    const res = await query('SELECT MAX(arrival_date)::text AS max_date FROM market_prices');
+    const rawMax = res.rows[0]?.max_date;
+    const maxDate = rawMax ? String(rawMax).split('T')[0] : null;
+
+    if (maxDate && maxDate >= todayIst) {
+      lastKnownFreshDate = maxDate;
+      return { skipped: true, reason: 'up_to_date', latestDate: maxDate };
+    }
+
+    console.log(`🔄 Mandi data is behind today IST (${maxDate || 'none'} < ${todayIst}). Running automatic sync...`);
+    const result = await syncMandiData(maxRecords);
+    if (result && result.success) {
+      const afterRes = await query('SELECT MAX(arrival_date)::text AS max_date FROM market_prices');
+      const afterMax = afterRes.rows[0]?.max_date ? String(afterRes.rows[0].max_date).split('T')[0] : null;
+      if (afterMax && afterMax >= todayIst) {
+        lastKnownFreshDate = afterMax;
+      }
+    }
+    return result;
+  } catch (err) {
+    console.warn('⚠️ Auto mandi freshness check failed:', err.message);
+    return { success: false, error: err.message };
+  }
+}
+
+// Scheduled daily sync at 06:00 AM IST (only in persistent server environments; disabled on Vercel serverless)
+if (!process.env.VERCEL) {
+  cron.schedule('0 6 * * *', async () => {
+    console.log('⏰ Running daily Mandi synchronization cron job (06:00 AM IST)...');
+    lastAutoCheckAt = Date.now();
+    await syncMandiData(6000);
+  }, { timezone: 'Asia/Kolkata' });
+}
 
 module.exports = {
-  syncMandiData
+  syncMandiData,
+  ensureFreshMandiData,
+  onSyncComplete,
+  getTodayIstDate
 };

@@ -1,16 +1,39 @@
 const cron = require('node-cron');
 const axios = require('axios');
-const twilio = require('twilio');
 const Farmer = require('../models/Farmer');
 const notificationService = require('../services/notificationService');
+const { evaluateRainAlert, RAIN_THRESHOLDS } = require('../services/notificationTemplates');
+const { sanitizeText, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
 
-const twilioClient = (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN)
-    ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-    : null;
+// Lightweight concurrency helper without external dependencies
+async function pMap(items, fn, concurrency = 5) {
+    const results = [];
+    let index = 0;
+
+    async function worker() {
+        while (index < items.length) {
+            const i = index++;
+            results[i] = await fn(items[i], i);
+        }
+    }
+
+    const workers = Array.from(
+        { length: Math.min(concurrency, items.length) },
+        () => worker()
+    );
+    await Promise.all(workers);
+    return results;
+}
 
 // Run every hour if long-running
 async function runAlertGuardCheck() {
     console.log('🕒 Running AlertGuard Check...');
+    const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (isDryRun || !isProduction) {
+        console.log(`🧪 Safe mode active (ALERTGUARD_DRY_RUN=${isDryRun}, NODE_ENV=${process.env.NODE_ENV || 'development'}): Simulating alert checks without dispatching real SMS, voice, or push notifications.`);
+    }
+
     const stats = {
         checked: 0,
         alertsTriggered: 0,
@@ -22,66 +45,118 @@ async function runAlertGuardCheck() {
         const farmers = await Farmer.findVerified();
         stats.checked = farmers.length;
 
-        for (const farmer of farmers) {
+        // In-memory weather cache for the current cron execution run
+        const weatherRunCache = new Map();
+
+        async function processFarmer(farmer) {
             if (!farmer.location || !farmer.location.coordinates) {
                 stats.skipped++;
-                continue;
+                return;
             }
 
             const [lng, lat] = farmer.location.coordinates;
+            const coordKey = `${Number(lat).toFixed(2)},${Number(lng).toFixed(2)}`;
             
-            let currentTemp = 0;
-            let currentHumidity = 0;
-            let currentWind = 0;
+            let currentTemp = null;
+            let currentHumidity = null;
+            let currentWind = null;
             let isRaining = false;
 
             if (process.env.OPENWEATHER_API_KEY) {
                 try {
-                    const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`;
-                    const response = await axios.get(url, { timeout: 8000 });
-                    const weather = response.data;
+                    let weatherData;
+                    if (weatherRunCache.has(coordKey)) {
+                        weatherData = await weatherRunCache.get(coordKey);
+                    } else {
+                        const fetchPromise = (async () => {
+                            const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`;
+                            const response = await axios.get(url, { timeout: 4000 });
+                            return response.data;
+                        })();
+                        weatherRunCache.set(coordKey, fetchPromise);
+                        weatherData = await fetchPromise;
+                    }
                     
-                    currentTemp = weather.main?.temp || 0;
-                    currentHumidity = weather.main?.humidity || 0;
-                    currentWind = weather.wind?.speed || 0;
-                    isRaining = weather.weather?.some(w => w.main.toLowerCase().includes('rain')) || false;
+                    currentTemp = weatherData.main?.temp != null ? weatherData.main.temp : null;
+                    currentHumidity = weatherData.main?.humidity != null ? weatherData.main.humidity : null;
+                    currentWind = weatherData.wind?.speed != null ? weatherData.wind.speed : null;
+                    
+                    // Real rainfall parsing from rain.1h or rain.3h
+                    const rain1h = weatherData.rain?.['1h'];
+                    const rain3h = weatherData.rain?.['3h'];
+                    let currentRainfall = null;
+                    if (rain1h != null && !isNaN(rain1h)) {
+                        currentRainfall = Number(rain1h);
+                    } else if (rain3h != null && !isNaN(rain3h)) {
+                        currentRainfall = Number(rain3h) / 3;
+                    }
+                    
+                    isRaining = weatherData.weather?.some(w => w.main.toLowerCase().includes('rain')) || false;
                 } catch (err) {
                     console.error(`Failed to fetch weather for farmer ${farmer.name}:`, err.message);
                     stats.errors.push(`Weather fetch failed for ${farmer.name}: ${err.message}`);
-                    continue;
+                    return;
                 }
             } else {
-                // Mock conditions if no key
-                currentTemp = 36;
+                // No weather API key configured - do not invent fake weather numbers; skip check
+                stats.skipped++;
+                return;
             }
 
             const prefs = farmer.alertPreferences || { temperatureThreshold: 35, humidityThreshold: 80, windSpeedThreshold: 15, rainAlert: true };
             
             let alertMessages = [];
-            if (currentTemp > prefs.temperatureThreshold) {
+            if (currentTemp != null && currentTemp > prefs.temperatureThreshold) {
                 alertMessages.push(`Temperature ${currentTemp}°C exceeds your ${prefs.temperatureThreshold}°C threshold.`);
             }
-            if (currentHumidity >= (prefs.humidityThreshold || 80)) {
+            if (currentHumidity != null && currentHumidity >= (prefs.humidityThreshold || 80)) {
                 alertMessages.push(`Humidity ${currentHumidity}% exceeds your ${prefs.humidityThreshold || 80}% threshold.`);
             }
-            if (currentWind >= (prefs.windSpeedThreshold || 15)) {
+            if (currentWind != null && currentWind >= (prefs.windSpeedThreshold || 15)) {
                 alertMessages.push(`Wind ${currentWind} m/s exceeds your ${prefs.windSpeedThreshold || 15} m/s threshold.`);
             }
-            if (isRaining && prefs.rainAlert) {
-                alertMessages.push(`Heavy rain is detected in your area.`);
+
+            // Rain severity check according to IMD documented thresholds
+            let rainEval = null;
+            if (currentRainfall != null) {
+                rainEval = evaluateRainAlert(currentRainfall);
+                if (rainEval.sendAlert && prefs.rainAlert) {
+                    if (rainEval.classification === 'HEAVY') {
+                        alertMessages.push(`Heavy rain (${currentRainfall}mm) is detected in your area.`);
+                    } else if (rainEval.classification === 'EXTREME') {
+                        alertMessages.push(`Torrential rain (${currentRainfall}mm) is detected in your area.`);
+                    } else {
+                        alertMessages.push(`Rain (${currentRainfall}mm) is expected in your area.`);
+                    }
+                }
+            } else if (isRaining && prefs.rainAlert) {
+                alertMessages.push(`Rain is detected in your area.`);
             }
 
             if (alertMessages.length > 0) {
-                const fullMessage = `KRISHI VAANI ALERT for ${farmer.name}: ` + alertMessages.join(' ');
-                
+                const safeName = sanitizeText(farmer.name, 100);
+                const safeDistrict = sanitizeText(farmer.district || farmer.city || 'your area', 100);
+                const fullMessage = `KRISHI VAANI ALERT for ${safeName}: ` + alertMessages.join(' ');
+                const safeTwiml = buildSafeSayTwiml(fullMessage, 300);
+                const safeSms = buildSafeSmsBody(fullMessage, '', 160);
+
                 // Format phone with +91 if needed
                 let alertPhone = farmer.phone || '';
                 if (alertPhone && !alertPhone.startsWith('+')) {
                     alertPhone = '+91' + alertPhone;
                 }
                 
-                console.log(`🚨 Triggering Alert for ${alertPhone}: ${fullMessage}`);
+                const maskedPhone = alertPhone.length > 4 
+                    ? alertPhone.slice(0, Math.min(3, alertPhone.length - 4)) + '****' + alertPhone.slice(-4)
+                    : '****';
+                
+                console.log(`🚨 Triggering Alert for ${maskedPhone}: ${fullMessage}`);
                 stats.alertsTriggered++;
+
+                if (isDryRun || !isProduction) {
+                    console.log(`[SAFE DRY RUN] Would send alert to ${maskedPhone} (${safeName}): ${fullMessage}`);
+                    return;
+                }
 
                 // 1. PostgreSQL In-App & Firebase Cloud Messaging Web Push Notification
                 try {
@@ -89,44 +164,24 @@ async function runAlertGuardCheck() {
                         temp: currentTemp,
                         humidity: currentHumidity,
                         wind: currentWind,
+                        rainfall: currentRainfall,
                         isRaining: isRaining,
                         alertText: fullMessage,
-                        district: farmer.district || farmer.city || 'your area',
-                        priority: isRaining ? 'CRITICAL' : 'HIGH'
+                        district: safeDistrict,
+                        priority: rainEval?.priority || (isRaining ? 'HIGH' : 'HIGH')
                     });
                 } catch (notifErr) {
-                    console.error(`Failed to send push/in-app alert for farmer ${farmer.name}:`, notifErr.message);
-                    stats.errors.push(`Notification failed for ${farmer.name}: ${notifErr.message}`);
+                    console.error(`Failed to send push/in-app alert for farmer ${safeName}:`, notifErr.message);
+                    stats.errors.push(`Notification failed for ${safeName}: ${notifErr.message}`);
                 }
 
-                // 2. Legacy SMS / Voice (Twilio Gateway if configured)
-                if (twilioClient && process.env.TWILIO_PHONE_NUMBER && process.env.TWILIO_PHONE_NUMBER !== '+1234567890' && alertPhone) {
-                    try {
-                        await twilioClient.messages.create({
-                            body: fullMessage,
-                            from: process.env.TWILIO_PHONE_NUMBER,
-                            to: alertPhone
-                        });
-                        console.log(`✅ SMS sent to ${alertPhone}`);
-                    } catch(smsErr) {
-                        console.log(`❌ SMS Error for ${alertPhone}:`, smsErr.message);
-                    }
 
-                    try {
-                        await twilioClient.calls.create({
-                            twiml: `<Response><Say voice="alice">${fullMessage}</Say></Response>`,
-                            to: alertPhone,
-                            from: process.env.TWILIO_PHONE_NUMBER
-                        });
-                        console.log(`✅ Voice call initiated to ${alertPhone}`);
-                    } catch(callErr) {
-                        console.log(`❌ Voice Call Error for ${alertPhone}:`, callErr.message);
-                    }
-                } else {
-                    console.log(`⚠️ Twilio not configured properly for ${alertPhone}.`);
-                }
             }
         }
+
+        // Process farmers concurrently with a batch limit of 5
+        await pMap(farmers, processFarmer, 5);
+
     } catch (error) {
         console.error('AlertGuard Error:', error);
         stats.errors.push(error.message);
@@ -135,11 +190,21 @@ async function runAlertGuardCheck() {
     return stats;
 }
 
-try {
-    cron.schedule('0 * * * *', runAlertGuardCheck);
-    console.log('✅ AlertGuard Scheduler Initialized');
-} catch (e) {
-    console.log('ℹ️ Node-cron scheduler initialization note:', e.message);
+const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
+const isProduction = process.env.NODE_ENV === 'production';
+const isVercel = Boolean(process.env.VERCEL);
+
+const shouldSchedule = !isVercel && isProduction && !isDryRun;
+
+if (shouldSchedule) {
+    try {
+        cron.schedule('0 * * * *', runAlertGuardCheck);
+        console.log('✅ AlertGuard Scheduler Initialized (Production Hourly Cron)');
+    } catch (e) {
+        console.log('ℹ️ Node-cron scheduler initialization note:', e.message);
+    }
+} else {
+    console.log(`ℹ️ AlertGuard local scheduler SKIPPED (ALERTGUARD_DRY_RUN=${isDryRun}, NODE_ENV=${process.env.NODE_ENV || 'development'}, VERCEL=${isVercel}). Real farmers will not be messaged.`);
 }
 
 module.exports = {

@@ -12,18 +12,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Login | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="description" content="Log in to your KRISHI VAANI farmer account using your mobile number and password to view mandi prices and personalized alerts.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Farmer Login - KRISHI VAANI">
+    <meta property="og:description" content="Log in to your KRISHI VAANI farmer account using your mobile number and password to view mandi prices and personalized alerts.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/login.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
     <nav class="glass">
-        <a href="index.html" class="logo"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
+        <a href="index.html" class="logo"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
         <div class="nav-links">
             <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
             <a href="register.html" class="btn btn-primary">Sign Up</a>
@@ -43,7 +55,19 @@
                     <input type="password" id="password" class="form-control" placeholder="••••••••" required>
                 </div>
                 <div id="loginError" style="color: #ff6b6b; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
-                <button type="submit" class="btn btn-primary" style="width: 100%;">Login</button>
+                <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </button>
+                <div id="demoLoginWrap">
+                    <div style="display: flex; align-items: center; margin: 1rem 0; gap: 0.5rem;">
+                        <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.15);"></div>
+                        <span style="font-size: 0.75rem; color: var(--text-secondary); text-transform: uppercase;">or</span>
+                        <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.15);"></div>
+                    </div>
+                    <button type="button" id="demoLoginBtn" class="btn btn-glass" style="width: 100%; border: 1px dashed rgba(74, 222, 128, 0.4); color: #4ade80;">
+                        <i class="fas fa-seedling"></i> Demo Farmer Quick Access
+                    </button>
+                </div>
             </form>
             <p style="text-align: center; margin-top: 1.5rem; color: var(--text-secondary); font-size: 0.9rem;">
                 Don't have an account? <a href="register.html" style="color: var(--accent-color); text-decoration: none;">Sign up here</a>
@@ -53,18 +77,79 @@
 
     <script src="assets/js/app.js"></script>
     <script>
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const phone = document.getElementById('phone').value;
-            const password = document.getElementById('password').value;
-            const errorDiv = document.getElementById('loginError');
+        const isLocalEnvironment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
+        var escapeHtml = window.escapeHtml || function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
 
+        // Hide and disable demo login wrapper in production deployments
+        if (!isLocalEnvironment) {
+            const demoWrap = document.getElementById('demoLoginWrap');
+            if (demoWrap) {
+                demoWrap.style.display = 'none';
+            }
+        }
+
+        async function createLocalFarmerSession(phone = '+919876543211', password = 'password123') {
+            if (!isLocalEnvironment) {
+                console.warn('Demo login is strictly disabled in production.');
+                return;
+            }
             try {
-                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                const res = await fetch(`${API_BASE_URL}/auth/dev-login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ phone, password })
                 });
+                const data = await res.json();
+                if (res.ok && data.token) {
+                    localStorage.setItem('token', data.token);
+                    localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                    sessionStorage.setItem('freshLogin', 'true');
+                    window.location.href = 'dashboard.html';
+                    return;
+                }
+            } catch(e) {
+                console.warn('Dev login request fallback:', e);
+            }
+        }
+
+        const demoBtnEl = document.getElementById('demoLoginBtn');
+        if (demoBtnEl) {
+            demoBtnEl.addEventListener('click', () => {
+                createLocalFarmerSession('+919876543211', 'password123');
+            });
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const phone = document.getElementById('phone').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('loginError');
+            const submitBtn = document.getElementById('loginSubmitBtn');
+            const originalBtnHTML = submitBtn.innerHTML;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Checking credentials...';
+            errorDiv.style.display = 'none';
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+                const response = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone, password }),
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
 
                 const data = await response.json();
                 
@@ -74,12 +159,46 @@
                     sessionStorage.setItem('freshLogin', 'true');
                     window.location.href = 'dashboard.html';
                 } else {
-                    errorDiv.textContent = data.error || 'Login failed';
+                    errorDiv.innerHTML = `<i class="fas fa-circle-exclamation"></i> ${escapeHtml(data.error || 'Login failed. Please verify credentials.')}`;
                     errorDiv.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHTML;
                 }
             } catch (err) {
-                errorDiv.textContent = 'Server error. Please try again later.';
+                console.warn('Backend login connection note:', err);
+                // When in production or non-local, show secure error message without offline bypass
+                if (!isLocalEnvironment) {
+                    errorDiv.innerHTML = `<i class="fas fa-circle-exclamation"></i> Unable to connect to Krishi Vaani authentication server. Please check your connection.`;
+                    errorDiv.style.display = 'block';
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHTML;
+                    return;
+                }
+
+                // Development only: When backend is offline on localhost
+                errorDiv.innerHTML = `
+                    <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 10px; margin-bottom: 0.5rem; text-align: left; font-size: 0.85rem;">
+                        <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: #fca5a5; font-weight: 600;">
+                            <i class="fas fa-plug-circle-xmark"></i> Backend Server Offline
+                        </div>
+                        <div style="color: rgba(255,255,255,0.8); line-height: 1.35; margin-bottom: 8px;">
+                            Local backend at <code>localhost:4000</code> is not running. You can continue instantly in offline / demo mode.
+                        </div>
+                        <button type="button" id="offlineContinueBtn" class="btn btn-primary" style="width: 100%; padding: 6px 12px; font-size: 0.85rem;">
+                            <i class="fas fa-bolt"></i> Continue with ${escapeHtml(phone) || 'Demo Farmer'}
+                        </button>
+                    </div>
+                `;
                 errorDiv.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHTML;
+
+                const offlineBtn = document.getElementById('offlineContinueBtn');
+                if (offlineBtn) {
+                    offlineBtn.onclick = () => {
+                        createLocalFarmerSession(phone || '+91*****4489', 'Demo Farmer');
+                    };
+                }
             }
         });
     </script>

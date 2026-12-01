@@ -5,13 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Smart Crop Alerts | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
     <style>
@@ -256,6 +260,15 @@
             border-color: #2E404B;
         }
     </style>
+    <meta name="description" content="Set custom price target alerts for your crops and receive real-time SMS, WhatsApp, and push notifications when prices surge.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Crop Price Alerts - KRISHI VAANI">
+    <meta property="og:description" content="Set custom price target alerts for your crops and receive real-time SMS, WhatsApp, and push notifications when prices surge.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/crop-alerts.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
         <!-- Modern AgriTech / SaaS Navbar -->
@@ -265,7 +278,7 @@
             <div class="header-container-top">
                 <!-- Left: Brand Logo -->
                 <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
-                    <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
@@ -380,7 +393,7 @@
         <!-- Drawer Header with Logo & Close Button -->
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
-                <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                 <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
             </div>
             <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -539,7 +552,17 @@
     <script>
         if (!isAuthenticated()) window.location.href = 'login.html';
 
-        const farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+        var escapeHtml = window.escapeHtml || function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+
+        let farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
         let loc = (farmer.location && Array.isArray(farmer.location.coordinates))
             ? farmer.location.coordinates
             : (farmer.latitude && farmer.longitude)
@@ -547,6 +570,24 @@
                 : [77.5946, 12.9716];
         let selectedCrop = 'tomato';
         let charts = {};
+
+        function handleCropAlertsLocationChange(newLoc) {
+            farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+            const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+            const lat = parseFloat(newLoc?.lat || (farmer.location?.coordinates?.[1]) || farmer.latitude || savedGps.lat || loc[1]);
+            const lon = parseFloat(newLoc?.lon || (farmer.location?.coordinates?.[0]) || farmer.longitude || savedGps.lon || loc[0]);
+            loc = [lon, lat];
+            analyzeCrop();
+        }
+
+        window.addEventListener('locationchanged', (e) => handleCropAlertsLocationChange(e.detail));
+        window.addEventListener('krishi:locationUpdated', (e) => handleCropAlertsLocationChange(e.detail));
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'krishi_location_updated_at' || e.key === 'farmer' || e.key === 'farmer_gps_location') {
+                const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+                handleCropAlertsLocationChange(savedGps);
+            }
+        });
 
         // Crop selector
         document.querySelectorAll('.crop-btn').forEach(btn => {
@@ -564,14 +605,15 @@
             box.innerHTML = '<div class="no-alerts"><i class="fas fa-spinner fa-spin"></i><p><span data-i18n="ca_analyzing">Analyzing crop conditions...</span></p></div>';
 
             try {
-                const res = await fetch(`${API_BASE_URL}/crop-alerts/analyze`, {
+                const currentCityStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+                const token = localStorage.getItem('token'); const res = await fetch(`${API_BASE_URL}/crop-alerts/analyze`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', ...(localStorage.getItem('token') ? { 'Authorization': `Bearer ${localStorage.getItem('token')}` } : {}) },
                     body: JSON.stringify({
                         crop: selectedCrop,
                         lat: loc[1],
                         lon: loc[0],
-                        location: farmer.city || farmer.district || 'Bengaluru, Karnataka'
+                        location: currentCityStr
                     })
                 });
                 const data = await res.json();
@@ -579,44 +621,45 @@
                 // Update weather summary
                 const w = data.weather;
                 document.getElementById('weatherSummary').innerHTML = `
-                    <div class="weather-badge"><i class="fas fa-thermometer-half" style="color:#ef5350;"></i> ${w.temp}°C</div>
-                    <div class="weather-badge"><i class="fas fa-tint" style="color:#4fc3f7;"></i> ${w.humidity}%</div>
-                    <div class="weather-badge"><i class="fas fa-wind" style="color:#aed581;"></i> ${w.windSpeed} m/s</div>
+                    <div class="weather-badge"><i class="fas fa-thermometer-half" style="color:#ef5350;"></i> ${escapeHtml(w.temp)}°C</div>
+                    <div class="weather-badge"><i class="fas fa-tint" style="color:#4fc3f7;"></i> ${escapeHtml(w.humidity)}%</div>
+                    <div class="weather-badge"><i class="fas fa-wind" style="color:#aed581;"></i> ${escapeHtml(w.windSpeed)} m/s</div>
                     <div class="weather-badge"><i class="fas fa-cloud-rain" style="color:#90caf9;"></i> ${w.isRaining ? '<i class="fas fa-cloud-showers-heavy" style="margin-right:4px;"></i> Raining' : w.rainForecast ? '<i class="fas fa-cloud-sun" style="margin-right:4px;"></i> Rain Expected' : '<i class="fas fa-sun" style="margin-right:4px;"></i> No Rain'}</div>
-                    <div class="weather-badge"><i class="fas fa-map-marker-alt" style="color:#4CAF50;"></i> ${data.location}</div>
+                    <div class="weather-badge"><i class="fas fa-map-marker-alt" style="color:#4CAF50;"></i> ${escapeHtml(data.location)}</div>${data.locationWarning ? `<div class="weather-badge" style="color:#d97706;"><i class="fas fa-circle-info"></i> ${escapeHtml(data.locationWarning)}</div>` : ''}
                 `;
 
                 document.getElementById('alertTitle').innerText = `${data.crop} — ${data.alertCount} Alert(s)`;
                 document.getElementById('alertSummary').innerHTML = data.alertCount > 0 
-                    ? `Highest Priority: <span class="priority-badge badge-${data.highestPriority}">${data.highestPriority}</span>`
+                    ? `Highest Priority: <span class="priority-badge badge-${escapeHtml(data.highestPriority)}">${escapeHtml(data.highestPriority)}</span>`
                     : '<span style="color:#4CAF50;"><i class="fas fa-circle-check" style="margin-right:4px;"></i> All Clear</span>';
 
-                if (data.alerts.length === 0) {
+                if (!data.alerts || data.alerts.length === 0) {
                     box.innerHTML = `<div class="no-alerts">
                         <i class="fas fa-check-circle"></i>
                         <p><strong>All Clear!</strong></p>
-                        <p>No weather threats detected for ${data.crop} at your location.</p>
+                        <p>No weather threats detected for ${escapeHtml(data.crop)} at your location.</p>
                     </div>`;
                     return;
                 }
 
+                window.currentCropAlerts = data.alerts;
                 let html = '';
                 data.alerts.forEach((alert, i) => {
-                    const levelClass = `alert-${alert.priority.toLowerCase()}`;
+                    const levelClass = `alert-${escapeHtml((alert.priority || '').toLowerCase())}`;
                     const icon = alert.priority === 'HIGH' ? 'fa-exclamation-triangle' : alert.priority === 'MEDIUM' ? 'fa-exclamation-circle' : 'fa-info-circle';
                     
                     html += `
                         <div class="alert-card ${levelClass}">
                             <div class="alert-icon"><i class="fas ${icon}"></i></div>
                             <div class="alert-body">
-                                <div class="alert-msg">${alert.message}</div>
+                                <div class="alert-msg">${escapeHtml(alert.message)}</div>
                                 <div class="alert-meta">
-                                    <span class="priority-badge badge-${alert.priority}">${alert.priority}</span>
-                                    <span><i class="fas fa-tag"></i> ${alert.condition.replace('_', ' ')}</span>
+                                    <span class="priority-badge badge-${escapeHtml(alert.priority)}">${escapeHtml(alert.priority)}</span>
+                                    <span><i class="fas fa-tag"></i> ${escapeHtml((alert.condition || '').replace(/_/g, ' '))}</span>
                                 </div>
                                 <div class="alert-actions">
-                                    ${alert.actions.map(a => `<span class="action-chip"><i class="fas ${a === 'SMS' ? 'fa-sms' : a === 'Voice Call' ? 'fa-phone' : 'fa-bell'}"></i> ${a}</span>`).join('')}
-                                    ${alert.priority === 'HIGH' ? `<button class="send-alert-btn" onclick="sendAlert('${alert.message.replace(/'/g, "\\'")}', '${alert.priority}')"><i class="fas fa-paper-plane"></i> Send Alert Now</button>` : ''}
+                                    ${(alert.actions || []).map(a => `<span class="action-chip"><i class="fas ${a === 'SMS' ? 'fa-sms' : a === 'Voice Call' ? 'fa-phone' : 'fa-bell'}"></i> ${escapeHtml(a)}</span>`).join('')}
+                                    ${alert.priority === 'HIGH' ? `<button class="send-alert-btn" onclick="sendAlertByIndex(${i})"><i class="fas fa-paper-plane"></i> Send Alert Now</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -629,14 +672,21 @@
             }
         }
 
+        // Send SMS/Voice alert by array index
+        async function sendAlertByIndex(idx) {
+            const alertItem = window.currentCropAlerts?.[idx];
+            if (!alertItem) return;
+            sendAlert(alertItem.message, alertItem.priority);
+        }
+
         // Send SMS/Voice alert
         async function sendAlert(message, priority) {
             if (!confirm(`Send ${priority} alert to ${farmer.phone}?\n\nMessage: ${message}`)) return;
 
             try {
-                const res = await fetch(`${API_BASE_URL}/crop-alerts/send-alert`, {
+                const res = await apiFetch(`${API_BASE_URL}/crop-alerts/send-alert`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json', ...(localStorage.getItem('token') ? { 'Authorization': `Bearer ${localStorage.getItem('token')}` } : {}) },
                     body: JSON.stringify({
                         phone: farmer.phone,
                         message: message,
@@ -645,8 +695,8 @@
                 });
                 const data = await res.json();
                 
-                let status = `SMS: ${data.smsStatus}`;
-                if (priority === 'HIGH') status += ` | Voice Call: ${data.callStatus}`;
+                let status = `Delivery: ${data.deliveryStatus || 'recorded'} | SMS: ${data.smsStatus || data.deliveryStatus || 'recorded'}`;
+                if (priority === 'HIGH') status += ` | Voice Call: ${data.callStatus || data.deliveryStatus || 'recorded'}`;
                 alert(`Alert Status:\n${status}`);
             } catch(e) {
                 alert('Failed to send alert.');
@@ -1006,5 +1056,14 @@
         updateCropAlertsTranslations();
         loadCharts();
     </script>
+
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
+
+    <!-- Firebase Cloud Messaging Client -->
+    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+    <!-- Reusable Professional Footer -->
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
 </body>
 </html>

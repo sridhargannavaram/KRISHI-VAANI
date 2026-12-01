@@ -1,26 +1,90 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 const { query } = require('../config/db');
-const { syncMandiData } = require('../services/mandiSyncService');
+const { syncMandiData, ensureFreshMandiData, onSyncComplete, getTodayIstDate } = require('../services/mandiSyncService');
 const { formatNaturalDistance } = require('../services/geocodingService');
 const jwt = require('jsonwebtoken');
+const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 
-// Auth middleware helper for protected marketplace actions
-function authenticateToken(req, res, next) {
+// Helper to compare secrets in constant time using crypto.timingSafeEqual on SHA-256 digests
+function safeCompare(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const hashA = crypto.createHash('sha256').update(a).digest();
+  const hashB = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+// Strict CRON_SECRET protection middleware using constant-time timingSafeEqual
+function requireCronSecret(req, res, next) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) {
+    return res.status(500).json({ success: false, error: 'CRON_SECRET is not configured on server.' });
+  }
+
   const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Authentication token required.' });
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const xCron = req.headers['x-cron-secret'];
 
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) return res.status(403).json({ error: 'Invalid or expired token.' });
-    req.user = user;
-    next();
-  });
+  // Only Authorization Bearer header or x-cron-secret header accepted (query string ?secret= rejected)
+  const candidate = bearerToken || xCron || '';
+
+  if (candidate && safeCompare(candidate, cronSecret)) {
+    return next();
+  }
+
+  return res.status(401).json({ success: false, error: 'Unauthorized: Valid CRON_SECRET required.' });
+}
+
+// Helper to mask phone numbers for unauthenticated callers (+91*****1234)
+function maskPhone(phone) {
+  if (!phone) return '';
+  const digits = String(phone).replace(/\D/g, '');
+  if (digits.length >= 10) {
+    const last4 = digits.slice(-4);
+    return `+91*****${last4}`;
+  }
+  const str = String(phone).trim();
+  if (str.length <= 4) return '****';
+  return str.replace(/(\+?\d{2,4})\d+(\d{4})$/, '$1*****$2');
+}
+
+// Protection middleware for sync endpoint: requires admin JWT or valid CRON_SECRET
+function requireAdminOrCron(req, res, next) {
+  const authHeader = req.headers['authorization'];
+  const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (cronSecret) {
+    if (bearerToken && safeCompare(bearerToken, cronSecret)) {
+      return next();
+    }
+    const xCron = req.headers['x-cron-secret'];
+    if (xCron && safeCompare(xCron, cronSecret)) {
+      return next();
+    }
+  }
+
+  if (!bearerToken) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Admin authentication token or CRON_SECRET required.' });
+  }
+
+  try {
+    const decoded = jwt.verify(bearerToken, process.env.JWT_SECRET);
+    if (decoded && decoded.role === 'ADMIN') {
+      req.admin = decoded;
+      return next();
+    }
+    return res.status(403).json({ success: false, error: 'Forbidden: Admin privileges required.' });
+  } catch (err) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Invalid token.' });
+  }
 }
 
 // In-memory cache for mandi queries with TTL
 const mandiCache = new Map();
 const MANDI_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+onSyncComplete(() => mandiCache.clear());
 
 function getFromMandiCache(key) {
   const cached = mandiCache.get(key);
@@ -135,21 +199,29 @@ router.get('/', async (req, res) => {
       source, latitude, longitude, fetched_at, created_at
     `;
 
+    let dataParams = [...params];
     if (lat && lon && !isNaN(parseFloat(lat)) && !isNaN(parseFloat(lon))) {
       const userLat = parseFloat(lat);
       const userLon = parseFloat(lon);
+      const lonIdx = dataParams.length + 1;
+      const latIdx = dataParams.length + 2;
+      dataParams.push(userLon, userLat);
       selectFields += `, 
         CASE WHEN geom IS NOT NULL AND latitude != 0 AND longitude != 0
-             THEN ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint(${userLon}, ${userLat}), 4326)::geography)
+             THEN ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint($${lonIdx}, $${latIdx}), 4326)::geography)
              ELSE NULL END AS distance_meters,
         CASE WHEN geom IS NOT NULL AND latitude != 0 AND longitude != 0
-             THEN ROUND((ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint(${userLon}, ${userLat}), 4326)::geography) / 1000)::numeric, 2)
+             THEN ROUND((ST_Distance(geom::geography, ST_SetSRID(ST_MakePoint($${lonIdx}, $${latIdx}), 4326)::geography) / 1000)::numeric, 2)
              ELSE NULL END AS distance_km
       `;
       if (sort === 'nearest') {
         orderByClause = 'ORDER BY distance_meters ASC NULLS LAST, modal_price DESC';
       }
     }
+
+    const limitIdx = dataParams.length + 1;
+    const offsetIdx = dataParams.length + 2;
+    dataParams.push(limitNum, offset);
 
     // Parallelize Total Count Query and Paginated Records Query
     const countPromise = query(`SELECT COUNT(*) as total FROM market_prices ${whereClause}`, params);
@@ -158,8 +230,8 @@ router.get('/', async (req, res) => {
       FROM market_prices
       ${whereClause}
       ${orderByClause}
-      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
-    `, [...params, limitNum, offset]);
+      LIMIT $${limitIdx} OFFSET $${offsetIdx}
+    `, dataParams);
 
     const [countRes, dataRes] = await Promise.all([countPromise, dataPromise]);
     const totalRecords = parseInt(countRes.rows[0]?.total) || 0;
@@ -170,7 +242,7 @@ router.get('/', async (req, res) => {
       const dMeters = r.distance_meters != null ? parseFloat(r.distance_meters) : null;
       return {
         ...r,
-        arrival_date: r.arrival_date ? new Date(r.arrival_date).toISOString().split('T')[0] : '',
+        arrival_date: r.arrival_date ? (typeof r.arrival_date === 'string' ? r.arrival_date.split('T')[0] : (r.arrival_date instanceof Date ? `${r.arrival_date.getFullYear()}-${String(r.arrival_date.getMonth() + 1).padStart(2, '0')}-${String(r.arrival_date.getDate()).padStart(2, '0')}` : String(r.arrival_date).split('T')[0])) : '',
         min_price: parseFloat(r.min_price) || 0,
         max_price: parseFloat(r.max_price) || 0,
         modal_price: parseFloat(r.modal_price) || 0,
@@ -180,8 +252,14 @@ router.get('/', async (req, res) => {
       };
     });
 
-    // Get latest updated timestamp
-    const latestRes = await query('SELECT MAX(fetched_at) as last_updated, MAX(arrival_date) as latest_date FROM market_prices');
+    // Get latest updated timestamp (cast arrival_date to text to prevent UTC timezone drift)
+    const latestRes = await query('SELECT MAX(fetched_at) as last_updated, MAX(arrival_date)::text as latest_date FROM market_prices');
+    const rawLatestDate = latestRes.rows[0]?.latest_date;
+    const formattedLatestDate = rawLatestDate ? String(rawLatestDate).split('T')[0] : new Date().toISOString().split('T')[0];
+
+    if (!process.env.VERCEL && (!rawLatestDate || formattedLatestDate < getTodayIstDate())) {
+      void ensureFreshMandiData(6000).catch(() => {});
+    }
 
     res.json({
       success: true,
@@ -190,7 +268,7 @@ router.get('/', async (req, res) => {
       limit: limitNum,
       totalPages: Math.ceil(totalRecords / limitNum),
       lastUpdated: latestRes.rows[0]?.last_updated || new Date().toISOString(),
-      latestDate: latestRes.rows[0]?.latest_date || new Date().toISOString().split('T')[0],
+      latestDate: formattedLatestDate,
       records
     });
   } catch (error) {
@@ -385,8 +463,9 @@ router.get('/history', async (req, res) => {
       params.push(state.trim());
     }
 
-    const daysNum = Math.min(365, parseInt(days) || 30);
-    conditions.push(`arrival_date >= CURRENT_DATE - INTERVAL '${daysNum} days'`);
+    const daysNum = Math.min(365, parseInt(days, 10) || 30);
+    conditions.push(`arrival_date >= CURRENT_DATE - ($${p++} * INTERVAL '1 day')`);
+    params.push(daysNum);
 
     const sql = `
       SELECT 
@@ -421,7 +500,7 @@ router.get('/history', async (req, res) => {
 // -------------------------------------------------------------
 router.get('/compare', async (req, res) => {
   try {
-    const { commodity, state } = req.query;
+    const { commodity, state, district } = req.query;
     if (!commodity) return res.status(400).json({ error: 'Commodity is required for comparison.' });
 
     const conditions = ['LOWER(commodity) = LOWER($1)'];
@@ -432,10 +511,14 @@ router.get('/compare', async (req, res) => {
       conditions.push(`LOWER(state) = LOWER($${p++})`);
       params.push(state.trim());
     }
+    if (district) {
+      conditions.push(`LOWER(district) = LOWER($${p++})`);
+      params.push(district.trim());
+    }
 
     const sql = `
       SELECT DISTINCT ON (market, district)
-        market, district, state, modal_price, min_price, max_price, arrival_date
+        market, district, state, commodity, variety, modal_price, min_price, max_price, arrival_date, latitude, longitude, price_unit
       FROM market_prices
       WHERE ${conditions.join(' AND ')}
       ORDER BY market, district, arrival_date DESC
@@ -448,14 +531,115 @@ router.get('/compare', async (req, res) => {
         market: r.market,
         district: r.district,
         state: r.state,
+        commodity: r.commodity || commodity,
+        variety: r.variety || 'Standard / FAQ',
         modal_price: parseFloat(r.modal_price) || 0,
         min_price: parseFloat(r.min_price) || 0,
         max_price: parseFloat(r.max_price) || 0,
-        arrival_date: r.arrival_date ? new Date(r.arrival_date).toISOString().split('T')[0] : ''
+        price_unit: r.price_unit || 'Rs/Quintal',
+        arrival_date: r.arrival_date ? new Date(r.arrival_date).toISOString().split('T')[0] : '',
+        latitude: parseFloat(r.latitude) || null,
+        longitude: parseFloat(r.longitude) || null
       }))
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to compare markets.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 8b. GET /api/market-prices/state-comparison (State-Wise Crop Price Aggregation)
+// -------------------------------------------------------------
+router.get('/state-comparison', async (req, res) => {
+  try {
+    const { commodity, district, state } = req.query;
+    if (!commodity || !commodity.trim()) {
+      return res.status(400).json({ error: 'Commodity is required for state comparison.' });
+    }
+
+    const cleanCommodity = commodity.trim();
+    const cleanDistrict = district ? district.trim() : '';
+    const cleanState = state ? state.trim() : '';
+
+    const cacheKey = `state_comp_${cleanCommodity.toLowerCase()}_${cleanDistrict.toLowerCase()}_${cleanState.toLowerCase()}`;
+    const cached = getFromMandiCache(cacheKey);
+    if (cached) return res.json(cached);
+
+    const conditions = ['LOWER(commodity) = LOWER($1)', 'modal_price > 0'];
+    const params = [cleanCommodity];
+    let p = 2;
+
+    if (cleanDistrict) {
+      conditions.push(`LOWER(district) = LOWER($${p++})`);
+      params.push(cleanDistrict);
+    }
+    if (cleanState) {
+      conditions.push(`LOWER(state) = LOWER($${p++})`);
+      params.push(cleanState);
+    }
+
+    const sql = `
+      WITH latest_market_prices AS (
+        SELECT DISTINCT ON (state, market)
+          state, market, district, commodity, variety, modal_price, min_price, max_price, arrival_date, price_unit
+        FROM market_prices
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY state, market, arrival_date DESC
+      )
+      SELECT 
+        state,
+        COUNT(DISTINCT market)::int AS markets_count,
+        ROUND(AVG(modal_price)::numeric, 0)::int AS modal_price,
+        ROUND(MIN(min_price)::numeric, 0)::int AS min_price,
+        ROUND(MAX(max_price)::numeric, 0)::int AS max_price,
+        MIN(arrival_date) AS earliest_arrival_date,
+        MAX(arrival_date) AS latest_arrival_date,
+        MAX(price_unit) AS price_unit
+      FROM latest_market_prices
+      GROUP BY state
+      ORDER BY modal_price DESC;
+    `;
+
+    const data = await query(sql, params);
+
+    const statesList = data.rows.map(r => ({
+      state: r.state,
+      modal_price: parseInt(r.modal_price, 10) || 0,
+      min_price: parseInt(r.min_price, 10) || 0,
+      max_price: parseInt(r.max_price, 10) || 0,
+      markets_count: parseInt(r.markets_count, 10) || 0,
+      earliest_arrival_date: r.earliest_arrival_date ? new Date(r.earliest_arrival_date).toISOString().split('T')[0] : '',
+      latest_arrival_date: r.latest_arrival_date ? new Date(r.latest_arrival_date).toISOString().split('T')[0] : '',
+      price_unit: r.price_unit || 'Rs/Quintal'
+    }));
+
+    let minDate = '';
+    let maxDate = '';
+    if (statesList.length > 0) {
+      const allDates = statesList.flatMap(s => [s.earliest_arrival_date, s.latest_arrival_date]).filter(Boolean).sort();
+      if (allDates.length > 0) {
+        minDate = allDates[0];
+        maxDate = allDates[allDates.length - 1];
+      }
+    }
+
+    const result = {
+      commodity: cleanCommodity,
+      isDistrictFiltered: !!cleanDistrict,
+      isStateFiltered: !!cleanState,
+      district: cleanDistrict,
+      state: cleanState,
+      totalStates: statesList.length,
+      minDate,
+      maxDate,
+      states: statesList
+    };
+
+    setInMandiCache(cacheKey, result, 10 * 60 * 1000);
+    res.json(result);
+  } catch (error) {
+    console.error('State comparison query error:', error.message);
+    res.status(500).json({ error: 'Failed to retrieve state-wise price comparison.' });
   }
 });
 
@@ -536,13 +720,85 @@ router.get('/nearby', async (req, res) => {
 // -------------------------------------------------------------
 // 10. POST /api/market-prices/sync (Trigger Live Sync)
 // -------------------------------------------------------------
-router.post('/sync', async (req, res) => {
+router.post('/sync', requireAdminOrCron, async (req, res) => {
   try {
     const limit = parseInt(req.body.limit) || 1000;
     const result = await syncMandiData(limit);
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: 'Failed to trigger mandi sync: ' + error.message });
+  }
+});
+
+// -------------------------------------------------------------
+// 10b. GET /api/market-prices/sync-cron (Vercel Cron & Scheduled Sync)
+// Protected strictly by CRON_SECRET (timingSafeEqual)
+// Time budget: Under 50 seconds (48s timeout)
+// Returns 502 Bad Gateway when sync fails or times out (never 200)
+// -------------------------------------------------------------
+router.get('/sync-cron', requireCronSecret, async (req, res) => {
+  const startTime = Date.now();
+  const TIME_BUDGET_MS = 48000; // Under 50 seconds to avoid Vercel 60s gateway timeouts
+
+  const limitParam = parseInt(req.query.limit, 10);
+  const limit = (!isNaN(limitParam) && limitParam > 0) ? Math.min(limitParam, 5000) : 500;
+
+  let timeoutHandle;
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutHandle = setTimeout(() => {
+      reject(new Error(`Mandi sync exceeded time budget of ${TIME_BUDGET_MS / 1000}s`));
+    }, TIME_BUDGET_MS);
+    if (timeoutHandle.unref) timeoutHandle.unref();
+  });
+
+  try {
+    const syncPromise = syncMandiData(limit).finally(() => {
+      clearTimeout(timeoutHandle);
+    });
+
+    const result = await Promise.race([syncPromise, timeoutPromise]);
+
+    if (!result || !result.success) {
+      console.error('❌ Mandi cron sync failed:', result?.error);
+      return res.status(502).json({
+        success: false,
+        error: result?.error || 'Mandi data synchronization failed',
+        recordsReceived: result?.received || 0,
+        recordsProcessed: result?.processed || 0,
+        recordsFailed: result?.failed || 0,
+        durationMs: Date.now() - startTime
+      });
+    }
+
+    // Query newest arrival date in the database (as exact YYYY-MM-DD text)
+    let newestArrivalDate = null;
+    try {
+      const dateRes = await query('SELECT MAX(arrival_date)::text as max_date FROM market_prices');
+      if (dateRes.rows[0]?.max_date) {
+        newestArrivalDate = String(dateRes.rows[0].max_date).split('T')[0];
+      }
+    } catch (e) {
+      console.warn('Could not query newest arrival_date:', e.message);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Mandi data synchronized successfully',
+      limit,
+      recordsReceived: result.received,
+      recordsInsertedOrUpdated: result.processed,
+      recordsFailed: result.failed,
+      newestArrivalDate,
+      durationMs: Date.now() - startTime
+    });
+  } catch (error) {
+    clearTimeout(timeoutHandle);
+    console.error('❌ Mandi sync-cron exception:', error.message);
+    return res.status(502).json({
+      success: false,
+      error: error.message || 'Mandi data synchronization failed',
+      durationMs: Date.now() - startTime
+    });
   }
 });
 
@@ -558,10 +814,33 @@ router.get('/summary', async (req, res) => {
         COUNT(DISTINCT district) as districts_count,
         COUNT(DISTINCT market) as markets_count,
         COUNT(DISTINCT commodity) as commodities_count,
-        MAX(arrival_date) as latest_arrival_date,
+        MAX(arrival_date)::text as latest_arrival_date,
         MAX(fetched_at) as last_sync
       FROM market_prices
     `);
+
+    let lastSuccessfulSync = null;
+    try {
+      const syncRes = await query(`
+        SELECT completed_at 
+        FROM market_sync_logs 
+        WHERE status = 'SUCCESS' 
+        ORDER BY completed_at DESC 
+        LIMIT 1
+      `);
+      if (syncRes.rows[0]?.completed_at) {
+        lastSuccessfulSync = syncRes.rows[0].completed_at;
+      }
+    } catch (e) {
+      // Non-fatal if sync logs query fails
+    }
+
+    const rawArrival = counts.rows[0]?.latest_arrival_date;
+    const formattedArrival = rawArrival ? String(rawArrival).split('T')[0] : '';
+
+    if (!process.env.VERCEL && (!formattedArrival || formattedArrival < getTodayIstDate())) {
+      void ensureFreshMandiData(6000).catch(() => {});
+    }
 
     res.json({
       summary: {
@@ -570,8 +849,9 @@ router.get('/summary', async (req, res) => {
         districtsCount: parseInt(counts.rows[0].districts_count) || 0,
         marketsCount: parseInt(counts.rows[0].markets_count) || 0,
         commoditiesCount: parseInt(counts.rows[0].commodities_count) || 0,
-        latestArrivalDate: counts.rows[0].latest_arrival_date ? new Date(counts.rows[0].latest_arrival_date).toISOString().split('T')[0] : '',
-        lastSync: counts.rows[0].last_sync || new Date().toISOString()
+        latestArrivalDate: formattedArrival,
+        lastSync: counts.rows[0].last_sync || new Date().toISOString(),
+        lastSuccessfulSync: lastSuccessfulSync
       }
     });
   } catch (error) {
@@ -580,9 +860,33 @@ router.get('/summary', async (req, res) => {
 });
 
 // -------------------------------------------------------------
+// 11b. GET /api/market-prices/sync-status (Data Updates & Sync Logs)
+// -------------------------------------------------------------
+router.get('/sync-status', async (req, res) => {
+  try {
+    const logsRes = await query(`
+      SELECT id, started_at, completed_at, status, records_received, records_inserted, records_updated, records_failed, error_message
+      FROM market_sync_logs
+      ORDER BY started_at DESC
+      LIMIT 10
+    `);
+    const dateRes = await query('SELECT MAX(arrival_date)::text as latest_arrival_date FROM market_prices');
+    const latestArrivalDate = dateRes.rows[0]?.latest_arrival_date || null;
+
+    res.json({
+      success: true,
+      latestArrivalDate,
+      recentLogs: logsRes.rows
+    });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get sync status.' });
+  }
+});
+
+// -------------------------------------------------------------
 // 12. GET /api/marketplace/listings (Farmer Community Listings)
 // -------------------------------------------------------------
-router.get('/listings', async (req, res) => {
+router.get('/listings', optionalFarmerAuth, async (req, res) => {
   try {
     const { type, commodity, state, page = 1, limit = 20 } = req.query;
     const pageNum = Math.max(1, parseInt(page) || 1);
@@ -625,12 +929,23 @@ router.get('/listings', async (req, res) => {
 
     const data = await query(sql, [...params, limitNum, offset]);
 
+    // Mask phone numbers for unauthenticated callers
+    const listings = data.rows.map(row => {
+      if (!req.farmerId) {
+        return {
+          ...row,
+          contact_phone: maskPhone(row.contact_phone)
+        };
+      }
+      return row;
+    });
+
     res.json({
       success: true,
       total,
       page: pageNum,
       limit: limitNum,
-      listings: data.rows
+      listings
     });
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve marketplace listings.' });
@@ -640,10 +955,9 @@ router.get('/listings', async (req, res) => {
 // -------------------------------------------------------------
 // 13. POST /api/marketplace/listings (Create Listing)
 // -------------------------------------------------------------
-router.post('/listings', async (req, res) => {
+router.post('/listings', requireFarmerAuth, async (req, res) => {
   try {
     const {
-      farmerId,
       type = 'SELL',
       commodity,
       variety = 'Standard',
@@ -655,11 +969,34 @@ router.post('/listings', async (req, res) => {
       state
     } = req.body;
 
-    if (!commodity || !quantityQtl || !pricePerQtl || !contactPhone) {
-      return res.status(400).json({ error: 'Missing required listing fields.' });
+    const farmerId = req.farmerId;
+
+    if (!commodity || !quantityQtl || !pricePerQtl) {
+      return res.status(400).json({ error: 'Missing required listing fields: commodity, quantityQtl, and pricePerQtl are required.' });
     }
 
-    const listingType = type.toUpperCase() === 'BUY' ? 'BUY' : 'SELL';
+    const cleanCommodity = String(commodity).trim().slice(0, 100);
+    const cleanVariety = String(variety || 'Standard').trim().slice(0, 100);
+    const numQuantity = parseFloat(quantityQtl);
+    const numPrice = parseFloat(pricePerQtl);
+    const cleanDescription = String(description || '').trim().slice(0, 500);
+    const rawPhone = String(contactPhone || req.farmer?.phone || '').trim().slice(0, 20);
+    const cleanCity = String(city || req.farmer?.city || 'Bengaluru').trim().slice(0, 100);
+    const cleanState = String(state || req.farmer?.state || 'Karnataka').trim().slice(0, 100);
+
+    if (isNaN(numQuantity) || numQuantity <= 0 || numQuantity > 100000) {
+      return res.status(400).json({ error: 'Quantity must be a positive number up to 100,000 quintals.' });
+    }
+
+    if (isNaN(numPrice) || numPrice <= 0 || numPrice > 1000000) {
+      return res.status(400).json({ error: 'Price must be a positive number up to 1,000,000 per quintal.' });
+    }
+
+    if (!rawPhone) {
+      return res.status(400).json({ error: 'Valid contact phone number is required.' });
+    }
+
+    const listingType = String(type).toUpperCase() === 'BUY' ? 'BUY' : 'SELL';
 
     const insertRes = await query(`
       INSERT INTO marketplace_listings (
@@ -670,16 +1007,16 @@ router.post('/listings', async (req, res) => {
       )
       RETURNING *
     `, [
-      farmerId || null,
+      farmerId,
       listingType,
-      commodity.trim(),
-      variety.trim(),
-      parseFloat(quantityQtl),
-      parseFloat(pricePerQtl),
-      description.trim(),
-      contactPhone.trim(),
-      city || 'Bengaluru',
-      state || 'Karnataka'
+      cleanCommodity,
+      cleanVariety,
+      numQuantity,
+      numPrice,
+      cleanDescription,
+      rawPhone,
+      cleanCity,
+      cleanState
     ]);
 
     res.status(201).json({

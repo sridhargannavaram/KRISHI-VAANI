@@ -5,13 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>AlertGuard Settings | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .alert-page {
@@ -187,6 +191,15 @@
         }
         .alert-item-mini:last-child { border-bottom: none; }
     </style>
+    <meta name="description" content="Manage emergency weather advisories, pest alerts, mandi market movements, and instant notification preferences in KRISHI VAANI.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="AlertGuard Safety & Notifications - KRISHI VAANI">
+    <meta property="og:description" content="Manage emergency weather advisories, pest alerts, mandi market movements, and instant notification preferences in KRISHI VAANI.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/alert-guard.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -198,7 +211,7 @@
             <div class="header-container-top">
                 <!-- Left: Brand Logo -->
                 <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
-                    <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
@@ -313,7 +326,7 @@
         <!-- Drawer Header with Logo & Close Button -->
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
-                <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                 <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
             </div>
             <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -467,6 +480,16 @@
     <script>
         if (!isAuthenticated()) window.location.href = 'login.html';
 
+        var escapeHtml = window.escapeHtml || function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
+
         const farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
 
         // Crop profiles with ideal thresholds (Professional FontAwesome Icons)
@@ -516,11 +539,11 @@
             }
 
             suggestionsBox.innerHTML = matches.map(([key, crop]) => `
-                <div class="crop-suggestion-item" data-key="${key}">
+                <div class="crop-suggestion-item" data-key="${encodeURIComponent(key)}">
                     <span class="crop-icon-chip"><i class="fas ${crop.icon || 'fa-leaf'}" style="color: var(--primary); font-size: 1.1rem;"></i></span>
                     <div>
-                        <div style="font-weight: 600;">${crop.name}</div>
-                        <div class="crop-details">${crop.info}</div>
+                        <div style="font-weight: 600;">${escapeHtml(crop.name)}</div>
+                        <div class="crop-details">${escapeHtml(crop.info)}</div>
                     </div>
                 </div>
             `).join('');
@@ -571,8 +594,8 @@
             
             document.getElementById('rainAlert').checked = crop.rainSensitive;
             document.getElementById('rainHelp').innerHTML = crop.rainSensitive 
-                ? `<i class="fas fa-triangle-exclamation" style="color: #f59e0b; margin-right: 4px;"></i> ${crop.name} is rain sensitive!` 
-                : `<i class="fas fa-circle-check" style="color: #22c55e; margin-right: 4px;"></i> ${crop.name} tolerates rain`;
+                ? `<i class="fas fa-triangle-exclamation" style="color: #f59e0b; margin-right: 4px;"></i> ${escapeHtml(crop.name)} is rain sensitive!` 
+                : `<i class="fas fa-circle-check" style="color: #22c55e; margin-right: 4px;"></i> ${escapeHtml(crop.name)} tolerates rain`;
 
             document.getElementById('tempHelp').innerText = `Alert if temp > ${crop.tempMax}°C (${crop.name})`;
             document.getElementById('humidityHelp').innerText = `Alert if humidity > ${crop.humidityMax}% (${crop.name})`;
@@ -627,25 +650,33 @@
 
             try {
                 // 1. Save preferences
-                await fetch('/api/farmer/profile', {
+                const saveRes = await apiFetch('/api/farmer/profile', {
                     method: 'PUT',
-                    headers: getAuthHeader(),
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ alertPreferences: preferences })
                 });
+                if (!saveRes.ok) {
+                    const errBody = await saveRes.json().catch(() => ({}));
+                    throw new Error(errBody.error || 'Failed to save preferences');
+                }
 
                 // Update local storage
                 farmer.alertPreferences = preferences;
                 localStorage.setItem('farmer', JSON.stringify(farmer));
 
                 // 2. Trigger instant weather check
-                const alertRes = await fetch('/api/crop-alerts/analyze', {
+                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lat) || 12.9716;
+                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lon) || 77.5946;
+                const alertLocStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+
+                const alertRes = await apiFetch('/api/crop-alerts/analyze', {
                     method: 'POST',
-                    headers: { ...getAuthHeader(), 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         crop: selectedCropKey || 'rice',
-                        location: farmer.location || 'Manipal, Karnataka',
-                        lat: farmer.latitude || 13.3478,
-                        lon: farmer.longitude || 74.7944
+                        location: alertLocStr,
+                        lat: alertLat,
+                        lon: alertLon
                     })
                 });
                 const alertData = await alertRes.json();
@@ -659,21 +690,21 @@
                         <div style="margin-top: 0.5rem;">
                             ${alertData.alerts.map(a => `
                                 <div class="alert-item-mini">
-                                    <span>${a.message}</span>
+                                    <span>${escapeHtml(a.message)}</span>
                                 </div>
                             `).join('')}
                         </div>
                         <div style="margin-top: 0.5rem; font-size: 0.8rem;">
-                            <i class="fas fa-check-circle"></i> Preferences saved! You will receive SMS & Voice calls when these conditions occur.
+                            <i class="fas fa-check-circle"></i> Preferences saved! In-app and push alerts will trigger when these conditions occur in ${escapeHtml(alertLocStr)}.
                         </div>
                     `;
                 } else {
                     statusBox.className = 'status-box all-clear';
                     statusBox.innerHTML = `
-                        <strong><i class="fas fa-check-circle"></i> AlertGuard Active — All Conditions Normal!</strong>
+                        <strong><i class="fas fa-check-circle"></i> AlertGuard Active — All Conditions Normal in ${escapeHtml(alertLocStr)}!</strong>
                         <p style="margin-top: 0.3rem; margin-bottom: 0;">
-                            Current weather at your location is within safe thresholds${selectedCropKey ? ' for ' + cropProfiles[selectedCropKey].name : ''}. 
-                            We will notify you immediately via SMS and Voice if thresholds are breached.
+                            Current weather at your location is within safe thresholds${selectedCropKey ? ' for ' + escapeHtml(cropProfiles[selectedCropKey].name) : ''}. 
+                            You will be notified via in-app and push alerts if thresholds are breached.
                         </p>
                     `;
                 }
@@ -690,6 +721,40 @@
                 btn.disabled = false;
             }
         });
+
+        // Listen for location changes
+        function handleAlertGuardLocationChange() {
+            farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+        }
+        window.addEventListener('locationchanged', handleAlertGuardLocationChange);
+        window.addEventListener('krishi:locationUpdated', handleAlertGuardLocationChange);
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'krishi_location_updated_at' || e.key === 'farmer' || e.key === 'farmer_gps_location') {
+                handleAlertGuardLocationChange();
+            }
+        });
+
+        // Wire profile photo upload input
+        document.addEventListener('change', (e) => {
+            if (e.target && (e.target.id === 'profileUploadInput' || e.target.id === 'profileUploadInputGlobal')) {
+                if (typeof handleGlobalProfilePhotoUpload === 'function') {
+                    handleGlobalProfilePhotoUpload(e);
+                }
+            }
+        });
     </script>
+
+    <!-- Hidden Profile Upload Input -->
+    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
+
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
+    </div>
+
+    <!-- Firebase Cloud Messaging Client -->
+    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+    <!-- Reusable Professional Footer -->
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
 </body>
 </html>

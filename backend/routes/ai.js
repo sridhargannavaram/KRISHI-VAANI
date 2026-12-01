@@ -1,7 +1,38 @@
 const express = require('express');
 const router = express.Router();
 const axios = require('axios');
-const { getAgronomicRecommendations } = require('../services/agronomicEngine');
+const rateLimit = require('express-rate-limit');
+const { getAgronomicRecommendations, AGRONOMIC_CROP_DATABASE } = require('../services/agronomicEngine');
+const Farmer = require('../models/Farmer');
+const { query } = require('../config/db');
+const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
+
+// 20 requests per hour per IP limiter
+const aiLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 20,
+    message: { success: false, error: 'Too many AI requests from this network. Limit is 20 requests per hour.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+// Max input length validation (1000 chars per text parameter)
+router.use((req, res, next) => {
+    if (req.body && typeof req.body === 'object') {
+        for (const [key, value] of Object.entries(req.body)) {
+            if (typeof value === 'string' && value.length > 1000) {
+                return res.status(400).json({
+                    success: false,
+                    error: `Input parameter '${key}' exceeds maximum allowed length of 1000 characters.`
+                });
+            }
+        }
+    }
+    next();
+});
+
+// Removed global router.use(aiLimiter) so cached seasonal endpoints do not increment rate limit
+router.use(optionalFarmerAuth);
 
 // Use OpenRouter API (supports Gemini and other models)
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
@@ -9,6 +40,21 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 // In-memory cache for AI responses with 2-hour TTL
 const aiCache = new Map();
 const AI_CACHE_TTL = 2 * 60 * 60 * 1000; // 2 hours
+
+// Chat query cache (1 hour TTL) for fast, identical agricultural query responses
+const chatResponseCache = new Map();
+const CHAT_CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+// Weather forecast telemetry cache (15 min TTL) to avoid redundant OpenWeather calls
+const forecastTelemetryCache = new Map();
+const FORECAST_CACHE_TTL = 15 * 60 * 1000; // 15 mins
+
+// Mandi context cache (15 min TTL) to avoid repeated database queries
+const mandiContextCache = new Map();
+const MANDI_CACHE_TTL = 15 * 60 * 1000; // 15 mins
+
+// In-flight chat request deduplication (prevents duplicate concurrent submissions)
+const inFlightChatRequests = new Map();
 
 function getFromAiCache(key) {
     const cached = aiCache.get(key);
@@ -27,7 +73,57 @@ function setInAiCache(key, data) {
     aiCache.set(key, { data, timestamp: Date.now() });
 }
 
-async function callAI(prompt, lang) {
+// Server-side In-memory Map cache for seasonal crop recommendations
+// 12-hour TTL keyed by district + month + language
+const seasonalServerCache = new Map();
+const SEASONAL_CACHE_TTL = 12 * 60 * 60 * 1000; // 12 hours
+
+function getSeasonalCache(key) {
+    const cached = seasonalServerCache.get(key);
+    if (cached && (Date.now() - cached.timestamp) < SEASONAL_CACHE_TTL) {
+        return cached.data;
+    }
+    if (cached) seasonalServerCache.delete(key);
+    return null;
+}
+
+function setSeasonalCache(key, data) {
+    if (seasonalServerCache.size > 500) {
+        const oldestKey = seasonalServerCache.keys().next().value;
+        if (oldestKey) seasonalServerCache.delete(oldestKey);
+    }
+    seasonalServerCache.set(key, { data, timestamp: Date.now() });
+}
+
+// Strip any reasoning text ("Here's a thinking process", numbered analysis steps, <think> tags)
+function stripReasoningText(rawText) {
+    if (!rawText || typeof rawText !== 'string') return '';
+
+    // 1. Strip <think> tags
+    let text = rawText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+    // 2. Strip "Here's a thinking process...", "Here is an analysis...", etc.
+    text = text.replace(/^(?:Here['']?s|Here is) (?:a |the )?(?:thinking process|thought process|reasoning|analysis|step-by-step analysis)[\s\S]*?\n(?=[\uD83C\uDF3E\uD83C\uDF3D\uD83C\uDF3F]|\d+\.|\*\*Recommended|\*\*1\.|\n)/i, '').trim();
+
+    // 3. Strip standalone "Thinking Process:", "Thought Process:", "Analysis:", "Internal Reasoning:"
+    text = text.replace(/^(?:Thinking Process|Thought Process|Reasoning|Internal Analysis|Analysis):?[\s\S]*?\n(?=[\uD83C\uDF3E\uD83C\uDF3D\uD83C\uDF3F]|\d+\.|\*\*Recommended|\*\*1\.|\n)/i, '').trim();
+
+    // 4. If there is a "Recommended Crops" or crop emoji section, strip any preceding reasoning/analysis steps
+    const recIndex = text.search(/(?:[\uD83C\uDF3E\uD83C\uDF3D\uD83C\uDF3F]|\*\*Recommended Crops|Recommended Crops|Recommended Seasonal Crops)/i);
+    if (recIndex > 0) {
+        const preamble = text.slice(0, recIndex).toLowerCase();
+        if (preamble.includes('think') || preamble.includes('analyz') || preamble.includes('step') || preamble.includes('reason') || preamble.includes('consider') || preamble.includes('here')) {
+            text = text.slice(recIndex).trim();
+        }
+    } else {
+        // Strip numbered analysis steps before the answer (e.g., "1. Analyze...", "2. Consider...")
+        text = text.replace(/^(?:\d+[\.\)]\s*(?:Analyze|Consider|Determine|Evaluate|Understand|Assess|Check|Review)[\s\S]*?\n)+/i, '').trim();
+    }
+
+    return text;
+}
+
+async function callAI(prompt, lang, preferredModel = null) {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return null;
 
@@ -37,20 +133,24 @@ async function callAI(prompt, lang) {
 
     const fullPrompt = langInstruction ? `${langInstruction}\n\n${prompt}` : prompt;
 
-    const modelsToTry = [
-        'minimax/minimax-m3:free',
+    // Configured non-reasoning instruction-following models prioritized (sub-second latency)
+    const defaultModels = [
+        'nvidia/nemotron-3-super-120b-a12b:free',
         'nvidia/nemotron-3.5-lightning:free',
-        'google/gemma-4-31b-it:free',
-        'google/gemma-4-26b-a4b-it:free',
-        'google/gemini-3.5-flash-lite'
+        'liquid/lfm-2.5-2.6b:free'
     ];
+
+    const modelsToTry = preferredModel 
+        ? [preferredModel, ...defaultModels.filter(m => m !== preferredModel)]
+        : defaultModels;
 
     for (const model of modelsToTry) {
         try {
             const response = await axios.post(OPENROUTER_URL, {
                 model,
                 messages: [{ role: 'user', content: fullPrompt }],
-                max_tokens: 1500
+                max_tokens: 800,
+                reasoning: { max_tokens: 0 }
             }, {
                 headers: {
                     'Authorization': `Bearer ${apiKey}`,
@@ -58,11 +158,14 @@ async function callAI(prompt, lang) {
                     'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
                     'X-Title': 'Krishi Vaani'
                 },
-                timeout: 9000 // Fast 9s timeout for responsive model fallback
+                timeout: 7000 // Fast 7s timeout for responsive model fallback
             });
 
             const content = response.data?.choices?.[0]?.message?.content;
-            if (content) return content;
+            if (content && content.trim()) {
+                const cleaned = stripReasoningText(content);
+                return cleaned || content;
+            }
         } catch (err) {
             console.warn(`AI model ${model} failed:`, err.response?.status || err.message);
             // Try next model
@@ -71,21 +174,21 @@ async function callAI(prompt, lang) {
     return null;
 }
 
-const Farmer = require('../models/Farmer');
-const { query } = require('../config/db');
-const { optionalFarmerAuth } = require('../middleware/farmerAuth');
-
-router.use(optionalFarmerAuth);
-
-// Helper 1: Fetch 5-day weather forecast from OpenWeather API
+// Helper 1: Fetch 5-day weather forecast from OpenWeather API (with 15m in-memory cache)
 async function fetchWeatherForecast(lat, lon) {
     if (!lat || !lon) return null;
+    const cacheKey = `${parseFloat(lat).toFixed(2)}:${parseFloat(lon).toFixed(2)}`;
+    const cached = forecastTelemetryCache.get(cacheKey);
+    if (cached && (Date.now() - cached.timestamp) < FORECAST_CACHE_TTL) {
+        return cached.data;
+    }
+
     const apiKey = process.env.OPENWEATHER_API_KEY;
     if (!apiKey) return null;
 
     try {
         const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`;
-        const response = await axios.get(url, { timeout: 7000 });
+        const response = await axios.get(url, { timeout: 6000 });
         const list = response.data?.list || [];
 
         if (list.length > 0) {
@@ -118,7 +221,7 @@ async function fetchWeatherForecast(lat, lon) {
 
             avgHumidity = Math.round(avgHumidity / next48Hours.length);
 
-            return {
+            const result = {
                 available: true,
                 tempRange: `${Math.round(minTemp)}°C - ${Math.round(maxTemp)}°C`,
                 avgHumidityNext48h: `${avgHumidity}%`,
@@ -128,6 +231,9 @@ async function fetchWeatherForecast(lat, lon) {
                     ? (rainIntervals >= 4 ? 'High probability of significant rainfall in next 24-48 hours' : 'Possibility of scattered/light showers in next 24-48 hours') 
                     : 'Clear to partly cloudy, no significant rain predicted in next 48 hours'
             };
+
+            forecastTelemetryCache.set(cacheKey, { data: result, timestamp: Date.now() });
+            return result;
         }
     } catch (err) {
         console.warn('⚠️ Weather forecast fetch in AI advisory:', err.message);
@@ -135,11 +241,17 @@ async function fetchWeatherForecast(lat, lon) {
     return null;
 }
 
-// Helper 2: Query Mandi API / PostgreSQL Database for crop price information
+// Helper 2: Query Mandi API / PostgreSQL Database for crop price information (with 15m in-memory cache)
 async function fetchMandiCropContext(cropName, state = '', district = '') {
     try {
         const cleanCrop = (cropName || '').trim();
         if (!cleanCrop) return { available: false, message: 'Crop name not specified' };
+
+        const cacheKey = `${cleanCrop.toLowerCase()}_${(state || '').toLowerCase()}_${(district || '').toLowerCase()}`;
+        const cached = mandiContextCache.get(cacheKey);
+        if (cached && (Date.now() - cached.timestamp) < MANDI_CACHE_TTL) {
+            return cached.data;
+        }
 
         let sql = `
             SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
@@ -179,7 +291,7 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
 
             const marketSnippets = res.rows.slice(0, 3).map(r => `${r.market} (${r.district || r.state}): ₹${r.modal_price}/Qtl [${r.variety || 'Standard'}]`).join(' | ');
 
-            return {
+            const result = {
                 available: true,
                 commodityMatched: res.rows[0].commodity,
                 avgModalPrice: avgModal ? `₹${avgModal} / Quintal` : 'Price on request',
@@ -188,6 +300,9 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
                 latestArrivalDate: res.rows[0].arrival_date,
                 recordsCount: res.rows.length
             };
+
+            mandiContextCache.set(cacheKey, { data: result, timestamp: Date.now() });
+            return result;
         }
     } catch (err) {
         console.warn('⚠️ Mandi context fetch in AI advisory:', err.message);
@@ -263,7 +378,7 @@ function getSoilWaterEnvironmentalContext(state, district) {
 }
 
 // Main AI advisory endpoint (Crop Advisor)
-router.post('/', async (req, res) => {
+router.post('/', aiLimiter, requireFarmerAuth, async (req, res) => {
     try {
         const { weatherData, cropInfo, message, location, language, lat, lon, city, district, state } = req.body;
         const locName = location || [city, district, state].filter(Boolean).join(', ') || 'India';
@@ -452,187 +567,618 @@ CRITICAL WRITING RULES:
     }
 });
 
-// Automatic seasonal crop recommendation endpoint with verified agronomic calculation
+// Category Normalizer (Task 14B)
+function normalizeCategory(value) {
+    if (!value || typeof value !== 'string') return 'other';
+    const s = value.toLowerCase().trim().replace(/[-_]+/g, ' ');
+    if (/\b(cereal|cereals|grain|grains)\b/.test(s)) return 'cereals';
+    if (/\b(pulse|pulses|legume|legumes|dal|lentil|lentils)\b/.test(s)) return 'pulses';
+    if (/\b(vegetable|vegetables|veggie|veggies)\b/.test(s)) return 'vegetables';
+    if (/\b(fruit|fruits|orchard)\b/.test(s)) return 'fruits';
+    if (/\b(oilseed|oilseeds|oil\s*seed|oil\s*seeds)\b/.test(s)) return 'oilseeds';
+    if (/\b(fodder|fodders|forage|forages|pasture|silage)\b/.test(s)) return 'fodder';
+    return 'other';
+}
+
+// Built-in seasonal crop fallback for Kharif, Rabi, and Zaid seasons (Item 4)
+function getBuiltinSeasonalFallback(monthNum = new Date().getMonth(), state = '', district = '', lang = 'en') {
+    // Kharif: Jun (5) - Oct (9)
+    // Rabi: Oct (9) - Mar (2)
+    // Zaid: Mar (2) - Jun (5)
+    let seasonKey = 'rabi';
+    if (monthNum >= 5 && monthNum <= 8) { // Jun - Sep
+        seasonKey = 'kharif';
+    } else if (monthNum >= 2 && monthNum <= 4) { // Mar - May
+        seasonKey = 'zaid';
+    } else { // Oct - Feb
+        seasonKey = 'rabi';
+    }
+
+    const loc = [district, state].filter(Boolean).join(', ') || 'India';
+
+    const fallbackData = {
+        kharif: {
+            summary: `Recommended Kharif season crops for ${loc} with favorable monsoon moisture and warm temperatures.`,
+            crops: [
+                { id: "fallback-paddy", name: "Paddy (Rice)", category: "cereals", sowingWindow: "Jun - Jul", reason: "Thrives in abundant monsoon water and high humidity." },
+                { id: "fallback-maize", name: "Maize", category: "cereals", sowingWindow: "Jun - Jul", reason: "Fast-growing cereal with high regional market demand." },
+                { id: "fallback-ragi", name: "Finger Millet (Ragi)", category: "cereals", sowingWindow: "Jun - Jul", reason: "Nutritious drought-hardy millets suited for rainfed red soils." },
+                { id: "fallback-tur", name: "Tur / Arhar (Pigeon Pea)", category: "pulses", sowingWindow: "Jun - Jul", reason: "Deep-rooted drought-resilient pulse that enriches soil nitrogen." },
+                { id: "fallback-moong", name: "Green Gram (Moong)", category: "pulses", sowingWindow: "Jun - Jul", reason: "Short duration 60-70 day pulse suitable for early Kharif." },
+                { id: "fallback-urad", name: "Black Gram (Urad)", category: "pulses", sowingWindow: "Jun - Jul", reason: "Excellent pulse for well-drained loamy soils with high protein yield." },
+                { id: "fallback-okra", name: "Okra (Bhindi)", category: "vegetables", sowingWindow: "Jun - Aug", reason: "High yielding vegetable with steady local market price." },
+                { id: "fallback-brinjal", name: "Brinjal (Eggplant)", category: "vegetables", sowingWindow: "Jun - Jul", reason: "Versatile solanaceous crop with prolonged harvesting period." },
+                { id: "fallback-papaya", name: "Papaya", category: "fruits", sowingWindow: "Jun - Aug", reason: "Quick yielding tropical fruit with continuous domestic cash returns." },
+                { id: "fallback-banana", name: "Banana", category: "fruits", sowingWindow: "Jun - Jul", reason: "Heavy yielding commercial fruit thriving in warm humid monsoon." },
+                { id: "fallback-groundnut", name: "Groundnut", category: "oilseeds", sowingWindow: "Jun - Jul", reason: "Flourishes in sandy loam soils during monsoon." },
+                { id: "fallback-soybean", name: "Soybean", category: "oilseeds", sowingWindow: "Jun - Jul", reason: "High oil content crop suitable for warm humid weather." },
+                { id: "fallback-sorghum", name: "Fodder Sorghum", category: "fodder", sowingWindow: "Jun - Jul", reason: "Fast green biomass generation for cattle nutrition." },
+                { id: "fallback-fodder-cowpea", name: "Fodder Cowpea", category: "fodder", sowingWindow: "Jun - Jul", reason: "Protein-rich leguminous green forage for livestock." }
+            ]
+        },
+        rabi: {
+            summary: `Recommended Rabi season crops for ${loc} suited for cooling temperatures and residual soil moisture.`,
+            crops: [
+                { id: "fallback-wheat", name: "Wheat", category: "cereals", sowingWindow: "Oct - Nov", reason: "Ideal for mild winter temperatures and cool vegetative stage." },
+                { id: "fallback-barley", name: "Barley (Jau)", category: "cereals", sowingWindow: "Oct - Nov", reason: "Hardy cereal requiring minimal water and tolerant to saline soils." },
+                { id: "fallback-chana", name: "Bengal Gram (Chickpea / Chana)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Deep rooting pulse well-adapted to post-monsoon moisture." },
+                { id: "fallback-horsegram", name: "Horse Gram (Kulthi)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Extremely hardy post-paddy pulse for southern and central regions." },
+                { id: "fallback-lentil", name: "Lentil (Masur)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Cold-tolerant pulse crop that enriches soil nitrogen in winter." },
+                { id: "fallback-potato", name: "Potato", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Tubers develop well under sunny days and cool nights." },
+                { id: "fallback-tomato", name: "Tomato", category: "vegetables", sowingWindow: "Oct - Dec", reason: "High value winter vegetable crop with strong APMC returns." },
+                { id: "fallback-carrot", name: "Carrot", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Root vegetable thriving in cool weather and loose fertile soils." },
+                { id: "fallback-guava", name: "Guava (Amrood)", category: "fruits", sowingWindow: "Oct - Dec", reason: "Winter flush produces crisp, sweet fruit with high APMC demand." },
+                { id: "fallback-pomegranate", name: "Pomegranate (Anar)", category: "fruits", sowingWindow: "Oct - Nov", reason: "Thrives in dry sunny days and cool nights, yielding premium fruit." },
+                { id: "fallback-mustard", name: "Mustard", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Major Rabi oilseed requiring cool climate and low irrigation." },
+                { id: "fallback-sunflower", name: "Sunflower", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Photo-insensitive oilseed crop with drought tolerance." },
+                { id: "fallback-safflower", name: "Safflower (Kusum)", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Deep-rooted oilseed extracting subsoil moisture in post-monsoon fields." },
+                { id: "fallback-oat", name: "Fodder Oat", category: "fodder", sowingWindow: "Oct - Nov", reason: "Nutritious multi-cut green fodder for dairy cattle in winter." },
+                { id: "fallback-berseem", name: "Berseem (Egyptian Clover)", category: "fodder", sowingWindow: "Oct - Nov", reason: "High protein palatable green forage for milk-yielding animals." }
+            ]
+        },
+        zaid: {
+            summary: `Recommended Zaid / Summer season crops for ${loc} suited for warm weather with assured irrigation.`,
+            crops: [
+                { id: "fallback-summer-maize", name: "Summer Maize", category: "cereals", sowingWindow: "Feb - Mar", reason: "High biomass yield under warm sunny days with controlled irrigation." },
+                { id: "fallback-summer-bajra", name: "Pearl Millet (Bajra)", category: "cereals", sowingWindow: "Feb - Mar", reason: "High temperature tolerance with rapid grain and stover accumulation." },
+                { id: "fallback-summer-moong", name: "Summer Moong", category: "pulses", sowingWindow: "Mar - Apr", reason: "Restores soil fertility before Kharif and provides quick cash return." },
+                { id: "fallback-cowpea-zaid", name: "Cowpea (Lobia)", category: "pulses", sowingWindow: "Mar - Apr", reason: "Tolerates high summer temperatures and serves as dual pod/fodder crop." },
+                { id: "fallback-cucumber", name: "Cucumber", category: "vegetables", sowingWindow: "Feb - Apr", reason: "Fast maturing summer vegetable requiring micro-irrigation." },
+                { id: "fallback-okra-summer", name: "Summer Okra", category: "vegetables", sowingWindow: "Feb - Mar", reason: "Heat tolerant vegetable with continuous harvesting cycles." },
+                { id: "fallback-bittergourd", name: "Bitter Gourd", category: "vegetables", sowingWindow: "Feb - Apr", reason: "Profitable summer climber vegetable under drip fertigation." },
+                { id: "fallback-watermelon", name: "Watermelon", category: "fruits", sowingWindow: "Feb - Mar", reason: "Hot dry weather enhances sugar accumulation and market appeal." },
+                { id: "fallback-muskmelon", name: "Muskmelon", category: "fruits", sowingWindow: "Feb - Mar", reason: "Short duration cucurbit crop with high summer demand." },
+                { id: "fallback-sesame", name: "Summer Sesame (Til)", category: "oilseeds", sowingWindow: "Feb - Mar", reason: "Requires warm dry weather and minimal supplementary water." },
+                { id: "fallback-summer-sunflower", name: "Summer Sunflower", category: "oilseeds", sowingWindow: "Feb - Mar", reason: "High seed filling under bright summer sunshine." },
+                { id: "fallback-fodder-maize", name: "Fodder Maize", category: "fodder", sowingWindow: "Mar - Apr", reason: "Reliable source of green forage during peak summer scarcity." },
+                { id: "fallback-sudangrass", name: "Sorghum Sudan Grass", category: "fodder", sowingWindow: "Mar - Apr", reason: "Multiple cutting drought-resilient summer cattle forage." }
+            ]
+        }
+    };
+
+    return fallbackData[seasonKey] || fallbackData.rabi;
+}
+
+// Allowed structured categories
+const ALLOWED_SEASONAL_CATEGORIES = new Set(['cereals', 'pulses', 'vegetables', 'fruits', 'oilseeds', 'fodder']);
+
+// Extract and validate structured JSON response
+function validateAndCleanStructuredResponse(rawText, fallbackObj) {
+    if (!rawText || typeof rawText !== 'string') return fallbackObj;
+
+    let jsonStr = rawText
+        .replace(/```(?:json)?/gi, '')
+        .replace(/```/g, '')
+        .trim();
+
+    const firstBrace = jsonStr.indexOf('{');
+    const lastBrace = jsonStr.lastIndexOf('}');
+    if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
+        return fallbackObj;
+    }
+
+    jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
+
+    let parsed;
+    try {
+        parsed = JSON.parse(jsonStr);
+    } catch (e) {
+        return fallbackObj;
+    }
+
+    if (!parsed || typeof parsed !== 'object') return fallbackObj;
+
+    // Validate summary: max 200 chars
+    let summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';
+    if (summary.length > 200) summary = summary.slice(0, 200);
+    if (!summary) summary = fallbackObj.summary;
+
+    // Validate crops: array of 6 to 10 crops
+    if (!Array.isArray(parsed.crops)) return fallbackObj;
+
+    const validCrops = [];
+    parsed.crops.forEach((crop, idx) => {
+        if (!crop || typeof crop !== 'object') return;
+
+        let name = typeof crop.name === 'string' ? crop.name.trim() : '';
+        if (!name) return;
+        if (name.length > 300) name = name.slice(0, 300);
+
+        let category = normalizeCategory(crop.category);
+
+        let id = typeof crop.id === 'string' && crop.id.trim() ? crop.id.trim() : `crop-${idx + 1}`;
+        if (id.length > 300) id = id.slice(0, 300);
+
+        let sowingWindow = typeof crop.sowingWindow === 'string' ? crop.sowingWindow.trim() : 'Seasonal';
+        if (sowingWindow.length > 300) sowingWindow = sowingWindow.slice(0, 300);
+
+        let reason = typeof crop.reason === 'string' ? crop.reason.trim() : '';
+        if (reason.length > 300) reason = reason.slice(0, 300);
+
+        validCrops.push({
+            id,
+            name,
+            category,
+            sowingWindow,
+            reason
+        });
+    });
+
+    if (validCrops.length < 6) {
+        return fallbackObj;
+    }
+
+    return {
+        summary,
+        crops: validCrops.slice(0, 10)
+    };
+}
+
+// User input sanitizer (length-capped at 100 chars, stripped of newlines for prompt injection protection)
+function sanitizePromptField(val) {
+    if (!val || typeof val !== 'string') return '';
+    return val.replace(/[\r\n]+/g, ' ').trim().slice(0, 100);
+}
+
+// Database cache helpers for seasonal_cache (12-hour TTL)
+async function getSeasonalDbCache(key) {
+    try {
+        const res = await query('SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()', [key]);
+        if (res.rows && res.rows.length > 0) {
+            return res.rows[0].payload;
+        }
+    } catch (err) {
+        console.warn('seasonal_cache read note:', err.message);
+    }
+    return null;
+}
+
+async function setSeasonalDbCache(key, payload) {
+    try {
+        const expiresAt = new Date(Date.now() + 12 * 60 * 60 * 1000); // 12 hours
+        await query(`
+            INSERT INTO seasonal_cache (key, payload, expires_at)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at
+        `, [key, JSON.stringify(payload), expiresAt]);
+    } catch (err) {
+        console.warn('seasonal_cache write note:', err.message);
+    }
+}
+
+// Automatic seasonal crop recommendation endpoint with structured JSON output and DB caching
 router.post('/seasonal', async (req, res) => {
     try {
-        const { weatherData, location, state, district, language, soil } = req.body;
-        const lang = language || 'en';
+        const { weatherData, location, state, district, language } = req.body || {};
+        const safeDistrict = sanitizePromptField(district);
+        const safeState = sanitizePromptField(state);
+        const safeLocation = sanitizePromptField(location);
+        const lang = (language || 'en').toLowerCase().trim().slice(0, 10);
+        const monthNum = new Date().getMonth();
         const currentMonth = new Date().toLocaleString('default', { month: 'long' });
-        const temp = weatherData?.main?.temp ? Math.round(weatherData.main.temp) : 28;
-        const humidity = weatherData?.main?.humidity || 65;
-        const locName = location || (state ? `${district ? district + ', ' : ''}${state}, India` : 'India');
-        const todayKey = new Date().toISOString().split('T')[0];
-        const seasonalCacheKey = `seasonal_v3_${locName.toLowerCase().trim()}_${lang}_${todayKey}`;
 
-        // Compute verified agronomic recommendations dynamically
-        const structuredCrops = getAgronomicRecommendations({
-            temp,
-            humidity,
-            monthNum: new Date().getMonth(),
-            state: state || 'Karnataka',
-            district: district || 'Udupi',
-            farmerSoil: soil || null,
-            language: lang
-        });
+        const seasonalCacheKey = `seasonal_${(safeDistrict || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_')}_${(safeState || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_')}_${monthNum}_${lang}`;
 
-        const cachedSeasonal = getFromAiCache(seasonalCacheKey);
-        if (cachedSeasonal) {
-            return res.json({ 
-                recommendation: cachedSeasonal, 
-                crops: structuredCrops,
-                _cached: true 
+        // 1. Check database 12-hour cache FIRST. Cache hits bypass rate limiter completely.
+        const cachedPayload = await getSeasonalDbCache(seasonalCacheKey);
+        if (cachedPayload && cachedPayload.crops && cachedPayload.crops.length >= 6) {
+            const clientKey = req.ip.includes(':') ? '::/56' : req.ip;
+            const info = await aiLimiter.getKey(clientKey).catch(() => null);
+            const hits = info ? info.totalHits : 0;
+            res.setHeader('RateLimit-Limit', '20');
+            res.setHeader('RateLimit-Remaining', String(Math.max(0, 20 - hits)));
+            return res.json({
+                success: true,
+                summary: cachedPayload.summary,
+                crops: cachedPayload.crops,
+                recommendation: cachedPayload.summary,
+                _cached: true,
+                _cacheTTL: '12h'
             });
         }
 
-        const monthNum = new Date().getMonth();
-        let seasonName = 'Kharif';
-        if (monthNum >= 9 || monthNum <= 1) seasonName = 'Rabi';
-        else if (monthNum >= 2 && monthNum <= 4) seasonName = 'Summer (Zaid)';
+        // 2. Cache miss: evaluate via aiLimiter (counts towards rate limit only on fresh miss)
+        aiLimiter(req, res, async () => {
+            try {
+                const temp = weatherData?.main?.temp ? Math.round(weatherData.main.temp) : 28;
+                const humidity = weatherData?.main?.humidity || 65;
+                const locDisplay = safeLocation || [safeDistrict, safeState, 'India'].filter(Boolean).join(', ') || 'India';
 
-        const prompt = `You are an expert agricultural scientist for Indian farming.
+                let seasonName = 'Kharif';
+                if (monthNum >= 9 || monthNum <= 1) seasonName = 'Rabi';
+                else if (monthNum >= 2 && monthNum <= 4) seasonName = 'Zaid';
+
+                const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
+
+                const prompt = `You are an expert agricultural scientist for Indian farming.
 Current Month: ${currentMonth} (Agricultural Season: ${seasonName})
-Verified Farmer Location: ${locName}
-Current Weather Telemetry: ${temp}°C, Humidity: ${humidity}%
+Farmer Location: ${locDisplay}
+Current Weather: ${temp}°C, Humidity: ${humidity}%
 
-Provide realistic, diverse, location-specific seasonal crop recommendations for farmers in ${locName} RIGHT NOW for the active ${seasonName} season under current weather (${temp}°C, ${humidity}% humidity).
-Include exactly 8 distinct, realistic crops well-suited for ${locName} (spanning cereals, pulses, vegetables, fruits, and oilseeds/cash crops suitable for this region and season).
-Format your response exactly as:
+Return ONLY a JSON object recommending 6 to 8 seasonal crops for ${locDisplay} in ${currentMonth}.
+Do NOT output reasoning. Output ONLY JSON.
+Allowed categories: "cereals", "pulses", "vegetables", "fruits", "oilseeds", "fodder".
 
-🌾 **Recommended Crops for ${currentMonth} (${seasonName} Season - ${locName}):**
-1. [Crop Name] - Reason why suitable for this state and current weather
-2. [Crop Name] - Reason why suitable for this state and current weather
-3. [Crop Name] - Reason why suitable for this state and current weather
-4. [Crop Name] - Reason why suitable for this state and current weather
-5. [Crop Name] - Reason why suitable for this state and current weather
-6. [Crop Name] - Reason why suitable for this state and current weather
-7. [Crop Name] - Reason why suitable for this state and current weather
-8. [Crop Name] - Reason why suitable for this state and current weather
+Schema:
+{
+  "summary": "<regional seasonal summary, maximum 200 characters>",
+  "crops": [
+    {
+      "id": "c1",
+      "name": "Crop Name",
+      "category": "cereals",
+      "sowingWindow": "Oct-Nov",
+      "reason": "Brief reason"
+    }
+  ]
+}`;
 
-🌿 **Farming Tip:** Practical advice on soil preparation, seed treatment, or sowing for this region.
+                let rawModelReply = null;
+                const apiKey = process.env.OPENROUTER_API_KEY;
 
-⚠️ **Caution:** Weather or pest/disease precaution tailored to ${temp}°C and ${humidity}% humidity.
+                if (apiKey) {
+                    // Selected non-reasoning instruction-following model: liquid/lfm-2.5-2.6b:free
+                    const modelsToTry = [
+                        'liquid/lfm-2.5-2.6b:free',
+                        'openrouter/free',
+                        'google/gemma-4-26b-a4b-it:free'
+                    ];
 
-Keep it concise, actionable, and strictly accurate for ${locName}.`;
+                    for (const m of modelsToTry) {
+                        try {
+                            const aiRes = await axios.post(OPENROUTER_URL, {
+                                model: m,
+                                messages: [{ role: 'user', content: prompt }],
+                                response_format: { type: 'json_object' },
+                                max_tokens: 1200
+                            }, {
+                                headers: {
+                                    'Authorization': `Bearer ${apiKey}`,
+                                    'Content-Type': 'application/json',
+                                    'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
+                                    'X-Title': 'Krishi Vaani'
+                                },
+                                timeout: 14000
+                            });
+                            rawModelReply = aiRes.data.choices[0]?.message?.content || null;
+                            if (rawModelReply) break;
+                        } catch (err) {
+                            // Try next model on failure
+                        }
+                    }
+                }
 
-        let recommendation = await callAI(prompt, lang);
-        
-        if (!recommendation) {
-            recommendation = generateSeasonalRecommendations(weatherData, locName, state, district, lang);
-        }
+                // Extract, validate, and clean structured JSON
+                const validated = validateAndCleanStructuredResponse(rawModelReply, fallbackData);
 
-        if (recommendation) {
-            setInAiCache(seasonalCacheKey, recommendation);
-        }
+                const resultPayload = {
+                    success: true,
+                    summary: validated.summary,
+                    crops: validated.crops,
+                    recommendation: validated.summary
+                };
 
-        res.json({ 
-            recommendation,
-            crops: structuredCrops
+                // Store validated result in PostgreSQL seasonal_cache for 12 hours
+                await setSeasonalDbCache(seasonalCacheKey, validated);
+
+                res.json(resultPayload);
+            } catch (innerErr) {
+                console.error('Seasonal AI Execution Error:', innerErr);
+                const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
+                res.json({
+                    success: true,
+                    summary: fallbackData.summary,
+                    crops: fallbackData.crops,
+                    recommendation: fallbackData.summary
+                });
+            }
         });
     } catch (error) {
         console.error('Seasonal API Error:', error);
-        res.status(500).json({ error: 'Failed to generate seasonal recommendation.' });
+        const fallbackData = getBuiltinSeasonalFallback(new Date().getMonth(), '', '', 'en');
+        res.json({
+            success: true,
+            summary: fallbackData.summary,
+            crops: fallbackData.crops,
+            recommendation: fallbackData.summary
+        });
     }
 });
 
-// Dedicated Chatbot Agent endpoint
-router.post('/chat', async (req, res) => {
+// Helper: Compact weather summary to eliminate prompt token bloat
+function formatWeatherCompact(weatherData) {
+    if (!weatherData || typeof weatherData !== 'object') return 'Weather: Normal seasonal conditions';
+    const temp = weatherData.main?.temp != null ? `${Math.round(weatherData.main.temp)}°C` : (weatherData.temp ? `${weatherData.temp}°C` : '');
+    const humidity = weatherData.main?.humidity != null ? `${weatherData.main.humidity}%` : (weatherData.humidity ? `${weatherData.humidity}%` : '');
+    const desc = weatherData.weather?.[0]?.description || weatherData.weatherDesc || weatherData.weatherMain || '';
+    const wind = weatherData.wind?.speed != null ? `${Math.round(weatherData.wind.speed * 3.6)} km/h` : (weatherData.windSpeedKmH ? `${weatherData.windSpeedKmH} km/h` : '');
+    const parts = [temp ? `Temp: ${temp}` : '', humidity ? `Humidity: ${humidity}` : '', desc ? `Sky: ${desc}` : '', wind ? `Wind: ${wind}` : ''].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : 'Weather: Normal seasonal conditions';
+}
+
+// Helper: Detect crop in user message
+function detectCropInText(text) {
+    if (!text || typeof text !== 'string') return null;
+    const lower = text.toLowerCase();
+    if (Array.isArray(AGRONOMIC_CROP_DATABASE)) {
+        for (const crop of AGRONOMIC_CROP_DATABASE) {
+            if (crop.id && lower.includes(crop.id.toLowerCase())) return crop;
+            if (crop.slug && lower.includes(crop.slug.toLowerCase())) return crop;
+            if (crop.names) {
+                for (const n of Object.values(crop.names)) {
+                    if (n && lower.includes(n.toLowerCase())) return crop;
+                }
+            }
+        }
+    }
+    const synonyms = {
+        'tomato': 'tomato', 'tamatar': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'టమోటా': 'tomato', 'தக்காளி': 'tomato',
+        'chilli': 'chilli', 'chili': 'chilli', 'mirchi': 'chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'chilli', 'మిరప': 'chilli', 'மிளகாய்': 'chilli',
+        'onion': 'onion', 'pyaz': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ఉల్లిపాయ': 'onion', 'வெங்காயம்': 'onion',
+        'potato': 'potato', 'aloo': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'బంగాళాదుంప': 'potato', 'உருளைக்கிழங்கு': 'potato',
+        'wheat': 'wheat', 'gehu': 'wheat', 'ಗೋಧಿ': 'wheat', 'గోధుమ': 'wheat', 'கோதுமை': 'wheat',
+        'paddy': 'paddy', 'rice': 'paddy', 'dhan': 'paddy', 'ಭತ್ತ': 'paddy', 'వరి': 'paddy', 'நெல்': 'paddy',
+        'ragi': 'ragi', 'finger millet': 'ragi', 'ರಾಗಿ': 'ragi', 'రాగులు': 'ragi', 'கேழ்வரகு': 'ragi',
+        'cotton': 'cotton', 'kapas': 'cotton', 'ಹತ್ತಿ': 'cotton', 'పత్తి': 'cotton', 'பருத்தி': 'cotton',
+        'maize': 'maize', 'corn': 'maize', 'makka': 'maize', 'ಮೆಕ್ಕೆಜೋಳ': 'maize', 'మొక్కజొన్న': 'maize', 'மக்காச்சோளம்': 'maize',
+        'sugarcane': 'sugarcane', 'ganna': 'sugarcane', 'ಕಬ್ಬು': 'sugarcane', 'చెరకు': 'sugarcane', 'கரும்பு': 'sugarcane',
+        'groundnut': 'groundnut', 'peanut': 'groundnut', 'ಕಡಲೆಕಾಯಿ': 'groundnut', 'వేరుశనగ': 'groundnut', 'வேர்க்கடலை': 'groundnut'
+    };
+    for (const [syn, targetId] of Object.entries(synonyms)) {
+        if (lower.includes(syn)) {
+            if (Array.isArray(AGRONOMIC_CROP_DATABASE)) {
+                const found = AGRONOMIC_CROP_DATABASE.find(c => c.id === targetId || c.slug === targetId);
+                if (found) return found;
+            }
+            return { id: targetId, names: { en: syn } };
+        }
+    }
+    return null;
+}
+
+// Dedicated Chatbot Agent endpoint (Optimized: Sub-second response, deduplicated, grounded)
+router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
     try {
-        const { message, language, weatherData, location } = req.body;
+        const { message, language, weatherData, location, history } = req.body;
         
         if (!message || !message.trim()) {
             return res.status(400).json({ error: 'Message is required.' });
         }
 
-        const langMap = { 'en': 'English', 'kn': 'Kannada', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam', 'hi': 'Hindi' };
-        const targetLang = langMap[language] || 'English';
+        const cleanMsg = message.trim();
+        const clientLang = language || 'en';
+        const langMap = { 'en': 'English', 'kn': 'Kannada', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam', 'hi': 'Hindi', 'mr': 'Marathi' };
+        const targetLang = langMap[clientLang] || 'English';
         const locName = location || 'India';
-        
-        const systemPrompt = `You are Krishi AI, a helpful, friendly, and expert Indian agricultural assistant.
-Your goal is to help farmers with scientific advice, crop management, and pest control.
-Context:
-- Farmer Location: ${locName}
-- Current Weather: ${JSON.stringify(weatherData || 'Unknown')}
-- Tone: Professional yet empathetic, like a knowledgeable local agricultural officer.
-- YOUR LANGUAGE INSTRUCTION: The user has selected ${targetLang}. You MUST respond ENTIRELY in ${targetLang} language using native script.
-- Knowledge: Deep expertise in Indian crops like Ragi, Paddy, Wheat, Cotton, Mustard, Sugarcane, Coconut, Arecanut, Ginger, and Vegetables.
 
-STRICT INSTRUCTIONS:
-1. ALWAYS respond using ${targetLang} and its native script.
-2. Be concise but practical. Provide step-by-step guidance when possible.
-3. If weather data is provided, incorporate it into your advice.
-4. Reference the farmer's location (${locName}) when giving region-specific advice.`;
+        // 1. In-flight request deduplication (prevents rapid double-submits)
+        const inFlightKey = `${req.farmerId || req.ip}_${cleanMsg}`;
+        if (inFlightChatRequests.has(inFlightKey)) {
+            const existingResult = await inFlightChatRequests.get(inFlightKey);
+            return res.json(existingResult);
+        }
 
-        let chatResult = null;
-        let aiError = null;
-        const apiKey = process.env.OPENROUTER_API_KEY;
+        // 2. Safe Cache lookup for identical general agricultural queries (1 hour TTL)
+        const chatCacheKey = `chat_${clientLang}_${cleanMsg.toLowerCase().replace(/[^a-z0-9]/gi, '_').slice(0, 80)}`;
+        const cachedAnswer = chatResponseCache.get(chatCacheKey);
+        if (cachedAnswer && (Date.now() - cachedAnswer.timestamp) < CHAT_CACHE_TTL) {
+            return res.json({ advice: cachedAnswer.data, source: 'cache' });
+        }
 
-        if (apiKey) {
-            const chatModels = [
-                'minimax/minimax-m3:free',
-                'nvidia/nemotron-3.5-lightning:free',
-                'google/gemma-4-31b-it:free',
-                'google/gemma-4-26b-a4b-it:free',
-                'google/gemini-3.5-flash-lite'
-            ];
+        // Persistent DB cache fallback across serverless cold starts
+        try {
+            const dbChat = await query(
+                'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+                [chatCacheKey]
+            );
+            if (dbChat.rows[0]?.payload?.advice) {
+                chatResponseCache.set(chatCacheKey, { data: dbChat.rows[0].payload.advice, timestamp: Date.now() });
+                return res.json({ advice: dbChat.rows[0].payload.advice, source: 'db_cache' });
+            }
+        } catch (_) {}
 
-            for (const model of chatModels) {
-                try {
-                    const response = await axios.post(OPENROUTER_URL, {
-                        model,
-                        messages: [
-                            { role: 'system', content: systemPrompt },
-                            { role: 'user', content: message }
-                        ],
-                        max_tokens: 1000
-                    }, {
-                        headers: {
-                            'Authorization': `Bearer ${apiKey}`,
-                            'Content-Type': 'application/json',
-                            'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
-                            'X-Title': 'Krishi Vaani Agent'
-                        },
-                        timeout: 30000
-                    });
-                    const content = response.data?.choices?.[0]?.message?.content;
-                    if (content && content.trim()) {
-                        chatResult = content;
-                        break;
-                    }
-                } catch (err) {
-                    aiError = err.response?.status || err.message;
-                    console.warn(`Chat model ${model} failed:`, aiError);
-                    // Try next model
+        // Create in-flight execution promise
+        const executeChat = async () => {
+            // Detect crop and check if mandi price was queried
+            const matchedCrop = detectCropInText(cleanMsg);
+            const isPriceQuery = /(mandi|price|rate|cost|bhav|market|ಬೆಲೆ|ದರ|ಧಾರಣೆ|भाव|दर|ధర|விலை)/i.test(cleanMsg);
+            let mandiSnippet = '';
+            let mandiData = null;
+
+            if (isPriceQuery && matchedCrop) {
+                mandiData = await fetchMandiCropContext(matchedCrop.id || matchedCrop.names?.en, '', '');
+                if (mandiData && mandiData.available) {
+                    mandiSnippet = `Verified Mandi Market Data: ${mandiData.commodityMatched} - Modal Price: ${mandiData.avgModalPrice} (Range: ${mandiData.priceRange}). Sample Arrivals: ${mandiData.sampleMandiPrices}.`;
                 }
             }
-        } else {
-            console.warn('OPENROUTER_API_KEY not set. Using offline fallback.');
-        }
 
-        if (!chatResult) {
-            chatResult = getOfflineChatFallback(message, language);
-            if (aiError) {
-                console.error('All AI models failed for chat. Last error:', aiError);
+            const compactWeather = formatWeatherCompact(weatherData);
+
+            // Grounded, compact system prompt
+            const systemPrompt = `You are Krishi AI, an expert, friendly Indian agricultural scientist and extension officer.
+Goal: Provide accurate, direct, practical farming guidance for Indian farmers.
+Location: ${locName}
+Observed Weather: ${compactWeather}
+${mandiSnippet ? mandiSnippet + '\n' : ''}
+RULES:
+1. Language: Answer entirely in ${targetLang} using native script.
+2. Grounded & Factual: Never fabricate weather conditions, crop diseases, prices, or agricultural facts.
+3. Precautions: Never give untested chemical pesticide or fertilizer doses. Advise contacting local KVK or Agriculture Officer for exact chemical dosages.
+4. Format: Direct, concise, structured (2-4 clear bullet points).
+5. Clarification: If the user query is ambiguous, give practical general guidance and ask targeted clarification.`;
+
+            // Prepare messages with conversation history (last 4-6 turns)
+            const messages = [{ role: 'system', content: systemPrompt }];
+            if (Array.isArray(history)) {
+                const validHistory = history
+                    .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string')
+                    .slice(-6)
+                    .map(h => ({
+                        role: h.role,
+                        content: h.content.trim().slice(0, 300)
+                    }));
+                messages.push(...validHistory);
             }
-        }
+            messages.push({ role: 'user', content: cleanMsg });
 
-        res.json({ advice: chatResult, source: chatResult && !aiError ? 'ai' : 'fallback' });
+            let chatResult = null;
+            let aiError = null;
+            const apiKey = process.env.OPENROUTER_API_KEY;
+
+            if (apiKey) {
+                // High-performance models cascade prioritized by sub-second latency
+                const chatModels = [
+                    'nvidia/nemotron-3-super-120b-a12b:free',
+                    'nvidia/nemotron-3.5-lightning:free',
+                    'liquid/lfm-2.5-2.6b:free'
+                ];
+
+                for (const model of chatModels) {
+                    try {
+                        const response = await axios.post(OPENROUTER_URL, {
+                            model,
+                            messages,
+                            max_tokens: 500,
+                            reasoning: { max_tokens: 0 }
+                        }, {
+                            headers: {
+                                'Authorization': `Bearer ${apiKey}`,
+                                'Content-Type': 'application/json',
+                                'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
+                                'X-Title': 'Krishi Vaani Agent'
+                            },
+                            timeout: 6000 // Fast 6s timeout per model for immediate failover
+                        });
+                        const content = response.data?.choices?.[0]?.message?.content;
+                        if (content && content.trim()) {
+                            chatResult = stripReasoningText(content);
+                            if (chatResult) break;
+                        }
+                    } catch (err) {
+                        aiError = err.response?.status || err.message;
+                        console.warn(`Chat model ${model} failed:`, aiError);
+                    }
+                }
+            }
+
+            // Intelligent agronomic grounded fallback when LLM is unavailable
+            if (!chatResult) {
+                chatResult = getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, matchedCrop);
+            }
+
+            // Cache non-empty responses for common general questions
+            if (chatResult && chatResult.length > 20 && !cleanMsg.includes('?')) {
+                chatResponseCache.set(chatCacheKey, { data: chatResult, timestamp: Date.now() });
+                if (!aiError) {
+                    query(
+                        `INSERT INTO seasonal_cache (key, payload, expires_at)
+                         VALUES ($1, $2::jsonb, NOW() + INTERVAL '1 hour')
+                         ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+                        [chatCacheKey, JSON.stringify({ advice: chatResult })]
+                    ).catch(() => {});
+                }
+            }
+
+            return { advice: chatResult, source: chatResult && !aiError ? 'ai' : 'fallback' };
+        };
+
+        const executionPromise = executeChat();
+        inFlightChatRequests.set(inFlightKey, executionPromise);
+        
+        const finalResult = await executionPromise;
+        inFlightChatRequests.delete(inFlightKey);
+
+        res.json(finalResult);
     } catch (error) {
         console.error('Chat API Error:', error.response?.data || error.message);
         res.status(500).json({ error: 'AI service is temporarily unavailable. Please try again shortly.' });
     }
 });
 
-// Offline chat fallback
-function getOfflineChatFallback(message, lang) {
-    const fallbacks = {
-        te: 'కృషి AI: మీ పంటకు తగిన నీటిపారుదల మరియు పోషక నిర్వహణను అనుసరించండి. ప్రస్తుత వాతావరణం ఆధారంగా నేలలో తేమను నిరంతరం పర్యవేక్షించండి.',
-        kn: 'ಕೃಷಿ AI: ನಿಮ್ಮ ಬೆಳೆಗೆ ಸರಿಯಾದ ನೀರಾವರಿ ಮತ್ತು ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆಯನ್ನು ಅನುಸರಿಸಿ. ಪ್ರಸ್ತುತ ಹವಾಮಾನದ ಪ್ರಕಾರ ಮಣ್ಣಿನ ತೇವಾಂಶವನ್ನು ಗಮನಿಸಿ.',
-        ta: 'கிருஷி AI: உங்கள் பயிருக்கு சரியான நீர்ப்பாசனம் மற்றும் ஊட்டச்சத்து மேலாண்மையைப் பின்பற்றுங்கள். தற்போதைய வானிலைக்கு ஏற்ப மண் ஈரப்பதத்தை கண்காணிக்கவும்.',
-        ml: 'കൃഷി AI: നിങ്ങളുടെ വിളയ്ക്ക് അനുയോജ്യമായ ജലസേചനവും വളപ്രയോഗവും നടത്തുക. നിലവിലെ കാലാവസ്ഥ അനുസരിച്ച് മണ്ണിന്റെ ഈർപ്പം നിരീക്ഷിക്കുക.',
-        hi: 'कृषि AI: अपनी फसल के लिए उचित सिंचाई और पोषण प्रबंधन का पालन करें। वर्तमान मौसम के अनुसार मिट्टी की नमी पर नजर रखें।',
-        en: 'Krishi AI: Ensure optimal irrigation and nutrient management for your crop. Monitor soil moisture closely according to current weather conditions.'
+// Intelligent, grounded agronomic fallback generator
+function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop) {
+    const crop = matchedCrop || detectCropInText(message);
+    const compactWeather = formatWeatherCompact(weatherData);
+
+    // 1. Mandi Price query fallback
+    if (mandiData && mandiData.available) {
+        if (lang === 'kn') {
+            return `ಕೃಷಿ AI ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:\n• ಸರಕು: ${mandiData.commodityMatched}\n• ಸರಾಸರಿ ಬೆಲೆ: ${mandiData.avgModalPrice}\n• ಬೆಲೆ ವ್ಯಾಪ್ತಿ: ${mandiData.priceRange}\n• ಮಾರುಕಟ್ಟೆಗಳು: ${mandiData.sampleMandiPrices}\n(ದಿನದ ಆಧಾರದ ಮೇಲೆ ದರಗಳು ಬದಲಾಗಬಹುದು).`;
+        }
+        if (lang === 'te') {
+            return `కృషి AI మార్కెట్ సమాచారం:\n• పంట: ${mandiData.commodityMatched}\n• సగటు ధర: ${mandiData.avgModalPrice}\n• ధర శ్రేణి: ${mandiData.priceRange}\n• మార్కెట్లు: ${mandiData.sampleMandiPrices}\n(మార్కెట్ రాకల ఆధారంగా ధరలు మారవచ్చు).`;
+        }
+        if (lang === 'hi') {
+            return `कृषि AI मंडी भाव:\n• फसल: ${mandiData.commodityMatched}\n• औसत भाव: ${mandiData.avgModalPrice}\n• भाव दायरा: ${mandiData.priceRange}\n• मंडियां: ${mandiData.sampleMandiPrices}\n(बाजार आवक के अनुसार दरों में उतार-चढ़ाव संभव है)।`;
+        }
+        return `Krishi AI Market Advisory:\n• Commodity: ${mandiData.commodityMatched}\n• Average Modal Price: ${mandiData.avgModalPrice}\n• Price Range: ${mandiData.priceRange}\n• Recent Markets: ${mandiData.sampleMandiPrices}\n(Rates may fluctuate based on daily arrivals).`;
+    }
+
+    // 2. Specific crop agronomic guidance from verified AGRONOMIC_CROP_DATABASE
+    if (crop) {
+        const cropName = (crop.names && crop.names[lang]) ? crop.names[lang] : (crop.names?.en || crop.id);
+        const sowing = (crop.sowing && crop.sowing[lang]) ? crop.sowing[lang] : (crop.sowing?.en || 'Seasonal window');
+        const soil = (crop.soil && crop.soil[lang]) ? crop.soil[lang] : (crop.soil?.en || 'Well-drained fertile soil');
+        const tip = (crop.aiTip && crop.aiTip[lang]) ? crop.aiTip[lang] : (crop.aiTip?.en || 'Ensure timely weed and water management.');
+        const spacing = crop.spacing ? `• Spacing: ${crop.spacing}` : '';
+
+        if (lang === 'kn') {
+            return `ಕೃಷಿ AI ಕೃಷಿ ಸಲಹೆ (${cropName}):\n• ಬಿತ್ತನೆ ಸಮಯ: ${sowing}\n• ಮಣ್ಣು: ${soil}\n• ಹವಾಮಾನ ಸ್ಥಿತಿ: ${compactWeather}\n• ವೈಜ್ಞಾನಿಕ ಶಿಫಾರಸು: ${tip}\n• ಸುರಕ್ಷತೆ: ಕೀಟನಾಶಕಗಳ ನಿಖರ ಪ್ರಮಾಣಕ್ಕೆ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.`;
+        }
+        if (lang === 'te') {
+            return `కృషి AI వ్యవసాయ సలహా (${cropName}):\n• విత్తే సమయం: ${sowing}\n• నేల: ${soil}\n• వాతావరణం: ${compactWeather}\n• శాస్త్రీయ సూచన: ${tip}\n• జాగ్రత్త: రసాయన మందుల మోతాదు కోసం స్థానిక కేవీకే లేదా వ్యవసాయ అధికారిని సంప్రదించండి.`;
+        }
+        if (lang === 'hi') {
+            return `कृषि AI फसल सलाह (${cropName}):\n• बुवाई का समय: ${sowing}\n• मिट्टी: ${soil}\n• स्थानीय मौसम: ${compactWeather}\n• वैज्ञानिक सलाह: ${tip}\n• सावधानी: रासायनिक दवाओं के सटीक छिड़काव के लिए स्थानीय कृषि विज्ञान केंद्र (KVK) से संपर्क करें।`;
+        }
+        return `Krishi AI Advisory for ${cropName}:\n• Sowing Window: ${sowing}\n• Soil Requirements: ${soil}\n• Local Weather: ${compactWeather}\n• Agronomic Tip: ${tip}\n• Safe Farming: Consult local KVK or Agriculture Officer for exact chemical dosages.`;
+    }
+
+    // 3. Weather-focused query fallback
+    if (/(rain|weather|temperature|spray|irrigation|ಮಳೆ|ಹವಾಮಾನ|వర్షం|వాతావరణం|बारिश|मौसम)/i.test(message)) {
+        if (lang === 'kn') {
+            return `ಕೃಷಿ AI ಹವಾಮಾನ ಸಲಹೆ:\n• ಪ್ರಸ್ತುತ ವಾತಾವರಣ: ${compactWeather}\n• ನೀರಾವರಿ: ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಗಮನಿಸಿ ನೀರು ನಿರ್ವಹಣೆ ಮಾಡಿ.\n• ಸಿಂಪಡಣೆ: ಗಾಳಿಯ ವೇಗ ೧೫ ಕಿಮೀ/ಗಂಟೆಗಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ.`;
+        }
+        if (lang === 'te') {
+            return `కృషి AI వాతావరణ సలహా:\n• ప్రస్తుత వాతావరణం: ${compactWeather}\n• నీటిపారుదల: వర్ష సూచనను గమనించి నీరు పెట్టండి.\n• స్ప్రేయింగ్: గాలి వేగం ఎక్కువగా ఉంటే పురుగుమందుల పిచికారీని వాయిదా వేయండి.`;
+        }
+        if (lang === 'hi') {
+            return `कृषि AI मौसम सलाह:\n• वर्तमान मौसम: ${compactWeather}\n• सिंचाई: बारिश के पूर्वानुमान को ध्यान में रखकर सिंचाई करें।\n• छिड़काव: तेज हवा चलने पर कीटनाशक छिड़काव स्थगित रखें।`;
+        }
+        return `Krishi AI Weather Advisory:\n• Current Weather: ${compactWeather}\n• Irrigation: Plan watering based on rain forecast.\n• Spraying: Avoid chemical spraying if wind exceeds 15 km/h or rain is imminent.`;
+    }
+
+    // 4. General fallback
+    const genericFallbacks = {
+        te: 'కృషి AI: మీ పంటకు తగిన నీటిపారుదల మరియు పోషక నిర్వహణను అనుసరించండి. దయచేసి నిర్దిష్ట పంట లేదా సమస్యను పేర్కొనండి.',
+        kn: 'ಕೃಷಿ AI: ನಿಮ್ಮ ಬೆಳೆಗೆ ಸೂಕ್ತ ನೀರಾವರಿ ಮತ್ತು ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆ ಮಾಡಿ. ದಯವಿಟ್ಟು ನಿರ್ದಿಷ್ಟ ಬೆಳೆ ಅಥವಾ ರೋಗಲಕ್ಷಣ ತಿಳಿಸಿ.',
+        ta: 'கிருஷி AI: உங்கள் பயிருக்கு சரியான நீர்ப்பாசனம் மற்றும் ஊட்டச்சத்து மேலாண்மையைப் பின்பற்றுங்கள். தயவுசெய்து குறிப்பிட்ட பயிரைக் குறிப்பிடவும்.',
+        ml: 'കൃഷി AI: നിങ്ങളുടെ വിളയ്ക്ക് അനുയോജ്യമായ ജലസೇചനവും വളപ്രಯೋಗവും നടത്തുക. ദയവായി നിർദ്ദിഷ്ട വിള പരാമർശിക്കുക.',
+        hi: 'कृषि AI: अपनी फसल के लिए उचित सिंचाई और पोषण प्रबंधन का पालन करें। कृपया अपनी विशिष्ट फसल या समस्या का नाम बताएं।',
+        mr: 'कृषी AI: पिकासाठी योग्य पाणी व खत व्यवस्थापन करा. कृपया आपल्या पिकाचे नाव किंवा लक्षण सांगा.',
+        en: 'Krishi AI: Ensure optimal irrigation and soil management for your crops. Please mention your specific crop or farming question for tailored guidance.'
     };
-    return fallbacks[lang] || fallbacks['en'];
+    return genericFallbacks[lang] || genericFallbacks['en'];
 }
 
 // Intelligent offline fallback for AI Advisory
@@ -1083,4 +1629,7 @@ function generateSeasonalRecommendations(weatherData, locName = '', state = '', 
     return `🌾 **Recommended Crops for ${currentMonth} (${seasonNameEn} Season - ${displayLoc}):**\n${formattedCrops}\n\n🌿 **Farming Tip:** ${farmingTip}\n\n⚠️ **Caution:** ${cautionText}`;
 }
 
+router.stripReasoningText = stripReasoningText;
+router.normalizeCategory = normalizeCategory;
+router.getBuiltinSeasonalFallback = getBuiltinSeasonalFallback;
 module.exports = router;

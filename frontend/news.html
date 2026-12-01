@@ -5,13 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Agri-News | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .news-header {
@@ -251,6 +255,15 @@
         [data-theme='dark'] .icon-schemes { background: #332215; color: #FB923C; }
         [data-theme='dark'] .icon-technology { background: #28183B; color: #C084FC; }
     </style>
+    <meta name="description" content="Latest government schemes, farming innovations, MSP updates, and agricultural news curated daily for Indian farmers.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Agricultural News & Schemes - KRISHI VAANI">
+    <meta property="og:description" content="Latest government schemes, farming innovations, MSP updates, and agricultural news curated daily for Indian farmers.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/news.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
         <!-- Modern AgriTech / SaaS Navbar -->
@@ -260,7 +273,7 @@
             <div class="header-container-top">
                 <!-- Left: Brand Logo -->
                 <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
-                    <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
@@ -375,7 +388,7 @@
         <!-- Drawer Header with Logo & Close Button -->
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
-                <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                 <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
             </div>
             <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -474,7 +487,7 @@
         <div style="display: flex; justify-content: center; margin-bottom: 1.2rem;">
             <div style="position: relative; width: 100%; max-width: 520px;">
                 <i class="fas fa-search" style="position: absolute; left: 1.1rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 0.9rem;"></i>
-                <input type="text" id="newsSearchInput" placeholder="Search Indian agriculture, crops, schemes, monsoon, ICAR..." style="width: 100%; padding: 0.65rem 1rem 0.65rem 2.7rem; border-radius: 25px; border: 1px solid var(--border-color); background: #ffffff; color: var(--text-primary); font-size: 0.88rem; outline: none; box-shadow: var(--shadow-sm); font-family: 'Inter', sans-serif; transition: border-color 0.2s;">
+                <input type="text" id="newsSearchInput" placeholder="Search Indian agriculture, crops, schemes, monsoon, ICAR..." style="width: 100%; padding: 0.65rem 1rem 0.65rem 2.7rem; border-radius: 25px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.88rem; outline: none; box-shadow: var(--shadow-sm); font-family: 'Inter', sans-serif; transition: border-color 0.2s;">
             </div>
         </div>
 
@@ -584,10 +597,13 @@
                         const dateFormatted = article.publishedAt ? formatPubDate(article.publishedAt) : '';
                         const source = article.source?.name || 'Agri News';
 
-                        const hasImg = article.urlToImage && typeof article.urlToImage === 'string' && article.urlToImage.trim().startsWith('http');
+                        const safeArticleUrl = (typeof sanitizeUrl === 'function') ? sanitizeUrl(article.url) : escapeHtml(article.url);
+                        const safeImageUrl = (article.urlToImage && typeof sanitizeUrl === 'function') ? sanitizeUrl(article.urlToImage) : '';
+
+                        const hasImg = safeImageUrl && safeImageUrl !== '#' && safeImageUrl.startsWith('http');
                         const imgSection = hasImg
                             ? `<div class="news-img-wrap">
-                                    <img class="news-card-img" src="${escapeHtml(article.urlToImage)}" alt="${escapeHtml(article.title)}" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'news-no-img-placeholder\\'><i class=\\'fas fa-image\\'></i><span>Image unavailable</span></div><span class=\\'news-badge ${badgeClass}\\'>${escapeHtml(catLabel)}</span>';">
+                                    <img class="news-card-img" src="${escapeHtml(safeImageUrl)}" alt="${escapeHtml(article.title)}" width="300" height="180" loading="lazy" decoding="async" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'news-no-img-placeholder\\'><i class=\\'fas fa-image\\'></i><span>Image unavailable</span></div><span class=\\'news-badge ${badgeClass}\\'>${escapeHtml(catLabel)}</span>';">
                                     <span class="news-badge ${badgeClass}">${escapeHtml(catLabel)}</span>
                                </div>`
                             : `<div class="news-img-wrap">
@@ -605,7 +621,7 @@
                                         <span class="news-source"><i class="fas fa-newspaper" style="color: var(--primary); margin-right: 3px;"></i> ${escapeHtml(source)}</span>
                                         <span title="${dateFormatted}"><i class="far fa-clock" style="margin-right: 3px;"></i> ${timeAgo}</span>
                                     </div>
-                                    <a href="${escapeHtml(article.url)}" target="_blank" rel="noopener noreferrer" class="read-more-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${readMoreText}</a>
+                                    <a href="${escapeHtml(safeArticleUrl)}" target="_blank" rel="noopener noreferrer" class="read-more-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${readMoreText}</a>
                                 </div>
                             </div>
                         `;
@@ -689,6 +705,28 @@
 
         // Initial load
         updateNewsTranslations();
+
+        // Wire profile photo upload input
+        document.addEventListener('change', (e) => {
+            if (e.target && (e.target.id === 'profileUploadInput' || e.target.id === 'profileUploadInputGlobal')) {
+                if (typeof handleGlobalProfilePhotoUpload === 'function') {
+                    handleGlobalProfilePhotoUpload(e);
+                }
+            }
+        });
     </script>
+
+    <!-- Hidden Profile Upload Input -->
+    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
+
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
+    </div>
+
+    <!-- Firebase Cloud Messaging Client -->
+    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+    <!-- Reusable Professional Footer -->
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
 </body>
 </html>

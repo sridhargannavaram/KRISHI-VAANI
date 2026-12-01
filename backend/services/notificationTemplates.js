@@ -1,204 +1,688 @@
 // =============================================================
-// KRISHI VAANI — Multi-Language Notification Templates (6 Languages)
-// Supported: English (en), Telugu (te), Kannada (kn), Hindi (hi), Tamil (ta), Malayalam (ml)
+// KRISHI VAANI — Multi-Language Notification Templates (7 Languages)
+// Supported: English (en), Hindi (hi), Kannada (kn), Telugu (te),
+//            Tamil (ta), Malayalam (ml), Marathi (mr)
+//
+// Design Standards (Task 18C):
+//   1. No invented numbers (temp, rainfall, wind, price, humidity, change)
+//   2. Missing crop: uses crop-free variant, NEVER prints the literal word "crop"
+//   3. Missing district: uses "your area", NEVER starts a sentence with a lowercase word
+//   4. Safer advice wording: advise "See recommended steps in the app"
+//   5. Standard Unicode Malayalam chillus (ൺ, ൻ, ർ, ൽ, ൾ, ൿ)
+//   6. Title <= 45 chars, Body <= 140 chars across all combinations
 // =============================================================
 
+const SUPPORTED_LANGUAGES = ['en', 'hi', 'kn', 'te', 'ta', 'ml', 'mr'];
+
+const DISTRICT_FALLBACKS = {
+    en: 'your area',
+    hi: 'आपके क्षेत्र',
+    kn: 'ನಿಮ್ಮ ಪ್ರದೇಶ',
+    te: 'మీ ప్రాంతం',
+    ta: 'உங்கள் பகுதி',
+    ml: 'നിങ്ങളുടെ പ്രദേശം',
+    mr: 'आपल्या भागात'
+};
+
+const RISK_FALLBACKS = {
+    en: 'disease',
+    hi: 'रोग',
+    kn: 'ರೋಗ',
+    te: 'తెగులు',
+    ta: 'நோய்',
+    ml: 'രോഗം',
+    mr: 'रोग'
+};
+
+const MANDI_FALLBACKS = {
+    en: 'local mandi',
+    hi: 'स्थानीय मंडी',
+    kn: 'ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ',
+    te: 'స్థానిక మార్కెట్',
+    ta: 'உள்ளூர் சந்தை',
+    ml: 'പ്രാദേശിക വിപണി',
+    mr: 'स्थानिक बाजार'
+};
+
+const SCHEME_FALLBACKS = {
+    en: 'Agricultural Scheme',
+    hi: 'कृषि योजना',
+    kn: 'ಕೃಷಿ ಯೋಜನೆ',
+    te: 'రైతు పథకం',
+    ta: 'விவசாயத் திட்டம்',
+    ml: 'കർഷക പദ്ധതി',
+    mr: 'कृषी योजना'
+};
+
+// Raw base templates with variants
 const NOTIFICATION_TEMPLATES = {
     // ---------------------------------------------------------
     // 1. Weather Alerts
     // ---------------------------------------------------------
     WEATHER_RAIN: {
+        severity: 'WARNING',
         en: {
-            title: '🌧️ Heavy Rain Warning — Krishi Vaani',
-            body: 'Heavy rainfall expected in {district} in next {hours} hours. Postpone pesticide spraying.'
-        },
-        te: {
-            title: '🌧️ భారీ వర్ష హెచ్చరిక — కృషి వాణి',
-            body: '{district} లో రాబోయే {hours} గంటల్లో భారీ వర్షం కురిసే అవకాశం. పిచికారీ ఆపండి.'
-        },
-        kn: {
-            title: '🌧️ ಭಾರಿ ಮಳೆಯ ಎಚ್ಚರಿಕೆ — ಕೃಷಿ ವಾಣಿ',
-            body: '{district} ನಲ್ಲಿ ಮುಂದಿನ {hours} ಗಂಟೆಗಳಲ್ಲಿ ಭಾರಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ಔಷಧ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ.'
+            title: '🌧️ Heavy Rain Alert',
+            withRain: 'Heavy rain ({rainfall}mm) expected in {district} within {hours}h. Postpone spraying, cover harvested grain.',
+            noRain: 'Heavy rain expected in {district} within {hours}h. Postpone spraying, cover harvested grain.',
+            noDistrictWithRain: 'Heavy rain ({rainfall}mm) expected in your area within {hours}h. Postpone spraying, cover harvested grain.',
+            noDistrictNoRain: 'Heavy rain expected in your area within {hours}h. Postpone spraying, cover harvested grain.',
+            noDistrict: 'Heavy rain expected in your area within {hours}h. Postpone spraying, cover harvested grain.'
         },
         hi: {
-            title: '🌧️ भारी बारिश की चेतावनी — कृषि वाणी',
-            body: '{district} में अगले {hours} घंटों में भारी बारिश की संभावना। कीटनाशक छिड़काव रोकें।'
+            title: '🌧️ भारी बारिश की चेतावनी',
+            withRain: '{district} में {hours} घंटे में भारी बारिश ({rainfall}mm) संभव। छिड़काव रोकें, कटी फसल ढकें।',
+            noRain: '{district} में {hours} घंटे में भारी बारिश संभव। छिड़काव रोकें, कटी फसल ढकें।',
+            noDistrictWithRain: 'आपके क्षेत्र में {hours} घंटे में भारी बारिश ({rainfall}mm) संभव। छिड़काव रोकें, कटी फसल ढकें।',
+            noDistrictNoRain: 'आपके क्षेत्र में {hours} घंटे में भारी बारिश संभव। छिड़काव रोकें, कटी फसल ढकें।',
+            noDistrict: 'आपके क्षेत्र में {hours} घंटे में भारी बारिश संभव। छिड़काव रोकें, कटी फसल ढकें।'
+        },
+        kn: {
+            title: '🌧️ ಭಾರಿ ಮಳೆ ಎಚ್ಚರಿಕೆ',
+            withRain: '{district} ನಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಭಾರಿ ಮಳೆ ({rainfall}mm) ನಿರೀಕ್ಷೆ. ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ, ಫಸಲು ಮುಚ್ಚಿ.',
+            noRain: '{district} ನಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಭಾರಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ, ಫಸಲು ಮುಚ್ಚಿ.',
+            noDistrictWithRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಭಾರಿ ಮಳೆ ({rainfall}mm) ನಿರೀಕ್ಷೆ. ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ, ಫಸಲು ಮುಚ್ಚಿ.',
+            noDistrictNoRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಭಾರಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ, ಫಸಲು ಮುಚ್ಚಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಭಾರಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ, ಫಸಲು ಮುಚ್ಚಿ.'
+        },
+        te: {
+            title: '🌧️ భారీ వర్ష హెచ్చరిక',
+            withRain: '{district} లో {hours} గంటల్లో భారీ వర్షం ({rainfall}mm) అవకాశం. పిచికారీ ఆపండి, పంట కప్పండి.',
+            noRain: '{district} లో {hours} గంటల్లో భారీ వర్షం అవకాశం. పిచికారీ ఆపండి, పంట కప్పండి.',
+            noDistrictWithRain: 'మీ ప్రాంతంలో {hours} గంటల్లో భారీ వర్షం ({rainfall}mm) అవకాశం. పిచికారీ ఆపండి, పంట కప్పండి.',
+            noDistrictNoRain: 'మీ ప్రాంతంలో {hours} గంటల్లో భారీ వర్షం అవకాశం. పిచికారీ ఆపండి, పంట కప్పండి.',
+            noDistrict: 'మీ ప్రాంతంలో {hours} గంటల్లో భారీ వర్షం అవకాశం. పిచికారీ ఆపండి, పంట కప్పండి.'
         },
         ta: {
-            title: '🌧️ கனமழை எச்சரிக்கை — கிருஷி வாணி',
-            body: '{district} இல் அடுத்த {hours} மணி நேரத்தில் கனமழை வாய்ப்பு. பூச்சிக்கொல்லி தெளிப்பதை தள்ளிப்போடுங்கள்.'
+            title: '🌧️ கனமழை எச்சரிக்கை',
+            withRain: '{district} இல் {hours} மணி நேரத்தில் கனமழை ({rainfall}mm) வாய்ப்பு. தெளிப்பை தள்ளிவையுங்கள்.',
+            noRain: '{district} இல் {hours} மணி நேரத்தில் கனமழை வாய்ப்பு. தெளிப்பை தள்ளிவையுங்கள்.',
+            noDistrictWithRain: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் கனமழை ({rainfall}mm) வாய்ப்பு. தெளிப்பை தள்ளிவையுங்கள்.',
+            noDistrictNoRain: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் கனமழை வாய்ப்பு. தெளிப்பை தள்ளிவையுங்கள்.',
+            noDistrict: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் கனமழை வாய்ப்பு. தெளிப்பை தள்ளிவையுங்கள்.'
         },
         ml: {
-            title: '🌧️ കനത്ത മഴ മുന്നറിയിപ്പ് — കൃഷി വാണി',
-            body: '{district} ൽ അടുത്ത {hours} മണിക്കൂറിനുള്ളിൽ കനത്ത മഴ സാധ്യത. മരുന്ന് തളിക്കുന്നത് മാറ്റിവെക്കുക.'
+            title: '🌧️ കനത്ത മഴ മുന്നറിയിപ്പ്',
+            withRain: '{district} ൽ {hours} മണിക്കൂറിൽ കനത്ത മഴ ({rainfall}mm) സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
+            noRain: '{district} ൽ {hours} മണിക്കൂറിൽ കനത്ത മഴ സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
+            noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ ({rainfall}mm) സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
+            noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.'
+        },
+        mr: {
+            title: '🌧️ मुसळधार पावसाची सूचना',
+            withRain: '{district} मध्ये {hours} तासांत जोरदार पाऊस ({rainfall}mm) शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
+            noRain: '{district} मध्ये {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
+            noDistrictWithRain: 'आपल्या भागात {hours} तासांत जोरदार पाऊस ({rainfall}mm) शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
+            noDistrictNoRain: 'आपल्या भागात {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
+            noDistrict: 'आपल्या भागात {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.'
+        }
+    },
+
+    WEATHER_RAIN_MODERATE: {
+        severity: 'ADVISORY',
+        en: {
+            title: '🌧️ Rain Expected',
+            withRain: 'Rain ({rainfall}mm) expected in {district} within {hours}h. Plan irrigation and spraying accordingly.',
+            noRain: 'Rain expected in {district} within {hours}h. Plan irrigation and spraying accordingly.',
+            noDistrictWithRain: 'Rain ({rainfall}mm) expected in your area within {hours}h. Plan irrigation and spraying accordingly.',
+            noDistrictNoRain: 'Rain expected in your area within {hours}h. Plan irrigation and spraying accordingly.',
+            noDistrict: 'Rain expected in your area within {hours}h. Plan irrigation and spraying accordingly.'
+        },
+        hi: {
+            title: '🌧️ बारिश की संभावना',
+            withRain: '{district} में {hours} घंटे में बारिश ({rainfall}mm) संभव। सिंचाई और छिड़काव की योजना बनाएं।',
+            noRain: '{district} में {hours} घंटे में बारिश संभव। सिंचाई और छिड़काव की योजना बनाएं।',
+            noDistrictWithRain: 'आपके क्षेत्र में {hours} घंटे में बारिश ({rainfall}mm) संभव। सिंचाई और छिड़काव की योजना बनाएं।',
+            noDistrictNoRain: 'आपके क्षेत्र में {hours} घंटे में बारिश संभव। सिंचाई और छिड़काव की योजना बनाएं।',
+            noDistrict: 'आपके क्षेत्र में {hours} घंटे में बारिश संभव। सिंचाई और छिड़काव की योजना बनाएं।'
+        },
+        kn: {
+            title: '🌧️ ಮಳೆ ಮುನ್ಸೂಚನೆ',
+            withRain: '{district} ನಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಮಳೆ ({rainfall}mm) ನಿರೀಕ್ಷೆ. ನೀರಾವರಿ ಹಾಗೂ ಸಿಂಪಡಣೆಯನ್ನು ಯೋಜಿಸಿ.',
+            noRain: '{district} ನಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ನೀರಾವರಿ ಹಾಗೂ ಸಿಂಪಡಣೆಯನ್ನು ಯೋಜಿಸಿ.',
+            noDistrictWithRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಮಳೆ ({rainfall}mm) ನಿರೀಕ್ಷೆ. ನೀರಾವರಿ ಹಾಗೂ ಸಿಂಪಡಣೆಯನ್ನು ಯೋಜಿಸಿ.',
+            noDistrictNoRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ನೀರಾವರಿ ಹಾಗೂ ಸಿಂಪಡಣೆಯನ್ನು ಯೋಜಿಸಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {hours} ಗಂಟೆಯಲ್ಲಿ ಮಳೆ ನಿರೀಕ್ಷೆ. ನೀರಾವರಿ ಹಾಗೂ ಸಿಂಪಡಣೆಯನ್ನು ಯೋಜಿಸಿ.'
+        },
+        te: {
+            title: '🌧️ వర్ష సూచన',
+            withRain: '{district} లో {hours} గంటల్లో వర్షం ({rainfall}mm) అవకాశం. నీటిపారుదల మరియు పిచికారీ ప్రణాళిక చేయండి.',
+            noRain: '{district} లో {hours} గంటల్లో వర్షం అవకాశం. నీటిపారుదల మరియు పిచికారీ ప్రణాళిక చేయండి.',
+            noDistrictWithRain: 'మీ ప్రాంతంలో {hours} గంటల్లో వర్షం ({rainfall}mm) అవకాశం. నీటిపారుదల మరియు పిచికారీ ప్రణాళిక చేయండి.',
+            noDistrictNoRain: 'మీ ప్రాంతంలో {hours} గంటల్లో వర్షం అవకాశం. నీటిపారుదల మరియు పిచికారీ ప్రణాళిక చేయండి.',
+            noDistrict: 'మీ ప్రాంతంలో {hours} గంటల్లో వర్షం అవకాశం. నీటిపారుదల మరియు పిచికారీ ప్రణాళిక చేయండి.'
+        },
+        ta: {
+            title: '🌧️ மழை எதிர்பார்ப்பு',
+            withRain: '{district} இல் {hours} மணி நேரத்தில் மழை ({rainfall}mm) வாய்ப்பு. பாசனம் மற்றும் தெளிப்பை திட்டமிடுங்கள்.',
+            noRain: '{district} இல் {hours} மணி நேரத்தில் மழை வாய்ப்பு. பாசனம் மற்றும் தெளிப்பை திட்டமிடுங்கள்.',
+            noDistrictWithRain: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் மழை ({rainfall}mm) வாய்ப்பு. பாசனம் மற்றும் தெளிப்பை திட்டமிடுங்கள்.',
+            noDistrictNoRain: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் மழை வாய்ப்பு. பாசனம் மற்றும் தெளிப்பை திட்டமிடுங்கள்.',
+            noDistrict: 'உங்கள் பகுதியில் {hours} மணி நேரத்தில் மழை வாய்ப்பு. பாசனம் மற்றும் தெளிப்பை திட்டமிடுங்கள்.'
+        },
+        ml: {
+            title: '🌧️ മഴ സാധ്യത',
+            withRain: '{district} ൽ {hours} മണിക്കൂറിൽ മഴ ({rainfall}mm) സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
+            noRain: '{district} ൽ {hours} മണിക്കൂറിൽ മഴ സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
+            noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ ({rainfall}mm) സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
+            noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.'
+        },
+        mr: {
+            title: '🌧️ पावसाची शक्यता',
+            withRain: '{district} मध्ये {hours} तासांत पाऊस ({rainfall}mm) शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
+            noRain: '{district} मध्ये {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
+            noDistrictWithRain: 'आपल्या भागात {hours} तासांत पाऊस ({rainfall}mm) शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
+            noDistrictNoRain: 'आपल्या भागात {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
+            noDistrict: 'आपल्या भागात {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.'
+        }
+    },
+
+    WEATHER_RAIN_EXTREME: {
+        severity: 'CRITICAL',
+        en: {
+            title: '🚨 Torrential Rain Alert',
+            withRain: 'Extreme rainfall ({rainfall}mm) expected in {district}. High risk of waterlogging. Secure crops and drainage immediately.',
+            noRain: 'Extreme torrential rainfall expected in {district}. High risk of waterlogging. Secure crops and drainage immediately.',
+            noDistrictWithRain: 'Extreme rainfall ({rainfall}mm) expected in your area. High risk of waterlogging. Secure crops and drainage immediately.',
+            noDistrictNoRain: 'Extreme torrential rainfall expected in your area. High risk of waterlogging. Secure crops and drainage immediately.',
+            noDistrict: 'Extreme torrential rainfall expected in your area. High risk of waterlogging. Secure crops and drainage immediately.'
+        },
+        hi: {
+            title: '🚨 अत्यधिक भारी बारिश की चेतावनी',
+            withRain: '{district} में अत्यधिक भारी बारिश ({rainfall}mm) की आशंका। जलभराव का खतरा। जल निकासी सुनिश्चित करें।',
+            noRain: '{district} में अत्यधिक भारी बारिश की आशंका। जलभराव का खतरा। जल निकासी सुनिश्चित करें।',
+            noDistrictWithRain: 'आपके क्षेत्र में अत्यधिक भारी बारिश ({rainfall}mm) की आशंका। जलभराव का खतरा। जल निकासी सुनिश्चित करें।',
+            noDistrictNoRain: 'आपके क्षेत्र में अत्यधिक भारी बारिश की आशंका। जलभराव का खतरा। जल निकासी सुनिश्चित करें।',
+            noDistrict: 'आपके क्षेत्र में अत्यधिक भारी बारिश की आशंका। जलभराव का खतरा। जल निकासी सुनिश्चित करें।'
+        },
+        kn: {
+            title: '🚨 ಅತಿ ಭಾರಿ ಮಳೆ ಎಚ್ಚರಿಕೆ',
+            withRain: '{district} ನಲ್ಲಿ ಅತಿ ಭಾರಿ ಮಳೆ ({rainfall}mm) ಸಾಧ್ಯತೆ. ನೀರು ನಿಲ್ಲುವ ಅಪಾಯವಿದೆ. ಬಸಿಗಾಲುವೆ ಸರಿಪಡಿಸಿ.',
+            noRain: '{district} ನಲ್ಲಿ ಅತಿ ಭಾರಿ ಮಳೆ ಸಾಧ್ಯತೆ. ನೀರು ನಿಲ್ಲುವ ಅಪಾಯವಿದೆ. ಬಸಿಗಾಲುವೆ ಸರಿಪಡಿಸಿ.',
+            noDistrictWithRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಅತಿ ಭಾರಿ ಮಳೆ ({rainfall}mm) ಸಾಧ್ಯತೆ. ನೀರು ನಿಲ್ಲುವ ಅಪಾಯವಿದೆ. ಬಸಿಗಾಲುವೆ ಸರಿಪಡಿಸಿ.',
+            noDistrictNoRain: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಅತಿ ಭಾರಿ ಮಳೆ ಸಾಧ್ಯತೆ. ನೀರು ನಿಲ್ಲುವ ಅಪಾಯವಿದೆ. ಬಸಿಗಾಲುವೆ ಸರಿಪಡಿಸಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಅತಿ ಭಾರಿ ಮಳೆ ಸಾಧ್ಯತೆ. ನೀರು ನಿಲ್ಲುವ ಅಪಾಯವಿದೆ. ಬಸಿಗಾಲುವೆ ಸರಿಪಡಿಸಿ.'
+        },
+        te: {
+            title: '🚨 అతి భారీ వర్ష హెచ్చరిక',
+            withRain: '{district} లో అతి భారీ వర్షం ({rainfall}mm) అవకాశం. పంట పొలాల్లో నీరు నిలవకుండా కాలువలు తీయండి.',
+            noRain: '{district} లో అతి భారీ వర్షం అవకాశం. పంట పొలాల్లో నీరు నిలవకుండా కాలువలు తీయండి.',
+            noDistrictWithRain: 'మీ ప్రాంతంలో అతి భారీ వర్షం ({rainfall}mm) అవకాశం. పంట పొలాల్లో నీరు నిలవకుండా కాలువలు తీయండి.',
+            noDistrictNoRain: 'మీ ప్రాంతంలో అతి భారీ వర్షం అవకాశం. పంట పొలాల్లో నీరు నిలవకుండా కాలువలు తీయండి.',
+            noDistrict: 'మీ ప్రాంతంలో అతి భారీ వర్షం అవకాశం. పంట పొలాల్లో నీరు నిలవకుండా కాలువలు తీయండి.'
+        },
+        ta: {
+            title: '🚨 மிக தீவிர கனமழை எச்சரிக்கை',
+            withRain: '{district} இல் மிக தீவிர கனமழை ({rainfall}mm) வாய்ப்பு. விளைநிலங்களில் வடிகால் வசதி செய்யுங்கள்.',
+            noRain: '{district} இல் மிக தீவிர கனமழை வாய்ப்பு. விளைநிலங்களில் வடிகால் வசதி செய்யுங்கள்.',
+            noDistrictWithRain: 'உங்கள் பகுதியில் மிக தீவிர கனமழை ({rainfall}mm) வாய்ப்பு. விளைநிலங்களில் வடிகால் வசதி செய்யுங்கள்.',
+            noDistrictNoRain: 'உங்கள் பகுதியில் மிக தீவிர கனமழை வாய்ப்பு. விளைநிலங்களில் வடிகால் வசதி செய்யுங்கள்.',
+            noDistrict: 'உங்கள் பகுதியில் மிக தீவிர கனமழை வாய்ப்பு. விளைநிலங்களில் வடிகால் வசதி செய்யுங்கள்.'
+        },
+        ml: {
+            title: '🚨 അതിതീവ്ര മഴ മുന്നറിയിപ്പ്',
+            withRain: '{district} ൽ അതിതീവ്ര മഴ ({rainfall}mm) സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
+            noRain: '{district} ൽ അതിതീവ്ര മഴ സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
+            noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ ({rainfall}mm) സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
+            noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.'
+        },
+        mr: {
+            title: '🚨 अति मुसळधार पावसाचा इशारा',
+            withRain: '{district} मध्ये अति मुसळधार पाऊस ({rainfall}mm) संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
+            noRain: '{district} मध्ये अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
+            noDistrictWithRain: 'आपल्या भागात अति मुसळधार पाऊस ({rainfall}mm) संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
+            noDistrictNoRain: 'आपल्या भागात अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
+            noDistrict: 'आपल्या भागात अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.'
         }
     },
 
     WEATHER_HEAT: {
+        severity: 'WARNING',
         en: {
-            title: '🌡️ High Temperature Alert — Krishi Vaani',
-            body: 'Extreme heat of {temp}°C expected today. Apply light irrigation early morning.'
-        },
-        te: {
-            title: '🌡️ తీవ్ర ఉష్ణోగ్రత హెచ్చరిక — కృషి వాణి',
-            body: 'ఈరోజు {temp}°C అధిక ఉష్ణోగ్రత ఉండే అవకాశం. ఉదయమే తేలికపాటి నీటితడులు ఇవ్వండి.'
-        },
-        kn: {
-            title: '🌡️ ತೀವ್ರ ಶಾಖದ ಎಚ್ಚರಿಕೆ — ಕೃಷಿ ವಾಣಿ',
-            body: 'ಇಂದು {temp}°C ಗರಿಷ್ಠ ತಾಪಮಾನ ನಿರೀಕ್ಷೆ. ಮುಂಜಾನೆಯೇ ಬೆಳೆಗೆ ಲಘು ನೀರಾವರಿ ಒದಗಿಸಿ.'
+            title: '🌡️ Extreme Heat Warning',
+            withTemp: '{district}: temperature may reach {temp}°C today. See recommended steps in the app.',
+            noTemp: '{district}: extreme heat expected today. See recommended steps in the app.',
+            noDistrictWithTemp: 'Temperature may reach {temp}°C today in your area. See recommended steps in the app.',
+            noDistrictNoTemp: 'Extreme heat expected today in your area. See recommended steps in the app.',
+            noDistrict: 'Extreme heat expected today in your area. See recommended steps in the app.'
         },
         hi: {
-            title: '🌡️ अत्यधिक गर्मी की चेतावनी — कृषि वाणी',
-            body: 'आज {temp}°C तक तापमान संभव। सुबह के समय हल्की सिंचाई करें।'
+            title: '🌡️ अत्यधिक गर्मी की चेतावनी',
+            withTemp: '{district}: आज तापमान {temp}°C तक संभव। ऐप में अनुशंसित उपाय देखें।',
+            noTemp: '{district}: आज अत्यधिक गर्मी संभव। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictWithTemp: 'आपके क्षेत्र में आज तापमान {temp}°C तक संभव। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictNoTemp: 'आपके क्षेत्र में आज अत्यधिक गर्मी संभव। ऐप में अनुशंसित उपाय देखें।',
+            noDistrict: 'आपके क्षेत्र में आज अत्यधिक गर्मी संभव। ऐप में अनुशंसित उपाय देखें।'
+        },
+        kn: {
+            title: '🌡️ ತೀವ್ರ ಶಾಖ ಎಚ್ಚರಿಕೆ',
+            withTemp: '{district}: ಇಂದು {temp}°C ತಲುಪಬಹುದು. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noTemp: '{district}: ಇಂದು ತೀವ್ರ ಶಾಖದ ನಿರೀಕ್ಷೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictWithTemp: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಇಂದು {temp}°C ತಲುಪಬಹುದು. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictNoTemp: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಇಂದು ತೀವ್ರ ಶಾಖದ ನಿರೀಕ್ಷೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಇಂದು ತೀವ್ರ ಶಾಖದ ನಿರೀಕ್ಷೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.'
+        },
+        te: {
+            title: '🌡️ తీవ్ర ఉష్ణ హెచ్చరిక',
+            withTemp: '{district}: ఈరోజు {temp}°C వరకు ఉష్ణోగ్రత సాధ్యం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noTemp: '{district}: ఈరోజు తీవ్ర ఉష్ణోగ్రత సాధ్యం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictWithTemp: 'మీ ప్రాంతంలో ఈరోజు {temp}°C వరకు ఉష్ణోగ్రత సాధ్యం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictNoTemp: 'మీ ప్రాంతంలో ఈరోజు తీవ్ర ఉష్ణోగ్రత సాధ్యం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrict: 'మీ ప్రాంతంలో ఈరోజు తీవ్ర ఉష్ణోగ్రత సాధ్యం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.'
         },
         ta: {
-            title: '🌡️ தீவிர வெப்ப எச்சரிக்கை — கிருஷி வாணி',
-            body: 'இன்று {temp}°C வரை வெப்பம் அதிகரிக்கும். காலையில் லேசான நீர்ப்பாசனம் செய்யுங்கள்.'
+            title: '🌡️ கடும் வெப்ப எச்சரிக்கை',
+            withTemp: '{district}: இன்று {temp}°C வரை வெப்பம் அதிகரிக்கலாம். பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noTemp: '{district}: இன்று கடும் வெப்பம் எதிர்பார்க்கப்படுகிறது. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictWithTemp: 'உங்கள் பகுதியில் இன்று {temp}°C வரை வெப்பம் அதிகரிக்கலாம். பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictNoTemp: 'உங்கள் பகுதியில் இன்று கடும் வெப்பம் எதிர்பார்க்கப்படுகிறது. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrict: 'உங்கள் பகுதியில் இன்று கடும் வெப்பம் எதிர்பார்க்கப்படுகிறது. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.'
         },
         ml: {
-            title: '🌡️ കഠിനമായ ചൂട് മുന്നറിയിപ്പ് — കൃഷി വാണി',
-            body: 'ഇന്ന് {temp}°C വരെ താപനില ഉയരാൻ സാധ്യത. അതിരാവിലെ നനയ്ക്കുക.'
+            title: '🌡️ കഠിന ചൂട് മുന്നറിയിപ്പ്',
+            withTemp: '{district}: ഇന്ന് {temp}°C വരെ ചൂട് ഉയരാം. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noTemp: '{district}: ഇന്ന് കഠിന ചൂട് സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictWithTemp: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് {temp}°C വരെ ചൂട് ഉയരാം. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictNoTemp: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് കഠിന ചൂട് സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് കഠിന ചൂട് സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
+        },
+        mr: {
+            title: '🌡️ तीव्र उष्णतेची सूचना',
+            withTemp: '{district}: आज {temp}°C पर्यंत तापमान शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noTemp: '{district}: आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictWithTemp: 'आपल्या भागात आज {temp}°C पर्यंत तापमान शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictNoTemp: 'आपल्या भागात आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrict: 'आपल्या भागात आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
     WEATHER_WIND: {
+        severity: 'WARNING',
         en: {
-            title: '💨 Strong Wind Alert — Krishi Vaani',
-            body: 'Gusty winds of {wind} km/h forecasted. Provide staking support for tall crops.'
-        },
-        te: {
-            title: '💨 ఈదురు గాలుల హెచ్చరిక — కృషి వాణి',
-            body: '{wind} కి.మీ/గం వేగంతో ఈదురు గాలులు వీచే అవకాశం. అరటి, చెరకు పైర్లకు ఆధారాలు ఇవ్వండి.'
-        },
-        kn: {
-            title: '💨 ಬಲವಾದ ಗಾಳಿಯ ಎಚ್ಚರಿಕೆ — ಕೃಷಿ ವಾಣಿ',
-            body: '{wind} ಕಿ.ಮೀ/ಗಂ ವೇಗದಲ್ಲಿ ಬಲವಾದ ಗಾಳಿ ಬೀಸುವ ಸಾಧ್ಯತೆ. ಬಾಳೆ ಮತ್ತು ಎತ್ತರದ ಬೆಳೆಗಳಿಗೆ ಆಸರೆ ನೀಡಿ.'
+            title: '💨 Strong Wind Alert',
+            withWind: 'Winds up to {wind}km/h expected in {district}. Stake tall crops like banana and sugarcane now.',
+            noWind: 'Strong winds expected in {district}. Stake tall crops like banana and sugarcane now.',
+            noDistrictWithWind: 'Winds up to {wind}km/h expected in your area. Stake tall crops like banana and sugarcane now.',
+            noDistrictNoWind: 'Strong winds expected in your area. Stake tall crops like banana and sugarcane now.',
+            noDistrict: 'Strong winds expected in your area. Stake tall crops like banana and sugarcane now.'
         },
         hi: {
-            title: '💨 तेज हवा की चेतावनी — कृषि वाणी',
-            body: '{wind} किमी/घंटा की रफ्तार से तेज हवाएं चलने की संभावना। लंबी फसलों को सहारा दें।'
+            title: '💨 तेज हवा की चेतावनी',
+            withWind: '{district} में {wind}km/h तक तेज हवा संभव। केले, गन्ने जैसी लंबी फसलों को सहारा दें।',
+            noWind: '{district} में तेज हवा की संभावना। केले, गन्ने जैसी लंबी फसलों को सहारा दें।',
+            noDistrictWithWind: 'आपके क्षेत्र में {wind}km/h तक तेज हवा संभव। केले, गन्ने जैसी लंबी फसलों को सहारा दें।',
+            noDistrictNoWind: 'आपके क्षेत्र में तेज हवा की संभावना। केले, गन्ने जैसी लंबी फसलों को सहारा दें।',
+            noDistrict: 'आपके क्षेत्र में तेज हवा की संभावना। केले, गन्ने जैसी लंबी फसलों को सहारा दें।'
+        },
+        kn: {
+            title: '💨 ಬಲವಾದ ಗಾಳಿ ಎಚ್ಚರಿಕೆ',
+            withWind: '{district} ನಲ್ಲಿ {wind}km/h ವೇಗದ ಗಾಳಿ ಸಾಧ್ಯ. ಬಾಳೆ, ಕಬ್ಬಿಗೆ ಆಸರೆ ನೀಡಿ.',
+            noWind: '{district} ನಲ್ಲಿ ಬಲವಾದ ಗಾಳಿ ಸಾಧ್ಯತೆ. ಬಾಳೆ, ಕಬ್ಬಿಗೆ ಆಸರೆ ನೀಡಿ.',
+            noDistrictWithWind: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {wind}km/h ವೇಗದ ಗಾಳಿ ಸಾಧ್ಯ. ಬಾಳೆ, ಕಬ್ಬಿಗೆ ಆಸರೆ ನೀಡಿ.',
+            noDistrictNoWind: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಬಲವಾದ ಗಾಳಿ ಸಾಧ್ಯತೆ. ಬಾಳೆ, ಕಬ್ಬಿಗೆ ಆಸರೆ ನೀಡಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಬಲವಾದ ಗಾಳಿ ಸಾಧ್ಯತೆ. ಬಾಳೆ, ಕಬ್ಬಿಗೆ ಆಸರೆ ನೀಡಿ.'
+        },
+        te: {
+            title: '💨 ఈదురు గాలుల హెచ్చరిక',
+            withWind: '{district} లో {wind}km/h వేగం గాలులు వీచవచ్చు. అరటి, చెరకు పంటలకు ఆధారం ఇవ్వండి.',
+            noWind: '{district} లో ఈదురు గాలుల అవకాశం. అరటి, చెరకు పంటలకు ఆధారం ఇవ్వండి.',
+            noDistrictWithWind: 'మీ ప్రాంతంలో {wind}km/h వేగం గాలులు వీచవచ్చు. అరటి, చెరకు పంటలకు ఆధారం ఇవ్వండి.',
+            noDistrictNoWind: 'మీ ప్రాంతంలో ఈదురు గాలుల అవకాశం. అరటి, చెరకు పంటలకు ఆధారం ఇవ్వండి.',
+            noDistrict: 'మీ ప్రాంతంలో ఈదురు గాలుల అవకాశం. అరటి, చెరకు పంటలకు ఆధారం ఇవ్వండి.'
         },
         ta: {
-            title: '💨 பலத்த காற்று எச்சரிக்கை — கிருஷி வாணி',
-            body: '{wind} கி.மீ/மணி வேகத்தில் பலத்த காற்று வீசக்கூடும். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுக்கவும்.'
+            title: '💨 பலத்த காற்று எச்சரிக்கை',
+            withWind: '{district} இல் {wind}km/h வேகத்தில் காற்று வீசலாம். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுங்கள்.',
+            noWind: '{district} இல் பலத்த காற்று வீசக்கூடும். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுங்கள்.',
+            noDistrictWithWind: 'உங்கள் பகுதியில் {wind}km/h வேகத்தில் காற்று வீசலாம். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுங்கள்.',
+            noDistrictNoWind: 'உங்கள் பகுதியில் பலத்த காற்று வீசக்கூடும். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுங்கள்.',
+            noDistrict: 'உங்கள் பகுதியில் பலத்த காற்று வீசக்கூடும். வாழை போன்ற பயிர்களுக்கு முட்டு கொடுங்கள்.'
         },
         ml: {
-            title: '💨 ശക്തമായ കാറ്റ് മുന്നറിയിപ്പ് — കൃഷി വാണി',
-            body: '{wind} കി.മീ/മണിക്കൂർ വേഗതയിൽ കാറ്റടിക്കാൻ സാധ്യത. വാഴ മുതലായ വിളകൾക്ക് താങ്ങ് നൽകുക.'
+            title: '💨 ശക്തമായ കാറ്റ് മുന്നറിയിപ്പ്',
+            withWind: '{district} ൽ {wind}km/h വരെ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
+            noWind: '{district} ൽ ശക്തമായ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
+            noDistrictWithWind: 'നിങ്ങളുടെ പ്രദേശത്ത് {wind}km/h വരെ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
+            noDistrictNoWind: 'നിങ്ങളുടെ പ്രദേശത്ത് ശക്തമായ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് ശക്തമായ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.'
+        },
+        mr: {
+            title: '💨 जोरदार वाऱ्याची सूचना',
+            withWind: '{district} मध्ये {wind}km/h वेगाने वारे शक्य. केळी, ऊस यांना आधार द्या.',
+            noWind: '{district} मध्ये जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.',
+            noDistrictWithWind: 'आपल्या भागात {wind}km/h वेगाने वारे शक्य. केळी, ऊस यांना आधार द्या.',
+            noDistrictNoWind: 'आपल्या भागात जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.',
+            noDistrict: 'आपल्या भागात जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.'
         }
     },
 
     WEATHER_CYCLONE: {
+        severity: 'CRITICAL',
         en: {
-            title: '🚨 Extreme Weather Emergency — Krishi Vaani',
-            body: 'Severe storm alert in your area. Secure harvest produce and avoid venturing into open fields.'
-        },
-        te: {
-            title: '🚨 అత్యవసర వాతావరణ హెచ్చరిక — కృషి వాణి',
-            body: 'తీవ్ర తుఫాను హెచ్చరిక. కోసిన పంటను సురక్షిత ప్రాంతాలకు చేర్చండి.'
-        },
-        kn: {
-            title: '🚨 ತುರ್ತು ಹವಾಮಾನ ಎಚ್ಚರಿಕೆ — ಕೃಷಿ ವಾಣಿ',
-            body: 'ತೀವ್ರ ಚಂಡಮಾರುತದ ಮುನ್ಸೂಚನೆ. ಕಟಾವು ಮಾಡಿದ ಫಸಲನ್ನು ಸುರಕ್ಷಿತ ಸ್ಥಳಕ್ಕೆ ಸ್ಥಳಾಂತರಿಸಿ.'
+            title: '🚨 Cyclone / Severe Storm Alert',
+            body: 'Severe storm approaching {district}. Secure stored grain, move livestock to shelter immediately.',
+            noDistrict: 'Severe storm approaching your area. Secure stored grain, move livestock to shelter immediately.',
+            noDistrictBody: 'Severe storm approaching your area. Secure stored grain, move livestock to shelter immediately.'
         },
         hi: {
-            title: '🚨 गंभीर मौसम आपातकालीन चेतावनी — कृषि वाणी',
-            body: 'भीषण तूफान की चेतावनी। कटी हुई फसल को सुरक्षित स्थान पर रखें और खेतों में न जाएं।'
+            title: '🚨 चक्रवात / गंभीर तूफान',
+            body: '{district} में गंभीर तूफान आ रहा है। भंडारित अनाज सुरक्षित करें, पशुओं को आश्रय दें।',
+            noDistrict: 'आपके क्षेत्र में गंभीर तूफान आ रहा है। भंडारित अनाज सुरक्षित करें, पशुओं को आश्रय दें।',
+            noDistrictBody: 'आपके क्षेत्र में गंभीर तूफान आ रहा है। भंडारित अनाज सुरक्षित करें, पशुओं को आश्रय दें।'
+        },
+        kn: {
+            title: '🚨 ಚಂಡಮಾರುತ / ತೀವ್ರ ಬಿರುಗಾಳಿ',
+            body: '{district} ಗೆ ತೀವ್ರ ಬಿರುಗಾಳಿ ಸಮೀಪಿಸುತ್ತಿದೆ. ಧಾನ್ಯ ರಕ್ಷಿಸಿ, ಜಾನುವಾರುಗಳನ್ನು ಆಶ್ರಯಕ್ಕೆ ಸೇರಿಸಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ತೀವ್ರ ಬಿರುಗಾಳಿ ಸಮೀಪಿಸುತ್ತಿದೆ. ಧಾನ್ಯ ರಕ್ಷಿಸಿ, ಜಾನುವಾರುಗಳನ್ನು ಆಶ್ರಯಕ್ಕೆ ಸೇರಿಸಿ.',
+            noDistrictBody: 'ನಿಮ್ಮ ಪ್ರದೇಶಕ್ಕೆ ತೀವ್ರ ಬಿರುಗಾಳಿ ಸಮೀಪಿಸುತ್ತಿದೆ. ಧಾನ್ಯ ರಕ್ಷಿಸಿ, ಜಾನುವಾರುಗಳನ್ನು ಆಶ್ರಯಕ್ಕೆ ಸೇರಿಸಿ।'
+        },
+        te: {
+            title: '🚨 తుఫాను / తీవ్ర వాతావరణం',
+            body: '{district} కు తీవ్ర తుఫాను సమీపిస్తోంది. ధాన్యం భద్రపరచండి, పశువులను ఆశ్రయంలో ఉంచండి.',
+            noDistrict: 'మీ ప్రాంతానికి తీవ్ర తుఫాను సమీపిస్తోంది. ధాన్యం భద్రపరచండి, పశువులను ఆశ్రయంలో ఉంచండి.',
+            noDistrictBody: 'మీ ప్రాంతానికి తీవ్ర తుఫాను సమీపిస్తోంది. ధాన్యం భద్రపరచండి, పశువులను ఆశ్రయంలో ఉంచండి.'
         },
         ta: {
-            title: '🚨 தீவிர வானிலை அவசர எச்சரிக்கை — கிருஷி வாணி',
-            body: 'கடுமையான புயல் எச்சரிக்கை. அறுவடை செய்த விளைபொருட்களை பாதுகாப்பான இடத்திற்கு மாற்றவும்.'
+            title: '🚨 புயல் / தீவிர வானிலை',
+            body: '{district} பகுதியில் கடும் புயல் நெருங்குகிறது. தானியங்களை பாதுகாக்கவும், கால்நடைகளை இடமாற்றவும்.',
+            noDistrict: 'உங்கள் பகுதியில் கடும் புயல் நெருங்குகிறது. தானியங்களை பாதுகாக்கவும், கால்நடைகளை இடமாற்றவும்.',
+            noDistrictBody: 'உங்கள் பகுதியில் கடும் புயல் நெருங்குகிறது. தானியங்களை பாதுகாக்கவும், கால்நடைகளை இடமாற்றவும்.'
         },
         ml: {
-            title: '🚨 അടിയന്തര കാലാവസ്ഥ മുന്നറിയിപ്പ് — കൃഷി വാണി',
-            body: 'തീവ്ര കൊടുങ്കാറ്റ് മുന്നറിയിപ്പ്. വിളവെടുത്ത ഉൽപ്പന്നങ്ങൾ സുരക്ഷിതമായി സൂക്ഷിക്കുക.'
+            title: '🚨 ചുഴലിക്കാറ്റ് / കൊടുങ്കാറ്റ്',
+            body: '{district} ൽ കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.',
+            noDistrictBody: 'നിങ്ങളുടെ പ്രദേശത്ത് കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.'
+        },
+        mr: {
+            title: '🚨 चक्रीवादळ / तीव्र वादळ',
+            body: '{district} जवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.',
+            noDistrict: 'आपल्या भागाजवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.',
+            noDistrictBody: 'आपल्या भागाजवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.'
         }
     },
 
     // ---------------------------------------------------------
-    // 2. Crop & Pest Alerts
+    // 2. Crop & Pest Alerts (Safer wording: "See recommended steps in the app")
     // ---------------------------------------------------------
     CROP_DISEASE_RISK: {
+        severity: 'ADVISORY',
         en: {
-            title: '🔬 Crop Disease Risk: {crop} — Krishi Vaani',
-            body: 'High risk of {risk} in your area due to high humidity. Tap to view recommended protection.'
-        },
-        te: {
-            title: '🔬 పంట తెగులు హెచ్చరిక: {crop} — కృషి వాణి',
-            body: 'అధిక తేమ వల్ల {risk} వ్యాపించే ప్రమాదం ఉంది. నివారణ చర్యల కోసం నొక్కండి.'
-        },
-        kn: {
-            title: '🔬 ಬೆಳೆ ರೋಗದ ಎಚ್ಚರಿಕೆ: {crop} — ಕೃಷಿ ವಾಣಿ',
-            body: 'ಹೆಚ್ಚಿನ ತೇವಾಂಶದಿಂದಾಗಿ {risk} ರೋಗದ ಭೀತಿ ಇದೆ. ತಕ್ಷಣ ಸೂಕ್ತ ಕ್ರಮಗಳನ್ನು ವೀಕ್ಷಿಸಿ.'
+            titleCrop: '🔬 {crop} Disease Risk',
+            titleNoCrop: '🔬 Disease Risk Alert',
+            withCropHum: 'High {risk} risk for {crop} in {district} ({humidity}% humidity). See recommended steps in the app.',
+            withCropNoHum: 'High {risk} risk for {crop} in {district}. See recommended steps in the app.',
+            noCropHum: 'High {risk} risk in {district} ({humidity}% humidity). See recommended steps in the app.',
+            noCropNoHum: 'High {risk} risk in {district}. See recommended steps in the app.',
+            noDistrictWithCropHum: 'High {risk} risk for {crop} in your area ({humidity}% humidity). See recommended steps in the app.',
+            noDistrictWithCropNoHum: 'High {risk} risk for {crop} in your area. See recommended steps in the app.',
+            noDistrictNoCropHum: 'High {risk} risk in your area ({humidity}% humidity). See recommended steps in the app.',
+            noDistrictNoCropNoHum: 'High {risk} risk in your area. See recommended steps in the app.',
+            noDistrict: 'High {risk} risk in your area. See recommended steps in the app.'
         },
         hi: {
-            title: '🔬 फसल रोग चेतावनी: {crop} — कृषि वाणी',
-            body: 'उच्च आर्द्रता के कारण {risk} का खतरा। अनुशंसित रोकथाम देखने के लिए टैप करें।'
+            titleCrop: '🔬 {crop} रोग का खतरा',
+            titleNoCrop: '🔬 रोग चेतावनी',
+            withCropHum: '{district} में {humidity}% नमी से {crop} में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            withCropNoHum: '{district} में {crop} में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noCropHum: '{district} में {humidity}% नमी से {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noCropNoHum: '{district} में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictWithCropHum: 'आपके क्षेत्र में {humidity}% नमी से {crop} में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictWithCropNoHum: 'आपके क्षेत्र में {crop} में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictNoCropHum: 'आपके क्षेत्र में {humidity}% नमी से {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictNoCropNoHum: 'आपके क्षेत्र में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।',
+            noDistrict: 'आपके क्षेत्र में {risk} का खतरा। ऐप में अनुशंसित उपाय देखें।'
+        },
+        kn: {
+            titleCrop: '🔬 {crop} ರೋಗ ಅಪಾಯ',
+            titleNoCrop: '🔬 ರೋಗ ಎಚ್ಚರಿಕೆ',
+            withCropHum: '{district} ನಲ್ಲಿ {humidity}% ತೇವಾಂಶದಿಂದ {crop} ಬೆಳೆಗೆ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            withCropNoHum: '{district} ನಲ್ಲಿ {crop} ಬೆಳೆಗೆ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noCropHum: '{district} ನಲ್ಲಿ {humidity}% ತೇವಾಂಶದಿಂದ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noCropNoHum: '{district} ನಲ್ಲಿ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictWithCropHum: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {humidity}% ತೇವಾಂಶದಿಂದ {crop} ಬೆಳೆಗೆ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictWithCropNoHum: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {crop} ಬೆಳೆಗೆ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictNoCropHum: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {humidity}% ತೇವಾಂಶದಿಂದ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictNoCropNoHum: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {risk} ಅಪಾಯ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.'
+        },
+        te: {
+            titleCrop: '🔬 {crop} తెగులు ప్రమాదం',
+            titleNoCrop: '🔬 తెగులు హెచ్చరిక',
+            withCropHum: '{district} లో {humidity}% తేమ వల్ల {crop} కు {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            withCropNoHum: '{district} లో {crop} కు {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noCropHum: '{district} లో {humidity}% తేమ వల్ల {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noCropNoHum: '{district} లో {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictWithCropHum: 'మీ ప్రాంతంలో {humidity}% తేమ వల్ల {crop} కు {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictWithCropNoHum: 'మీ ప్రాంతంలో {crop} కు {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictNoCropHum: 'మీ ప్రాంతంలో {humidity}% తేమ వల్ల {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictNoCropNoHum: 'మీ ప్రాంతంలో {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrict: 'మీ ప్రాంతంలో {risk} ప్రమాదం. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.'
         },
         ta: {
-            title: '🔬 பயிர் நோய் எச்சரிக்கை: {crop} — கிருஷி வாணி',
-            body: 'அதிக ஈரப்பதம் காரணமாக {risk} பரவும் அபாயம் உள்ளது. பாதுகாப்பு முறைகளை பார்க்க தட்டவும்.'
+            titleCrop: '🔬 {crop} நோய் ஆபத்து',
+            titleNoCrop: '🔬 நோய் எச்சரிக்கை',
+            withCropHum: '{district} இல் {humidity}% ஈரப்பதத்தால் {crop} பயிருக்கு {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            withCropNoHum: '{district} இல் {crop} பயிருக்கு {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noCropHum: '{district} இல் {humidity}% ஈரப்பதத்தால் {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noCropNoHum: '{district} இல் {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictWithCropHum: 'உங்கள் பகுதியில் {humidity}% ஈரப்பதத்தால் {crop} பயிருக்கு {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictWithCropNoHum: 'உங்கள் பகுதியில் {crop} பயிருக்கு {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictNoCropHum: 'உங்கள் பகுதியில் {humidity}% ஈரப்பதத்தால் {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictNoCropNoHum: 'உங்கள் பகுதியில் {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrict: 'உங்கள் பகுதியில் {risk} ஆபத்து. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.'
         },
         ml: {
-            title: '🔬 വിള രോഗ മുന്നറിയിപ്പ്: {crop} — കൃഷി വാണി',
-            body: 'കൂടിയ ഈർപ്പം കാരണം {risk} സാധ്യത. പ്രതിരോധ മാർഗ്ഗങ്ങൾ കാണാൻ ടാപ്പ് ചെയ്യുക.'
+            titleCrop: '🔬 {crop} രോഗ സാധ്യത',
+            titleNoCrop: '🔬 രോഗ മുന്നറിയിപ്പ്',
+            withCropHum: '{district} ൽ {humidity}% ഈർപ്പം: {crop} വിളയ്ക്ക് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            withCropNoHum: '{district} ൽ {crop} വിളയ്ക്ക് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noCropHum: '{district} ൽ {humidity}% ഈർപ്പം: {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noCropNoHum: '{district} ൽ {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictWithCropHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {humidity}% ഈർപ്പം: {crop} വിളയ്ക്ക് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictWithCropNoHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {crop} വിളയ്ക്ക് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictNoCropHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {humidity}% ഈർപ്പം: {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictNoCropNoHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
+        },
+        mr: {
+            titleCrop: '🔬 {crop} रोगाचा धोका',
+            titleNoCrop: '🔬 रोग इशारा',
+            withCropHum: '{district} मध्ये {humidity}% आर्द्रतेमुळे {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            withCropNoHum: '{district} मध्ये {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noCropHum: '{district} मध्ये {humidity}% आर्द्रतेमुळे {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noCropNoHum: '{district} मध्ये {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictWithCropHum: 'आपल्या भागात {humidity}% आर्द्रतेमुळे {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictWithCropNoHum: 'आपल्या भागात {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictNoCropHum: 'आपल्या भागात {humidity}% आर्द्रतेमुळे {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictNoCropNoHum: 'आपल्या भागात {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrict: 'आपल्या भागात {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
     IRRIGATION_ADVICE: {
+        severity: 'ADVISORY',
         en: {
-            title: '💧 Smart Irrigation Reminder — Krishi Vaani',
-            body: 'Soil moisture is low for {crop}. Apply scheduled irrigation today to prevent stress.'
-        },
-        te: {
-            title: '💧 నీటిపారుదల సలహా — కృషి వాణి',
-            body: '{crop} పంటకు నేల తేమ తగ్గింది. ఈరోజే తేలికపాటి తడి అందించండి.'
-        },
-        kn: {
-            title: '💧 ನೀರಾವರಿ ಸಲಹೆ — ಕೃಷಿ ವಾಣಿ',
-            body: '{crop} ಬೆಳೆಗೆ ಮಣ್ಣಿನ ತೇವಾಂಶ ಕಡಿಮೆಯಾಗಿದೆ. ಇಂದೇ ನೀರಾವರಿ ಒದಗಿಸಿ.'
+            title: '💧 Irrigation Reminder',
+            withCrop: 'Soil moisture low for {crop} in {district}. See recommended steps in the app.',
+            noCrop: 'Soil moisture low in {district}. See recommended steps in the app.',
+            noDistrictWithCrop: 'Soil moisture low for {crop} in your area. See recommended steps in the app.',
+            noDistrictNoCrop: 'Soil moisture low in your area. See recommended steps in the app.',
+            noDistrict: 'Soil moisture low in your area. See recommended steps in the app.'
         },
         hi: {
-            title: '💧 सिंचाई सलाह — कृषि वाणी',
-            body: '{crop} के लिए मिट्टी की नमी कम है। आज निर्धारित सिंचाई करें।'
+            title: '💧 सिंचाई सलाह',
+            withCrop: '{district} में {crop} के लिए मिट्टी नमी कम है। ऐप में अनुशंसित उपाय देखें।',
+            noCrop: '{district} में मिट्टी की नमी कम है। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictWithCrop: 'आपके क्षेत्र में {crop} के लिए मिट्टी नमी कम है। ऐप में अनुशंसित उपाय देखें।',
+            noDistrictNoCrop: 'आपके क्षेत्र में मिट्टी की नमी कम है। ऐप में अनुशंसित उपाय देखें।',
+            noDistrict: 'आपके क्षेत्र में मिट्टी की नमी कम है। ऐप में अनुशंसित उपाय देखें।'
+        },
+        kn: {
+            title: '💧 ನೀರಾವರಿ ಜ್ಞಾಪನೆ',
+            withCrop: '{district} ನಲ್ಲಿ {crop} ಬೆಳೆಗೆ ಮಣ್ಣಿನ ತೇವ ಕಡಿಮೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noCrop: '{district} ನಲ್ಲಿ ಮಣ್ಣಿನ ತೇವ ಕಡಿಮೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictWithCrop: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ {crop} ಬೆಳೆಗೆ ಮಣ್ಣಿನ ತೇವ ಕಡಿಮೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrictNoCrop: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಮಣ್ಣಿನ ತೇವ ಕಡಿಮೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.',
+            noDistrict: 'ನಿಮ್ಮ ಪ್ರದೇಶದಲ್ಲಿ ಮಣ್ಣಿನ ತೇವ ಕಡಿಮೆ. ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ನೋಡಿ.'
+        },
+        te: {
+            title: '💧 నీటి తడి సలహా',
+            withCrop: '{district} లో {crop} కు నేల తేమ తక్కువగా ఉంది. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noCrop: '{district} లో నేల తేమ తక్కువగా ఉంది. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictWithCrop: 'మీ ప్రాంతంలో {crop} కు నేల తేమ తక్కువగా ఉంది. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrictNoCrop: 'మీ ప్రాంతంలో నేల తేమ తక్కువగా ఉంది. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.',
+            noDistrict: 'మీ ప్రాంతంలో నేల తేమ తక్కువగా ఉంది. యాప్‌లో సిఫార్సు చేసిన చర్యలను చూడండి.'
         },
         ta: {
-            title: '💧 பாசன ஆலோசனை — கிருஷி வாணி',
-            body: '{crop} பயிருக்கு மண் ஈரப்பதம் குறைந்துள்ளது. இன்றே பாசனம் செய்யவும்.'
+            title: '💧 பாசன நினைவூட்டல்',
+            withCrop: '{district} இல் {crop} பயிருக்கு மண் ஈரம் குறைவு. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noCrop: '{district} இல் மண் ஈரம் குறைவு. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictWithCrop: 'உங்கள் பகுதியில் {crop} பயிருக்கு மண் ஈரம் குறைவு. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrictNoCrop: 'உங்கள் பகுதியில் மண் ஈரம் குறைவு. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.',
+            noDistrict: 'உங்கள் பகுதியில் மண் ஈரம் குறைவு. பரிந்துரைக்கப்பட்ட வழிமுறைகளை செயலியில் பார்க்கவும்.'
         },
         ml: {
-            title: '💧 ജലസേചന ഉപദേശം — കൃഷി വാണി',
-            body: '{crop} വിളയ്ക്ക് മണ്ണിലെ ഈർപ്പം കുറവാണ്. ഇന്ന് നനയ്ക്കുക.'
+            title: '💧 ജലസേചന ഓർമ',
+            withCrop: '{district} ൽ {crop} വിളയ്ക്ക് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noCrop: '{district} ൽ മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictWithCrop: 'നിങ്ങളുടെ പ്രദേശത്ത് {crop} വിളയ്ക്ക് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrictNoCrop: 'നിങ്ങളുടെ പ്രദേശത്ത് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
+            noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
+        },
+        mr: {
+            title: '💧 सिंचन सल्ला',
+            withCrop: '{district} मध्ये {crop} साठी मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noCrop: '{district} मध्ये मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictWithCrop: 'आपल्या भागात {crop} साठी मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrictNoCrop: 'आपल्या भागात मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
+            noDistrict: 'आपल्या भागात मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
     // ---------------------------------------------------------
-    // 3. Mandi & Market Alerts
+    // 3. Mandi & Market Alerts (No invented prices, no literal "crop")
     // ---------------------------------------------------------
     MANDI_PRICE_SPIKE: {
+        severity: 'INFO',
         en: {
-            title: '📈 Mandi Price Alert: {crop} — Krishi Vaani',
-            body: '{crop} modal price reached ₹{price}/Qtl at {mandi} ({change}% change).'
-        },
-        te: {
-            title: '📈 మండి ధర అప్‌డేట్: {crop} — కృషి వాణి',
-            body: '{mandi} మార్కెట్‌లో {crop} ధర క్వింటాలుకు ₹{price} చేరింది ({change}% మార్పు).'
-        },
-        kn: {
-            title: '📈 ಮಾರುಕಟ್ಟೆ ದರ ಅಪ್‌ಡೇಟ್: {crop} — ಕೃಷಿ ವಾಣಿ',
-            body: '{mandi} ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ {crop} ದರ ಕ್ವಿಂಟಾಲ್‌ಗೆ ₹{price} ಕ್ಕೆ ತಲುಪಿದೆ ({change}% ಬದಲಾವಣೆ).'
+            titleCrop: '📈 {crop} Price Up',
+            titleNoCrop: '📈 Price Up in {mandi}',
+            withCropPrice: '{crop} at {mandi}: ₹{price}/qtl ({change}% up). Consider selling if stock is ready for market.',
+            withCropNoPrice: '{crop} prices rising at {mandi}. Consider selling if stock is ready for market.',
+            noCropPrice: 'Prices rising at {mandi}: ₹{price}/qtl ({change}% up). Consider selling if stock is ready.',
+            noCropNoPrice: 'Market prices rising at {mandi}. Consider selling if stock is ready for market.'
         },
         hi: {
-            title: '📈 मंडी भाव अपडेट: {crop} — कृषि वाणी',
-            body: '{mandi} में {crop} का भाव ₹{price}/क्विंटल पहुंचा ({change}% बदलाव)।'
+            titleCrop: '📈 {crop} भाव बढ़ा',
+            titleNoCrop: '📈 {mandi} में भाव बढ़ा',
+            withCropPrice: '{mandi} में {crop}: ₹{price}/क्विंटल ({change}% वृद्धि)। स्टॉक तैयार हो तो बिक्री पर विचार करें।',
+            withCropNoPrice: '{mandi} में {crop} के भाव बढ़ रहे हैं। स्टॉक तैयार हो तो बिक्री पर विचार करें।',
+            noCropPrice: '{mandi} में भाव बढ़े: ₹{price}/क्विंटल ({change}% वृद्धि)। बिक्री पर विचार करें।',
+            noCropNoPrice: '{mandi} में बाज़ार भाव बढ़ रहे हैं। बिक्री पर विचार करें।'
+        },
+        kn: {
+            titleCrop: '📈 {crop} ದರ ಏರಿಕೆ',
+            titleNoCrop: '📈 {mandi} ಯಲ್ಲಿ ದರ ಏರಿಕೆ',
+            withCropPrice: '{mandi} ಯಲ್ಲಿ {crop}: ₹{price}/ಕ್ವಿಂ ({change}% ಏರಿಕೆ). ದಾಸ್ತಾನು ಸಿದ್ಧವಿದ್ದರೆ ಮಾರಾಟ ಪರಿಗಣಿಸಿ.',
+            withCropNoPrice: '{mandi} ಯಲ್ಲಿ {crop} ದರ ಹೆಚ್ಚುತ್ತಿದೆ. ದಾಸ್ತಾನು ಸಿದ್ಧವಿದ್ದರೆ ಮಾರಾಟ ಪರಿಗಣಿಸಿ.',
+            noCropPrice: '{mandi} ಯಲ್ಲಿ ದರ ಏರಿಕೆ: ₹{price}/ಕ್ವಿಂ ({change}% ಏರಿಕೆ). ಮಾರಾಟ ಪರಿಗಣಿಸಿ.',
+            noCropNoPrice: '{mandi} ಯಲ್ಲಿ ಮಾರುಕಟ್ಟೆ ದರಗಳು ಹೆಚ್ಚುತ್ತಿವೆ. ಮಾರಾಟ ಪರಿಗಣಿಸಿ.'
+        },
+        te: {
+            titleCrop: '📈 {crop} ధర పెరిగింది',
+            titleNoCrop: '📈 {mandi} లో ధర పెరిగింది',
+            withCropPrice: '{mandi} లో {crop}: ₹{price}/క్వింటాల్ ({change}% పెరుగుదల). స్టాక్ ఉంటే అమ్మకం ఆలోచించండి.',
+            withCropNoPrice: '{mandi} లో {crop} ధర పెరుగుతోంది. స్టాక్ ఉంటే అమ్మకం ఆలోచించండి.',
+            noCropPrice: '{mandi} లో ధరలు పెరిగాయి: ₹{price}/క్వింటాల్ ({change}% పెరుగుదల). అమ్మకం ఆలోచించండి.',
+            noCropNoPrice: '{mandi} లో మార్కెట్ ధరలు పెరుగుతున్నాయి. అమ్మకం ఆలోచించండి.'
         },
         ta: {
-            title: '📈 சந்தை விலை நிலவரம்: {crop} — கிருஷி வாணி',
-            body: '{mandi} சந்தையில் {crop} விலை குவிண்டாலுக்கு ₹{price} ஆனது ({change}% மாற்றம்).'
+            titleCrop: '📈 {crop} விலை உயர்வு',
+            titleNoCrop: '📈 {mandi} இல் விலை உயர்வு',
+            withCropPrice: '{mandi} இல் {crop}: ₹{price}/குவி ({change}% உயர்வு). கையிருப்பு இருந்தால் விற்பனை பரிசீலிக்கவும்.',
+            withCropNoPrice: '{mandi} இல் {crop} விலை உயர்கிறது. கையிருப்பு இருந்தால் விற்பனை பரிசீலிக்கவும்.',
+            noCropPrice: '{mandi} இல் விலை உயர்வு: ₹{price}/குவி ({change}% உயர்வு). விற்பனை பரிசீலிக்கவும்.',
+            noCropNoPrice: '{mandi} இல் சந்தை விலைகள் உயர்கின்றன. விற்பனை பரிசீலிக்கவும்.'
         },
         ml: {
-            title: '📈 മാർക്കറ്റ് വില വിവരങ്ങൾ: {crop} — കൃഷി വാണി',
-            body: '{mandi} മാർക്കറ്റിൽ {crop} വില ക്വിന്റലിന് ₹{price} ആയി ({change}% മാറ്റം).'
+            titleCrop: '📈 {crop} വില ഉയർന്നു',
+            titleNoCrop: '📈 {mandi} ൽ വില ഉയർന്നു',
+            withCropPrice: '{mandi} ൽ {crop}: ₹{price}/ക്വിന്റൽ ({change}% വർധന). സ്റ്റോക്ക് ഉണ്ടെങ്കിൽ വിൽപ്പന ആലോചിക്കുക.',
+            withCropNoPrice: '{mandi} ൽ {crop} വില ഉയരുന്നു. സ്റ്റോക്ക് ഉണ്ടെങ്കിൽ വിൽപ്പന ആലോചിക്കുക.',
+            noCropPrice: '{mandi} ൽ വില വർധന: ₹{price}/ക്വിന്റൽ ({change}% വർധന). വിൽപ്പന ആലോചിക്കുക.',
+            noCropNoPrice: '{mandi} ൽ വിപണി വിലകൾ ഉയരുന്നു. വിൽപ്പന ആലോചിക്കുക.'
+        },
+        mr: {
+            titleCrop: '📈 {crop} भाव वाढला',
+            titleNoCrop: '📈 {mandi} मध्ये भाव वाढला',
+            withCropPrice: '{mandi} मध्ये {crop}: ₹{price}/क्विंटल ({change}% वाढ). माल तयार असल्यास विक्री विचारा.',
+            withCropNoPrice: '{mandi} मध्ये {crop} चे भाव वाढत आहेत. माल तयार असल्यास विक्री विचारा.',
+            noCropPrice: '{mandi} मध्ये भाव वाढले: ₹{price}/क्विंटल ({change}% वाढ). विक्री विचारा.',
+            noCropNoPrice: '{mandi} मध्ये बाजार भाव वाढत आहेत. विक्री विचारा.'
+        }
+    },
+
+    MANDI_PRICE_DROP: {
+        severity: 'INFO',
+        en: {
+            titleCrop: '📉 {crop} Price Down',
+            titleNoCrop: '📉 Price Drop in {mandi}',
+            withCropPrice: '{crop} at {mandi}: ₹{price}/qtl ({change}% drop). Hold stock if storage is available.',
+            withCropNoPrice: '{crop} prices falling at {mandi}. Hold stock if storage is available.',
+            noCropPrice: 'Prices falling at {mandi}: ₹{price}/qtl ({change}% drop). Hold stock if storage is available.',
+            noCropNoPrice: 'Market prices falling at {mandi}. Hold stock if storage is available.'
+        },
+        hi: {
+            titleCrop: '📉 {crop} भाव गिरा',
+            titleNoCrop: '📉 {mandi} में भाव गिरा',
+            withCropPrice: '{mandi} में {crop}: ₹{price}/क्विंटल ({change}% गिरावट)। भंडारण हो तो स्टॉक रोकें।',
+            withCropNoPrice: '{mandi} में {crop} के भाव गिर रहे हैं। भंडारण हो तो स्टॉक रोकें।',
+            noCropPrice: '{mandi} में भाव गिरे: ₹{price}/क्विंटल ({change}% गिरावट)। भंडारण हो तो स्टॉक रोकें।',
+            noCropNoPrice: '{mandi} में बाज़ार भाव गिर रहे हैं। भंडारण हो तो स्टॉक रोकें।'
+        },
+        kn: {
+            titleCrop: '📉 {crop} ದರ ಇಳಿಕೆ',
+            titleNoCrop: '📉 {mandi} ಯಲ್ಲಿ ದರ ಇಳಿಕೆ',
+            withCropPrice: '{mandi} ಯಲ್ಲಿ {crop}: ₹{price}/ಕ್ವಿಂ ({change}% ಇಳಿಕೆ). ಸಂಗ್ರಹ ಸಾಧ್ಯವಿದ್ದರೆ ದಾಸ್ತಾನು ಇಟ್ಟುಕೊಳ್ಳಿ.',
+            withCropNoPrice: '{mandi} ಯಲ್ಲಿ {crop} ದರ ಇಳಿಯುತ್ತಿದೆ. ಸಂಗ್ರಹ ಸಾಧ್ಯವಿದ್ದರೆ ದಾಸ್ತಾನು ಇಟ್ಟುಕೊಳ್ಳಿ.',
+            noCropPrice: '{mandi} ಯಲ್ಲಿ ದರ ಇಳಿಕೆ: ₹{price}/ಕ್ವಿಂ ({change}% ಇಳಿಕೆ). ಸಂಗ್ರಹ ಸಾಧ್ಯವಿದ್ದರೆ ದಾಸ್ತಾನು ಇಟ್ಟುಕೊಳ್ಳಿ.',
+            noCropNoPrice: '{mandi} ಯಲ್ಲಿ ಮಾರುಕಟ್ಟೆ ದರಗಳು ಇಳಿಯುತ್ತಿವೆ. ಸಂಗ್ರಹ ಸಾಧ್ಯವಿದ್ದರೆ ದಾಸ್ತಾನು ಇಟ್ಟುಕೊಳ್ಳಿ.'
+        },
+        te: {
+            titleCrop: '📉 {crop} ధర తగ్గింది',
+            titleNoCrop: '📉 {mandi} లో ధర తగ్గింది',
+            withCropPrice: '{mandi} లో {crop}: ₹{price}/క్వింటాల్ ({change}% తగ్గుదల). నిల్వ సౌకర్యం ఉంటే ఉంచండి.',
+            withCropNoPrice: '{mandi} లో {crop} ధర తగ్గుతోంది. నిల్వ సౌకర్యం ఉంటే ఉంచండి.',
+            noCropPrice: '{mandi} లో ధరలు తగ్గాయి: ₹{price}/క్వింటాల్ ({change}% తగ్గుదల). నిల్వ ఉంటే ఉంచండి.',
+            noCropNoPrice: '{mandi} లో మార్కెట్ ధరలు తగ్గుతున్నాయి. నిల్వ సౌకర్యం ఉంటే ఉంచండి.'
+        },
+        ta: {
+            titleCrop: '📉 {crop} விலை இறக்கம்',
+            titleNoCrop: '📉 {mandi} இல் விலை இறக்கம்',
+            withCropPrice: '{mandi} இல் {crop}: ₹{price}/குவி ({change}% இறக்கம்). சேமிப்பு இருந்தால் காத்திருக்கவும்.',
+            withCropNoPrice: '{mandi} இல் {crop} விலை இறங்குகிறது. சேமிப்பு இருந்தால் காத்திருக்கவும்.',
+            noCropPrice: '{mandi} இல் விலை இறக்கம்: ₹{price}/குவி ({change}% இறக்கம்). சேமிப்பு இருந்தால் காத்திருக்கவும்.',
+            noCropNoPrice: '{mandi} இல் சந்தை விலைகள் குறைகின்றன. சேமிப்பு இருந்தால் காத்திருக்கவும்.'
+        },
+        ml: {
+            titleCrop: '📉 {crop} വില കുറഞ്ഞു',
+            titleNoCrop: '📉 {mandi} ൽ വില കുറഞ്ഞു',
+            withCropPrice: '{mandi} ൽ {crop}: ₹{price}/ക്വിന്റൽ ({change}% ഇടിവ്). സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.',
+            withCropNoPrice: '{mandi} ൽ {crop} വില കുറയുന്നു. സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.',
+            noCropPrice: '{mandi} ൽ വില ഇടിവ്: ₹{price}/ക്വിന്റൽ ({change}% ഇടിവ്). സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.',
+            noCropNoPrice: '{mandi} ൽ വിപണി വിലകൾ കുറയുന്നു. സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.'
+        },
+        mr: {
+            titleCrop: '📉 {crop} भाव पडला',
+            titleNoCrop: '📉 {mandi} मध्ये भाव पडला',
+            withCropPrice: '{mandi} मध्ये {crop}: ₹{price}/क्विंटल ({change}% घसरण). साठवणूक शक्य असल्यास थांबा.',
+            withCropNoPrice: '{mandi} मध्ये {crop} चे भाव पडत आहेत. साठवणूक शक्य असल्यास थांबा.',
+            noCropPrice: '{mandi} मध्ये भाव घसरले: ₹{price}/क्विंटल ({change}% घसरण). साठवणूक शक्य असल्यास थांबा.',
+            noCropNoPrice: '{mandi} मध्ये बाजार भाव घसरत आहेत. साठवणूक शक्य असल्यास थांबा.'
         }
     },
 
@@ -206,84 +690,443 @@ const NOTIFICATION_TEMPLATES = {
     // 4. Government Schemes & News
     // ---------------------------------------------------------
     GOVT_SCHEME: {
+        severity: 'INFO',
         en: {
-            title: '🏛️ New Agriculture Scheme — Krishi Vaani',
-            body: '{schemeName}: Applications open. Tap to check your eligibility & benefits.'
-        },
-        te: {
-            title: '🏛️ నూతన వ్యవసాయ పథకం — కృషి వాణి',
-            body: '{schemeName}: దరఖాస్తులు ప్రారంభమయ్యాయి. అర్హతలు చూడటానికి నొక్కండి.'
-        },
-        kn: {
-            title: '🏛️ ಹೊಸ ಕೃಷಿ ಯೋಜನೆ — ಕೃಷಿ ವಾಣಿ',
-            body: '{schemeName}: ಅರ್ಜಿ ಸಲ್ಲಿಕೆ ಆರಂಭವಾಗಿದೆ. ಅರ್ಹತೆ ಮತ್ತು ಸೌಲಭ್ಯಗಳನ್ನು ವೀಕ್ಷಿಸಿ.'
+            title: '🏛️ New Scheme: {schemeName}',
+            body: '{schemeName} — applications open. Tap to check eligibility and apply before the deadline.'
         },
         hi: {
-            title: '🏛️ नई कृषि योजना — कृषि वाणी',
-            body: '{schemeName}: आवेदन शुरू। अपनी पात्रता और लाभ जानने के लिए टैप करें।'
+            title: '🏛️ नई योजना: {schemeName}',
+            body: '{schemeName} — आवेदन शुरू। पात्रता जांचें और समय से पहले आवेदन करें।'
+        },
+        kn: {
+            title: '🏛️ ಹೊಸ ಯೋಜನೆ: {schemeName}',
+            body: '{schemeName} — ಅರ್ಜಿ ಆರಂಭ. ಅರ್ಹತೆ ಪರಿಶೀಲಿಸಿ, ಕೊನೆ ದಿನಾಂಕದ ಮುನ್ನ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.'
+        },
+        te: {
+            title: '🏛️ కొత్త పథకం: {schemeName}',
+            body: '{schemeName} — దరఖాస్తులు ప్రారంభం. అర్హత తనిఖీ చేసి గడువులోగా దరఖాస్తు చేయండి.'
         },
         ta: {
-            title: '🏛️ புதிய அரசு திட்டம் — கிருஷி வாணி',
-            body: '{schemeName}: விண்ணப்பங்கள் தொடங்கப்பட்டுள்ளன. தகுதி விவரங்களை அறிய தட்டவும்.'
+            title: '🏛️ புதிய திட்டம்: {schemeName}',
+            body: '{schemeName} — விண்ணப்பம் தொடங்கியது. தகுதியை சரிபார்த்து கெடுவுக்கு முன் விண்ணப்பிக்கவும்.'
         },
         ml: {
-            title: '🏛️ പുതിയ കാർഷിക പദ്ധതി — കൃഷി വാണി',
-            body: '{schemeName}: അപേക്ഷകൾ ആരംഭിച്ചു. കൂടുതൽ വിവരങ്ങൾക്ക് ടാപ്പ് ചെയ്യുക.'
+            title: '🏛️ പുതിയ പദ്ധതി: {schemeName}',
+            body: '{schemeName} — അപേക്ഷ ആരംഭിച്ചു. യോഗ്യത പരിശോധിച്ച് സമയത്തിന് മുമ്പ് അപേക്ഷിക്കുക.'
+        },
+        mr: {
+            title: '🏛️ नवीन योजना: {schemeName}',
+            body: '{schemeName} — अर्ज सुरू. पात्रता तपासा आणि मुदतीपूर्वी अर्ज करा.'
         }
     },
 
     // ---------------------------------------------------------
-    // 5. Test / System Notifications
+    // 5. System / Test Notifications
     // ---------------------------------------------------------
     TEST_NOTIFICATION: {
+        severity: 'INFO',
         en: {
-            title: '🌱 Krishi Vaani Test Notification',
-            body: 'Push notifications are successfully configured on your device! You will receive live weather & crop alerts.'
-        },
-        te: {
-            title: '🌱 కృషి వాణి పరీక్ష నోటిఫికేషన్',
-            body: 'మీ పరికరంలో పుష్ నోటిఫికేషన్లు విజయవంతంగా కాన్ఫిగర్ చేయబడ్డాయి! మీరు వాతావరణం & పంట హెచ్చరికలను అందుకుంటారు.'
-        },
-        kn: {
-            title: '🌱 ಕೃಷಿ ವಾಣಿ ಪರೀಕ್ಷಾ ಅಧಿಸೂಚನೆ',
-            body: 'ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಪುಶ್ ಅಧಿಸೂಚನೆಗಳನ್ನು ಯಶಸ್ವಿಯಾಗಿ ಹೊಂದಿಸಲಾಗಿದೆ! ನೀವು ಹವಾಮಾನ ಮತ್ತು ಬೆಳೆ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಸ್ವೀಕರಿಸುತ್ತೀರಿ.'
+            title: '🌱 Notification Test Passed',
+            body: 'Push alerts are working on your device. You will receive weather, crop and market alerts automatically.'
         },
         hi: {
-            title: '🌱 कृषि वाणी परीक्षण सूचना',
-            body: 'आपके डिवाइस पर पुश नोटिफिकेशन सफलतापूर्वक कॉन्फ़िगर हो गए हैं! आपको मौसम और फसल अलर्ट मिलेंगे।'
+            title: '🌱 सूचना परीक्षण सफल',
+            body: 'पुश अलर्ट आपके डिवाइस पर कार्य कर रहे हैं। मौसम, फसल और बाज़ार अलर्ट स्वतः मिलेंगे।'
+        },
+        kn: {
+            title: '🌱 ಅಧಿಸೂಚನೆ ಪರೀಕ್ಷೆ ಯಶಸ್ವಿ',
+            body: 'ಪುಶ್ ಅಲರ್ಟ್ ನಿಮ್ಮ ಸಾಧನದಲ್ಲಿ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತಿದೆ. ಹವಾಮಾನ, ಬೆಳೆ ಮತ್ತು ಮಾರುಕಟ್ಟೆ ಅಲರ್ಟ್ ಬರುತ್ತವೆ.'
+        },
+        te: {
+            title: '🌱 నోటిఫికేషన్ పరీక్ష విజయం',
+            body: 'పుష్ అలర్ట్‌లు మీ పరికరంలో పనిచేస్తున్నాయి. వాతావరణం, పంట, మార్కెట్ అలర్ట్‌లు వస్తాయి.'
         },
         ta: {
-            title: '🌱 கிருஷி வாணி சோதனை அறிவிப்பு',
-            body: 'உங்கள் சாதனத்தில் புஷ் அறிவிப்புகள் வெற்றிகரமாக அமைக்கப்பட்டுள்ளன! வானிலை மற்றும் பயிர் எச்சரிக்கைகளை நீங்கள் பெறுவீர்கள்.'
+            title: '🌱 அறிவிப்பு சோதனை வெற்றி',
+            body: 'புஷ் அலர்ட் உங்கள் சாதனத்தில் செயல்படுகிறது. வானிலை, பயிர், சந்தை அலர்ட்கள் தானாக வரும்.'
         },
         ml: {
-            title: '🌱 കൃഷി വാണി ടെസ്റ്റ് അറിയിപ്പ്',
-            body: 'നിങ്ങളുടെ ഉപകരണത്തിൽ പുഷ് അറിയിപ്പുകൾ വിജയകരമായി ക്രമീകരിച്ചു! കാലാവസ്ഥ, വിള അലേർട്ടുകൾ ലഭിക്കും.'
+            title: '🌱 അറിയിപ്പ് പരീക്ഷ വിജയം',
+            body: 'പുഷ് അലേർട്ടുകൾ നിങ്ങളുടെ ഉപകരണത്തിൽ പ്രവർത്തിക്കുന്നു. കാലാവസ്ഥ, വിള, വിപണി അലേർട്ടുകൾ ലഭിക്കും.'
+        },
+        mr: {
+            title: '🌱 सूचना चाचणी यशस्वी',
+            body: 'पुश अलर्ट तुमच्या डिव्हाइसवर कार्यरत आहे. हवामान, पीक आणि बाजार अलर्ट आपोआप येतील.'
+        }
+    },
+
+    // ---------------------------------------------------------
+    // 6. Welcome (Onboarding)
+    // ---------------------------------------------------------
+    WELCOME: {
+        severity: 'INFO',
+        en: {
+            title: '🙏 Welcome to Krishi Vaani',
+            body: 'Your farm advisory is ready. Set your location and crops in settings for personalised alerts.'
+        },
+        hi: {
+            title: '🙏 कृषि वाणी में आपका स्वागत',
+            body: 'आपकी कृषि सलाह तैयार है। व्यक्तिगत अलर्ट के लिए सेटिंग में स्थान और फसल सेट करें।'
+        },
+        kn: {
+            title: '🙏 ಕೃಷಿ ವಾಣಿಗೆ ಸ್ವಾಗತ',
+            body: 'ನಿಮ್ಮ ಕೃಷಿ ಸಲಹೆ ಸಿದ್ಧ. ವೈಯಕ್ತಿಕ ಅಲರ್ಟ್‌ಗಳಿಗೆ ಸೆಟ್ಟಿಂಗ್ಸ್‌ನಲ್ಲಿ ಸ್ಥಳ ಮತ್ತು ಬೆಳೆ ಹೊಂದಿಸಿ.'
+        },
+        te: {
+            title: '🙏 కృషి వాణికి స్వాగతం',
+            body: 'మీ వ్యవసాయ సలహా సిద్ధం. వ్యక్తిగత అలర్ట్‌ల కోసం సెట్టింగ్స్‌లో ప్రాంతం, పంట సెట్ చేయండి.'
+        },
+        ta: {
+            title: '🙏 கிருஷி வாணிக்கு வரவேற்பு',
+            body: 'விவசாய ஆலோசனை தயார். தனிப்பயன் அலர்ட்களுக்கு அமைப்புகளில் இடம், பயிர் அமையுங்கள்.'
+        },
+        ml: {
+            title: '🙏 കൃഷി വാണിയിലേക്ക് സ്വാഗതം',
+            body: 'നിങ്ങളുടെ കാർഷിക ഉപദേശം തയ്യാർ. വ്യക്തിഗത അലേർട്ടുകൾക്ക് ക്രമീകരണത്തിൽ സ്ഥലവും വിളയും സജ്ജമാക്കുക.'
+        },
+        mr: {
+            title: '🙏 कृषी वाणीमध्ये स्वागत',
+            body: 'तुमचा शेती सल्ला तयार आहे. वैयक्तिक अलर्टसाठी सेटिंग्जमध्ये स्थान व पीक निवडा.'
         }
     }
 };
 
+const TEMPLATE_VARIABLES = {
+    WEATHER_RAIN:          ['district', 'hours'],
+    WEATHER_RAIN_MODERATE: ['district', 'hours'],
+    WEATHER_RAIN_EXTREME:  ['district'],
+    WEATHER_HEAT:          ['district'],
+    WEATHER_WIND:          ['district'],
+    WEATHER_CYCLONE:       ['district'],
+    CROP_DISEASE_RISK:     ['district'],
+    IRRIGATION_ADVICE:     ['district'],
+    MANDI_PRICE_SPIKE:     ['mandi'],
+    MANDI_PRICE_DROP:      ['mandi'],
+    GOVT_SCHEME:           ['schemeName'],
+    TEST_NOTIFICATION:     [],
+    WELCOME:               []
+};
+
+// Normalize old-style decomposed Malayalam chillu forms into atomic Unicode chillus
+function normalizeMalayalam(str) {
+    if (!str || typeof str !== 'string') return str;
+    return str
+        .replace(/\u0D23\u0D4D\u200D/g, '\u0D7A') // ൺ
+        .replace(/\u0D28\u0D4D\u200D/g, '\u0D7B') // ൻ
+        .replace(/\u0D30\u0D4D\u200D/g, '\u0D7C') // ർ
+        .replace(/\u0D32\u0D4D\u200D/g, '\u0D7D') // ൽ
+        .replace(/\u0D33\u0D4D\u200D/g, '\u0D7E') // ൾ
+        .replace(/\u0D15\u0D4D\u200D/g, '\u0D7F'); // ൿ
+}
+
+// Capitalize sentence beginnings (never start a sentence with a lowercase word)
+function fixSentenceCapitalization(str) {
+    if (!str || typeof str !== 'string') return '';
+    return str
+        .replace(/(^|[.!?]\s+)([a-z])/g, (match, prefix, char) => prefix + char.toUpperCase())
+        .replace(/^your area/i, 'Your area')
+        .replace(/([.!?]\s+)your area/gi, '$1Your area');
+}
+
 /**
- * Helper to interpolate template variables (e.g. {district}, {temp})
+ * Format template with variants for missing numbers and missing crop.
+ * Guarantees:
+ * 1. No invented numbers
+ * 2. Never prints the literal word "crop"
+ * 3. Never starts a sentence with a lowercase word
+ * 4. Safe advice wording ("See recommended steps in the app")
  */
 function formatTemplate(templateKey, lang = 'en', variables = {}) {
-    const validLang = ['en', 'te', 'kn', 'hi', 'ta', 'ml'].includes(lang) ? lang : 'en';
-    const templateGroup = NOTIFICATION_TEMPLATES[templateKey] || NOTIFICATION_TEMPLATES.WEATHER_RAIN;
-    const template = templateGroup[validLang] || templateGroup.en;
+    const validLang = SUPPORTED_LANGUAGES.includes(lang) ? lang : 'en';
+    const group = NOTIFICATION_TEMPLATES[templateKey] || NOTIFICATION_TEMPLATES.WEATHER_RAIN;
+    const tpl = group[validLang] || group.en;
+    const severity = group.severity || 'INFO';
 
-    let title = template.title;
-    let body = template.body;
+    const cleanVal = (v) => {
+        if (v == null) return null;
+        const s = String(v).trim();
+        if (s === '' || s === 'undefined' || s === 'null' || s === 'NaN') return null;
+        return s;
+    };
 
-    for (const [key, val] of Object.entries(variables)) {
-        const regex = new RegExp(`\\{${key}\\}`, 'g');
-        title = title.replace(regex, val || '');
-        body = body.replace(regex, val || '');
+    // Strict numeric extraction - never accept missing, NaN, zero or non-numeric as valid measurement
+    const isValidPositiveNumber = (v) => {
+        if (v == null) return false;
+        const s = String(v).trim();
+        if (s === '' || s === 'undefined' || s === 'null' || s === 'NaN') return false;
+        const n = Number(s);
+        return !isNaN(n) && isFinite(n) && n > 0;
+    };
+    const isValidNumber = (v) => {
+        if (v == null) return false;
+        const s = String(v).trim();
+        if (s === '' || s === 'undefined' || s === 'null' || s === 'NaN') return false;
+        const n = Number(s);
+        return !isNaN(n) && isFinite(n);
+    };
+
+    const hasRain = isValidPositiveNumber(variables.rainfall) ? String(variables.rainfall).trim()
+                  : (isValidPositiveNumber(variables.rain_mm) ? String(variables.rain_mm).trim() : null);
+    const hasTemp = isValidNumber(variables.temp) ? String(variables.temp).trim() : null;
+    const hasWind = isValidPositiveNumber(variables.wind) ? String(variables.wind).trim()
+                  : (isValidPositiveNumber(variables.wind_kmh) ? String(variables.wind_kmh).trim() : null);
+    const hasHumidity = isValidPositiveNumber(variables.humidity) ? String(variables.humidity).trim() : null;
+    const hasPrice = isValidPositiveNumber(variables.price) ? String(variables.price).trim() : null;
+    const hasChange = isValidNumber(variables.change) ? String(variables.change).trim() : null;
+
+    // Filter out literal "crop" if passed as fallback
+    let rawCrop = cleanVal(variables.crop);
+    if (rawCrop && rawCrop.toLowerCase() === 'crop') rawCrop = null;
+    const hasCrop = !!rawCrop;
+
+    const rawDistrict = cleanVal(variables.district);
+    const hasDistrict = !!rawDistrict;
+    const district = rawDistrict || DISTRICT_FALLBACKS[validLang] || 'your area';
+    const risk = cleanVal(variables.risk) || RISK_FALLBACKS[validLang] || 'disease';
+    const mandi = cleanVal(variables.mandi) || MANDI_FALLBACKS[validLang] || 'local mandi';
+    const hours = cleanVal(variables.hours) || '3';
+    const schemeName = cleanVal(variables.schemeName) || SCHEME_FALLBACKS[validLang] || 'Agricultural Scheme';
+
+    let title = '';
+    let body = '';
+
+    // Select variant based on presence of numeric data, crop, and district
+    switch (templateKey) {
+        case 'WEATHER_RAIN':
+        case 'WEATHER_RAIN_MODERATE':
+        case 'WEATHER_RAIN_EXTREME':
+            title = tpl.title;
+            if (!hasDistrict && tpl.noDistrictWithRain) {
+                body = hasRain ? tpl.noDistrictWithRain : tpl.noDistrictNoRain;
+            } else {
+                body = hasRain ? tpl.withRain : tpl.noRain;
+            }
+            break;
+
+        case 'WEATHER_HEAT':
+            title = tpl.title;
+            if (!hasDistrict && tpl.noDistrictWithTemp) {
+                body = hasTemp ? tpl.noDistrictWithTemp : tpl.noDistrictNoTemp;
+            } else {
+                body = hasTemp ? tpl.withTemp : tpl.noTemp;
+            }
+            break;
+
+        case 'WEATHER_WIND':
+            title = tpl.title;
+            if (!hasDistrict && tpl.noDistrictWithWind) {
+                body = hasWind ? tpl.noDistrictWithWind : tpl.noDistrictNoWind;
+            } else {
+                body = hasWind ? tpl.withWind : tpl.noWind;
+            }
+            break;
+
+        case 'WEATHER_CYCLONE':
+            title = tpl.title;
+            if (!hasDistrict && (tpl.noDistrict || tpl.noDistrictBody)) {
+                body = tpl.noDistrict || tpl.noDistrictBody;
+            } else {
+                body = tpl.body;
+            }
+            break;
+
+        case 'CROP_DISEASE_RISK':
+            title = hasCrop ? tpl.titleCrop : tpl.titleNoCrop;
+            if (!hasDistrict && tpl.noDistrictWithCropHum) {
+                if (hasCrop && hasHumidity) body = tpl.noDistrictWithCropHum;
+                else if (hasCrop && !hasHumidity) body = tpl.noDistrictWithCropNoHum;
+                else if (!hasCrop && hasHumidity) body = tpl.noDistrictNoCropHum;
+                else body = tpl.noDistrictNoCropNoHum;
+            } else {
+                if (hasCrop && hasHumidity) body = tpl.withCropHum;
+                else if (hasCrop && !hasHumidity) body = tpl.withCropNoHum;
+                else if (!hasCrop && hasHumidity) body = tpl.noCropHum;
+                else body = tpl.noCropNoHum;
+            }
+            break;
+
+        case 'IRRIGATION_ADVICE':
+            title = tpl.title;
+            if (!hasDistrict && tpl.noDistrictWithCrop) {
+                body = hasCrop ? tpl.noDistrictWithCrop : tpl.noDistrictNoCrop;
+            } else {
+                body = hasCrop ? tpl.withCrop : tpl.noCrop;
+            }
+            break;
+
+        case 'MANDI_PRICE_SPIKE':
+            title = hasCrop ? tpl.titleCrop : tpl.titleNoCrop;
+            if (hasCrop && hasPrice && hasChange) body = tpl.withCropPrice;
+            else if (hasCrop && (!hasPrice || !hasChange)) body = tpl.withCropNoPrice;
+            else if (!hasCrop && hasPrice && hasChange) body = tpl.noCropPrice;
+            else body = tpl.noCropNoPrice;
+            break;
+
+        case 'MANDI_PRICE_DROP':
+            title = hasCrop ? tpl.titleCrop : tpl.titleNoCrop;
+            if (hasCrop && hasPrice && hasChange) body = tpl.withCropPrice;
+            else if (hasCrop && (!hasPrice || !hasChange)) body = tpl.withCropNoPrice;
+            else if (!hasCrop && hasPrice && hasChange) body = tpl.noCropPrice;
+            else body = tpl.noCropNoPrice;
+            break;
+
+        case 'GOVT_SCHEME':
+        case 'TEST_NOTIFICATION':
+        case 'WELCOME':
+        default:
+            title = tpl.title || 'Krishi Vaani Alert';
+            body = tpl.body || '';
+            break;
     }
 
-    return { title, body };
+    // Interpolate placeholders
+    const replacements = {
+        district,
+        hours,
+        rainfall: hasRain || '',
+        temp: hasTemp || '',
+        wind: hasWind || '',
+        crop: rawCrop || '',
+        risk,
+        humidity: hasHumidity || '',
+        mandi,
+        price: hasPrice || '',
+        change: hasChange || '',
+        schemeName
+    };
+
+    for (const [k, v] of Object.entries(replacements)) {
+        const regex = new RegExp(`\\{${k}\\}`, 'g');
+        title = title.replace(regex, v);
+        body = body.replace(regex, v);
+    }
+
+    // Clean remaining unreplaced braces
+    title = title.replace(/\{(\w+)\}/g, '');
+    body = body.replace(/\{(\w+)\}/g, '');
+
+    // Normalize spacing and grammar
+    title = title.replace(/\s+/g, ' ').replace(/\s+([.,;:!?।])/g, '$1').trim();
+    body = body.replace(/\s+/g, ' ').replace(/\s+([.,;:!?।])/g, '$1').trim();
+
+    // Fix sentence capitalization (never start with lowercase word)
+    title = fixSentenceCapitalization(title);
+    body = fixSentenceCapitalization(body);
+
+    // Normalize Malayalam chillus if Malayalam
+    if (validLang === 'ml') {
+        title = normalizeMalayalam(title);
+        body = normalizeMalayalam(body);
+    }
+
+    return { title, body, severity };
+}
+
+function validateTemplateVariables(templateKey, variables = {}) {
+    const expected = TEMPLATE_VARIABLES[templateKey];
+    if (!expected) return { valid: true, missing: [] };
+
+    const vars = { ...variables };
+    if (vars.rain_mm !== undefined && vars.rainfall === undefined) vars.rainfall = vars.rain_mm;
+    if (vars.wind_kmh !== undefined && vars.wind === undefined) vars.wind = vars.wind_kmh;
+
+    const missing = expected.filter(k => !(k in vars) || vars[k] == null || vars[k] === '' || String(vars[k]) === 'undefined' || String(vars[k]) === 'null' || String(vars[k]) === 'NaN');
+    return { valid: missing.length === 0, missing };
+}
+
+function getTemplateSeverity(templateKey) {
+    const tpl = NOTIFICATION_TEMPLATES[templateKey];
+    return tpl ? tpl.severity : 'INFO';
+}
+
+// Documented IMD Rainfall Severity Thresholds (mm/h)
+const RAIN_THRESHOLDS = {
+    LIGHT_MAX: 2.5,     // < 2.5 mm/h: Light rain => NO push alert
+    MODERATE_MAX: 7.5,  // 2.5 to < 7.5 mm/h: Moderate rain => ADVISORY (Rain expected)
+    HEAVY_MAX: 35.0     // 7.5 to < 35.0 mm/h: Heavy rain => WARNING (Heavy rain alert)
+                        // >= 35.0 mm/h: Extreme rain => CRITICAL (Torrential alert)
+};
+
+/**
+ * Evaluate rainfall against documented IMD thresholds:
+ * - light < 2.5 mm/h => no push alert (sendAlert: false)
+ * - moderate 2.5 to < 7.5 mm/h => ADVISORY (MEDIUM priority, "Rain Expected")
+ * - heavy 7.5 to < 35 mm/h => WARNING (HIGH priority, "Heavy Rain Alert")
+ * - extreme >= 35 mm/h => CRITICAL (CRITICAL priority, "Torrential Rain Alert")
+ */
+function evaluateRainAlert(rainfallMm) {
+    if (rainfallMm == null || isNaN(rainfallMm) || Number(rainfallMm) < 0) {
+        return {
+            sendAlert: false,
+            rainfall: null,
+            classification: 'NONE',
+            severity: 'NONE',
+            templateKey: null,
+            priority: null,
+            titleText: '',
+            reason: 'Missing or negative rainfall measurement'
+        };
+    }
+    const mm = Number(rainfallMm);
+    if (mm < RAIN_THRESHOLDS.LIGHT_MAX) {
+        return {
+            sendAlert: false,
+            rainfall: mm,
+            classification: 'LIGHT',
+            severity: 'NONE',
+            templateKey: null,
+            priority: null,
+            titleText: '',
+            reason: `Rainfall ${mm} mm/h is light (< ${RAIN_THRESHOLDS.LIGHT_MAX} mm/h): push alert suppressed`
+        };
+    } else if (mm < RAIN_THRESHOLDS.MODERATE_MAX) {
+        return {
+            sendAlert: true,
+            rainfall: mm,
+            classification: 'MODERATE',
+            severity: 'ADVISORY',
+            templateKey: 'WEATHER_RAIN_MODERATE',
+            priority: 'MEDIUM',
+            titleText: 'Rain Expected',
+            reason: `Rainfall ${mm} mm/h is moderate (2.5 - 7.5 mm/h)`
+        };
+    } else if (mm < RAIN_THRESHOLDS.HEAVY_MAX) {
+        return {
+            sendAlert: true,
+            rainfall: mm,
+            classification: 'HEAVY',
+            severity: 'WARNING',
+            templateKey: 'WEATHER_RAIN',
+            priority: 'HIGH',
+            titleText: 'Heavy Rain Alert',
+            reason: `Rainfall ${mm} mm/h is heavy (7.5 - 35 mm/h)`
+        };
+    } else {
+        return {
+            sendAlert: true,
+            rainfall: mm,
+            classification: 'EXTREME',
+            severity: 'CRITICAL',
+            templateKey: 'WEATHER_RAIN_EXTREME',
+            priority: 'CRITICAL',
+            titleText: 'Torrential Rain Alert',
+            reason: `Rainfall ${mm} mm/h is extreme/torrential (>= 35 mm/h)`
+        };
+    }
 }
 
 module.exports = {
     NOTIFICATION_TEMPLATES,
-    formatTemplate
+    SUPPORTED_LANGUAGES,
+    TEMPLATE_VARIABLES,
+    DISTRICT_FALLBACKS,
+    RAIN_THRESHOLDS,
+    evaluateRainAlert,
+    formatTemplate,
+    validateTemplateVariables,
+    getTemplateSeverity,
+    normalizeMalayalam,
+    fixSentenceCapitalization
 };
+

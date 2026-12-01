@@ -2,31 +2,34 @@ const express = require('express');
 const router = express.Router();
 const { runAlertGuardCheck } = require('../scheduler/alertGuard');
 
+// Helper middleware to strictly verify CRON_SECRET
+function verifyCronSecret(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+    const providedSecret = bearerToken || req.headers['x-cron-secret'];
+
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret || providedSecret !== cronSecret) {
+        return res.status(401).json({ 
+            success: false, 
+            error: 'Unauthorized: Valid CRON_SECRET is required to trigger cron tasks.' 
+        });
+    }
+    next();
+}
+
 /**
  * GET /api/cron/alerts
- * Triggered automatically by Vercel Cron or manually by admin/webhook
+ * Triggered automatically by Vercel Cron (Authorization: Bearer <CRON_SECRET>)
  */
-router.get('/alerts', async (req, res) => {
-    // Check authorization: Vercel Cron header or optional CRON_SECRET or query secret
-    const isVercelCron = req.headers['x-vercel-cron'] || (req.headers['user-agent'] && req.headers['user-agent'].includes('vercel-cron'));
-    const secret = req.query.secret || req.headers['x-cron-secret'];
-    const authHeader = req.headers['authorization'];
-
-    if (process.env.CRON_SECRET) {
-        const bearerSecret = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null;
-        const providedSecret = secret || bearerSecret;
-        if (!isVercelCron && providedSecret !== process.env.CRON_SECRET) {
-            return res.status(401).json({ error: 'Unauthorized: Invalid cron secret' });
-        }
-    }
-
+router.get('/alerts', verifyCronSecret, async (req, res) => {
     try {
-        console.log('⏰ /api/cron/alerts invoked (isVercelCron:', !!isVercelCron, ')');
+        console.log('⏰ /api/cron/alerts triggered with verified CRON_SECRET');
         const stats = await runAlertGuardCheck();
         res.json({
             success: true,
             timestamp: new Date().toISOString(),
-            source: isVercelCron ? 'vercel-cron' : 'manual-trigger',
+            source: 'vercel-cron',
             stats
         });
     } catch (err) {
@@ -39,8 +42,8 @@ router.get('/alerts', async (req, res) => {
     }
 });
 
-// Also support POST for manual testing
-router.post('/alerts', async (req, res) => {
+// POST /api/cron/alerts
+router.post('/alerts', verifyCronSecret, async (req, res) => {
     try {
         const stats = await runAlertGuardCheck();
         res.json({
@@ -52,6 +55,33 @@ router.post('/alerts', async (req, res) => {
         res.status(500).json({
             success: false,
             error: err.message
+        });
+    }
+});
+
+/**
+ * GET /api/cron/weather-alerts
+ * Alias for /alerts — can be used as the Vercel Cron target
+ */
+router.get('/weather-alerts', verifyCronSecret, async (req, res) => {
+    const startTime = Date.now();
+    try {
+        console.log('⏰ /api/cron/weather-alerts triggered with verified CRON_SECRET');
+        const stats = await runAlertGuardCheck();
+        res.json({
+            success: true,
+            timestamp: new Date().toISOString(),
+            source: 'vercel-cron',
+            endpoint: 'weather-alerts',
+            durationMs: Date.now() - startTime,
+            stats
+        });
+    } catch (err) {
+        console.error('Error in /api/cron/weather-alerts:', err);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to complete weather alert check',
+            message: err.message
         });
     }
 });

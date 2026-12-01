@@ -1,0 +1,570 @@
+/* ==========================================================================
+   KRISHI VAANI — Professional Shared Footer Component
+   Uses the application's exact CSS design tokens (--bg-surface, --bg-subtle,
+   --text-primary, --text-secondary, --border-color, --primary) across
+   both light and dark themes.
+   ========================================================================== */
+
+/* Sticky footer: push footer to bottom on short pages */
+html, body {
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+}
+
+.container.flex-center {
+    flex: 1 0 auto;
+}
+
+/* ==========================================================================
+   FOOTER SURFACE & THEME TOKENS
+   Bound directly to application theme tokens from styles.css
+   ========================================================================== */
+.kv-footer {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    background: var(--kv-footer-bg);
+    color: var(--kv-footer-text);
+    border-top: 1px solid var(--kv-footer-border);
+    box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.02);
+    margin-top: auto !important;
+    margin-bottom: 0 !important;
+    padding: 2.5rem 1.25rem 1.25rem;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+    line-height: 1.5;
+    flex-shrink: 0;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+
+    /* Light Theme — synced with styles.css :root tokens */
+    --kv-footer-bg: linear-gradient(180deg, var(--bg-surface, #ffffff) 0%, var(--bg-subtle, #f1f5f9) 100%);
+    --kv-footer-heading: var(--text-primary, #0f172a);
+    --kv-footer-text: #475569;
+    --kv-footer-muted: var(--text-secondary, #64748b);
+    --kv-footer-border: var(--border-color, #e2e8f0);
+    --kv-footer-surface: var(--bg-surface, #ffffff);
+    --kv-footer-hover-bg: var(--primary-light, #dcfce7);
+    --kv-footer-accent: var(--primary, #16a34a);
+    --kv-footer-accent-dark: var(--primary-dark, #15803d);
+    --kv-footer-badge-bg: var(--primary-light, #dcfce7);
+    --kv-footer-badge-border: var(--primary-border, #bbf7d0);
+
+    /* Subtle Emerald Field Wave Layer Colors */
+    --kv-wave-color-1: rgba(22, 163, 74, 0.03);
+    --kv-wave-color-2: rgba(22, 163, 74, 0.045);
+    --kv-wave-color-3: rgba(34, 197, 94, 0.035);
+}
+
+.kv-footer::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent 0%, var(--kv-footer-accent) 50%, transparent 100%);
+    opacity: 0.45;
+    pointer-events: none;
+    z-index: 2;
+}
+
+/* Dark mode — synced with styles.css [data-theme='dark'] tokens */
+[data-theme='dark'] .kv-footer {
+    --kv-footer-bg: linear-gradient(180deg, var(--bg-surface, #1B2B33) 0%, var(--bg-page, #0F1720) 100%);
+    --kv-footer-heading: var(--text-primary, #F1F5F9);
+    --kv-footer-text: var(--text-secondary, #B8C4CC);
+    --kv-footer-muted: var(--text-light, #8997A1);
+    --kv-footer-border: var(--border-color, #2E404B);
+    --kv-footer-surface: var(--bg-subtle, #22363F);
+    --kv-footer-hover-bg: var(--primary-light, rgba(34, 197, 94, 0.15));
+    --kv-footer-accent: var(--primary, #22C55E);
+    --kv-footer-accent-dark: var(--primary-dark, #16A34A);
+    --kv-footer-badge-bg: var(--primary-light, rgba(34, 197, 94, 0.15));
+    --kv-footer-badge-border: var(--primary-border, rgba(34, 197, 94, 0.3));
+
+    --kv-wave-color-1: rgba(34, 197, 94, 0.03);
+    --kv-wave-color-2: rgba(74, 222, 128, 0.04);
+    --kv-wave-color-3: rgba(22, 163, 74, 0.035);
+}
+
+@media (min-width: 768px) {
+    .kv-footer {
+        padding: 2.5rem 2rem 1.25rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .kv-footer {
+        padding: 2.75rem 2.5rem 1.25rem;
+    }
+}
+
+/* Reserve space for floating chat button on mobile/tablet */
+@media (max-width: 1023px) {
+    .kv-footer {
+        padding-bottom: max(5.25rem, calc(5.25rem + env(safe-area-inset-bottom, 0px))) !important;
+    }
+}
+
+/* ==========================================================================
+   SUBTLE AGRICULTURAL BACKGROUND: FLOWING FIELD WAVES
+   Smooth GPU-accelerated horizontal rolling field animation
+   ========================================================================== */
+.kv-footer-bg-waves {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0;
+}
+
+.kv-footer-waves-track {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 200%;
+    height: 100%;
+    display: flex;
+    animation: kvWaveFlow 28s linear infinite;
+    will-change: transform;
+}
+
+.kv-footer-wave-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+@keyframes kvWaveFlow {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    100% {
+        transform: translate3d(-50%, 0, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kv-footer-waves-track {
+        animation: none !important;
+        transform: translate3d(0, 0, 0) !important;
+    }
+}
+
+/* ==========================================================================
+   CONTENT CONTAINER
+   Elevated above background waves; centered within main page width
+   ========================================================================== */
+.kv-footer-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* Reset nav inherited styles */
+.kv-footer nav {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* ==========================================================================
+   TOP SECTION: 3 Columns (Brand, Explore, Support)
+   Aligned at top, clean proportions, balanced distribution
+   ========================================================================== */
+.kv-footer-top {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: start;
+    box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+    .kv-footer-top {
+        grid-template-columns: 1.5fr 1fr 1fr;
+        gap: 2rem;
+        align-items: start;
+    }
+}
+
+@media (min-width: 900px) {
+    .kv-footer-top {
+        grid-template-columns: 2.2fr 1.1fr 1.1fr;
+        gap: 3.5rem;
+        align-items: start;
+    }
+}
+
+/* ==========================================================================
+   LEFT COLUMN — BRAND
+   ========================================================================== */
+.kv-footer-brand-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    box-sizing: border-box;
+}
+
+.kv-footer-brand-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: var(--kv-footer-heading, #123A2A);
+    margin-bottom: 0.65rem;
+    width: fit-content;
+    transition: transform 0.2s ease;
+}
+
+.kv-footer-brand-row:focus-visible {
+    outline: 2px solid var(--kv-footer-accent, #16A34A);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+.kv-footer-brand-row:focus:not(:focus-visible) {
+    outline: none;
+}
+
+.kv-footer-logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: var(--kv-footer-badge-bg);
+    border: 1px solid var(--kv-footer-badge-border);
+    flex-shrink: 0;
+    transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.kv-footer-brand-row:hover .kv-footer-logo-badge {
+    transform: scale(1.05);
+}
+
+.kv-footer-logo {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+}
+
+.kv-footer-brand-name {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--kv-footer-accent, #16a34a);
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+
+.kv-footer-brand-name span {
+    color: var(--kv-footer-heading, #0f172a);
+    font-weight: 700;
+}
+
+.kv-footer-tagline {
+    font-size: 0.85rem;
+    line-height: 1.5;
+    color: var(--kv-footer-text, #476457);
+    margin: 0 0 1rem 0;
+    max-width: 36ch;
+    text-wrap: pretty;
+    word-break: normal;
+    overflow-wrap: break-word;
+}
+
+/* ==========================================================================
+   LANGUAGE CONTROL (under tagline)
+   ========================================================================== */
+.kv-footer-lang-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
+    width: fit-content;
+}
+
+.kv-footer-lang-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.775rem;
+    font-weight: 500;
+    color: var(--kv-footer-text, #476457);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.kv-footer-lang-label svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    opacity: 0.85;
+    flex-shrink: 0;
+}
+
+.kv-footer-lang-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    background-color: var(--kv-footer-surface, #FFFFFF);
+    color: var(--kv-footer-heading, #0f172a);
+    border: 1px solid var(--kv-footer-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 0.35rem 1.85rem 0.35rem 0.7rem;
+    font-size: 0.8rem;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.55rem center;
+    background-size: 10px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.04));
+    min-height: 34px;
+}
+
+[data-theme='dark'] .kv-footer-lang-select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23B8C4CC' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+@media (max-width: 767px) {
+    .kv-footer-lang-select {
+        min-height: 38px;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        font-size: 0.825rem;
+    }
+}
+
+.kv-footer-lang-select:hover {
+    border-color: var(--kv-footer-accent, #16A34A);
+}
+
+.kv-footer-lang-select:focus-visible {
+    outline: 2px solid var(--kv-footer-accent, #16A34A);
+    outline-offset: 2px;
+    border-color: var(--kv-footer-accent, #16A34A);
+}
+
+.kv-footer-lang-select:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* ==========================================================================
+   NAVIGATION COLUMNS — EXPLORE & SUPPORT
+   ========================================================================== */
+.kv-footer-col {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.kv-footer-title {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--kv-footer-heading, #0f172a);
+    margin: 0 0 0.85rem 0;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--kv-footer-border, #e2e8f0);
+    line-height: 1.2;
+}
+
+.kv-footer-links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.kv-footer-item {
+    margin: 0;
+    display: flex;
+    align-items: center;
+}
+
+.kv-footer-item-text {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--kv-footer-text, #476457);
+    line-height: 1.4;
+    padding: 0.25rem 0;
+}
+
+.kv-footer-item-text svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    opacity: 0.75;
+    margin-top: 2px;
+    flex-shrink: 0;
+}
+
+.kv-footer-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--kv-footer-text, #476457);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.4;
+    padding: 0.25rem 0.4rem;
+    margin: -0.05rem -0.4rem;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+    min-height: auto;
+    box-sizing: border-box;
+}
+
+@media (max-width: 767px) {
+    .kv-footer-link {
+        min-height: 38px;
+        padding-top: 0.4rem;
+        padding-bottom: 0.4rem;
+        width: 100%;
+    }
+}
+
+.kv-footer-link svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+    opacity: 0.75;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, fill 0.15s ease;
+}
+
+.kv-footer-link:hover {
+    color: var(--kv-footer-accent-dark, #15803d);
+    background-color: var(--kv-footer-hover-bg);
+    transform: translateX(2px);
+}
+
+[data-theme='dark'] .kv-footer-link:hover {
+    color: var(--kv-footer-accent, #22C55E);
+}
+
+.kv-footer-link:hover svg {
+    opacity: 1;
+    fill: var(--kv-footer-accent, #16A34A);
+}
+
+/* Focus-visible ring (keyboard navigation) */
+.kv-footer-link:focus-visible {
+    outline: 2px solid var(--kv-footer-accent, #16A34A);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.kv-footer-link:focus:not(:focus-visible) {
+    outline: none;
+}
+
+/* ==========================================================================
+   BOTTOM BAR
+   Copyright, version pill, and subtle divider
+   ========================================================================== */
+.kv-footer-bottom-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--kv-footer-border, #D9E7DC);
+    font-size: 0.775rem;
+    color: var(--kv-footer-muted, #5C7B6D);
+    box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+    .kv-footer-bottom-bar {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+    }
+}
+
+.kv-footer-copy-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.775rem;
+    color: var(--kv-footer-muted, #5C7B6D);
+}
+
+.kv-footer-divider {
+    color: var(--kv-footer-border, #D9E7DC);
+}
+
+.kv-footer-version-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.45rem;
+    border-radius: 9999px;
+    font-size: 0.675rem;
+    font-weight: 600;
+    background: var(--kv-footer-surface, #FFFFFF);
+    color: var(--kv-footer-text, #476457);
+    border: 1px solid var(--kv-footer-border, #D9E7DC);
+    letter-spacing: 0.02em;
+}
+
+.kv-footer-legal-links {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: 0.5rem;
+}
+
+.kv-footer-legal-link {
+    color: var(--kv-footer-text, #476457);
+    text-decoration: none;
+    font-size: 0.775rem;
+    transition: color 0.15s ease;
+}
+
+.kv-footer-legal-link:hover {
+    color: var(--kv-footer-accent, #16A34A);
+    text-decoration: underline;
+}
+
+.kv-footer-legal-link:focus-visible {
+    outline: 2px solid var(--kv-footer-accent, #16A34A);
+    outline-offset: 2px;
+    border-radius: 2px;
+}
+
+.kv-footer-legal-link:focus:not(:focus-visible) {
+    outline: none;
+}

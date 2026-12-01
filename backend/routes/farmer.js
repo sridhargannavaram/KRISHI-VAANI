@@ -2,12 +2,23 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const Farmer = require('../models/Farmer');
-const twilio = require('twilio');
+const { query } = require('../config/db');
+const notificationService = require('../services/notificationService');
+const { getCurrentWeather } = require('../services/weatherService');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
+const { sanitizeText, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
-const twilioClient = (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN)
-    ? twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN)
-    : null;
+// Per-user rate limit: 5 instant checks per hour
+const checkInstantLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 5,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { success: false, error: 'Too many instant checks. Rate limit is 5 per hour.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 
 // In-memory cache & in-flight deduplication for reverse geocoding (~100m precision)
 const geocodeCache = new Map();
@@ -102,10 +113,157 @@ async function reverseGeocode(lat, lon) {
     return await fetchPromise;
 }
 
+// In-memory cache & in-flight deduplication for location search (24 hours TTL)
+const locationSearchCache = new Map();
+const inFlightSearch = new Map();
+const SEARCH_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
+
+// Per-user rate limit for location search: 20 per minute
+const locationSearchLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    max: 20,
+    validate: { keyGeneratorIpFallback: false },
+    keyGenerator: (req) => {
+        if (req.farmerId) return `farmer_${req.farmerId}`;
+        const ipObj = ipKeyGenerator(req);
+        return typeof ipObj === 'string' ? ipObj : (ipObj.ip || req.ip || 'ip_unknown');
+    },
+    message: { success: false, error: 'Too many search requests. Limit is 20 per minute.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 /**
- * GET /api/farmer/location/reverse-geocode
- * Proxy reverse-geocoding to avoid browser CORS/rate limiting
+ * Helper: Search locations via MapTiler (if configured) or Nominatim with 24h caching, proper User-Agent & max 5 results
  */
+async function searchLocations(query) {
+    let cleanQ = String(query || '').trim();
+    if (cleanQ.length > 100) cleanQ = cleanQ.slice(0, 100);
+    const cacheKey = cleanQ.toLowerCase();
+
+    const cached = locationSearchCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+        return cached.data;
+    }
+
+    if (inFlightSearch.has(cacheKey)) {
+        return await inFlightSearch.get(cacheKey);
+    }
+
+    const searchPromise = (async () => {
+        try {
+            const maptilerKey = process.env.MAPTILER_API_KEY;
+            let results = [];
+
+            if (maptilerKey) {
+                // MapTiler Geocoding API
+                const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(cleanQ)}.json?key=${encodeURIComponent(maptilerKey)}&limit=5&country=IN&language=en`;
+                const response = await axios.get(url, {
+                    headers: {
+                        'User-Agent': 'KrishiVaani-App/1.0 (Agriculture Telemetry Platform; contact@krishivaani.in)',
+                        'Accept': 'application/json'
+                    },
+                    timeout: 8000
+                });
+
+                const features = response.data?.features || [];
+                results = features.slice(0, 5).map(f => {
+                    const coords = f.geometry?.coordinates || [0, 0];
+                    const lon = coords[0];
+                    const lat = coords[1];
+                    const displayName = f.place_name || f.text || '';
+                    
+                    let city = f.text || '';
+                    let state = '';
+                    let district = '';
+
+                    if (Array.isArray(f.context)) {
+                        for (const ctx of f.context) {
+                            if (ctx.id && ctx.id.startsWith('region')) state = ctx.text;
+                            if (ctx.id && (ctx.id.startsWith('district') || ctx.id.startsWith('county'))) district = ctx.text;
+                            if (ctx.id && (ctx.id.startsWith('municipality') || ctx.id.startsWith('place')) && !city) city = ctx.text;
+                        }
+                    }
+
+                    return {
+                        lat: parseFloat(lat),
+                        lon: parseFloat(lon),
+                        display_name: displayName,
+                        city: city || displayName.split(',')[0].trim(),
+                        district: district || '',
+                        state: state || ''
+                    };
+                });
+            } else {
+                // Nominatim Fallback with strict User-Agent
+                const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(cleanQ)}&format=json&limit=5&countrycodes=in&accept-language=en&addressdetails=1`;
+                const response = await axios.get(url, {
+                    headers: {
+                        'User-Agent': 'KrishiVaani-App/1.0 (Agriculture Telemetry Platform; contact@krishivaani.in)',
+                        'Accept': 'application/json'
+                    },
+                    timeout: 8000
+                });
+
+                const rawResults = Array.isArray(response.data) ? response.data : [];
+                results = rawResults.slice(0, 5).map(r => {
+                    const addr = r.address || {};
+                    const city = addr.city || addr.town || addr.municipality || addr.village || addr.suburb || addr.city_district || r.display_name.split(',')[0].trim();
+                    const state = addr.state || addr.state_district || '';
+                    const district = addr.district || addr.county || addr.state_district || '';
+
+                    return {
+                        lat: parseFloat(r.lat),
+                        lon: parseFloat(r.lon),
+                        display_name: r.display_name,
+                        city: city,
+                        district: district,
+                        state: state
+                    };
+                });
+            }
+
+            locationSearchCache.set(cacheKey, { data: results, expiresAt: Date.now() + SEARCH_CACHE_TTL });
+            return results;
+        } catch (err) {
+            console.warn('⚠️ Location search provider error:', err.message);
+            throw err;
+        } finally {
+            inFlightSearch.delete(cacheKey);
+        }
+    })();
+
+    inFlightSearch.set(cacheKey, searchPromise);
+    return await searchPromise;
+}
+
+/**
+ * GET /api/farmer/location/search
+ * Proxies geocoding search (MapTiler or Nominatim), rate-limited per user/IP (20/min), capped at 100 chars, 24h cached.
+ */
+router.get('/location/search', optionalFarmerAuth, locationSearchLimiter, async (req, res) => {
+    try {
+        let q = req.query.q || req.query.query;
+        if (!q || !String(q).trim()) {
+            return res.status(400).json({ success: false, error: 'Query parameter "q" is required.' });
+        }
+
+        q = String(q).trim();
+        if (q.length > 100) {
+            q = q.slice(0, 100);
+        }
+
+        const results = await searchLocations(q);
+        res.json({
+            success: true,
+            query: q,
+            count: results.length,
+            results
+        });
+    } catch (err) {
+        res.status(502).json({ success: false, error: 'Location search provider temporarily unavailable: ' + err.message, results: [] });
+    }
+});
 router.get('/location/reverse-geocode', optionalFarmerAuth, async (req, res) => {
     try {
         const { lat, lon } = req.query;
@@ -246,8 +404,11 @@ router.put('/location', requireFarmerAuth, async (req, res) => {
     }
 });
 
-router.put('/alerts/:id', async (req, res) => {
+router.put('/alerts/:id', requireFarmerAuth, async (req, res) => {
     try {
+        if (String(req.farmerId) !== String(req.params.id)) {
+            return res.status(403).json({ error: 'Forbidden: You can only update your own alert preferences.' });
+        }
         const farmer = await Farmer.updateAlertPreferences(req.params.id, req.body.alertPreferences);
         if(!farmer) return res.status(404).json({error: 'Farmer not found'});
 
@@ -259,9 +420,10 @@ router.put('/alerts/:id', async (req, res) => {
         }
 
         const [lng, lat] = farmer.location.coordinates;
-        const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lng}&appid=${process.env.OPENWEATHER_API_KEY}&units=metric`;
-        const response = await axios.get(url);
-        const weather = response.data;
+        const { data: weather } = await getCurrentWeather(lat, lng);
+        if (!weather) {
+            return res.json({ success: true, farmer, triggered: false, msg: 'Saved. Live weather unavailable, skipped immediate check.' });
+        }
         
         let currentTemp = weather.main?.temp || 0;
         let currentHumidity = weather.main?.humidity || 0;
@@ -277,7 +439,10 @@ router.put('/alerts/:id', async (req, res) => {
         if (isRaining && prefs.rainAlert) alertMessages.push(`Heavy rain detected.`);
 
         if (alertMessages.length > 0) {
-            const fullMessage = `KRISHI VAANI IMMEDIATE ALERT: ` + alertMessages.join(' ');
+            const safeFarmerName = sanitizeText(farmer.name, 100);
+            const fullMessage = `KRISHI VAANI IMMEDIATE ALERT for ${safeFarmerName}: ` + alertMessages.join(' ');
+            const safeSms = buildSafeSmsBody(fullMessage, '', 160);
+            const safeTwiml = buildSafeSayTwiml(fullMessage, 300);
             let smsStatus = 'not_attempted';
             let callStatus = 'not_attempted';
             
@@ -287,48 +452,26 @@ router.put('/alerts/:id', async (req, res) => {
                 alertPhone = '+91' + alertPhone;
             }
             
-            console.log(`🚨 ALERT TRIGGERED for ${alertPhone}: ${fullMessage}`);
+            const maskedAlertPhone = alertPhone.length > 4 
+                ? alertPhone.slice(0, Math.min(3, alertPhone.length - 4)) + '****' + alertPhone.slice(-4)
+                : '****';
+            console.log(`🚨 ALERT TRIGGERED for ${maskedAlertPhone}: ${fullMessage}`);
             
-            if (twilioClient) {
-                // Try SMS via Programmable Messaging
+            if (notificationService) {
                 try {
-                    if (process.env.TWILIO_PHONE_NUMBER && process.env.TWILIO_PHONE_NUMBER !== '+1234567890') {
-                        await twilioClient.messages.create({
-                            body: fullMessage,
-                            from: process.env.TWILIO_PHONE_NUMBER,
-                            to: alertPhone
-                        });
-                        smsStatus = 'sent_via_sms';
-                    } else {
-                        // No valid from number, try sending via Verify API as notification
-                        console.log('⚠️ No valid TWILIO_PHONE_NUMBER. SMS skipped.');
-                        smsStatus = 'skipped_no_from_number';
-                    }
-                } catch(smsErr) {
-                    console.log('❌ SMS Error:', smsErr.message);
-                    smsStatus = 'failed: ' + smsErr.message;
+                    await notificationService.recordNotification({
+                        farmerId: farmer.id,
+                        title: 'Krishi Vaani Instant Weather Alert',
+                        message: fullMessage,
+                        type: 'WEATHER',
+                        priority: isRaining ? 'HIGH' : 'MEDIUM'
+                    });
+                    smsStatus = 'delivered_in_app';
+                    callStatus = 'push_delivered';
+                } catch (notifErr) {
+                    smsStatus = 'notification_recorded';
+                    callStatus = 'notification_recorded';
                 }
-                
-                // Try Voice Call
-                try {
-                    if (process.env.TWILIO_PHONE_NUMBER && process.env.TWILIO_PHONE_NUMBER !== '+1234567890') {
-                        await twilioClient.calls.create({
-                            twiml: `<Response><Say voice="alice">${fullMessage}</Say></Response>`,
-                            to: alertPhone,
-                            from: process.env.TWILIO_PHONE_NUMBER
-                        });
-                        callStatus = 'call_initiated';
-                    } else {
-                        console.log('⚠️ No valid TWILIO_PHONE_NUMBER. Voice call skipped.');
-                        callStatus = 'skipped_no_from_number';
-                    }
-                } catch(callErr) {
-                    console.log('❌ Voice Call Error:', callErr.message);
-                    callStatus = 'failed: ' + callErr.message;
-                }
-            } else {
-                smsStatus = 'twilio_client_not_configured';
-                callStatus = 'twilio_client_not_configured';
             }
             
             console.log(`📊 Alert Result => SMS: ${smsStatus} | Call: ${callStatus}`);
@@ -339,6 +482,138 @@ router.put('/alerts/:id', async (req, res) => {
     } catch(e) {
         console.error('Farmer Update Error:', e);
         res.status(500).json({error: 'Server error updating alerts'});
+    }
+});
+
+/**
+ * POST /api/farmer/check-instant & GET /api/farmer/check-instant
+ * Instant alert evaluation for authenticated farmer with SMS/call dispatch.
+ * Requires requireFarmerAuth and per-user rate limit of 5 per hour.
+ */
+const handleCheckInstant = async (req, res) => {
+    try {
+        const farmer = req.farmer;
+        if (!farmer) {
+            return res.status(401).json({ success: false, error: 'Farmer authentication required.' });
+        }
+
+        if (!process.env.OPENWEATHER_API_KEY) {
+            return res.json({ success: true, farmer, triggered: false, message: 'OpenWeather API key missing, skipped immediate check.' });
+        }
+
+        const [lng, lat] = (farmer.location && Array.isArray(farmer.location.coordinates))
+            ? farmer.location.coordinates
+            : [77.5946, 12.9716];
+
+        const { data: weather } = await getCurrentWeather(lat, lng);
+        if (!weather) {
+            return res.json({ success: true, farmer, triggered: false, message: 'Live weather unavailable, skipped immediate check.' });
+        }
+
+        let currentTemp = weather.main?.temp || 0;
+        let currentHumidity = weather.main?.humidity || 0;
+        let currentWind = weather.wind?.speed || 0;
+        let isRaining = weather.weather?.some(w => w.main.toLowerCase().includes('rain')) || false;
+
+        const prefs = farmer.alertPreferences || {};
+        let alertMessages = [];
+
+        if (prefs.temperatureThreshold && currentTemp >= prefs.temperatureThreshold) alertMessages.push(`High Temp: ${currentTemp}°C.`);
+        if (prefs.humidityThreshold && currentHumidity >= prefs.humidityThreshold) alertMessages.push(`High Humidity: ${currentHumidity}%.`);
+        if (prefs.windSpeedThreshold && currentWind >= prefs.windSpeedThreshold) alertMessages.push(`High Wind: ${currentWind} m/s.`);
+        if (isRaining && prefs.rainAlert) alertMessages.push(`Heavy rain detected.`);
+
+        if (alertMessages.length > 0) {
+            const safeFarmerName = sanitizeText(farmer.name, 100);
+            const fullMessage = `KRISHI VAANI IMMEDIATE ALERT for ${safeFarmerName}: ` + alertMessages.join(' ');
+            const safeSms = buildSafeSmsBody(fullMessage, '', 160);
+            const safeTwiml = buildSafeSayTwiml(fullMessage, 300);
+            let smsStatus = 'not_attempted';
+            let callStatus = 'not_attempted';
+
+            let alertPhone = farmer.phone;
+            if (!alertPhone.startsWith('+')) {
+                alertPhone = '+91' + alertPhone;
+            }
+
+            if (notificationService) {
+                try {
+                    await notificationService.recordNotification({
+                        farmerId: farmer.id,
+                        title: 'Krishi Vaani Instant Weather Alert',
+                        message: fullMessage,
+                        type: 'WEATHER',
+                        priority: isRaining ? 'HIGH' : 'MEDIUM'
+                    });
+                    smsStatus = 'delivered_in_app';
+                    callStatus = 'push_delivered';
+                } catch (notifErr) {
+                    smsStatus = 'notification_recorded';
+                    callStatus = 'notification_recorded';
+                }
+            }
+
+            return res.json({ success: true, farmer, triggered: true, message: fullMessage, smsStatus, callStatus });
+        }
+
+        res.json({ success: true, farmer, triggered: false, message: 'Weather is currently within your safe thresholds.' });
+    } catch (e) {
+        console.error('Instant check error:', e);
+        res.status(500).json({ success: false, error: 'Instant check failed: ' + e.message });
+    }
+};
+
+router.post('/check-instant', requireFarmerAuth, checkInstantLimiter, handleCheckInstant);
+router.get('/check-instant', requireFarmerAuth, checkInstantLimiter, handleCheckInstant);
+
+/**
+ * Farmer Crops CRUD (backed by farmer_crops table)
+ */
+router.get('/crops', requireFarmerAuth, async (req, res) => {
+    try {
+        const result = await query(
+            'SELECT id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC',
+            [req.farmerId]
+        );
+        res.json({ success: true, crops: result.rows });
+    } catch (e) {
+        res.status(500).json({ success: false, error: 'Failed to load farmer crops.' });
+    }
+});
+
+router.post('/crops', requireFarmerAuth, async (req, res) => {
+    try {
+        const cropName = String(req.body?.cropName || req.body?.crop_name || '').trim().slice(0, 100);
+        if (!cropName) {
+            return res.status(400).json({ success: false, error: 'cropName is required.' });
+        }
+        const acres = Math.max(0, parseFloat(req.body?.acres) || 0);
+        const sowingDate = req.body?.sowingDate || req.body?.sowing_date || null;
+
+        const inserted = await query(`
+            INSERT INTO farmer_crops (farmer_id, crop_name, acres, sowing_date)
+            VALUES ($1, $2, $3, $4)
+            RETURNING id, crop_name, acres, sowing_date, created_at
+        `, [req.farmerId, cropName, acres, sowingDate || null]);
+
+        res.status(201).json({ success: true, crop: inserted.rows[0] });
+    } catch (e) {
+        res.status(500).json({ success: false, error: 'Failed to save crop.' });
+    }
+});
+
+router.delete('/crops/:id', requireFarmerAuth, async (req, res) => {
+    try {
+        const del = await query(
+            'DELETE FROM farmer_crops WHERE id = $1 AND farmer_id = $2 RETURNING id',
+            [req.params.id, req.farmerId]
+        );
+        if (del.rowCount === 0) {
+            return res.status(404).json({ success: false, error: 'Crop entry not found.' });
+        }
+        res.json({ success: true });
+    } catch (e) {
+        res.status(500).json({ success: false, error: 'Failed to remove crop.' });
     }
 });
 

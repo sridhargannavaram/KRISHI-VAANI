@@ -1,5 +1,10 @@
-require('dotenv').config();
-const { Pool } = require('pg');
+if (process.env.NODE_ENV !== 'production') {
+  require('dotenv').config();
+}
+const { Pool, types } = require('pg');
+
+// Preserve PostgreSQL DATE (OID 1082) as 'YYYY-MM-DD' string to prevent UTC timezone rollback
+types.setTypeParser(1082, (val) => val);
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -12,9 +17,9 @@ const pool = new Pool({
   ssl: {
     rejectUnauthorized: false
   },
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
+  max: 3, // Supabase transaction pooler optimized (1 to 3 connections per serverless instance)
+  idleTimeoutMillis: 5000, // Short idle timeout to quickly release pooled connections
+  connectionTimeoutMillis: 5000,
 });
 
 pool.on('error', (err) => {
@@ -88,6 +93,8 @@ async function initDb() {
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS login_count INTEGER DEFAULT 1;
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(10) DEFAULT 'en';
+      ALTER TABLE farmers ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0;
+      ALTER TABLE farmers ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ DEFAULT NULL;
     `);
 
     // Indexes on Farmers
@@ -145,6 +152,16 @@ async function initDb() {
       );
     `);
 
+    // Seasonal Recommendations Server Cache Table
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS seasonal_cache (
+        key TEXT PRIMARY KEY,
+        payload JSONB NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+      );
+    `);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_seasonal_cache_expires_at ON seasonal_cache(expires_at);`);
+
     // Notification Devices Table (FCM Registration Tokens linked to Farmers)
     await client.query(`
       CREATE TABLE IF NOT EXISTS notification_devices (
@@ -196,10 +213,12 @@ async function initDb() {
         quiet_hours_enabled BOOLEAN DEFAULT FALSE,
         quiet_start_hour INTEGER DEFAULT 22,
         quiet_end_hour INTEGER DEFAULT 6,
+        mandi_crop_preferences JSONB DEFAULT '[]'::jsonb,
         created_at TIMESTAMPTZ DEFAULT NOW(),
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
     `);
+    await client.query(`ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS mandi_crop_preferences JSONB DEFAULT '[]'::jsonb;`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_notification_preferences_farmer ON notification_preferences(farmer_id);`);
 
     // Farmer Crops Table
@@ -328,6 +347,10 @@ async function initDb() {
         created_at TIMESTAMPTZ DEFAULT NOW(),
         updated_at TIMESTAMPTZ DEFAULT NOW()
       );
+    `);
+    await client.query(`
+      ALTER TABLE admins ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0;
+      ALTER TABLE admins ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ DEFAULT NULL;
     `);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_admins_email ON admins(email);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_admins_mobile ON admins(mobile);`);

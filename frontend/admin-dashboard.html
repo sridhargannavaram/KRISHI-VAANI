@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Krishi Vaani | Admin Control Center</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -1170,6 +1173,16 @@
             }
         }
     </style>
+    <meta name="description" content="KRISHI VAANI administrative control center for user records, automated cron synchronizations, and mandi data analytics.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Admin Operations Dashboard - KRISHI VAANI">
+    <meta property="og:description" content="KRISHI VAANI administrative control center for user records, automated cron synchronizations, and mandi data analytics.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/admin-dashboard.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="robots" content="noindex">
 </head>
 <body>
 
@@ -1572,8 +1585,18 @@
         </div>
     </div>
 
+    <script src="assets/js/app.js"></script>
     <script>
-        const API_BASE_URL = window.API_BASE_URL || (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? 'http://localhost:4000/api' : '/api');
+        var API_BASE_URL = window.API_BASE_URL || (window.location.origin ? window.location.origin + '/api' : '/api');
+        var escapeHtml = window.escapeHtml || function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
         let adminToken = localStorage.getItem('admin_token');
         let adminUser = JSON.parse(localStorage.getItem('admin_user') || 'null');
         let searchDebounceTimer = null;
@@ -1598,9 +1621,7 @@
         document.addEventListener('DOMContentLoaded', async () => {
             // Verify token with backend
             try {
-                const meRes = await fetch(`${API_BASE_URL}/auth/admin/me`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const meRes = await apiFetch(`${API_BASE_URL}/auth/admin/me`);
 
                 if (!meRes.ok) {
                     handleAdminLogout();
@@ -1672,9 +1693,7 @@
         // -------------------------------------------------------------
         async function loadUserStats(isBackground = false) {
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/users/stats`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/users/stats`);
                 if (!res.ok) return;
 
                 const data = await res.json();
@@ -1766,9 +1785,7 @@
                     period: currentUserFilter.period
                 });
 
-                const res = await fetch(`${API_BASE_URL}/admin/users?${queryParams.toString()}`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/users?${queryParams.toString()}`);
 
                 const data = await res.json();
                 const users = data.users || [];
@@ -1796,33 +1813,34 @@
                         ? '<span class="badge-verified"><i class="fas fa-check-circle"></i> Active</span>' 
                         : '<span class="badge-disabled"><i class="fas fa-ban"></i> Disabled</span>';
 
+                    const safeName = escapeHtml(u.name || 'Farmer');
                     return `
                         <tr>
                             <td>
                                 <div class="user-cell">
                                     <div class="user-avatar-sm">${avatarLetter}</div>
                                     <div class="user-info-text">
-                                        <span class="user-name-title">${u.name}</span>
-                                        <span class="user-id-sub">ID: ${u.id.substring(0, 8)}...</span>
+                                        <span class="user-name-title">${safeName}</span>
+                                        <span class="user-id-sub">ID: ${escapeHtml(u.id ? u.id.substring(0, 8) : '')}...</span>
                                     </div>
                                 </div>
                             </td>
-                            <td><strong style="color: #cbd5e1; font-family: monospace;">${u.phone}</strong></td>
-                            <td>${u.city || 'Karnataka'}</td>
+                            <td><strong style="color: #cbd5e1; font-family: monospace;">${escapeHtml(u.phone)}</strong></td>
+                            <td>${escapeHtml(u.city || 'Karnataka')}</td>
                             <td>
                                 <span class="status-dot-badge ${statusClass}">
                                     <span class="status-dot ${statusClass}"></span>
-                                    ${u.statusLabel}
+                                    ${escapeHtml(u.statusLabel)}
                                 </span>
                             </td>
                             <td>
                                 <span style="color: ${u.status === 'ONLINE' ? '#4ade80' : '#94a3b8'}; font-weight: ${u.status === 'ONLINE' ? '700' : '500'};">
-                                    ${u.lastSeenRelative}
+                                    ${escapeHtml(u.lastSeenRelative)}
                                 </span>
                             </td>
                             <td><strong>${u.loginCount}</strong></td>
                             <td style="text-align: right;">
-                                <button class="btn-view-user" onclick="viewUserDetails('${u.id}')">
+                                <button class="btn-view-user" onclick="viewUserDetails('${escapeHtml(u.id)}')">
                                     <i class="fas fa-eye"></i> Details
                                 </button>
                             </td>
@@ -1832,6 +1850,7 @@
 
                 // Render Mobile Cards
                 mobileContainer.innerHTML = users.map(u => {
+                    const safeName = escapeHtml(u.name || 'Farmer');
                     const avatarLetter = (u.name || 'F').charAt(0).toUpperCase();
                     const statusClass = u.status === 'ONLINE' ? 'online' : (u.status === 'RECENT' ? 'recent' : 'offline');
 
@@ -1841,20 +1860,20 @@
                                 <div class="user-cell">
                                     <div class="user-avatar-sm">${avatarLetter}</div>
                                     <div class="user-info-text">
-                                        <span class="user-name-title">${u.name}</span>
-                                        <span class="user-id-sub">${u.phone}</span>
+                                        <span class="user-name-title">${safeName}</span>
+                                        <span class="user-id-sub">${escapeHtml(u.phone)}</span>
                                     </div>
                                 </div>
                                 <span class="status-dot-badge ${statusClass}">
                                     <span class="status-dot ${statusClass}"></span>
-                                    ${u.statusLabel}
+                                    ${escapeHtml(u.statusLabel)}
                                 </span>
                             </div>
                             <div style="display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--text-muted);">
-                                <span>📍 ${u.city || 'Karnataka'}</span>
-                                <span>Seen: ${u.lastSeenRelative}</span>
+                                <span>📍 ${escapeHtml(u.city || 'Karnataka')}</span>
+                                <span>Seen: ${escapeHtml(u.lastSeenRelative)}</span>
                             </div>
-                            <button class="btn-view-user" style="width: 100%; justify-content: center; margin-top: 0.3rem;" onclick="viewUserDetails('${u.id}')">
+                            <button class="btn-view-user" style="width: 100%; justify-content: center; margin-top: 0.3rem;" onclick="viewUserDetails('${escapeHtml(u.id)}')">
                                 <i class="fas fa-eye"></i> View Profile
                             </button>
                         </div>
@@ -1955,9 +1974,7 @@
             actionBtnWrap.innerHTML = '';
 
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/users/${userId}`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/users/${userId}`);
                 const data = await res.json();
                 if (!data.success || !data.user) {
                     body.innerHTML = '<p style="color: #fca5a5; text-align: center; padding: 2rem;">User details not found.</p>';
@@ -1966,19 +1983,20 @@
 
                 const u = data.user;
                 const statusClass = u.status === 'ONLINE' ? 'online' : (u.status === 'RECENT' ? 'recent' : 'offline');
+                const safeName = escapeHtml(u.name || 'Farmer');
 
                 body.innerHTML = `
                     <div class="detail-hero-box">
                         <div class="detail-user-profile">
                             <div class="detail-avatar-lg">${(u.name || 'F').charAt(0).toUpperCase()}</div>
                             <div>
-                                <h3 style="font-size: 1.15rem; color: #ffffff; font-weight: 800;">${u.name}</h3>
+                                <h3 style="font-size: 1.15rem; color: #ffffff; font-weight: 800;">${safeName}</h3>
                                 <div style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.3rem;">
                                     <span class="status-dot-badge ${statusClass}">
                                         <span class="status-dot ${statusClass}"></span>
-                                        ${u.statusLabel}
+                                        ${escapeHtml(u.statusLabel)}
                                     </span>
-                                    <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">ID: ${u.id}</span>
+                                    <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">ID: ${escapeHtml(u.id)}</span>
                                 </div>
                             </div>
                         </div>
@@ -1987,19 +2005,19 @@
                     <!-- Usage Statistics Grid -->
                     <div class="usage-stats-grid">
                         <div class="usage-stat-box">
-                            <div class="count">${u.usage.weatherRequests}</div>
+                            <div class="count">${parseInt(u.usage?.weatherRequests) || 0}</div>
                             <div class="label"><i class="fas fa-cloud-sun" style="color: #60a5fa;"></i> Weather Checks</div>
                         </div>
                         <div class="usage-stat-box">
-                            <div class="count">${u.usage.alertsReceived}</div>
+                            <div class="count">${parseInt(u.usage?.alertsReceived) || 0}</div>
                             <div class="label"><i class="fas fa-bell" style="color: #fbbf24;"></i> Alerts Sent</div>
                         </div>
                         <div class="usage-stat-box">
-                            <div class="count">${u.usage.marketplaceListings}</div>
+                            <div class="count">${parseInt(u.usage?.marketplaceListings) || 0}</div>
                             <div class="label"><i class="fas fa-store" style="color: #4ade80;"></i> Market Offers</div>
                         </div>
                         <div class="usage-stat-box">
-                            <div class="count">${u.usage.aiAssistantUsage}</div>
+                            <div class="count">${parseInt(u.usage?.aiAssistantUsage) || 0}</div>
                             <div class="label"><i class="fas fa-robot" style="color: #c084fc;"></i> AI Advisory</div>
                         </div>
                     </div>
@@ -2010,11 +2028,11 @@
                             <h4><i class="fas fa-id-card"></i> Contact & Location</h4>
                             <div class="detail-info-row">
                                 <span class="lbl">Mobile:</span>
-                                <strong class="val" style="font-family: monospace; color: #4ade80;">${u.phone}</strong>
+                                <strong class="val" style="font-family: monospace; color: #4ade80;">${escapeHtml(u.phone)}</strong>
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">City / District:</span>
-                                <span class="val">${u.city || 'Not specified'}</span>
+                                <span class="val">${escapeHtml(u.city || 'Not specified')}</span>
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">Account Status:</span>
@@ -2022,7 +2040,7 @@
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">Registered:</span>
-                                <span class="val">${u.createdAtFormatted}</span>
+                                <span class="val">${escapeHtml(u.createdAtFormatted || '')}</span>
                             </div>
                         </div>
 
@@ -2031,15 +2049,15 @@
                             <h4><i class="fas fa-chart-pie"></i> Activity Metrics</h4>
                             <div class="detail-info-row">
                                 <span class="lbl">Total Logins:</span>
-                                <strong class="val">${u.loginCount}</strong>
+                                <strong class="val">${parseInt(u.loginCount) || 0}</strong>
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">Last Seen:</span>
-                                <span class="val">${u.lastSeenRelative}</span>
+                                <span class="val">${escapeHtml(u.lastSeenRelative || '')}</span>
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">Last Login:</span>
-                                <span class="val">${u.lastLoginRelative}</span>
+                                <span class="val">${escapeHtml(u.lastLoginRelative || '')}</span>
                             </div>
                             <div class="detail-info-row">
                                 <span class="lbl">Verification:</span>
@@ -2055,8 +2073,8 @@
                             ${u.recentActivity.length === 0 ? '<span style="color: var(--text-muted); font-size: 0.8rem;">No recent activities logged yet.</span>' : 
                                 u.recentActivity.map(a => `
                                     <div class="timeline-item">
-                                        <div><strong>${a.type.replace('_', ' ')}</strong> <span style="font-size: 0.72rem; color: var(--text-muted);">(${a.details?.message || a.details?.crop || 'Action recorded'})</span></div>
-                                        <span style="color: var(--text-muted); font-size: 0.72rem;">${a.createdAtFormatted}</span>
+                                        <div><strong>${escapeHtml(a.type.replace('_', ' '))}</strong> <span style="font-size: 0.72rem; color: var(--text-muted);">(${escapeHtml(a.details?.message || a.details?.crop || 'Action recorded')})</span></div>
+                                        <span style="color: var(--text-muted); font-size: 0.72rem;">${escapeHtml(a.createdAtFormatted || '')}</span>
                                     </div>
                                 `).join('')
                             }
@@ -2070,8 +2088,8 @@
                             ${u.loginHistory.length === 0 ? '<span style="color: var(--text-muted); font-size: 0.8rem;">No login events recorded.</span>' : 
                                 u.loginHistory.map(l => `
                                     <div class="timeline-item" style="border-left-color: #60a5fa;">
-                                        <div><strong>Login Event</strong> <span style="font-size: 0.72rem; color: var(--text-muted);">IP: ${l.ip}</span></div>
-                                        <span style="color: var(--text-muted); font-size: 0.72rem;">${l.loginAtFormatted}</span>
+                                        <div><strong>Login Event</strong> <span style="font-size: 0.72rem; color: var(--text-muted);">IP: ${escapeHtml(l.ip || 'Unknown')}</span></div>
+                                        <span style="color: var(--text-muted); font-size: 0.72rem;">${escapeHtml(l.loginAtFormatted || '')}</span>
                                     </div>
                                 `).join('')
                             }
@@ -2080,15 +2098,17 @@
                 `;
 
                 // Admin Action Button (Toggle disable/enable account)
+                const safeUid = encodeURIComponent(u.id);
+                const encodedUname = encodeURIComponent(u.name || 'Farmer');
                 if (u.isActive) {
                     actionBtnWrap.innerHTML = `
-                        <button class="btn-toggle-status disable" onclick="toggleUserAccountStatus('${u.id}', false, '${u.name}')">
+                        <button class="btn-toggle-status disable" onclick="toggleUserAccountStatus('${safeUid}', false, '${encodedUname}')">
                             <i class="fas fa-user-slash"></i> Disable Account
                         </button>
                     `;
                 } else {
                     actionBtnWrap.innerHTML = `
-                        <button class="btn-toggle-status enable" onclick="toggleUserAccountStatus('${u.id}', true, '${u.name}')">
+                        <button class="btn-toggle-status enable" onclick="toggleUserAccountStatus('${safeUid}', true, '${encodedUname}')">
                             <i class="fas fa-user-check"></i> Enable Account
                         </button>
                     `;
@@ -2100,18 +2120,18 @@
         }
 
         async function toggleUserAccountStatus(userId, makeActive, farmerName) {
+            const displayName = decodeURIComponent(farmerName || 'Farmer');
             const actionVerb = makeActive ? 'enable' : 'disable';
             const confirmMsg = makeActive 
-                ? `Are you sure you want to re-enable account access for ${farmerName}?`
-                : `Are you sure you want to disable account access for ${farmerName}? They will not be able to log in.`;
+                ? `Are you sure you want to re-enable account access for ${displayName}?`
+                : `Are you sure you want to disable account access for ${displayName}? They will not be able to log in.`;
 
             if (!confirm(confirmMsg)) return;
 
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/users/${userId}/toggle-status`, {
+                const res = await apiFetch(`${API_BASE_URL}/admin/users/${userId}/toggle-status`, {
                     method: 'POST',
                     headers: {
-                        'Authorization': `Bearer ${adminToken}`,
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ is_active: makeActive })
@@ -2147,9 +2167,7 @@
             const tbody = document.getElementById('commodityImagesTableBody');
             tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Auditing image assets...</td></tr>';
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/commodity-images`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/commodity-images`);
                 const data = await res.json();
                 const audit = data.audit || [];
 
@@ -2162,9 +2180,9 @@
 
                     return `
                         <tr>
-                            <td><strong style="color: #ffffff;">${a.commodity}</strong></td>
-                            <td><code>${a.canonicalKey || 'unmatched'}</code></td>
-                            <td>${a.filename ? `<code>${a.filename}</code>` : '<span style="color: var(--text-muted);">Neutral SVG Placeholder</span>'}</td>
+                            <td><strong style="color: #ffffff;">${escapeHtml(a.commodity)}</strong></td>
+                            <td><code>${escapeHtml(a.canonicalKey || 'unmatched')}</code></td>
+                            <td>${a.filename ? `<code>${escapeHtml(a.filename)}</code>` : '<span style="color: var(--text-muted);">Neutral SVG Placeholder</span>'}</td>
                             <td>${statusBadge}</td>
                         </tr>
                     `;
@@ -2180,9 +2198,7 @@
         async function loadSellerListings() {
             const tbody = document.getElementById('sellerListingsTableBody');
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/seller-listings`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/seller-listings`);
                 const data = await res.json();
                 const list = data.listings || [];
                 if (list.length === 0) {
@@ -2191,11 +2207,11 @@
                 }
                 tbody.innerHTML = list.map(l => `
                     <tr>
-                        <td><strong>${l.commodity}</strong></td>
-                        <td>${l.farmer_name || 'Verified Farmer'}</td>
-                        <td>${l.quantity_qtl} Qtl</td>
-                        <td><strong style="color: #4ade80;">₹${l.price_per_qtl}</strong></td>
-                        <td>${l.contact_phone}</td>
+                        <td><strong>${escapeHtml(l.commodity)}</strong></td>
+                        <td>${escapeHtml(l.farmer_name || 'Verified Farmer')}</td>
+                        <td>${parseFloat(l.quantity_qtl) || 0} Qtl</td>
+                        <td><strong style="color: #4ade80;">₹${parseFloat(l.price_per_qtl) || 0}</strong></td>
+                        <td>${escapeHtml(l.contact_phone)}</td>
                         <td>${new Date(l.created_at).toLocaleDateString('en-GB')}</td>
                     </tr>
                 `).join('');
@@ -2210,9 +2226,7 @@
         async function loadBuyerRequirements() {
             const tbody = document.getElementById('buyerRequirementsTableBody');
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/buyer-requirements`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/buyer-requirements`);
                 const data = await res.json();
                 const reqs = data.requirements || [];
                 if (reqs.length === 0) {
@@ -2221,11 +2235,11 @@
                 }
                 tbody.innerHTML = reqs.map(r => `
                     <tr>
-                        <td><strong>${r.commodity}</strong></td>
-                        <td>${r.requester_name || 'Agri Buyer'}</td>
-                        <td>${r.quantity_qtl} Qtl</td>
-                        <td><strong style="color: #4ade80;">₹${r.price_per_qtl}</strong></td>
-                        <td>${r.contact_phone}</td>
+                        <td><strong>${escapeHtml(r.commodity)}</strong></td>
+                        <td>${escapeHtml(r.requester_name || 'Agri Buyer')}</td>
+                        <td>${parseFloat(r.quantity_qtl) || 0} Qtl</td>
+                        <td><strong style="color: #4ade80;">₹${parseFloat(r.price_per_qtl) || 0}</strong></td>
+                        <td>${escapeHtml(r.contact_phone)}</td>
                         <td>${new Date(r.created_at).toLocaleDateString('en-GB')}</td>
                     </tr>
                 `).join('');
@@ -2240,9 +2254,7 @@
         async function loadAlertsLog() {
             const tbody = document.getElementById('alertsTableBody');
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/alerts`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/alerts`);
                 const data = await res.json();
                 const alerts = data.alerts || [];
                 if (alerts.length === 0) {
@@ -2251,11 +2263,11 @@
                 }
                 tbody.innerHTML = alerts.map(a => `
                     <tr>
-                        <td><strong>${a.farmer_name || 'Farmer'}</strong></td>
-                        <td>${a.phone}</td>
-                        <td>${a.crop || 'General'}</td>
-                        <td style="max-width: 320px; font-size: 0.8rem;">${a.message}</td>
-                        <td><span class="badge-status-pill info">${a.priority || 'MEDIUM'}</span></td>
+                        <td><strong>${escapeHtml(a.farmer_name || 'Farmer')}</strong></td>
+                        <td>${escapeHtml(a.phone)}</td>
+                        <td>${escapeHtml(a.crop || 'General')}</td>
+                        <td style="max-width: 320px; font-size: 0.8rem;">${escapeHtml(a.message)}</td>
+                        <td><span class="badge-status-pill info">${escapeHtml(a.priority || 'MEDIUM')}</span></td>
                         <td>${new Date(a.created_at).toLocaleDateString('en-GB')}</td>
                     </tr>
                 `).join('');
@@ -2270,9 +2282,7 @@
         async function loadSystemSettings() {
             const container = document.getElementById('settingsGrid');
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/settings`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/settings`);
                 const data = await res.json();
                 const sys = data.system || {};
 
@@ -2318,9 +2328,7 @@
         // -------------------------------------------------------------
         async function loadDashboardOverview() {
             try {
-                const res = await fetch(`${API_BASE_URL}/admin/dashboard`, {
-                    headers: { 'Authorization': `Bearer ${adminToken}` }
-                });
+                const res = await apiFetch(`${API_BASE_URL}/admin/dashboard`);
                 const data = await res.json();
                 if (data.stats) {
                     document.getElementById('overviewImagesCount').innerText = `${data.stats.localCommodityImages || 116} Verified Assets`;

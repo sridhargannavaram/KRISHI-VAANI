@@ -3,6 +3,13 @@ const router = express.Router();
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 const notificationService = require('../services/notificationService');
 
+// Apply strict isolation & no-cache headers to ALL notification endpoints
+router.use((req, res, next) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.setHeader('Vary', 'Authorization');
+    next();
+});
+
 // -------------------------------------------------------------
 // 1. GET /api/notifications/firebase-config (Public Web FCM Config)
 // -------------------------------------------------------------
@@ -75,18 +82,32 @@ router.post('/unregister-device', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 router.get('/history', requireFarmerAuth, async (req, res) => {
     try {
-        const { limit = 50, unreadOnly } = req.query;
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
+        const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
+        const unreadOnly = req.query.unreadOnly === 'true';
+        const days = 5;
+
+        // Strictly derive farmerId from authenticated JWT (never query/body)
+        const farmerId = req.farmerId;
+
         const notifications = await notificationService.getNotificationHistory(
-            req.farmerId,
+            farmerId,
             limit,
-            unreadOnly === 'true'
+            unreadOnly,
+            offset,
+            days
         );
 
-        const unreadCount = notifications.filter(n => !n.is_read).length;
+        const unreadCount = await notificationService.getUnreadNotificationCount(farmerId, days);
+        const totalCount = await notificationService.getNotificationCount(farmerId, days, unreadOnly);
 
         res.json({
             count: notifications.length,
-            unreadCount: unreadCount,
+            totalCount,
+            unreadCount,
+            page: Math.floor(offset / limit) + 1,
+            pageSize: limit,
+            hasMore: (offset + notifications.length) < totalCount,
             notifications: notifications.map(n => ({
                 id: n.id,
                 title: n.title,
@@ -140,6 +161,9 @@ router.patch('/read-all', requireFarmerAuth, async (req, res) => {
 // 7. POST /api/notifications/test-alert (Send a Test Notification to Self)
 // -------------------------------------------------------------
 router.post('/test-alert', requireFarmerAuth, async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Test alert endpoints are disabled in production.' });
+    }
     try {
         const { title, message, priority = 'LOW' } = req.body;
 
@@ -169,6 +193,9 @@ router.post('/test-alert', requireFarmerAuth, async (req, res) => {
 // 8. POST /api/notifications/test-weather-alert (Send a Random Weather Alert in Farmer's Language)
 // -------------------------------------------------------------
 router.post('/test-weather-alert', requireFarmerAuth, async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Test weather alert endpoints are disabled in production.' });
+    }
     try {
         const { templateKey } = req.body;
 
@@ -207,6 +234,29 @@ router.post('/test-weather-alert', requireFarmerAuth, async (req, res) => {
     } catch (error) {
         console.error('Test Weather Alert Error:', error);
         res.status(500).json({ error: 'Failed to send weather alert.' });
+    }
+});
+
+// -------------------------------------------------------------
+// 8b. POST /api/notifications/test-mandi-alert (Trigger Verified Mandi Alert for Farmer)
+// -------------------------------------------------------------
+router.post('/test-mandi-alert', requireFarmerAuth, async (req, res) => {
+    try {
+        const { crop = 'Tomato', mandi = 'APMC Market', price = 2500, change = 15 } = req.body;
+        const result = await notificationService.triggerMandiPriceAlert(req.farmerId, {
+            crop,
+            mandi,
+            price,
+            change
+        });
+        res.json({
+            message: result?.suppressed ? 'Alert evaluated and suppressed per preferences.' : 'Mandi price alert processed.',
+            crop,
+            result
+        });
+    } catch (error) {
+        console.error('Test Mandi Alert Error:', error);
+        res.status(500).json({ error: 'Failed to process mandi alert.' });
     }
 });
 

@@ -2,27 +2,32 @@
 // KRISHI VAANI — Firebase Cloud Messaging Service Worker (Background Push)
 // =============================================================
 
+// Cache Version bumped for Task 29: PWA Icons & Logo update
+const SW_VERSION = 'krishi-vaani-sw-v2.2-icons-20261009';
+
 // Synchronously import Firebase scripts
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-compat.js');
 
-// Parse public config parameters from registration query string if present, or fallback to project credentials
+// Parse public config parameters dynamically supplied from backend /api/notifications/firebase-config
 const urlParams = new URLSearchParams(self.location.search);
 const firebaseConfig = {
-    apiKey: urlParams.get('apiKey') || 'AIzaSyCt1uGhRzJVYrm8_byf3-wU6z233LFwmy0',
-    authDomain: urlParams.get('authDomain') || 'krishi-vaani-554f2.firebaseapp.com',
-    projectId: urlParams.get('projectId') || 'krishi-vaani-554f2',
-    storageBucket: urlParams.get('storageBucket') || 'krishi-vaani-554f2.firebasestorage.app',
-    messagingSenderId: urlParams.get('messagingSenderId') || '592911715235',
-    appId: urlParams.get('appId') || '1:592911715235:web:3c0e3d282ed83591f22816'
+    apiKey: urlParams.get('apiKey') || '',
+    authDomain: urlParams.get('authDomain') || '',
+    projectId: urlParams.get('projectId') || '',
+    storageBucket: urlParams.get('storageBucket') || '',
+    messagingSenderId: urlParams.get('messagingSenderId') || '',
+    appId: urlParams.get('appId') || ''
 };
 
-// Synchronously initialize Firebase during top-level script evaluation
-// (Service workers require synchronous initialization so push listeners are bound before push events arrive)
-if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
+// Synchronously initialize Firebase only if valid configuration was provided by client registration
+let messaging = null;
+if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    messaging = firebase.messaging();
 }
-const messaging = firebase.messaging();
 
 // Immediate activation
 self.addEventListener('install', (event) => {
@@ -33,33 +38,71 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(clients.claim());
 });
 
-// Background message handler (triggered when app / tab / PWA is closed or in background)
-messaging.onBackgroundMessage((payload) => {
-    console.log('[SW] Background FCM message received:', payload);
-
-    // If message is data-only (no top-level notification object), manually display the notification
-    if (!payload.notification) {
-        const title = payload.data?.title || '🌾 Krishi Vaani Alert';
-        const body = payload.data?.body || payload.data?.message || 'New agricultural advisory update available.';
-        const actionUrl = payload.data?.actionUrl || '/dashboard.html';
-        const priority = payload.data?.priority || 'MEDIUM';
-
-        const options = {
-            body: body,
-            icon: '/assets/images/icon-192.png',
-            badge: '/assets/images/icon-192.png',
-            tag: payload.data?.notificationId || 'krishi-vaani-' + Date.now(),
-            data: {
-                actionUrl: actionUrl,
-                notificationId: payload.data?.notificationId
-            },
-            requireInteraction: priority === 'CRITICAL' || priority === 'HIGH',
-            vibrate: [200, 100, 200]
-        };
-
-        return self.registration.showNotification(title, options);
+// Explicit fetch bypass: Never cache /api responses
+self.addEventListener('fetch', (event) => {
+    const url = new URL(event.request.url);
+    if (url.pathname.startsWith('/api/')) {
+        // Direct network pass-through, never cache API responses
+        event.respondWith(fetch(event.request));
+        return;
     }
 });
+
+// ---------------------------------------------------------
+// Notification Action Labels by Language
+// ---------------------------------------------------------
+const ACTION_LABELS = {
+    en: { view: 'View Details', dismiss: 'Dismiss' },
+    hi: { view: 'विवरण देखें', dismiss: 'खारिज' },
+    kn: { view: 'ವಿವರ ನೋಡಿ', dismiss: 'ವಜಾ' },
+    te: { view: 'వివరాలు చూడండి', dismiss: 'తోసిపుచ్చు' },
+    ta: { view: 'விவரங்கள் பார்க்க', dismiss: 'நிராகரி' },
+    ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക' },
+    mr: { view: 'तपशील पहा', dismiss: 'डिसमिस' }
+};
+
+/**
+ * Build notification options with translated actions
+ */
+function buildNotificationOptions(data, priority) {
+    const lang = data?.lang || 'en';
+    const labels = ACTION_LABELS[lang] || ACTION_LABELS.en;
+    const actionUrl = data?.actionUrl || '/dashboard.html';
+
+    return {
+        body: data?.body || data?.message || 'New agricultural advisory update available.',
+        icon: '/assets/images/icon-192.png',
+        badge: '/assets/images/badge-96.png',
+        tag: data?.tag || data?.notificationId || 'krishi-vaani-' + Date.now(),
+        data: {
+            actionUrl: actionUrl,
+            notificationId: data?.notificationId,
+            tag: data?.tag
+        },
+        actions: [
+            { action: 'view', title: labels.view },
+            { action: 'dismiss', title: labels.dismiss }
+        ],
+        requireInteraction: priority === 'CRITICAL' || priority === 'HIGH',
+        vibrate: priority === 'CRITICAL' ? [300, 100, 300, 100, 300] : [200, 100, 200],
+        renotify: priority === 'CRITICAL' || !!data?.tag
+    };
+}
+
+// Background message handler (triggered when app / tab / PWA is closed or in background)
+if (messaging) {
+    messaging.onBackgroundMessage((payload) => {
+        console.log('[SW] Background FCM message received:', payload);
+
+        // If message is data-only (no top-level notification object), manually display the notification
+        if (!payload.notification) {
+            const title = payload.data?.title || '🌾 Krishi Vaani Alert';
+            const priority = payload.data?.priority || 'MEDIUM';
+            const options = buildNotificationOptions(payload.data, priority);
+            return self.registration.showNotification(title, options);
+        }
+    });
+}
 
 // Fallback native push listener for non-FCM raw web push dispatches
 self.addEventListener('push', (event) => {
@@ -83,23 +126,17 @@ self.addEventListener('push', (event) => {
         const customData = data.data || data;
 
         const title = notification.title || customData.title || '🌾 Krishi Vaani Alert';
-        const body = notification.body || customData.body || customData.message || 'New agricultural alert received.';
-        const actionUrl = customData.actionUrl || data.fcmOptions?.link || '/dashboard.html';
         const priority = customData.priority || 'MEDIUM';
 
-        const options = {
-            body: body,
-            icon: '/assets/images/icon-192.png',
-            badge: '/assets/images/icon-192.png',
-            tag: customData.notificationId || 'krishi-push-' + Date.now(),
-            data: {
-                actionUrl: actionUrl,
-                notificationId: customData.notificationId
-            },
-            requireInteraction: priority === 'CRITICAL' || priority === 'HIGH',
-            vibrate: [200, 100, 200]
+        // Merge notification + customData for buildNotificationOptions
+        const mergedData = {
+            body: notification.body || customData.body || customData.message,
+            actionUrl: customData.actionUrl || data.fcmOptions?.link || '/dashboard.html',
+            notificationId: customData.notificationId,
+            lang: customData.lang
         };
 
+        const options = buildNotificationOptions(mergedData, priority);
         event.waitUntil(self.registration.showNotification(title, options));
     } catch (err) {
         console.error('[SW] Fallback push error:', err);
@@ -109,6 +146,11 @@ self.addEventListener('push', (event) => {
 // Notification Click Handler: Navigate to relevant section / URL
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
+
+    // Handle action buttons
+    if (event.action === 'dismiss') {
+        return; // just close
+    }
 
     const notificationData = event.notification.data || {};
     const targetUrl = notificationData.actionUrl || 

@@ -13,6 +13,8 @@ function formatAdmin(row, includeHash = false) {
     mobile: row.mobile,
     role: row.role || 'ADMIN',
     isActive: !!row.is_active,
+    failedLoginAttempts: parseInt(row.failed_login_attempts || 0, 10),
+    lockedUntil: row.locked_until ? new Date(row.locked_until) : null,
     lastLoginAt: row.last_login_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -82,10 +84,30 @@ const Admin = {
   },
 
   /**
-   * Update last login timestamp
+   * Update last login timestamp and reset failed login attempts
    */
   updateLastLogin: async (id) => {
-    await query('UPDATE admins SET last_login_at = NOW(), updated_at = NOW() WHERE id = $1', [id]);
+    await query(`
+      UPDATE admins
+      SET last_login_at = NOW(),
+          failed_login_attempts = 0,
+          locked_until = NULL,
+          updated_at = NOW()
+      WHERE id = $1
+    `, [id]);
+  },
+
+  /**
+   * Record failed login attempt and optional lockout
+   */
+  recordFailedLogin: async (id, count, lockedUntil = null) => {
+    await query(`
+      UPDATE admins
+      SET failed_login_attempts = $1,
+          locked_until = $2,
+          updated_at = NOW()
+      WHERE id = $3
+    `, [count, lockedUntil, id]);
   },
 
   /**

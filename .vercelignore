@@ -1,0 +1,32 @@
+# Sensitive environment & credentials
+.env
+.env.*
+backend/.env
+backend/.env.*
+backend/serviceAccountKey*.json
+serviceAccountKey*.json
+firebase-admin*.json
+*firebase-service-account*.json
+firebase-key*.json
+*.pem
+*.cert
+*.key
+
+# Local upload storage
+backend/uploads/
+uploads/
+
+# Standalone administrative seed scripts & backups
+backend/seed_admin.js
+scripts/
+*backup*/
+backup*/
+scratch/
+test_*.js
+*.raw
+*.orig
+krishi-vaani-image-backup/
+.vercel
+.vercel/
+docs/
+*.log

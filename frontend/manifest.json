@@ -1,14 +1,15 @@
 {
   "name": "KRISHI VAANI - Smart Weather & Crop Advisory",
   "short_name": "Krishi Vaani",
+  "lang": "en",
   "id": "/dashboard.html",
   "description": "Smart Weather Alert System and AI Agricultural Advisory for Farmers",
   "start_url": "/dashboard.html",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#16a34a",
+  "orientation": "any",
+  "background_color": "#2E7D32",
+  "theme_color": "#2E7D32",
   "categories": ["weather", "agriculture", "productivity"],
   "gcm_sender_id": "103953800507",
   "icons": [
@@ -30,5 +31,7 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "related_applications": [],
+  "prefer_related_applications": false
 }

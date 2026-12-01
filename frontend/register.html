@@ -12,18 +12,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Register | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="description" content="Register for KRISHI VAANI to get live mandi commodity rates, crop advisory, weather forecasts, and agricultural marketplace access.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Farmer Registration - KRISHI VAANI">
+    <meta property="og:description" content="Register for KRISHI VAANI to get live mandi commodity rates, crop advisory, weather forecasts, and agricultural marketplace access.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/register.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
     <nav class="glass">
-        <a href="index.html" class="logo"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
+        <a href="index.html" class="logo"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
         <div class="nav-links">
             <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
             <a href="login.html" class="btn btn-glass">Login</a>
@@ -40,21 +52,11 @@
                 </div>
                 <div class="form-group">
                     <label for="phone">Phone Number</label>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <input type="tel" id="phone" class="form-control" style="flex: 1;" placeholder="+91..." required>
-                        <button type="button" id="sendOtpBtn" class="btn btn-glass">Send OTP</button>
-                    </div>
-                </div>
-                <div class="form-group" id="otpGroup" style="display: none;">
-                    <label for="otp">Enter OTP</label>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <input type="text" id="otp" class="form-control" style="flex: 1;" placeholder="123456">
-                        <button type="button" id="verifyOtpBtn" class="btn btn-primary">Verify</button>
-                    </div>
+                    <input type="tel" id="phone" class="form-control" placeholder="+919876543210" required>
                 </div>
                 <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                    <label for="password">Password (Minimum 8 characters)</label>
+                    <input type="password" id="password" class="form-control" placeholder="••••••••" minlength="8" required>
                 </div>
                 <div class="form-group">
                     <label for="city">City/Village</label>
@@ -70,15 +72,13 @@
                 </div>
                 <div id="regError" style="color: #ff6b6b; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
                 <div id="regSuccess" style="color: #4CAF50; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
-                <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%;" disabled>Sign Up</button>
+                <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%;">Sign Up</button>
             </form>
         </div>
     </div>
 
     <script src="assets/js/app.js"></script>
     <script>
-        let isPhoneVerified = false;
-
         document.getElementById('getLocBtn').addEventListener('click', async () => {
             const btn = document.getElementById('getLocBtn');
             const originalHTML = btn.innerHTML;
@@ -127,89 +127,28 @@
             }
         });
 
-        document.getElementById('sendOtpBtn').addEventListener('click', async () => {
-            const phone = document.getElementById('phone').value;
-            if(!phone) return alert('Enter phone number first');
-            
-            const btn = document.getElementById('sendOtpBtn');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            btn.disabled = true;
-
-            try {
-                const res = await fetch(`${API_BASE_URL}/auth/send-otp`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone })
-                });
-                const data = await res.json();
-                if(data.success) {
-                    document.getElementById('otpGroup').style.display = 'block';
-                    btn.innerText = 'Resend';
-                    btn.disabled = false;
-                    
-                    if (data.otp) {
-                        // Simulated mode: auto-fill OTP and show it to user
-                        document.getElementById('otp').value = data.otp;
-                        alert(`Your OTP is: ${data.otp}\n(Twilio trial mode - OTP shown here)`);
-                    } else {
-                        // Real Twilio Verify: user checks their phone
-                        alert('OTP sent to your phone! Please check your SMS.');
-                    }
-                } else {
-                    alert(data.error || 'Failed to send OTP');
-                    btn.innerText = 'Send OTP';
-                    btn.disabled = false;
-                }
-            } catch(e) {
-                alert('Error connecting to server. Please ensure backend is running.');
-                btn.innerText = 'Send OTP';
-                btn.disabled = false;
-            }
-        });
-
-        document.getElementById('verifyOtpBtn').addEventListener('click', async () => {
-            const phone = document.getElementById('phone').value;
-            const otp = document.getElementById('otp').value;
-            if (!otp) return alert('Please enter the OTP code.');
-            
-            const btn = document.getElementById('verifyOtpBtn');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-            btn.disabled = true;
-
-            try {
-                const res = await fetch(`${API_BASE_URL}/auth/verify-otp`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ phone, otp })
-                });
-                const data = await res.json();
-                if(data.success) {
-                    isPhoneVerified = true;
-                    btn.innerText = '✅ Verified';
-                    btn.classList.replace('btn-primary', 'btn-glass');
-                    btn.disabled = true;
-                    document.getElementById('submitBtn').disabled = false;
-                } else {
-                    alert(data.error || 'OTP verification failed. Please try again.');
-                    btn.innerHTML = 'Verify';
-                    btn.disabled = false;
-                }
-            } catch(e) {
-                alert('Error connecting to server. Please check your connection and try again.');
-                btn.innerHTML = 'Verify';
-                btn.disabled = false;
-            }
-        });
-
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            if(!isPhoneVerified) return alert('Please verify your phone number first.');
+            const password = document.getElementById('password').value;
+            const errDiv = document.getElementById('regError');
+            errDiv.style.display = 'none';
+
+            if (!password || password.length < 8) {
+                errDiv.style.display = 'block';
+                errDiv.innerText = 'Password must be at least 8 characters long.';
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            const origText = submitBtn.innerText;
+            submitBtn.disabled = true;
+            submitBtn.innerText = 'Creating Account...';
 
             const payload = {
-                name: document.getElementById('name').value,
-                phone: document.getElementById('phone').value,
-                password: document.getElementById('password').value,
-                city: document.getElementById('city').value,
+                name: document.getElementById('name').value.trim(),
+                phone: document.getElementById('phone').value.trim(),
+                password: password,
+                city: document.getElementById('city').value.trim(),
                 lat: document.getElementById('lat').value || 0,
                 lng: document.getElementById('lng').value || 0
             };
@@ -234,12 +173,16 @@
                     document.getElementById('regSuccess').innerText = 'Registration successful! Opening dashboard...';
                     setTimeout(() => window.location.replace('dashboard.html'), 600);
                 } else {
-                    document.getElementById('regError').style.display = 'block';
-                    document.getElementById('regError').innerText = data.error || 'Registration failed';
+                    errDiv.style.display = 'block';
+                    errDiv.innerText = data.error || 'Registration failed';
+                    submitBtn.disabled = false;
+                    submitBtn.innerText = origText;
                 }
             } catch(err) {
-                document.getElementById('regError').style.display = 'block';
-                document.getElementById('regError').innerText = 'Server Error';
+                errDiv.style.display = 'block';
+                errDiv.innerText = 'Server Error during registration.';
+                submitBtn.disabled = false;
+                submitBtn.innerText = origText;
             }
         });
     </script>

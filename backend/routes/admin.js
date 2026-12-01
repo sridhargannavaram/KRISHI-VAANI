@@ -569,7 +569,6 @@ router.get('/settings', async (req, res) => {
       databaseConfigured: !!process.env.DATABASE_URL,
       openWeatherConfigured: !!process.env.OPENWEATHER_API_KEY,
       mandiApiConfigured: !!process.env.DATA_GOV_API_KEY,
-      twilioConfigured: !!(process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN),
       aiConfigured: !!process.env.OPENROUTER_API_KEY,
       jwtSecretConfigured: !!process.env.JWT_SECRET,
       serverTime: new Date().toISOString()

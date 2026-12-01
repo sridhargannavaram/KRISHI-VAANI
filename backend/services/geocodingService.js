@@ -305,16 +305,181 @@ const MARKET_COORDINATES_DB = {
     'indore': [75.8577, 22.7196],
     'bhopal': [77.4126, 23.2599],
     'kolkata': [88.3639, 22.5726],
-    'patna': [85.1376, 25.5941]
+    'patna': [85.1376, 25.5941],
+
+    // --- ADDITIONAL MAJOR DISTRICTS & MANDIS ACROSS INDIA ---
+    'krishnagiri': [78.2137, 12.5186],
+    'hosur': [77.8253, 12.7409],
+    'ramanathapuram': [78.8395, 9.3639],
+    'paramakudi': [78.5900, 9.5450],
+    'salem': [78.1460, 11.6643],
+    'erode': [77.7172, 11.3410],
+    'coimbatore': [76.9558, 11.0168],
+    'madurai': [78.1198, 9.9252],
+    'trichy': [78.7047, 10.7905],
+    'tiruchirappalli': [78.7047, 10.7905],
+    'thanjavur': [79.1378, 10.7870],
+    'tirunelveli': [77.7567, 8.7139],
+    'vellore': [79.1325, 12.9165],
+    'dindigul': [77.9803, 10.3624],
+    'cuddalore': [79.7714, 11.7480],
+    'villupuram': [79.4861, 11.9401],
+    'kancheepuram': [79.7036, 12.8342],
+    'chengalpattu': [79.9756, 12.6921],
+    'tiruppur': [77.3411, 11.1085],
+    'namakkal': [78.1674, 11.2194],
+    'karur': [78.0766, 10.9601],
+    'theni': [77.4768, 10.0104],
+    'thoothukudi': [78.1348, 8.7642],
+    'nagapattinam': [79.8431, 10.7672],
+    'ariyalur': [79.0758, 11.1401],
+    'dharmapuri': [78.1582, 12.1211],
+    'virudhunagar': [77.9624, 9.5680],
+    'tiruvannamalai': [79.0747, 12.2253],
+    'pune': [73.8567, 18.5204],
+    'nashik': [73.7898, 19.9975],
+    'lasalgaon': [74.2286, 20.1436],
+    'nagpur': [79.0882, 21.1458],
+    'solapur': [75.9064, 17.6599],
+    'kolhapur': [74.2433, 16.7050],
+    'sangli': [74.5815, 16.8524],
+    'satara': [74.0183, 17.6805],
+    'ahmednagar': [74.7480, 19.0948],
+    'aurangabad': [75.3433, 19.8762],
+    'jalgaon': [75.5626, 21.0077],
+    'akola': [77.0082, 20.7002],
+    'amravati': [77.7523, 20.9320],
+    'latur': [76.5604, 18.4088],
+    'nanded': [77.3210, 19.1383],
+    'hyderabad': [78.4867, 17.3850],
+    'warangal': [79.5941, 17.9689],
+    'nizamabad': [78.0941, 18.6725],
+    'karimnagar': [79.1288, 18.4386],
+    'khammam': [80.1514, 17.2473],
+    'nalgonda': [79.2684, 17.0575],
+    'vijayawada': [80.6480, 16.5062],
+    'guntur': [80.4365, 16.3067],
+    'kurnool': [78.0373, 15.8281],
+    'visakhapatnam': [83.2185, 17.6868],
+    'tirupati': [79.4192, 13.6288],
+    'anantapur': [77.6006, 14.6819],
+    'chittoor': [79.1003, 13.2172],
+    'ujjain': [75.7849, 23.1765],
+    'jabalpur': [79.9864, 23.1815],
+    'gwalior': [78.1828, 26.2183],
+    'sagar mp': [78.7378, 23.8388],
+    'ratlam': [75.0367, 23.3315],
+    'neemuch': [74.8726, 24.4738],
+    'mandsaur': [75.0693, 24.0768],
+    'dewas': [76.0534, 22.9676],
+    'rewa': [81.3037, 24.5362],
+    'bikaner': [73.3119, 28.0229],
+    'udaipur': [73.7125, 24.5854],
+    'ajmer': [74.6399, 26.4499],
+    'alwar': [76.6346, 27.5530],
+    'sriganganagar': [73.8800, 29.9038],
+    'hanumangarh': [74.3292, 29.5812],
+    'bhavnagar': [72.1519, 21.7645],
+    'vadodara': [73.1812, 22.3072],
+    'junagadh': [70.4579, 21.5222],
+    'jamnagar': [70.0577, 22.4707],
+    'gondal': [70.7995, 21.9616],
+    'patiala': [76.3869, 30.3398],
+    'bathinda': [74.9455, 30.2110],
+    'moga': [75.1742, 30.8230],
+    'firozpur': [74.6225, 30.9331],
+    'rohtak': [76.6066, 28.8955],
+    'sirsa': [75.0289, 29.5321],
+    'panipat': [76.9635, 29.3909],
+    'meerut': [77.7064, 28.9845],
+    'moradabad': [78.7733, 28.8386],
+    'bareilly': [79.4304, 28.3670],
+    'gorakhpur': [83.3732, 26.7606],
+    'allahabad': [81.8463, 25.4358],
+    'prayagraj': [81.8463, 25.4358],
+    'jhansi': [78.5685, 25.4484],
+    'mathura': [77.6737, 27.4924],
+    'aligarh': [78.0880, 27.8974],
+    'siliguri': [88.3953, 26.7271],
+    'bardhaman': [87.8615, 23.2324],
+    'hooghly': [88.2461, 22.8963],
+    'nadia': [88.5565, 23.4710],
+    'murshidabad': [88.2718, 24.1759],
+    'bhubaneswar': [85.8245, 20.2961],
+    'cuttack': [85.8830, 20.4625],
+    'sambalpur': [83.9812, 21.4669],
+    'raipur': [81.6296, 21.2514],
+    'bilaspur': [82.1409, 22.0797],
+    'durg': [81.2849, 21.1904],
+    'ranchi': [85.3096, 23.3441],
+    'guwahati': [91.7362, 26.1445],
+    'muzaffarpur': [85.3910, 26.1209],
+    'gaya': [85.0002, 24.7914],
+    'dehradun': [78.0322, 30.3165],
+    'haldwani': [79.5126, 29.2183],
+    'shimla': [77.1734, 31.1048],
+    'jammu': [74.8570, 32.7266],
+    'srinagar': [74.7973, 34.0837],
+    'thrissur': [76.2144, 10.5276],
+    'kozhikode': [75.7804, 11.2588],
+    'kollam': [76.6141, 8.8932],
+    'ernakulam': [76.2673, 9.9816],
+    'thiruvananthapuram': [76.9366, 8.5241],
+    'kottayam': [76.5222, 9.5916],
+    'malappuram': [76.0740, 11.0510],
+    'kannur': [75.3704, 11.8745]
+};
+
+// State & Union Territory centroid fallback [Longitude, Latitude]
+const STATE_CENTROIDS = {
+    'andhra pradesh': [79.7400, 15.9129],
+    'arunachal pradesh': [94.7278, 28.2180],
+    'assam': [92.9376, 26.2006],
+    'bihar': [85.3131, 25.0961],
+    'chhattisgarh': [81.8661, 21.2787],
+    'goa': [74.1240, 15.2993],
+    'gujarat': [71.1924, 22.2587],
+    'haryana': [76.0856, 29.0588],
+    'himachal pradesh': [77.1734, 31.1048],
+    'jammu and kashmir': [74.7973, 33.7782],
+    'jharkhand': [85.2799, 23.6102],
+    'karnataka': [75.7139, 15.3173],
+    'kerala': [76.2711, 10.8505],
+    'madhya pradesh': [78.6569, 22.9734],
+    'maharashtra': [75.7139, 19.7515],
+    'manipur': [93.9063, 24.6637],
+    'meghalaya': [91.3662, 25.4670],
+    'mizoram': [92.9376, 23.1645],
+    'nagaland': [94.5624, 26.1584],
+    'odisha': [85.0985, 20.9517],
+    'punjab': [75.3412, 31.1471],
+    'rajasthan': [74.2179, 27.0238],
+    'sikkim': [88.5122, 27.5330],
+    'tamil nadu': [78.6569, 11.1271],
+    'telangana': [79.0193, 18.1124],
+    'tripura': [91.9882, 23.9408],
+    'uttar pradesh': [80.9462, 26.8467],
+    'uttarakhand': [79.0193, 30.0668],
+    'west bengal': [87.8550, 22.9868],
+    'delhi': [77.1025, 28.7041],
+    'nct of delhi': [77.1025, 28.7041],
+    'chandigarh': [76.7794, 30.7333],
+    'puducherry': [79.8083, 11.9416]
 };
 
 /**
  * Resolve high-precision coordinates [longitude, latitude] for any market record.
- * Matches specific market name first, then sub-district/town, then district.
+ * Matches specific market name first, then sub-district/town, then district, then state centroid.
  */
 function resolveMarketCoordinates(market, district, state) {
-    const cleanStr = (s) => (s || '').toLowerCase().replace(/apmc|mandi|market|sub[- ]?yard|main|bazar|bazaar/gi, '').trim();
-    
+    const cleanStr = (s) => (s || '')
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\b(apmc|mandi|market|sub[- ]?yard|main|bazar|bazaar|uzhavar|sandhai|rythu|krishi|upaj|samiti|f&v|veg|fruit|yard)\b/gi, ' ')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
     const rawM = (market || '').toLowerCase().trim();
     const rawD = (district || '').toLowerCase().trim();
     const rawS = (state || '').toLowerCase().trim();
@@ -324,21 +489,29 @@ function resolveMarketCoordinates(market, district, state) {
 
     // 1. Direct exact match in dictionary
     if (MARKET_COORDINATES_DB[rawM]) return { lon: MARKET_COORDINATES_DB[rawM][0], lat: MARKET_COORDINATES_DB[rawM][1] };
-    if (MARKET_COORDINATES_DB[mClean]) return { lon: MARKET_COORDINATES_DB[mClean][0], lat: MARKET_COORDINATES_DB[mClean][1] };
+    if (mClean && MARKET_COORDINATES_DB[mClean]) return { lon: MARKET_COORDINATES_DB[mClean][0], lat: MARKET_COORDINATES_DB[mClean][1] };
 
-    // 2. Search key in market name
+    // 2. Search key in market name (require key length >= 3 and non-empty mClean)
     for (const [key, coords] of Object.entries(MARKET_COORDINATES_DB)) {
-        if (rawM.includes(key) || mClean.includes(key) || key.includes(mClean)) {
+        if (rawM.includes(key) || (mClean && (mClean.includes(key) || (mClean.length >= 4 && key.includes(mClean))))) {
             return { lon: coords[0], lat: coords[1] };
         }
     }
 
     // 3. Search key in district name
     if (MARKET_COORDINATES_DB[rawD]) return { lon: MARKET_COORDINATES_DB[rawD][0], lat: MARKET_COORDINATES_DB[rawD][1] };
-    if (MARKET_COORDINATES_DB[dClean]) return { lon: MARKET_COORDINATES_DB[dClean][0], lat: MARKET_COORDINATES_DB[dClean][1] };
+    if (dClean && MARKET_COORDINATES_DB[dClean]) return { lon: MARKET_COORDINATES_DB[dClean][0], lat: MARKET_COORDINATES_DB[dClean][1] };
 
     for (const [key, coords] of Object.entries(MARKET_COORDINATES_DB)) {
-        if (rawD.includes(key) || dClean.includes(key)) {
+        if (rawD.includes(key) || (dClean && dClean.includes(key))) {
+            return { lon: coords[0], lat: coords[1] };
+        }
+    }
+
+    // 4. State centroid fallback
+    if (STATE_CENTROIDS[rawS]) return { lon: STATE_CENTROIDS[rawS][0], lat: STATE_CENTROIDS[rawS][1] };
+    for (const [sKey, coords] of Object.entries(STATE_CENTROIDS)) {
+        if (rawS.includes(sKey)) {
             return { lon: coords[0], lat: coords[1] };
         }
     }

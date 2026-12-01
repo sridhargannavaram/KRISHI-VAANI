@@ -4,7 +4,10 @@
   "private": true,
   "scripts": {
     "start": "node backend/server.js",
-    "install-all": "npm install --prefix backend"
+    "install-all": "npm install --prefix backend",
+    "check:assets": "node scripts/check-assets.js",
+    "check:dashboard": "node scripts/smoke-dashboard.js",
+    "test:grammar": "node scripts/verify-no-district-grammar.js"
   },
   "dependencies": {
     "axios": "^1.6.0",
@@ -13,11 +16,15 @@
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
     "express-rate-limit": "^8.6.2",
+    "firebase-admin": "^14.3.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.1.1",
     "node-cron": "^3.0.3",
-    "pg": "^8.11.3",
-    "twilio": "^4.19.0"
+    "pg": "^8.11.3"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.12.0",
+    "sharp": "^0.35.5"
   }
 }

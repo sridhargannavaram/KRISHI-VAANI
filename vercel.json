@@ -3,7 +3,10 @@
   "builds": [
     {
       "src": "backend/server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "maxDuration": 60
+      }
     },
     {
       "src": "frontend/**",
@@ -12,11 +15,15 @@
   ],
   "rewrites": [
     {
+      "source": "/api-status",
+      "destination": "/backend/server.js"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "/backend/server.js"
     },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|api-status).*)",
       "destination": "/frontend/$1"
     },
     {
@@ -37,12 +44,41 @@
           "value": "no-cache, no-store, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "geolocation=(self), notifications=(self)"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ]
     }
   ],
   "crons": [
     {
-      "path": "/api/weather/check-alerts",
+      "path": "/api/cron/alerts",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/market-prices/sync-cron",
+      "schedule": "0 1 * * *"
     }
   ]
 }

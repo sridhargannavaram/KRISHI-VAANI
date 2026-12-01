@@ -46,6 +46,8 @@ function formatFarmer(row) {
     profileImage: row.profile_image_url || row.profile_image || '',
     profileImageUrl: row.profile_image_url || row.profile_image || '',
     loginCount: parseInt(row.login_count || 1, 10),
+    failedLoginAttempts: parseInt(row.failed_login_attempts || 0, 10),
+    lockedUntil: row.locked_until ? new Date(row.locked_until) : null,
     lastSeenAt: row.last_seen_at || row.last_login_at || row.created_at,
     lastActivityAt: row.last_activity_at || row.last_login_at || row.created_at,
     lastLoginAt: row.last_login_at,
@@ -60,7 +62,10 @@ function formatFarmer(row) {
 const Farmer = {
   // Find a farmer by phone number
   findByPhone: async (phone) => {
-    const res = await query('SELECT * FROM farmers WHERE phone = $1 LIMIT 1', [phone]);
+    if (!phone) return null;
+    const clean = String(phone).replace(/^\+91/, '').trim();
+    const with91 = '+91' + clean;
+    const res = await query('SELECT * FROM farmers WHERE phone = $1 OR phone = $2 OR phone = $3 LIMIT 1', [phone, clean, with91]);
     return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
   },
 
@@ -249,7 +254,7 @@ const Farmer = {
     return res.rows[0] || null;
   },
 
-  // Update last login timestamp and increment login count
+  // Update last login timestamp and increment login count (resets failed login attempts)
   updateLastLogin: async (id, req = null) => {
     await query(`
       UPDATE farmers 
@@ -257,6 +262,8 @@ const Farmer = {
           last_seen_at = NOW(), 
           last_activity_at = NOW(), 
           login_count = COALESCE(login_count, 0) + 1, 
+          failed_login_attempts = 0,
+          locked_until = NULL,
           updated_at = NOW() 
       WHERE id = $1
     `, [id]);
@@ -267,6 +274,28 @@ const Farmer = {
       await Farmer.recordLoginEvent(id, ip, userAgent);
       await Farmer.logActivity(id, 'LOGIN', { ip, userAgent });
     }
+  },
+
+  // Record failed login attempt and optional lockout
+  recordFailedLogin: async (id, count, lockedUntil = null) => {
+    await query(`
+      UPDATE farmers
+      SET failed_login_attempts = $1,
+          locked_until = $2,
+          updated_at = NOW()
+      WHERE id = $3
+    `, [count, lockedUntil, id]);
+  },
+
+  // Reset failed login attempts on successful login
+  resetFailedLogin: async (id) => {
+    await query(`
+      UPDATE farmers
+      SET failed_login_attempts = 0,
+          locked_until = NULL,
+          updated_at = NOW()
+      WHERE id = $1
+    `, [id]);
   },
 
   // Heartbeat / last seen ping

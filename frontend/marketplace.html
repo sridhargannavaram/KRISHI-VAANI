@@ -5,17 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#16a34a">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
-    <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
     <title>Indian Agricultural Market | KRISHI VAANI</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/mandiWorkspace.css">
     
     <style>
         /* Subtle card fade-in animation for Marketplace only */
@@ -93,6 +98,9 @@
             --radius-md: 12px;
             --radius-lg: 16px;
             --radius-xl: 20px;
+            
+            --modal-backdrop: rgba(15, 23, 42, 0.6);
+            --badge-dark-bg: rgba(15, 23, 42, 0.75);
         }
 
         [data-theme='dark'] {
@@ -118,6 +126,9 @@
             --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.6), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
             --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.35);
             --shadow-hover: 0 12px 24px -4px rgba(0, 0, 0, 0.5);
+
+            --modal-backdrop: rgba(0, 0, 0, 0.75);
+            --badge-dark-bg: rgba(15, 23, 42, 0.85);
         }
 
         * {
@@ -788,6 +799,29 @@
             font-size: 0.88rem;
             color: var(--text-muted);
         }
+        /* Stale Market Data Banner */
+        .stale-market-banner {
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: var(--radius-md, 8px);
+            padding: 0.65rem 1rem;
+            margin-bottom: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            color: #b45309;
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+        [data-theme='dark'] .stale-market-banner {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: rgba(245, 158, 11, 0.4);
+            color: #fbbf24;
+        }
+        .stale-market-banner i {
+            font-size: 1rem;
+            color: #f59e0b;
+        }
         .view-controls {
             display: flex;
             align-items: center;
@@ -876,7 +910,7 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            background: rgba(15, 23, 42, 0.75);
+            background: var(--badge-dark-bg, rgba(15, 23, 42, 0.75));
             backdrop-filter: blur(4px);
             color: #ffffff;
             font-size: 0.72rem;
@@ -1283,7 +1317,7 @@
         .app-modal-overlay {
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(15, 23, 42, 0.6);
+            background: var(--modal-backdrop, rgba(15, 23, 42, 0.6));
             backdrop-filter: blur(4px);
             z-index: 1000;
             display: flex;
@@ -1540,19 +1574,19 @@
         }
 
         [data-theme='dark'] .table-view-container {
-            background: #1B2B33;
-            border-color: #2E404B;
+            background: var(--bg-surface);
+            border-color: var(--border-color);
         }
 
         [data-theme='dark'] .mandi-table th {
-            background: #16242B;
-            color: #B8C4CC;
-            border-bottom-color: #2E404B;
+            background: var(--bg-subtle);
+            color: var(--text-muted);
+            border-bottom-color: var(--border-color);
         }
 
         [data-theme='dark'] .mandi-table td {
-            color: #F1F5F9;
-            border-bottom-color: #2E404B;
+            color: var(--text-main);
+            border-bottom-color: var(--border-color);
         }
 
         [data-theme='dark'] .mandi-table tr:hover {
@@ -1665,6 +1699,15 @@
             background-size: 200% 100%;
         }
     </style>
+    <meta name="description" content="Explore live mandi prices across APMC markets in India, compare commodity trends, and connect directly with verified buyers.">
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta property="og:title" content="Agricultural Marketplace - KRISHI VAANI">
+    <meta property="og:description" content="Explore live mandi prices across APMC markets in India, compare commodity trends, and connect directly with verified buyers.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://krishi-vaanii.vercel.app/marketplace.html">
+    <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -1675,7 +1718,7 @@
             <div class="header-container-top">
                 <!-- Left: Brand Logo -->
                 <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
-                    <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
@@ -1790,7 +1833,7 @@
         <!-- Drawer Header with Logo & Close Button -->
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
-                <div class="brand-icon-wrap"><img src="/assets/icons/leaf.png" alt="Krishi Vaani" class="kv-icon kv-icon-sm"></div>
+                <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
                 <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
             </div>
             <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -1879,8 +1922,29 @@
     </div>
     </header>
 
+    <!-- Mandi Market Workspace Secondary Navigation (Marketplace Only) -->
+    <nav class="mandi-workspace-subnav-bar" aria-label="Mandi Market Sections">
+        <div class="mandi-workspace-subnav-container" role="tablist">
+            <button type="button" class="mandi-subnav-tab active" data-subtab="prices" id="mandiTab_prices" role="tab" aria-selected="true" aria-controls="mandiSubtabContent_prices" onclick="switchMandiSubtab('prices')">
+                <i class="fas fa-store" aria-hidden="true"></i> <span>Market Prices</span>
+            </button>
+            <button type="button" class="mandi-subnav-tab" data-subtab="trends" id="mandiTab_trends" role="tab" aria-selected="false" aria-controls="mandiSubtabContent_trends" onclick="switchMandiSubtab('trends')">
+                <i class="fas fa-arrow-trend-up" aria-hidden="true"></i> <span>Price Trends</span>
+            </button>
+            <button type="button" class="mandi-subnav-tab" data-subtab="alerts" id="mandiTab_alerts" role="tab" aria-selected="false" aria-controls="mandiSubtabContent_alerts" onclick="switchMandiSubtab('alerts')">
+                <i class="fas fa-bell" aria-hidden="true"></i> <span>Price Alerts</span>
+            </button>
+            <button type="button" class="mandi-subnav-tab" data-subtab="updates" id="mandiTab_updates" role="tab" aria-selected="false" aria-controls="mandiSubtabContent_updates" onclick="switchMandiSubtab('updates')">
+                <i class="fas fa-rotate" aria-hidden="true"></i> <span>Data Updates</span>
+            </button>
+        </div>
+    </nav>
+
     <!-- Main Container -->
     <div class="page-container">
+
+        <!-- Subsection 1: Market Prices (Reusing the entire existing Mandi Market UI unchanged) -->
+        <div id="mandiSubtabContent_prices" class="mandi-subtab-pane active" role="tabpanel" aria-labelledby="mandiTab_prices">
         
         <!-- Header Row -->
         <div class="page-header-row">
@@ -1900,9 +1964,12 @@
                     <div class="meta-pill-icon"><i class="far fa-clock"></i></div>
                     <div class="meta-pill-text">
                         <div class="label">Last Updated</div>
-                        <div class="val" id="lastUpdatedHeader">Today, 08:30 AM</div>
+                        <div class="val" id="lastUpdatedHeader">--</div>
                     </div>
                 </div>
+                <button type="button" id="btnOpenPostListing" class="btn btn-primary" onclick="openPostListingModal()" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.15rem; background: var(--brand-primary, #16a34a); color: white; border: none; border-radius: 9999px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <i class="fas fa-plus-circle"></i> <span>Post Listing</span>
+                </button>
             </div>
         </div>
 
@@ -1911,32 +1978,59 @@
             <div class="stat-item">
                 <div class="stat-icon-wrap"><img src="/assets/icons/market.png" alt="Active Mandis" class="kv-icon kv-icon-md"></div>
                 <div class="stat-data">
-                    <div class="stat-number" id="statActiveMandis">1,090+</div>
+                    <div class="stat-number" id="statActiveMandis">--</div>
                     <div class="stat-label" data-i18n="mkt_active_mandis">Active Mandis</div>
                 </div>
             </div>
             <div class="stat-item">
                 <div class="stat-icon-wrap"><img src="/assets/icons/location-pin.png" alt="States Covered" class="kv-icon kv-icon-md"></div>
                 <div class="stat-data">
-                    <div class="stat-number" id="statStatesCovered">21</div>
+                    <div class="stat-number" id="statStatesCovered">--</div>
                     <div class="stat-label" data-i18n="mkt_states_covered">States Covered</div>
                 </div>
             </div>
             <div class="stat-item">
                 <div class="stat-icon-wrap"><img src="/assets/icons/seedling.png" alt="Commodities" class="kv-icon kv-icon-md"></div>
                 <div class="stat-data">
-                    <div class="stat-number" id="statCommodities">160+</div>
+                    <div class="stat-number" id="statCommodities">--</div>
                     <div class="stat-label" data-i18n="mkt_commodities">Commodities</div>
                 </div>
             </div>
             <div class="stat-item">
                 <div class="stat-icon-wrap"><img src="/assets/icons/check.png" alt="Latest Price Date" class="kv-icon kv-icon-md"></div>
                 <div class="stat-data">
-                    <div class="stat-number" id="statLatestDate" style="font-size: 1.25rem;">24 Aug 2026</div>
+                    <div class="stat-number" id="statLatestDate" style="font-size: 1.25rem;">--</div>
                     <div class="stat-label">Latest Price Date</div>
                 </div>
             </div>
         </div>
+        <script>
+            // Hydrate cached summary stats synchronously before first paint to prevent stale placeholder flash
+            (function() {
+                try {
+                    var cached = JSON.parse(localStorage.getItem('krishi_mandi_summary_cache') || 'null');
+                    if (!cached) return;
+                    if (cached.marketsCount != null) document.getElementById('statActiveMandis').innerText = Number(cached.marketsCount).toLocaleString() + '+';
+                    if (cached.statesCount != null) document.getElementById('statStatesCovered').innerText = cached.statesCount;
+                    if (cached.commoditiesCount != null) document.getElementById('statCommodities').innerText = Number(cached.commoditiesCount).toLocaleString() + '+';
+                    if (cached.latestArrivalDate) {
+                        var m = String(cached.latestArrivalDate).match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        var d = m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(cached.latestArrivalDate);
+                        if (!isNaN(d.getTime())) {
+                            document.getElementById('statLatestDate').innerText = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                        }
+                    }
+                    if (cached.lastSuccessfulSync) {
+                        var sd = new Date(cached.lastSuccessfulSync);
+                        if (!isNaN(sd.getTime())) {
+                            var sf = sd.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                            var st = sd.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                            document.getElementById('lastUpdatedHeader').innerText = sf + ', ' + st;
+                        }
+                    }
+                } catch (e) {}
+            })();
+        </script>
 
         <!-- Clean White Filter Panel -->
         <div class="filter-card">
@@ -2012,6 +2106,12 @@
             <!-- Left Main Column (Cards / Table) -->
             <div class="main-content-column">
                 
+                <!-- Stale Market Data Notice Banner -->
+                <div id="staleMarketDataBanner" class="stale-market-banner" style="display: none;">
+                    <i class="fas fa-clock-rotate-left"></i>
+                    <span id="staleMarketDataText">Prices last updated -- (-- days ago)</span>
+                </div>
+
                 <div class="section-headline-bar">
                     <div>
                         <h2 id="mainSectionTitle">Today's Mandi Prices</h2>
@@ -2115,7 +2215,7 @@
                         </div>
                     </div>
                     <div class="highlight-item">
-                        <div class="highlight-icon"><i class="fas fa-shield-check"></i></div>
+                        <div class="highlight-icon"><i class="fas fa-shield-halved"></i></div>
                         <div class="highlight-text">
                             <h4><span data-i18n="mkt_highlight_3_title">Direct Farmer Listings</span></h4>
                             <p><span data-i18n="mkt_highlight_3_desc">Connect peer-to-peer with verified local farmers and FPOs.</span></p>
@@ -2132,6 +2232,17 @@
             </div>
 
         </div>
+        </div>
+        <!-- End of Subsection 2: Market Prices -->
+
+        <!-- Subsection 3: Price Trends -->
+        <div id="mandiSubtabContent_trends" class="mandi-subtab-pane" style="display: none;" role="tabpanel" aria-labelledby="mandiTab_trends"></div>
+
+        <!-- Subsection 4: Price Alerts -->
+        <div id="mandiSubtabContent_alerts" class="mandi-subtab-pane" style="display: none;" role="tabpanel" aria-labelledby="mandiTab_alerts"></div>
+
+        <!-- Subsection 5: Data Updates -->
+        <div id="mandiSubtabContent_updates" class="mandi-subtab-pane" style="display: none;" role="tabpanel" aria-labelledby="mandiTab_updates"></div>
 
     </div>
 
@@ -2153,10 +2264,85 @@
         </div>
     </div>
 
+    <!-- Modal for Posting New Listing -->
+    <div class="app-modal-overlay" id="postListingModal">
+        <div class="app-modal-box" style="max-width: 540px;">
+            <button class="app-modal-close" onclick="closeModal('postListingModal')">&times;</button>
+            <h2 style="font-size: 1.3rem; margin-bottom: 0.4rem;"><i class="fas fa-plus-circle" style="color: var(--brand-primary, #16a34a);"></i> Post New Listing</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem;">Publish your agricultural produce or requirement to the marketplace.</p>
+            <form id="postListingForm" onsubmit="handlePostListingSubmit(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Listing Type</label>
+                        <select id="listingType" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                            <option value="SELL">Sell Produce</option>
+                            <option value="BUY">Buy Requirement</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Commodity *</label>
+                        <input type="text" id="listingCommodity" required placeholder="e.g. Tomato, Wheat" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Variety</label>
+                        <input type="text" id="listingVariety" placeholder="e.g. Hybrid, Desi" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);" value="Standard">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Contact Phone *</label>
+                        <input type="tel" id="listingPhone" required placeholder="10-digit number" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Quantity (Quintals) *</label>
+                        <input type="number" id="listingQuantity" required min="0.1" step="any" placeholder="e.g. 50" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Price per Quintal (₹) *</label>
+                        <input type="number" id="listingPrice" required min="1" step="any" placeholder="e.g. 2400" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">City / Market</label>
+                        <input type="text" id="listingCity" placeholder="e.g. Bengaluru" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">State</label>
+                        <input type="text" id="listingState" placeholder="e.g. Karnataka" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                    </div>
+                </div>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Description / Notes</label>
+                    <textarea id="listingDescription" rows="2" placeholder="Quality details, harvest date, packing terms..." class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);"></textarea>
+                </div>
+                <div id="listingFormMsg" style="display: none; padding: 0.5rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 0.75rem;"></div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                    <button type="button" class="btn" onclick="closeModal('postListingModal')" style="padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: transparent; cursor: pointer;">Cancel</button>
+                    <button type="submit" id="btnSubmitListing" class="btn btn-primary" style="padding: 0.5rem 1.25rem; background: var(--brand-primary, #16a34a); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
+                        <i class="fas fa-paper-plane"></i> Publish Listing
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="assets/js/app.js"></script>
     <script src="assets/js/commodityImages.js"></script>
     <script>
         window.API_BASE_URL = window.API_BASE_URL || '/api';
+        
+        var escapeHtml = window.escapeHtml || function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        };
         
         // Primary Popular Categories for Navigation Strip
         const PRIMARY_CATEGORIES = [
@@ -2252,7 +2438,7 @@
                 const authBtn = document.getElementById('navAuthBtn') || document.getElementById('profileDropdownBtn');
                 if (authBtn && farmer.name) {
                     const firstName = (farmer.name || 'Farmer').split(' ')[0];
-                    authBtn.innerHTML = `<i class="fas fa-user"></i> <span>${firstName}</span>`;
+                    authBtn.innerHTML = `<i class="fas fa-user"></i> <span>${escapeHtml(firstName)}</span>`;
                 }
                 if (farmer.city || farmer.state || farmer.district) {
                     farmerLocation.city = formatShortLocation(farmer);
@@ -2320,6 +2506,38 @@
                 );
             }
         }
+
+        function handleMarketplaceLocationUpdate(newLoc) {
+            if (!newLoc) return;
+            const f = JSON.parse(localStorage.getItem('farmer') || '{}');
+            const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+
+            const city = newLoc.city || f.city || savedGps.city || 'Bengaluru';
+            const state = newLoc.state || f.state || savedGps.state || '';
+            const district = newLoc.district || f.district || savedGps.district || '';
+            const lat = parseFloat(newLoc.lat || (f.location?.coordinates?.[1]) || f.latitude || savedGps.lat || 12.9716);
+            const lon = parseFloat(newLoc.lon || (f.location?.coordinates?.[0]) || f.longitude || savedGps.lon || 77.5946);
+
+            farmerLocation.city = formatShortLocation({ city, state, district });
+            farmerLocation.lat = lat;
+            farmerLocation.lon = lon;
+
+            const locHdr = document.getElementById('userLocationHeader');
+            if (locHdr) locHdr.innerText = farmerLocation.city;
+
+            loadNearbyMarkets();
+            loadMandiPrices(1);
+        }
+
+        window.addEventListener('locationchanged', (e) => handleMarketplaceLocationUpdate(e.detail));
+        window.addEventListener('krishi:locationUpdated', (e) => handleMarketplaceLocationUpdate(e.detail));
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'krishi_location_updated_at' || e.key === 'farmer' || e.key === 'farmer_gps_location') {
+                const f = JSON.parse(localStorage.getItem('farmer') || '{}');
+                const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+                handleMarketplaceLocationUpdate({ ...savedGps, ...f });
+            }
+        });
 
         // Initialize Page
         document.addEventListener('DOMContentLoaded', async () => {
@@ -2684,7 +2902,7 @@
                 const safeCat = (cat.name || '').replace(/'/g, "\\'");
                 return `
                     <div class="category-pill" onclick="selectCategory(this, '${cat.slug}')">
-                        <img class="category-thumb" src="${imgUrl}" alt="${cat.name}" loading="lazy" onerror="CommodityImageService.handleImageError(this, '${safeCat}')">
+                        <img class="category-thumb" src="${imgUrl}" alt="${escapeHtml(cat.name)}" width="48" height="48" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCat}')">
                         <span>${cat.name}</span>
                     </div>
                 `;
@@ -2698,20 +2916,72 @@
             loadMandiPrices(1);
         }
 
+        // Check if market prices data is stale (> 3 days old)
+        function checkMarketDataFreshness(latestDateStr) {
+            if (!latestDateStr) return;
+            const arrivalDate = (function(s) { const m = s && s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(s); })(latestDateStr);
+            const today = new Date();
+            // Compare calendar days
+            const diffTime = Math.max(0, today.setHours(0,0,0,0) - arrivalDate.setHours(0,0,0,0));
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            const banner = document.getElementById('staleMarketDataBanner');
+            const textEl = document.getElementById('staleMarketDataText');
+            const mainTitle = document.getElementById('mainSectionTitle');
+
+            if (diffDays > 3) {
+                window.isMarketDataStale = true;
+                window.marketDataStaleDays = diffDays;
+                window.marketDataLatestDate = latestDateStr;
+
+                const formattedDate = arrivalDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                if (banner) {
+                    banner.style.display = 'flex';
+                    if (textEl) textEl.textContent = `Prices last updated ${formattedDate} (${diffDays} days ago)`;
+                }
+                if (mainTitle && currentMarketType === 'mandi') {
+                    mainTitle.innerText = "Latest Mandi Prices";
+                }
+            } else {
+                window.isMarketDataStale = false;
+                if (banner) banner.style.display = 'none';
+                if (mainTitle && currentMarketType === 'mandi') {
+                    mainTitle.innerText = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_reported_daily_title') : "Today's Mandi Prices";
+                }
+            }
+        }
+        window.checkMarketDataFreshness = checkMarketDataFreshness;
+
         // Summary Stats
         async function loadSummaryStats() {
             try {
                 const res = await fetch(`${API_BASE_URL}/market-prices/summary`);
                 const data = await res.json();
                 if (data.summary) {
-                    document.getElementById('statActiveMandis').innerText = (data.summary.marketsCount || 1090).toLocaleString() + '+';
-                    document.getElementById('statStatesCovered').innerText = data.summary.statesCount || 21;
-                    document.getElementById('statCommodities').innerText = (data.summary.commoditiesCount || 160).toLocaleString() + '+';
+                    try { localStorage.setItem('krishi_mandi_summary_cache', JSON.stringify(data.summary)); } catch (_) {}
+                    document.getElementById('statActiveMandis').innerText = (data.summary.marketsCount ?? 0).toLocaleString() + '+';
+                    document.getElementById('statStatesCovered').innerText = data.summary.statesCount ?? 0;
+                    document.getElementById('statCommodities').innerText = (data.summary.commoditiesCount ?? 0).toLocaleString() + '+';
                     if (data.summary.latestArrivalDate) {
-                        const d = new Date(data.summary.latestArrivalDate);
+                        const d = (function(s) { const m = s && s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(s); })(data.summary.latestArrivalDate);
                         const dateFormatted = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
                         document.getElementById('statLatestDate').innerText = dateFormatted;
-                        document.getElementById('lastUpdatedHeader').innerText = `${dateFormatted}, 08:30 AM`;
+                        const lastHeaderEl = document.getElementById('lastUpdatedHeader');
+                        if (lastHeaderEl) {
+                            if (data.summary.lastSuccessfulSync) {
+                                const syncDate = new Date(data.summary.lastSuccessfulSync);
+                                if (!isNaN(syncDate.getTime())) {
+                                    const syncFormatted = syncDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                                    const syncTime = syncDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                                    lastHeaderEl.innerText = `${syncFormatted}, ${syncTime}`;
+                                } else {
+                                    lastHeaderEl.innerText = `${dateFormatted}, 08:30 AM`;
+                                }
+                            } else {
+                                lastHeaderEl.innerText = `${dateFormatted}, 08:30 AM`;
+                            }
+                        }
+                        checkMarketDataFreshness(data.summary.latestArrivalDate);
                     }
                 }
             } catch (e) {
@@ -2751,7 +3021,8 @@
             const titleEl = document.getElementById('mainSectionTitle');
             const subEl = document.getElementById('mainSectionSubtitle');
             if (val === 'mandi') {
-                if (titleEl) titleEl.innerText = typeof t === 'function' ? (t('mkt_reported_daily_title') || "Today's Mandi Prices") : "Today's Mandi Prices";
+                const defaultTitle = window.isMarketDataStale ? "Latest Mandi Prices" : "Today's Mandi Prices";
+                if (titleEl) titleEl.innerText = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_reported_daily_title') : defaultTitle;
                 if (subEl) subEl.innerHTML = '<span data-i18n="mkt_reported_daily">' + (typeof t === 'function' ? t('mkt_reported_daily') : 'Reported daily mandi prices from across India') + '</span>';
             } else if (val === 'sell') {
                 if (titleEl) titleEl.innerText = "Farmer Sell Offers";
@@ -2816,6 +3087,59 @@
             const search = document.getElementById('filterSearch').value.trim();
             const sort = document.getElementById('sortSelect').value;
 
+            if (currentMarketType === 'sell' || currentMarketType === 'buy') {
+                const listingType = currentMarketType === 'sell' ? 'SELL' : 'BUY';
+                let lUrl = `${API_BASE_URL}/marketplace/listings?type=${listingType}&page=${page}&limit=16`;
+                if (state) lUrl += `&state=${encodeURIComponent(state)}`;
+                if (commodity) lUrl += `&commodity=${encodeURIComponent(commodity)}`;
+
+                try {
+                    const token = localStorage.getItem('token');
+                    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+                    const res = await fetch(lUrl, { signal: mandiAbortController.signal, headers });
+                    const data = await res.json();
+                    loader.style.display = 'none';
+
+                    let items = Array.isArray(data.listings) ? data.listings : [];
+                    if (search) {
+                        const q = search.toLowerCase();
+                        items = items.filter(l =>
+                            (l.commodity || '').toLowerCase().includes(q) ||
+                            (l.city || '').toLowerCase().includes(q) ||
+                            (l.state || '').toLowerCase().includes(q) ||
+                            (l.description || '').toLowerCase().includes(q)
+                        );
+                    }
+
+                    if (items.length === 0) {
+                        emptyState.style.display = 'block';
+                        paginationBar.style.display = 'none';
+                        return;
+                    }
+
+                    cardsContainer.innerHTML = items.map(l => renderListingCard(l)).join('');
+                    if (window.revealNewElements) window.revealNewElements(cardsContainer);
+                    tableBody.innerHTML = items.map(l => renderListingTableRow(l)).join('');
+
+                    if (currentViewMode === 'grid') {
+                        cardsContainer.style.display = 'grid';
+                    } else {
+                        tableContainer.style.display = 'block';
+                    }
+
+                    totalPages = Math.max(1, Math.ceil((data.total || items.length) / 16));
+                    document.getElementById('pageCounterText').innerText = `Page ${page} of ${totalPages} (${(data.total || items.length).toLocaleString()} Listings)`;
+                    document.getElementById('btnPagePrev').disabled = page <= 1;
+                    document.getElementById('btnPageNext').disabled = page >= totalPages;
+                    paginationBar.style.display = totalPages > 1 ? 'flex' : 'none';
+                } catch (err) {
+                    if (err.name === 'AbortError') return;
+                    loader.style.display = 'none';
+                    emptyState.style.display = 'block';
+                }
+                return;
+            }
+
             let url = `${API_BASE_URL}/market-prices?page=${page}&limit=16&sort=${sort}`;
             if (state) url += `&state=${encodeURIComponent(state)}`;
             if (district) url += `&district=${encodeURIComponent(district)}`;
@@ -2862,53 +3186,121 @@
             }
         }
 
+        // Render Single Community Listing Card (SELL / BUY)
+        function renderListingCard(l) {
+            const safeComm = escapeHtml(l.commodity || '');
+            const imgUrl = CommodityImageService.getCommodityImageUrl(l.commodity);
+            const safeCommodityAttr = (l.commodity || '').replace(/'/g, "\\'");
+            const isSell = String(l.type || '').toUpperCase() === 'SELL';
+            const badgeText = isSell ? 'Farmer Sell Offer' : 'Buyer Requirement';
+            const postedDate = l.created_at ? String(l.created_at).split('T')[0] : '';
+
+            return `
+                <div class="commodity-card">
+                    <div class="card-image-box">
+                        <img class="card-real-img" src="${imgUrl}" alt="${safeComm}" width="280" height="160" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
+                        <div class="card-top-badge">${badgeText}</div>
+                        <div class="card-date-badge">${escapeHtml(postedDate)}</div>
+                    </div>
+                    <div class="card-content">
+                        <div class="card-title-row">
+                            <div class="card-commodity-name">${safeComm}</div>
+                            <span class="card-grade-tag">${escapeHtml(l.quantity_qtl || 0)} Qtl</span>
+                        </div>
+                        <div class="card-variety-subtitle">${escapeHtml(l.variety || 'Standard')}${l.farmer_name ? ' • ' + escapeHtml(l.farmer_name) : ''}</div>
+                        <div class="card-price-headline">
+                            <div class="card-modal-price">₹${Number(l.price_per_qtl || 0).toLocaleString()} <span class="card-unit-label">/ Quintal</span></div>
+                        </div>
+                        <div class="card-market-meta">
+                            <i class="fas fa-location-dot"></i>
+                            <div>
+                                <div class="market-name">${escapeHtml(l.city || 'Local Market')}${l.state ? ', ' + escapeHtml(l.state) : ''}</div>
+                                <div>${l.description ? escapeHtml(l.description) : 'Direct farmer/buyer listing'}</div>
+                            </div>
+                        </div>
+                        <div class="card-market-meta" style="margin-top: 0.35rem;">
+                            <i class="fas fa-phone"></i>
+                            <div><strong>${escapeHtml(l.contact_phone || 'N/A')}</strong></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderListingTableRow(l) {
+            const safeComm = escapeHtml(l.commodity || '');
+            const imgUrl = CommodityImageService.getCommodityImageUrl(l.commodity);
+            const safeCommodityAttr = (l.commodity || '').replace(/'/g, "\\'");
+            const postedDate = l.created_at ? String(l.created_at).split('T')[0] : '';
+            return `
+                <tr>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.65rem;">
+                            <img src="${imgUrl}" alt="${safeCommodityAttr}" width="36" height="36" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
+                            <strong>${safeComm}</strong>
+                        </div>
+                    </td>
+                    <td>
+                        <strong>${escapeHtml(l.city || 'Local')}</strong><br>
+                        <span style="color: var(--text-muted); font-size: 0.78rem;">${escapeHtml(l.state || '')}</span>
+                    </td>
+                    <td>${escapeHtml(l.variety || 'Standard')} <span class="card-grade-tag">${escapeHtml(l.quantity_qtl || 0)} Qtl</span></td>
+                    <td><strong style="color: var(--primary); font-size: 1rem;">₹${Number(l.price_per_qtl || 0).toLocaleString()}</strong></td>
+                    <td style="color: var(--text-muted); font-size: 0.82rem;">${escapeHtml(l.contact_phone || '')}</td>
+                    <td>${escapeHtml(postedDate)}</td>
+                    <td><span class="card-grade-tag">${escapeHtml(l.type || 'SELL')}</span></td>
+                </tr>
+            `;
+        }
+
         // Render Single Realistic Commodity Card
         function renderCommodityCard(r) {
+            const safeComm = escapeHtml(r.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(r.commodity);
             const distText = r.formatted_distance || formatNaturalDistanceUI(r.distance_km, r.distance_meters);
-            const distBadge = (distText && r.distance_km != null) ? `<div class="card-distance-tag"><i class="fas fa-location-arrow"></i> ${distText}</div>` : '';
-            const safeCommodity = (r.commodity || '').replace(/'/g, "\\'");
+            const distBadge = (distText && r.distance_km != null) ? `<div class="card-distance-tag"><i class="fas fa-location-arrow"></i> ${escapeHtml(distText)}</div>` : '';
+            const safeCommodityAttr = (r.commodity || '').replace(/'/g, "\\'");
             const safeObj = JSON.stringify(r).replace(/'/g, "&#39;");
 
             return `
                 <div class="commodity-card">
                     <div class="card-image-box">
-                        <img class="card-real-img" src="${imgUrl}" alt="${r.commodity}" loading="lazy" onerror="CommodityImageService.handleImageError(this, '${safeCommodity}')">
+                        <img class="card-real-img" src="${imgUrl}" alt="${safeComm}" width="280" height="160" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
                         <div class="card-top-badge">${getMarketplaceText('mkt_market_price_badge')}</div>
-                        <div class="card-date-badge">${r.arrival_date}</div>
+                        <div class="card-date-badge">${escapeHtml(r.arrival_date)}</div>
                         ${distBadge}
                     </div>
                     <div class="card-content">
                         <div class="card-title-row">
-                            <div class="card-commodity-name">${r.commodity}</div>
-                            <span class="card-grade-tag">${r.grade || 'FAQ'}</span>
+                            <div class="card-commodity-name">${safeComm}</div>
+                            <span class="card-grade-tag">${escapeHtml(r.grade || 'FAQ')}</span>
                         </div>
-                        <div class="card-variety-subtitle">${r.variety || 'Local Variety'}</div>
+                        <div class="card-variety-subtitle">${escapeHtml(r.variety || 'Local Variety')}</div>
 
                         <div class="card-price-headline">
-                            <div class="card-modal-price">₹${r.modal_price.toLocaleString()} <span class="card-unit-label">${getMarketplaceText('mkt_per_quintal')}</span></div>
+                            <div class="card-modal-price">₹${Number(r.modal_price || 0).toLocaleString()} <span class="card-unit-label">${getMarketplaceText('mkt_per_quintal')}</span></div>
                         </div>
 
                         <div class="price-range-strip">
                             <div class="range-col">
                                 <span class="lbl">Min</span>
-                                <span class="val">₹${r.min_price.toLocaleString()}</span>
+                                <span class="val">₹${Number(r.min_price || 0).toLocaleString()}</span>
                             </div>
                             <div class="range-col">
                                 <span class="lbl">Modal</span>
-                                <span class="val">₹${r.modal_price.toLocaleString()}</span>
+                                <span class="val">₹${Number(r.modal_price || 0).toLocaleString()}</span>
                             </div>
                             <div class="range-col">
                                 <span class="lbl">Max</span>
-                                <span class="val">₹${r.max_price.toLocaleString()}</span>
+                                <span class="val">₹${Number(r.max_price || 0).toLocaleString()}</span>
                             </div>
                         </div>
 
                         <div class="card-market-meta">
                             <i class="fas fa-location-dot"></i>
                             <div>
-                                <div class="market-name">${r.market}</div>
-                                <div>${r.district}, ${r.state}</div>
+                                <div class="market-name">${escapeHtml(r.market)}</div>
+                                <div>${escapeHtml(r.district)}, ${escapeHtml(r.state)}</div>
                             </div>
                         </div>
 
@@ -2922,25 +3314,26 @@
 
         // Render Table Row
         function renderTableRow(r) {
+            const safeComm = escapeHtml(r.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(r.commodity);
-            const safeCommodity = (r.commodity || '').replace(/'/g, "\\'");
+            const safeCommodityAttr = (r.commodity || '').replace(/'/g, "\\'");
             const safeObj = JSON.stringify(r).replace(/'/g, "&#39;");
             return `
                 <tr>
                     <td>
                         <div style="display: flex; align-items: center; gap: 0.65rem;">
-                            <img src="${imgUrl}" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;" onerror="CommodityImageService.handleImageError(this, '${safeCommodity}')" loading="lazy">
-                            <strong>${r.commodity}</strong>
+                            <img src="${imgUrl}" alt="${safeCommodityAttr}" width="36" height="36" style="width: 36px; height: 36px; border-radius: 6px; object-fit: cover;" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
+                            <strong>${safeComm}</strong>
                         </div>
                     </td>
                     <td>
-                        <strong>${r.market}</strong><br>
-                        <span style="color: var(--text-muted); font-size: 0.78rem;">${r.district}, ${r.state}</span>
+                        <strong>${escapeHtml(r.market)}</strong><br>
+                        <span style="color: var(--text-muted); font-size: 0.78rem;">${escapeHtml(r.district)}, ${escapeHtml(r.state)}</span>
                     </td>
-                    <td>${r.variety || 'Standard'} <span class="card-grade-tag">${r.grade || 'FAQ'}</span></td>
-                    <td><strong style="color: var(--primary); font-size: 1rem;">₹${r.modal_price.toLocaleString()}</strong></td>
-                    <td style="color: var(--text-muted); font-size: 0.82rem;">₹${r.min_price.toLocaleString()} - ₹${r.max_price.toLocaleString()}</td>
-                    <td>${r.arrival_date}</td>
+                    <td>${escapeHtml(r.variety || 'Standard')} <span class="card-grade-tag">${escapeHtml(r.grade || 'FAQ')}</span></td>
+                    <td><strong style="color: var(--primary); font-size: 1rem;">₹${Number(r.modal_price || 0).toLocaleString()}</strong></td>
+                    <td style="color: var(--text-muted); font-size: 0.82rem;">₹${Number(r.min_price || 0).toLocaleString()} - ₹${Number(r.max_price || 0).toLocaleString()}</td>
+                    <td>${escapeHtml(r.arrival_date)}</td>
                     <td>
                         <button class="btn-filter-reset" onclick='openPriceDetailsModal(${safeObj})' style="height: 32px; padding: 0 0.6rem; font-size: 0.8rem;">
                             Details
@@ -2993,7 +3386,7 @@
 
                     return `
                         <div class="nearby-item" onclick="filterBySelectedMarket('${safeMarket}', '${safeState}')">
-                            <img class="nearby-thumb" src="${imgUrl}" alt="${m.commodity}" loading="lazy" onerror="CommodityImageService.handleImageError(this, '${safeCommodity}')">
+                            <img class="nearby-thumb" src="${imgUrl}" alt="${escapeHtml(m.commodity)}" width="50" height="50" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodity}')">
                             <div class="nearby-info">
                                 <div class="nearby-name">${m.market}</div>
                                 <div class="nearby-loc">${locationLabel}</div>
@@ -3063,38 +3456,40 @@
         // ================= PRICE DETAILS & CHART MODAL =================
         async function openPriceDetailsModal(r) {
             const modalBody = document.getElementById('modalBody');
+            const safeComm = escapeHtml(r.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(r.commodity);
-            const safeCommodity = (r.commodity || '').replace(/'/g, "\\'");
+            const safeCommodityAttr = escapeHtml(r.commodity || '').replace(/'/g, '&#39;');
+            const safeStateAttr = escapeHtml(r.state || '').replace(/'/g, '&#39;');
 
             modalBody.innerHTML = `
                 <div style="display: flex; gap: 1.2rem; align-items: center; margin-bottom: 1.5rem;">
-                    <img src="${imgUrl}" style="width: 72px; height: 72px; border-radius: 12px; object-fit: cover; box-shadow: var(--shadow-sm);" onerror="CommodityImageService.handleImageError(this, '${safeCommodity}')" loading="lazy">
+                    <img src="${imgUrl}" alt="${safeCommodityAttr}" width="72" height="72" style="width: 72px; height: 72px; border-radius: 12px; object-fit: cover; box-shadow: var(--shadow-sm);" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
                     <div>
-                        <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); line-height: 1.2;">${r.commodity}</h2>
-                        <div style="font-size: 0.9rem; color: var(--text-muted);">${r.variety || 'Standard Variety'} • Grade: <strong>${r.grade || 'FAQ'}</strong></div>
-                        <div style="font-size: 0.85rem; color: var(--text-muted);"><i class="fas fa-location-dot" style="color: var(--primary);"></i> ${r.market} APMC, ${r.district}, ${r.state}</div>
+                        <h2 style="font-size: 1.4rem; font-weight: 800; color: var(--text-main); line-height: 1.2;">${safeComm}</h2>
+                        <div style="font-size: 0.9rem; color: var(--text-muted);">${escapeHtml(r.variety || 'Standard Variety')} • Grade: <strong>${escapeHtml(r.grade || 'FAQ')}</strong></div>
+                        <div style="font-size: 0.85rem; color: var(--text-muted);"><i class="fas fa-location-dot" style="color: var(--primary);"></i> ${escapeHtml(r.market)} APMC, ${escapeHtml(r.district)}, ${escapeHtml(r.state)}</div>
                     </div>
                 </div>
 
                 <div style="background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-md); padding: 1rem; text-align: center; margin-bottom: 1.5rem;">
-                    <div style="font-size: 2rem; font-weight: 800; color: var(--primary-dark);">₹${r.modal_price.toLocaleString()} <span style="font-size: 1rem; font-weight: 600;">${getMarketplaceText('mkt_per_quintal')}</span></div>
+                    <div style="font-size: 2rem; font-weight: 800; color: var(--primary-dark);">₹${Number(r.modal_price || 0).toLocaleString()} <span style="font-size: 1rem; font-weight: 600;">${getMarketplaceText('mkt_per_quintal')}</span></div>
                     <div style="font-size: 0.82rem; font-weight: 600; color: var(--primary-dark);">${getMarketplaceText('mkt_modal_price')}</div>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
                     <div style="background: var(--bg-subtle); padding: 0.85rem; border-radius: var(--radius-sm); text-align: center;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${getMarketplaceText('mkt_min_price')}</div>
-                        <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-main);">₹${r.min_price.toLocaleString()}</div>
+                        <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-main);">₹${Number(r.min_price || 0).toLocaleString()}</div>
                     </div>
                     <div style="background: var(--bg-subtle); padding: 0.85rem; border-radius: var(--radius-sm); text-align: center;">
                         <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">${getMarketplaceText('mkt_max_price')}</div>
-                        <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-main);">₹${r.max_price.toLocaleString()}</div>
+                        <div style="font-size: 1.2rem; font-weight: 800; color: var(--text-main);">₹${Number(r.max_price || 0).toLocaleString()}</div>
                     </div>
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                     <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main);"><i class="fas fa-chart-area" style="color: var(--primary);"></i> Price Trend Analysis</h4>
-                    <button class="btn-filter-reset" onclick="openRegionalCompare('${r.commodity}', '${r.state}')" style="height: 32px; padding: 0 0.8rem; font-size: 0.8rem;">
+                    <button class="btn-filter-reset" onclick="openRegionalCompare('${safeCommodityAttr}', '${safeStateAttr}')" style="height: 32px; padding: 0 0.8rem; font-size: 0.8rem;">
                         <i class="fas fa-scale-balanced"></i> ${getMarketplaceText('mkt_btn_compare')}
                     </button>
                 </div>
@@ -3104,7 +3499,7 @@
                 </div>
 
                 <div class="disclaimer-card">
-                    <p><strong><i class="fas fa-circle-check" style="color: var(--primary);"></i> Verified Arrival:</strong> Reported on ${r.arrival_date} via Agmarknet Government Portal.</p>
+                    <p><strong><i class="fas fa-circle-check" style="color: var(--primary);"></i> Verified Arrival:</strong> Reported on ${escapeHtml(r.arrival_date)} via Agmarknet Government Portal.</p>
                 </div>
             `;
 
@@ -3213,8 +3608,105 @@
             }
         }
 
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('active');
+        }
+
         function closeModal(id) {
-            document.getElementById(id).classList.remove('active');
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('active');
+        }
+
+        function openPostListingModal() {
+            const farmer = JSON.parse(localStorage.getItem('farmer') || 'null');
+            if (farmer) {
+                if (farmer.phone && document.getElementById('listingPhone')) {
+                    document.getElementById('listingPhone').value = farmer.phone;
+                }
+                if (farmer.city && document.getElementById('listingCity')) {
+                    document.getElementById('listingCity').value = farmer.city;
+                }
+                if (farmer.state && document.getElementById('listingState')) {
+                    document.getElementById('listingState').value = farmer.state;
+                }
+            }
+            openModal('postListingModal');
+        }
+
+        async function postNewListing(listingData) {
+            let payload = listingData;
+            if (!payload || payload instanceof Event) {
+                if (payload && payload.preventDefault) payload.preventDefault();
+                payload = {
+                    type: document.getElementById('listingType')?.value || 'SELL',
+                    commodity: document.getElementById('listingCommodity')?.value?.trim() || '',
+                    variety: document.getElementById('listingVariety')?.value?.trim() || 'Standard',
+                    quantityQtl: parseFloat(document.getElementById('listingQuantity')?.value) || 0,
+                    pricePerQtl: parseFloat(document.getElementById('listingPrice')?.value) || 0,
+                    contactPhone: document.getElementById('listingPhone')?.value?.trim() || '',
+                    city: document.getElementById('listingCity')?.value?.trim() || (farmerLocation && farmerLocation.city ? farmerLocation.city.split(',')[0].trim() : 'Bengaluru'),
+                    state: document.getElementById('listingState')?.value?.trim() || (farmerLocation && farmerLocation.city ? (farmerLocation.city.split(',')[1] || '').trim() : 'Karnataka'),
+                    description: document.getElementById('listingDescription')?.value?.trim() || ''
+                };
+            }
+
+            const response = await apiFetch(`${API_BASE_URL}/marketplace/listings`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            return response;
+        }
+
+        async function handlePostListingSubmit(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const msgEl = document.getElementById('listingFormMsg');
+            const submitBtn = document.getElementById('btnSubmitListing');
+            if (submitBtn) submitBtn.disabled = true;
+            if (msgEl) {
+                msgEl.style.display = 'block';
+                msgEl.style.background = 'rgba(59, 130, 246, 0.1)';
+                msgEl.style.color = '#3b82f6';
+                msgEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting listing...';
+            }
+
+            try {
+                const res = await postNewListing();
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    if (msgEl) {
+                        msgEl.style.background = 'rgba(34, 197, 94, 0.1)';
+                        msgEl.style.color = '#16a34a';
+                        msgEl.innerHTML = '<i class="fas fa-check-circle"></i> ' + escapeHtml(data.message || 'Listing published successfully!');
+                    }
+                    setTimeout(() => {
+                        closeModal('postListingModal');
+                        if (msgEl) msgEl.style.display = 'none';
+                        if (document.getElementById('postListingForm')) document.getElementById('postListingForm').reset();
+                        if (currentMarketType === 'sell' || currentMarketType === 'buy') {
+                            loadMandiPrices(1);
+                        }
+                    }, 1200);
+                } else {
+                    if (msgEl) {
+                        msgEl.style.background = 'rgba(239, 68, 68, 0.1)';
+                        msgEl.style.color = '#ef4444';
+                        msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + escapeHtml(data.error || 'Failed to publish listing.');
+                    }
+                }
+            } catch (err) {
+                if (msgEl) {
+                    msgEl.style.background = 'rgba(239, 68, 68, 0.1)';
+                    msgEl.style.color = '#ef4444';
+                    msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Error: ' + escapeHtml(err.message);
+                }
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
         }
 
 
@@ -3553,6 +4045,9 @@
         };
 
         function getMarketplaceText(key) {
+            if (key === 'mkt_reported_daily_title' && window.isMarketDataStale) {
+                return "Latest Mandi Prices";
+            }
             const lang = localStorage.getItem('krishiLang') || 'en';
             if (MARKETPLACE_I18N[lang] && MARKETPLACE_I18N[lang][key]) {
                 return MARKETPLACE_I18N[lang][key];
@@ -3618,7 +4113,9 @@
 
             // Section Headline & Subtitle
             const mainTitle = document.getElementById('mainSectionTitle');
-            if (mainTitle && currentMarketType === 'mandi') mainTitle.innerText = getMarketplaceText('mkt_reported_daily_title');
+            if (mainTitle && currentMarketType === 'mandi') {
+                mainTitle.innerText = window.isMarketDataStale ? "Latest Mandi Prices" : getMarketplaceText('mkt_reported_daily_title');
+            }
             const mainSub = document.getElementById('mainSectionSubtitle');
             if (mainSub && currentMarketType === 'mandi') mainSub.innerHTML = `<span>${getMarketplaceText('mkt_reported_daily')}</span>`;
 
@@ -3680,13 +4177,12 @@
             const btnNext = document.getElementById('btnPageNext');
             if (btnNext) btnNext.innerHTML = `${getMarketplaceText('mkt_next')} <i class="fas fa-chevron-right"></i>`;
 
-            // Re-render current page
-            loadMandiPrices(currentPage);
+            // Re-render current page on language change
         }
-
 
         window.addEventListener('krishi:languageChanged', () => {
             updateMarketplaceTranslations();
+            loadMandiPrices(currentPage);
         });
 
         // Initialize translations on load
@@ -3694,5 +4190,22 @@
             updateMarketplaceTranslations();
         });
     </script>
+
+    <!-- Hidden Profile Upload Input -->
+    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;">
+
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;">
+        <!-- Rendered dynamically by krishiFCM -->
+    </div>
+
+    <!-- Firebase Cloud Messaging Client -->
+    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+    <!-- Reusable Professional Footer -->
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
+    <!-- Chart.js (Consistent Project Charting Engine) -->
+    <script src="assets/js/chart.umd.js"></script>
+    <script src="assets/js/mandiWorkspace.js"></script>
 </body>
 </html>

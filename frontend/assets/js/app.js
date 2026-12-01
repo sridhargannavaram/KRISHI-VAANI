@@ -1,11 +1,96 @@
 
 // Base API URL
-const API_BASE_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-    ? 'http://localhost:4000/api' 
-    : '/api';
+// Automatically detects if running locally, via file:///, or deployed on web
+var API_BASE_URL = window.API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:')
+    ? 'http://localhost:4000/api'
+    : '/api');
 window.API_BASE_URL = API_BASE_URL;
 
-const SUPPORTED_LANGUAGES = ['en', 'kn', 'ta', 'te', 'ml', 'hi'];
+// Shared API Fetch Helper with global 401 handling
+async function apiFetch(url, options = {}) {
+    const opts = { ...options };
+    const headers = {};
+
+    // Normalize existing headers
+    if (opts.headers) {
+        if (typeof opts.headers.forEach === 'function') {
+            opts.headers.forEach((val, key) => { headers[key] = val; });
+        } else {
+            Object.assign(headers, opts.headers);
+        }
+    }
+
+    // Attach Authorization header from localStorage if not already present
+    const isAdminPage = window.location.pathname.includes('admin');
+    const token = isAdminPage ? (localStorage.getItem('admin_token') || localStorage.getItem('token')) : localStorage.getItem('token');
+    const hasAuthHeader = Object.keys(headers).some(k => k.toLowerCase() === 'authorization');
+    if (token && !hasAuthHeader) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    opts.headers = headers;
+
+    const response = await fetch(url, opts);
+
+    try {
+        const urlStr = typeof url === 'string' ? url : (url && url.url ? url.url : '');
+        const isApi = urlStr.includes('/api');
+        const isLoginPage = window.location.pathname.endsWith('login.html') || window.location.pathname.includes('login.html');
+        const isAuthEndpoint = /\/(login|send-otp|verify-otp|register|otp)\b/i.test(urlStr);
+
+        if (response.status === 401 && isApi && !isLoginPage && !isAuthEndpoint) {
+            if (isAdminPage) {
+                localStorage.removeItem('admin_token');
+                localStorage.removeItem('admin_user');
+                if (!window.__redirectingToAdminLogin) {
+                    window.__redirectingToAdminLogin = true;
+                    window.location.href = 'admin-login.html';
+                }
+            } else {
+                if (window.krishiFCM && typeof window.krishiFCM.clearUserState === 'function') {
+                    window.krishiFCM.clearUserState();
+                }
+                localStorage.removeItem('token');
+                localStorage.removeItem('farmer');
+                localStorage.removeItem('farmerToken');
+                sessionStorage.removeItem('freshLogin');
+                if (!window.__redirectingToLogin) {
+                    window.__redirectingToLogin = true;
+                    window.location.href = 'login.html';
+                }
+            }
+        }
+    } catch (err) {
+        console.error('[Auth] Error handling 401 response:', err);
+    }
+
+    return response;
+}
+
+window.apiFetch = apiFetch;
+window.authFetch = apiFetch;
+
+function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+window.escapeHtml = escapeHtml;
+
+function sanitizeUrl(url) {
+    if (!url || typeof url !== 'string') return '#';
+    const trimmed = url.trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+    }
+    return '#';
+}
+window.sanitizeUrl = sanitizeUrl;
+
+const SUPPORTED_LANGUAGES = ['en', 'kn', 'ta', 'te', 'ml', 'hi', 'mr'];
 
 const I18N_DICT = {
     en: {
@@ -220,14 +305,14 @@ const I18N_DICT = {
         cp_current_pw: "Current Password",
         cp_current_ph: "Enter your current password",
         cp_new_pw: "New Password",
-        cp_new_ph: "Enter new password (min. 6 characters)",
+        cp_new_ph: "Enter new password (min. 8 characters)",
         cp_confirm_pw: "Confirm New Password",
         cp_confirm_ph: "Re-enter new password",
         cp_btn_cancel: "Cancel",
         cp_btn_update: "Update Password",
         cp_err_empty_current: "Please enter your current password.",
         cp_err_empty_new: "Please enter a new password.",
-        cp_err_length: "New password must be at least 6 characters long.",
+        cp_err_length: "New password must be at least 8 characters long.",
         cp_err_mismatch: "New password and confirmation password do not match.",
         cp_err_same: "New password cannot be identical to your current password.",
         cp_success: "Password updated successfully.",
@@ -260,14 +345,14 @@ const I18N_DICT = {
         cp_current_pw: "ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್",
         cp_current_ph: "ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ",
         cp_new_pw: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್",
-        cp_new_ph: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳು)",
+        cp_new_ph: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು)",
         cp_confirm_pw: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ",
         cp_confirm_ph: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಮರುನಮೂದಿಸಿ",
         cp_btn_cancel: "ರದ್ದುಮಾಡಿ",
         cp_btn_update: "ಪಾಸ್‌ವರ್ಡ್ ನವೀಕರಿಸಿ",
         cp_err_empty_current: "ದಯವಿಟ್ಟು ನಿಮ್ಮ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.",
         cp_err_empty_new: "ದಯವಿಟ್ಟು ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.",
-        cp_err_length: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳನ್ನು ಹೊಂದಿರಬೇಕು.",
+        cp_err_length: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ಹೊಂದಿರಬೇಕು.",
         cp_err_mismatch: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು ದೃಢೀಕರಣ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.",
         cp_err_same: "ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಪ್ರಸ್ತುತ ಪಾಸ್‌ವರ್ಡ್‌ನಂತೆಯೇ ಇರಬಾರದು.",
         cp_success: "ಪಾಸ್‌ವರ್ಡ್ ಯಶಸ್ವಿಯಾಗಿ ನವೀಕರಿಸಲಾಗಿದೆ.",
@@ -496,14 +581,14 @@ const I18N_DICT = {
         cp_current_pw: "தற்போதைய கடவுச்சொல்",
         cp_current_ph: "உங்கள் தற்போதைய கடவுச்சொல்லை உள்ளிடவும்",
         cp_new_pw: "புதிய கடவுச்சொல்",
-        cp_new_ph: "புதிய கடவுச்சொல்லை உள்ளிடவும் (குறைந்தது 6 எழுத்துக்கள்)",
+        cp_new_ph: "புதிய கடவுச்சொல்லை உள்ளிடவும் (குறைந்தது 8 எழுத்துக்கள்)",
         cp_confirm_pw: "புதிய கடவுச்சொல்லை உறுதிப்படுத்தவும்",
         cp_confirm_ph: "புதிய கடவுச்சொல்லை மீண்டும் உள்ளிடவும்",
         cp_btn_cancel: "ரத்து செய்",
         cp_btn_update: "கடவுச்சொல்லைப் புதுப்பிக்கவும்",
         cp_err_empty_current: "தயவுசெய்து உங்கள் தற்போதைய கடவுச்சொல்லை உள்ளிடவும்.",
         cp_err_empty_new: "தயவுசெய்து புதிய கடவுச்சொல்லை உள்ளிடவும்.",
-        cp_err_length: "புதிய கடவுச்சொல் குறைந்தது 6 எழுத்துக்களாக இருக்க வேண்டும்.",
+        cp_err_length: "புதிய கடவுச்சொல் குறைந்தது 8 எழுத்துக்களாக இருக்க வேண்டும்.",
         cp_err_mismatch: "புதிய கடவுச்சொல் மற்றும் உறுதிப்படுத்தல் கடவுச்சொல் பொருந்தவில்லை.",
         cp_err_same: "புதிய கடவுச்சொல் உங்கள் தற்போதைய கடவுச்சொல்லாக இருக்கக்கூடாது.",
         cp_success: "கடவுச்சொல் வெற்றிகரமாக புதுப்பிக்கப்பட்டது.",
@@ -713,14 +798,14 @@ const I18N_DICT = {
         cp_current_pw: "ప్రస్తుత పాస్‌వర్డ్",
         cp_current_ph: "మీ ప్రస్తుత పాస్‌వర్డ్‌ను నమోదు చేయండి",
         cp_new_pw: "కొత్త పాస్‌వర్డ్",
-        cp_new_ph: "కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి (కనీసం 6 అక్షరాలు)",
+        cp_new_ph: "కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి (కనీసం 8 అక్షరాలు)",
         cp_confirm_pw: "కొత్త పాస్‌వర్డ్‌ను నిర్ధారించండి",
         cp_confirm_ph: "కొత్త పాస్‌వర్డ్‌ను మళ్లీ నమోదు చేయండి",
         cp_btn_cancel: "రద్దు చేయండి",
         cp_btn_update: "పాస్‌వర్డ్‌ను అప్‌డేట్ చేయండి",
         cp_err_empty_current: "దయచేసి మీ ప్రస్తుత పాస్‌వర్డ్‌ను నమోదు చేయండి.",
         cp_err_empty_new: "దయచేసి కొత్త పాస్‌వర్డ్‌ను నమోదు చేయండి.",
-        cp_err_length: "కొత్త పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి.",
+        cp_err_length: "కొత్త పాస్‌వర్డ్ కనీసం 8 అక్షరాలు ఉండాలి.",
         cp_err_mismatch: "కొత్త పాస్‌వర్డ్ మరియు నిర్ధారణ పాస్‌వర్డ్ సరిపోలడం లేదు.",
         cp_err_same: "కొత్త పాస్‌వర్డ్ మీ ప్రస్తుత పాస్‌వర్డ్ వలె ఉండకూడదు.",
         cp_success: "పాస్‌వర్డ్ విజయవంతంగా నవీకరించబడింది.",
@@ -949,14 +1034,14 @@ const I18N_DICT = {
         cp_current_pw: "നിലവിലെ പാസ്‌വേഡ്",
         cp_current_ph: "നിങ്ങളുടെ നിലവിലെ പാസ്‌വേഡ് നൽകുക",
         cp_new_pw: "പുതിയ പാസ്‌വേഡ്",
-        cp_new_ph: "പുതിയ പാസ്‌വേഡ് നൽകുക (കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ)",
+        cp_new_ph: "പുതിയ പാസ്‌വേഡ് നൽകുക (കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ)",
         cp_confirm_pw: "പുതിയ പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക",
         cp_confirm_ph: "പുതിയ പാസ്‌വേഡ് വീണ്ടും നൽകുക",
         cp_btn_cancel: "റദ്ദാക്കുക",
         cp_btn_update: "പാസ്‌വേഡ് അപ്ഡേറ്റ് ചെയ്യുക",
         cp_err_empty_current: "ദയവായി നിങ്ങളുടെ നിലവിലെ പാസ്‌വേഡ് നൽകുക.",
         cp_err_empty_new: "ദയവായി ഒരു പുതിയ പാസ്‌വേഡ് നൽകുക.",
-        cp_err_length: "പുതിയ പാസ്‌വേഡിൽ കുറഞ്ഞത് 6 അക്ഷരങ്ങൾ ഉണ്ടായിരിക്കണം.",
+        cp_err_length: "പുതിയ പാസ്‌വേഡിൽ കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ ഉണ്ടായിരിക്കണം.",
         cp_err_mismatch: "പുതിയ പാസ്‌വേഡും സ്ഥിരീകരണ പാസ്‌വേഡും പൊരുത്തപ്പെടുന്നില്ല.",
         cp_err_same: "പുതിയ പാസ്‌വേഡ് നിങ്ങളുടെ നിലവിലെ പാസ്‌വേഡിന് തുല്യമാകാൻ കഴിയില്ല.",
         cp_success: "പാസ്‌വേഡ് വിജയകരമായി അപ്‌ഡേറ്റുചെയ്‌തു.",
@@ -1166,14 +1251,14 @@ const I18N_DICT = {
         cp_current_pw: "वर्तमान पासवर्ड",
         cp_current_ph: "अपना वर्तमान पासवर्ड दर्ज करें",
         cp_new_pw: "नया पासवर्ड",
-        cp_new_ph: "नया पासवर्ड दर्ज करें (न्यूनतम 6 अक्षर)",
+        cp_new_ph: "नया पासवर्ड दर्ज करें (न्यूनतम 8 अक्षर)",
         cp_confirm_pw: "नए पासवर्ड की पुष्टि करें",
         cp_confirm_ph: "नया पासवर्ड दोबारा दर्ज करें",
         cp_btn_cancel: "रद्द करें",
         cp_btn_update: "पासवर्ड अपडेट करें",
         cp_err_empty_current: "कृपया अपना वर्तमान पासवर्ड दर्ज करें।",
         cp_err_empty_new: "कृपया नया पासवर्ड दर्ज करें।",
-        cp_err_length: "नया पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।",
+        cp_err_length: "नया पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",
         cp_err_mismatch: "नया पासवर्ड और पुष्टिकरण पासवर्ड मेल नहीं खाते।",
         cp_err_same: "नया पासवर्ड आपके वर्तमान पासवर्ड जैसा नहीं हो सकता।",
         cp_success: "पासवर्ड सफलतापूर्वक अपडेट किया गया।",
@@ -1361,6 +1446,41 @@ const I18N_DICT = {
         common_save: "सहेजें",
         common_cancel: "रद्द करें",
         common_close: "बंद करें"
+    },
+    mr: {
+        // Nav & Common
+        nav_dashboard: "डॅशबोर्ड",
+        nav_marketplace: "बाजारभाव",
+        nav_crop_alerts: "पीक सूचना",
+        nav_alert_guard: "अलर्ट गार्ड",
+        nav_agri_news: "कृषी बातम्या",
+        mkt_reported_daily: "संपूर्ण भारतातील दैनंदिन बाजारभाव",
+        nav_menu: "मेनू",
+        nav_profile: "प्रोफाइल",
+        nav_appearance: "थीम",
+        nav_notifications: "सूचना",
+        nav_settings: "सेटिंग्ज",
+        nav_logout: "लॉगआउट",
+        dash_welcome: "पुन्हा स्वागत आहे",
+        dash_loading_loc: "स्थान लोड होत आहे...",
+        dash_gps_verified: "GPS सत्यापित",
+        dash_manual_loc: "मॅन्युअल स्थान",
+        dash_loading_weather: "हवामान लोड होत आहे...",
+        dash_humidity: "आर्द्रता",
+        dash_wind: "वारा",
+        dash_pressure: "दाब",
+        dash_visibility: "दृश्यमानता",
+        dash_feels_like: "जाणवणारे तापमान",
+        dash_forecast_24h: "२४ तास अंदाज",
+        dash_seasonal_title: "हंगामी पिके",
+        dash_advisor_title: "AI कृषी सल्लागार",
+        dash_recent_alerts: "अलीकडील हवामान सूचना",
+        common_loading: "लोड होत आहे...",
+        common_error: "त्रुटी",
+        common_success: "यशस्वी",
+        common_save: "जतन करा",
+        common_cancel: "रद्द करा",
+        common_close: "बंद करा"
     }
 };
 
@@ -1629,19 +1749,6 @@ function setAppLanguage(lang) {
 
     // Notify any page-specific listeners
     window.dispatchEvent(new CustomEvent('krishi:languageChanged', { detail: { language: lang } }));
-
-    // Non-blocking background sync to PostgreSQL if farmer is authenticated
-    const authToken = localStorage.getItem('token');
-    if (authToken) {
-        fetch('/api/notifications/language', {
-            method: 'PATCH',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${authToken}`
-            },
-            body: JSON.stringify({ language: lang })
-        }).catch(() => {});
-    }
 }
 
 /**
@@ -1915,6 +2022,9 @@ function getAuthHeader() {
 
 function logout(e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (window.krishiFCM && typeof window.krishiFCM.clearUserState === 'function') {
+        window.krishiFCM.clearUserState();
+    }
     localStorage.clear();
     sessionStorage.clear();
     window.location.href = 'index.html';
@@ -1944,10 +2054,9 @@ function sendFarmerHeartbeat() {
     const token = localStorage.getItem('token');
     if (!token || window.location.pathname.includes('admin')) return;
 
-    fetch(`${API_BASE_URL}/auth/heartbeat`, {
+    apiFetch(`${API_BASE_URL}/auth/heartbeat`, {
         method: 'POST',
         headers: {
-            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json'
         }
     }).catch(() => {
@@ -1962,21 +2071,18 @@ if (isAuthenticated() && !window.location.pathname.includes('admin')) {
     setInterval(sendFarmerHeartbeat, 60000);
 
     // Validate and sync fresh farmer profile to keep session permanently active
-    fetch(`${API_BASE_URL}/auth/me`, {
-        headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
-    }).then(res => {
-        if (res.ok) return res.json();
-        if (res.status === 401) {
-            localStorage.removeItem('token');
-            localStorage.removeItem('farmer');
-            window.location.replace('login.html');
-        }
-    }).then(data => {
-        if (data && data.farmer) {
-            localStorage.setItem('farmer', JSON.stringify(data.farmer));
-            if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
-        }
-    }).catch(() => {});
+    apiFetch(`${API_BASE_URL}/auth/me`)
+        .then(res => {
+            if (res && res.ok) return res.json();
+            return null;
+        })
+        .then(data => {
+            if (data && data.farmer) {
+                localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
+            }
+        })
+        .catch(() => {});
 }
 
 
@@ -2034,21 +2140,24 @@ function syncUserProfileDisplay() {
         // 2. Navbar Avatar Chip
         const navAvatarChip = document.getElementById('navProfileAvatarChip');
         if (navAvatarChip) {
-            navAvatarChip.innerHTML = '';
+            const existingImg = navAvatarChip.querySelector('img');
             if (profileImgUrl) {
-                const img = document.createElement('img');
-                img.src = profileImgUrl;
-                img.alt = fullName;
-                img.className = 'nav-avatar-img';
-                img.style.width = '22px';
-                img.style.height = '22px';
-                img.style.borderRadius = '50%';
-                img.style.objectFit = 'cover';
-                img.onerror = function() {
-                    navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
-                };
-                navAvatarChip.appendChild(img);
-            } else {
+                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                    navAvatarChip.innerHTML = '';
+                    const img = document.createElement('img');
+                    img.src = profileImgUrl;
+                    img.alt = fullName;
+                    img.className = 'nav-avatar-img';
+                    img.style.width = '22px';
+                    img.style.height = '22px';
+                    img.style.borderRadius = '50%';
+                    img.style.objectFit = 'cover';
+                    img.onerror = function() {
+                        navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
+                    };
+                    navAvatarChip.appendChild(img);
+                }
+            } else if (!navAvatarChip.querySelector('.nav-profile-icon')) {
                 navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
             }
         }
@@ -2066,15 +2175,31 @@ function syncUserProfileDisplay() {
     if (mDrawerName) mDrawerName.innerText = farmer.name || 'Farmer';
     const mDrawerAvatar = document.getElementById('mobileDrawerAvatar');
     if (mDrawerAvatar) {
-        if (farmer.profileImage) {
-            mDrawerAvatar.innerHTML = `<img src="${farmer.profileImage}" alt="Profile" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-        } else {
-            mDrawerAvatar.innerText = initials;
+        const existingImg = mDrawerAvatar.querySelector('img');
+        if (profileImgUrl) {
+            if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                mDrawerAvatar.innerHTML = '';
+                const dImg = document.createElement('img');
+                dImg.src = profileImgUrl;
+                dImg.alt = fullName || 'Profile';
+                dImg.style.width = '100%';
+                dImg.style.height = '100%';
+                dImg.style.borderRadius = '50%';
+                dImg.style.objectFit = 'cover';
+                dImg.onerror = function() {
+                    mDrawerAvatar.textContent = initials;
+                };
+                mDrawerAvatar.appendChild(dImg);
+            }
+        } else if (mDrawerAvatar.textContent !== initials) {
+            mDrawerAvatar.textContent = initials;
         }
     }
     if (popoverAvatar) {
-            popoverAvatar.innerHTML = '';
-            if (profileImgUrl) {
+        const existingImg = popoverAvatar.querySelector('img');
+        if (profileImgUrl) {
+            if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                popoverAvatar.innerHTML = '';
                 const img = document.createElement('img');
                 img.src = profileImgUrl;
                 img.alt = fullName;
@@ -2083,10 +2208,11 @@ function syncUserProfileDisplay() {
                     popoverAvatar.innerText = initials;
                 };
                 popoverAvatar.appendChild(img);
-            } else {
-                popoverAvatar.innerText = initials;
             }
+        } else if (popoverAvatar.innerText !== initials) {
+            popoverAvatar.innerText = initials;
         }
+    }
 
         // 4. Modal Profile Elements & Translations
         const modalName = document.getElementById('modalProfileName');
@@ -2104,23 +2230,26 @@ function syncUserProfileDisplay() {
 
         const modalAvatar = document.getElementById('modalAvatarDisplay');
         if (modalAvatar) {
-            modalAvatar.innerHTML = '';
+            const existingImg = modalAvatar.querySelector('img');
             if (profileImgUrl) {
-                const img = document.createElement('img');
-                img.src = profileImgUrl;
-                img.alt = fullName;
-                img.className = 'modal-avatar-img';
-                img.onerror = function() {
-                    modalAvatar.innerHTML = `${initials}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
-                };
-                const badge = document.createElement('span');
-                badge.className = 'profile-avatar-badge';
-                badge.title = 'Change Photo';
-                badge.innerHTML = '<i class="fas fa-camera"></i>';
-                modalAvatar.appendChild(img);
-                modalAvatar.appendChild(badge);
-            } else {
-                modalAvatar.innerHTML = `${initials}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
+                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                    modalAvatar.innerHTML = '';
+                    const img = document.createElement('img');
+                    img.src = profileImgUrl;
+                    img.alt = fullName;
+                    img.className = 'modal-avatar-img';
+                    img.onerror = function() {
+                        modalAvatar.innerHTML = `${escapeHtml(initials)}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
+                    };
+                    const badge = document.createElement('span');
+                    badge.className = 'profile-avatar-badge';
+                    badge.title = 'Change Photo';
+                    badge.innerHTML = '<i class="fas fa-camera"></i>';
+                    modalAvatar.appendChild(img);
+                    modalAvatar.appendChild(badge);
+                }
+            } else if (!modalAvatar.querySelector('.profile-avatar-badge') || modalAvatar.textContent.trim() !== initials) {
+                modalAvatar.innerHTML = `${escapeHtml(initials)}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
             }
         }
 
@@ -2173,13 +2302,14 @@ async function handleGlobalProfilePhotoUpload(e) {
 
         const endpoints = [
             `/api/profile/upload/${farmerId}`,
+            `${API_BASE_URL}/profile/upload/${farmerId}`,
             `/profile/upload/${farmerId}`,
             `/api/farmer/profile/upload/${farmerId}`
         ];
 
         for (const ep of endpoints) {
             try {
-                const res = await fetch(ep, {
+                const res = await apiFetch(ep, {
                     method: 'POST',
                     body: formData
                 });
@@ -2196,6 +2326,7 @@ async function handleGlobalProfilePhotoUpload(e) {
         }
     }
 }
+window.handleGlobalProfilePhotoUpload = handleGlobalProfilePhotoUpload;
 
 // Ensure Farmer Profile Modal, Change Password Modal, and Hidden Upload Input exist in DOM
 function ensureFarmerModalsInDOM() {
@@ -2216,7 +2347,7 @@ function ensureFarmerModalsInDOM() {
                 <!-- Modal Header -->
                 <div class="profile-modal-header">
                     <div class="profile-header-user">
-                        <div class="profile-avatar-wrap" id="modalAvatarDisplay" title="Change Profile Photo" onclick="document.getElementById('profileUploadInputGlobal')?.click()">
+                        <div class="profile-avatar-wrap" id="modalAvatarDisplay" title="Change Profile Photo" onclick="(document.getElementById('profileUploadInputGlobal') || document.getElementById('profileUploadInput'))?.click()">
                             F
                             <span class="profile-avatar-badge" title="Upload Photo"><i class="fas fa-camera"></i></span>
                         </div>
@@ -2324,7 +2455,7 @@ function ensureFarmerModalsInDOM() {
 
                 <!-- Modal Footer -->
                 <div class="profile-modal-footer">
-                    <button type="button" class="btn-profile-secondary" onclick="document.getElementById('profileUploadInputGlobal')?.click()">
+                    <button type="button" id="btnChangePhoto" class="btn-profile-secondary" onclick="(document.getElementById('profileUploadInputGlobal') || document.getElementById('profileUploadInput'))?.click()">
                         <i class="fas fa-camera"></i> <span data-i18n="profile_change_photo">Change Photo</span>
                     </button>
                     <button type="button" class="btn-profile-primary" onclick="closeFarmerProfileModal()">
@@ -2375,7 +2506,7 @@ function ensureFarmerModalsInDOM() {
                         <div class="cp-input-group">
                             <label class="cp-label" for="cpNewPw" data-i18n="cp_new_pw">New Password</label>
                             <div class="cp-password-wrap">
-                                <input type="password" id="cpNewPw" class="cp-input" data-i18n-placeholder="cp_new_ph" placeholder="Enter new password (min. 6 characters)" required minlength="6" autocomplete="new-password">
+                                <input type="password" id="cpNewPw" class="cp-input" data-i18n-placeholder="cp_new_ph" placeholder="Enter new password (min. 8 characters)" required minlength="8" autocomplete="new-password">
                                 <button type="button" class="cp-eye-btn" onclick="togglePasswordVisibility('cpNewPw', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -2386,7 +2517,7 @@ function ensureFarmerModalsInDOM() {
                         <div class="cp-input-group">
                             <label class="cp-label" for="cpConfirmPw" data-i18n="cp_confirm_pw">Confirm New Password</label>
                             <div class="cp-password-wrap">
-                                <input type="password" id="cpConfirmPw" class="cp-input" data-i18n-placeholder="cp_confirm_ph" placeholder="Re-enter new password" required minlength="6" autocomplete="new-password">
+                                <input type="password" id="cpConfirmPw" class="cp-input" data-i18n-placeholder="cp_confirm_ph" placeholder="Re-enter new password" required minlength="8" autocomplete="new-password">
                                 <button type="button" class="cp-eye-btn" onclick="togglePasswordVisibility('cpConfirmPw', this)" title="Show/Hide Password" aria-label="Toggle password visibility">
                                     <i class="fas fa-eye"></i>
                                 </button>
@@ -2415,6 +2546,14 @@ function ensureFarmerModalsInDOM() {
         fileInp.style.display = 'none';
         fileInp.addEventListener('change', handleGlobalProfilePhotoUpload);
         document.body.appendChild(fileInp);
+    }
+}
+window.ensureFarmerModalsInDOM = ensureFarmerModalsInDOM;
+if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', ensureFarmerModalsInDOM);
+    } else {
+        ensureFarmerModalsInDOM();
     }
 }
 
@@ -2548,7 +2687,7 @@ window.submitChangePassword = async function(e) {
         if (!alertBox) return;
         alertBox.style.display = 'block';
         alertBox.className = isError ? 'cp-alert-box cp-alert-error' : 'cp-alert-box cp-alert-success';
-        alertBox.innerHTML = `<i class="${isError ? 'fas fa-circle-exclamation' : 'fas fa-circle-check'}"></i> <span>${msg}</span>`;
+        alertBox.innerHTML = `<i class="${isError ? 'fas fa-circle-exclamation' : 'fas fa-circle-check'}"></i> <span>${escapeHtml(msg)}</span>`;
     }
 
     // Client-side Validations with localized messages
@@ -2560,8 +2699,8 @@ window.submitChangePassword = async function(e) {
         showAlert(dict.cp_err_empty_new || 'Please enter a new password.', true);
         return;
     }
-    if (newPw.length < 6) {
-        showAlert(dict.cp_err_length || 'New password must be at least 6 characters long.', true);
+    if (newPw.length < 8) {
+        showAlert(dict.cp_err_length || 'New password must be at least 8 characters long.', true);
         return;
     }
     if (newPw !== confirmPw) {
@@ -2591,11 +2730,10 @@ window.submitChangePassword = async function(e) {
     }
 
     try {
-        const res = await fetch('/api/auth/change-password', {
+        const res = await apiFetch('/api/auth/change-password', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token') || ''}`
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({
                 farmerId,
@@ -2735,3 +2873,261 @@ window.triggerPwaInstallPrompt = async function() {
         }
     }
 };
+
+// =============================================================
+// iOS SAFARI — AUTOMATIC "ADD TO HOME SCREEN" SMART BANNER (7 LANGUAGES)
+// Shows once per 7 days on iOS Safari when not already installed as PWA
+// =============================================================
+const IOS_BANNER_TEXT = {
+    en: {
+        title: 'Install Krishi Vaani',
+        instruction: 'Tap <strong>Share</strong> ⎋ then <strong>Add to Home Screen</strong> ➕'
+    },
+    hi: {
+        title: 'कृषि वाणी इंस्टॉल करें',
+        instruction: '<strong>शेयर (Share)</strong> ⎋ दबाएं फिर <strong>होम स्क्रीन पर जोड़ें</strong> ➕'
+    },
+    kn: {
+        title: 'ಕೃಷಿ ವಾಣಿ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ',
+        instruction: '<strong>ಶೇರ್ (Share)</strong> ⎋ ಒತ್ತಿ ನಂತರ <strong>ಮುಖಪುಟಕ್ಕೆ ಸೇರಿಸಿ</strong> ➕'
+    },
+    te: {
+        title: 'కృషి వాణి ఇన్‌స్టాల్ చేయండి',
+        instruction: '<strong>షేర్ (Share)</strong> ⎋ నొక్కి <strong>హోమ్ స్క్రీన్‌కు జోడించండి</strong> ➕'
+    },
+    ta: {
+        title: 'கிருஷி வாணி நிறுவவும்',
+        instruction: '<strong>பகிர் (Share)</strong> ⎋ அழுத்தி <strong>முகப்புத் திரையில் சேர்க்கவும்</strong> ➕'
+    },
+    ml: {
+        title: 'കൃഷി വാണി ഇന്‍സ്റ്റാള്‍ ചെയ്യുക',
+        instruction: '<strong>ഷെയർ (Share)</strong> ⎋ അമർത്തി <strong>ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക</strong> ➕'
+    },
+    mr: {
+        title: 'कृषी वाणी इन्स्टॉल करा',
+        instruction: '<strong>शेअर (Share)</strong> ⎋ दाबा आणि <strong>होम स्क्रीनवर जोडा</strong> ➕'
+    }
+};
+window.IOS_BANNER_TEXT = IOS_BANNER_TEXT;
+
+function checkAndShowIOSInstallBanner(delayMs = 3000) {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const isSafari = /^((?!CriOS|FxiOS|OPiOS|EdgiOS|Chrome).)*Safari/i.test(navigator.userAgent);
+    const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+
+    if (!isIOS || !isSafari || isStandalone) {
+        return { shown: false, reason: isStandalone ? 'standalone_mode' : (!isIOS ? 'not_ios' : 'not_safari') };
+    }
+
+    // Check dismissal cooldown (7 days)
+    const dismissedAt = localStorage.getItem('krishi_ios_banner_dismissed');
+    if (dismissedAt && (Date.now() - Number(dismissedAt)) < 7 * 24 * 60 * 60 * 1000) {
+        return { shown: false, reason: 'dismissed_within_7_days' };
+    }
+
+    const userLang = localStorage.getItem('krishi_language') || localStorage.getItem('preferred_language') || localStorage.getItem('i18nextLng') || 'en';
+    const langKey = IOS_BANNER_TEXT[userLang] ? userLang : 'en';
+    const copy = IOS_BANNER_TEXT[langKey];
+
+    const renderBanner = () => {
+        if (document.getElementById('iosInstallBanner')) return;
+
+        const banner = document.createElement('div');
+        banner.id = 'iosInstallBanner';
+        banner.setAttribute('role', 'alert');
+        banner.innerHTML = [
+            '<div style="display:flex;align-items:center;gap:12px;max-width:480px;margin:0 auto;">',
+            '  <img src="/assets/images/icon-192.png" alt="Krishi Vaani" style="width:44px;height:44px;border-radius:10px;flex-shrink:0;">',
+            '  <div style="flex:1;min-width:0;">',
+            '    <div id="iosInstallBannerTitle" style="font-weight:600;font-size:14px;color:#1a1a1a;">' + copy.title + '</div>',
+            '    <div id="iosInstallBannerSub" style="font-size:12px;color:#555;margin-top:2px;">' + copy.instruction + '</div>',
+            '  </div>',
+            '  <button id="iosInstallBannerClose" aria-label="Close" style="',
+            '    background:none;border:none;font-size:22px;color:#888;cursor:pointer;padding:4px 8px;flex-shrink:0;',
+            '  ">&times;</button>',
+            '</div>'
+        ].join('');
+
+        Object.assign(banner.style, {
+            position: 'fixed',
+            bottom: '0',
+            left: '0',
+            right: '0',
+            zIndex: '99999',
+            background: 'rgba(255,255,255,0.97)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            borderTop: '1px solid #e5e5e5',
+            padding: '14px 16px calc(14px + env(safe-area-inset-bottom, 0px)) 16px',
+            boxShadow: '0 -2px 16px rgba(0,0,0,0.08)',
+            transform: 'translateY(100%)',
+            transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)',
+            fontFamily: '-apple-system, BlinkMacSystemFont, sans-serif'
+        });
+
+        document.body.appendChild(banner);
+
+        requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+                banner.style.transform = 'translateY(0)';
+            });
+        });
+
+        const closeBtn = document.getElementById('iosInstallBannerClose');
+        if (closeBtn) {
+            closeBtn.addEventListener('click', function() {
+                banner.style.transform = 'translateY(100%)';
+                localStorage.setItem('krishi_ios_banner_dismissed', String(Date.now()));
+                setTimeout(function() { banner.remove(); }, 400);
+            });
+        }
+    };
+
+    if (delayMs > 0) {
+        setTimeout(renderBanner, delayMs);
+    } else {
+        renderBanner();
+    }
+
+    return { shown: true, lang: langKey, title: copy.title, instruction: copy.instruction };
+}
+
+window.checkAndShowIOSInstallBanner = checkAndShowIOSInstallBanner;
+checkAndShowIOSInstallBanner(3000);
+
+/**
+ * URL Sanitization Helper (XSS Protection)
+ * Strictly allows only safe http/https web protocols.
+ */
+window.sanitizeUrl = function(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '#';
+    const trimmed = rawUrl.trim();
+    try {
+        const parsed = new URL(trimmed, window.location.origin);
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            return trimmed;
+        }
+    } catch (e) {
+        // If relative URL starting with '/', safe within same origin
+        if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+            return trimmed;
+        }
+    }
+    return '#';
+};
+
+// =============================================================
+// MAP LOADER & TILE PROVIDER (Task 19)
+// =============================================================
+let _cachedMapConfig = null;
+
+function showMapUnavailableOverlay(targetMap) {
+    let container = null;
+    if (targetMap && typeof targetMap.getContainer === 'function') {
+        container = targetMap.getContainer();
+    } else if (typeof targetMap === 'string') {
+        container = document.getElementById(targetMap);
+    } else {
+        container = document.getElementById('map');
+    }
+    if (!container) return;
+    if (container.querySelector('.map-unavailable-overlay')) return;
+
+    const overlay = document.createElement('div');
+    overlay.className = 'map-unavailable-overlay';
+    overlay.innerHTML = '<i class="fas fa-map-marked-alt" style="margin-right: 6px;"></i> Map temporarily unavailable';
+    overlay.setAttribute('style', 'position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1000; background: rgba(30, 41, 59, 0.88); color: #f8fafc; padding: 6px 16px; border-radius: 20px; font-size: 0.82rem; font-weight: 500; pointer-events: none; backdrop-filter: blur(4px); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.15);');
+    container.appendChild(overlay);
+}
+
+/**
+ * Shared map tile loader (Task 19)
+ * Fetches /api/config/map once (caches result in memory) and returns a Leaflet tile layer.
+ * For local dev without a key: falls back to OSM URL only when hostname is localhost / 127.0.0.1.
+ * In production without a key: does not use OSM tiles.
+ * Handles failures: if > 5 tiles fail, displays an overlay 'Map temporarily unavailable'.
+ */
+async function getMapTileLayer(mapInstance = null, options = {}) {
+    if (options.forceReload || window.__RESET_MAP_CACHE__) {
+        _cachedMapConfig = null;
+    }
+    if (!_cachedMapConfig) {
+        try {
+            if (window.location.search.includes('simulate_no_key=1') || options.simulateNoKey) {
+                _cachedMapConfig = { tileUrl: null, provider: 'none' };
+            } else {
+                const res = await fetch('/api/config/map');
+                if (res.ok) {
+                    _cachedMapConfig = await res.json();
+                } else {
+                    _cachedMapConfig = { tileUrl: null, provider: 'none' };
+                }
+            }
+        } catch (e) {
+            _cachedMapConfig = { tileUrl: null, provider: 'none' };
+        }
+    }
+
+    const config = _cachedMapConfig;
+    const isLocalhost = Boolean(
+        (window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1' ||
+        window.location.hostname === '') &&
+        !window.__FORCE_PROD_TILES__ &&
+        !window.location.search.includes('simulate_prod=1')
+    );
+
+    let activeTileUrl = null;
+    let attributionText = '';
+
+    if (config && config.tileUrl) {
+        activeTileUrl = config.tileUrl;
+        attributionText = config.attribution || '© MapTiler © OpenStreetMap contributors';
+    } else {
+        // In environment without MAPTILER_API_KEY, do not load tiles; show overlay
+        activeTileUrl = null;
+    }
+
+    if (!activeTileUrl) {
+        if (mapInstance) {
+            showMapUnavailableOverlay(mapInstance);
+        }
+        return null;
+    }
+
+    let tileErrorCount = 0;
+    const layer = L.tileLayer(activeTileUrl, {
+        attribution: attributionText,
+        maxZoom: 19
+    });
+
+    layer.on('tileerror', function (err) {
+        tileErrorCount++;
+        if (tileErrorCount > 5) {
+            showMapUnavailableOverlay(mapInstance || this._map);
+        }
+    });
+
+    return layer;
+}
+
+// =============================================================
+// CATEGORY NORMALIZER (Task 14B)
+// =============================================================
+function normalizeCategory(value) {
+    if (!value || typeof value !== 'string') return 'other';
+    const s = value.toLowerCase().trim().replace(/[-_]+/g, ' ');
+    if (/\b(cereal|cereals|grain|grains)\b/.test(s)) return 'cereals';
+    if (/\b(pulse|pulses|legume|legumes|dal|lentil|lentils)\b/.test(s)) return 'pulses';
+    if (/\b(vegetable|vegetables|veggie|veggies)\b/.test(s)) return 'vegetables';
+    if (/\b(fruit|fruits|orchard)\b/.test(s)) return 'fruits';
+    if (/\b(oilseed|oilseeds|oil\s*seed|oil\s*seeds)\b/.test(s)) return 'oilseeds';
+    if (/\b(fodder|fodders|forage|forages|pasture|silage)\b/.test(s)) return 'fodder';
+    return 'other';
+}
+
+window.getMapTileLayer = getMapTileLayer;
+window.showMapUnavailableOverlay = showMapUnavailableOverlay;
+window.normalizeCategory = normalizeCategory;
+
+
