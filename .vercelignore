@@ -30,3 +30,10 @@ krishi-vaani-image-backup/
 .vercel/
 docs/
 *.log
+
+# Generated test screenshots
+frontend/assets/images/dashboard_footer_full.png
+frontend/assets/images/footer_*.png
+frontend/assets/images/login_no_footer.png
+frontend/assets/images/register_no_footer.png
+frontend/assets/images/state_comparison_*.png
