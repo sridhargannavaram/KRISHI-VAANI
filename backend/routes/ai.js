@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const rateLimit = require('express-rate-limit');
+const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const { getAgronomicRecommendations, AGRONOMIC_CROP_DATABASE } = require('../services/agronomicEngine');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
@@ -12,6 +13,14 @@ const aiLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 20,
     message: { success: false, error: 'Too many AI requests from this network. Limit is 20 requests per hour.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+const ttsLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 60,
+    message: { success: false, error: 'Too many audio playback requests. Please wait a moment and try again.' },
     standardHeaders: true,
     legacyHeaders: false
 });
@@ -123,33 +132,96 @@ function stripReasoningText(rawText) {
     return text;
 }
 
+// Normalize regional Indian-script crop inputs so LLMs & Mandi DB always identify the exact crop
+const REGIONAL_CROP_MAP = {
+    'పత్తి': 'Cotton', 'ప్రత్తి': 'Cotton', 'ಹತ್ತಿ': 'Cotton', 'कपास': 'Cotton', 'பருத்தி': 'Cotton', 'പരുത്തി': 'Cotton',
+    'వరి': 'Paddy', 'వడ్లు': 'Paddy', 'ಭತ್ತ': 'Paddy', 'ಬತ್ತ': 'Paddy', 'धान': 'Paddy', 'நெல்': 'Paddy', 'നെല്ല്': 'Paddy',
+    'టమాటా': 'Tomato', 'టొమాటో': 'Tomato', 'ಟೊಮ್ಯಾಟೊ': 'Tomato', 'ಟೊಮೆಟೊ': 'Tomato', 'टमाटर': 'Tomato', 'தக்காளி': 'Tomato', 'തക്കാളി': 'Tomato',
+    'ఉల్లి': 'Onion', 'ఉల్లిపాయ': 'Onion', 'ಈರುಳ್ಳಿ': 'Onion', 'प्याज': 'Onion', 'வெங்காயம்': 'Onion', 'ഉള്ളി': 'Onion',
+    'మిర్చి': 'Green Chilli', 'మెరప': 'Green Chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'Green Chilli', 'मिर्च': 'Green Chilli', 'மிளகாய்': 'Green Chilli', 'മുളക്': 'Green Chilli',
+    'రాగి': 'Ragi', 'రాగులు': 'Ragi', 'ರಾಗಿ': 'Ragi', 'रागी': 'Ragi', 'கேழ்வரகு': 'Ragi', 'റാഗി': 'Ragi',
+    'కంది': 'Red Gram', 'కందులు': 'Red Gram', 'ತೊಗರಿ': 'Red Gram', 'अरहर': 'Red Gram', 'तुअर': 'Red Gram', 'துவரை': 'Red Gram',
+    'వేరుశనగ': 'Groundnut', 'వేరుశెనగ': 'Groundnut', 'ಶೇಂಗಾ': 'Groundnut', 'ಕಡಲೆಕಾಯಿ': 'Groundnut', 'मूंगफली': 'Groundnut', 'நிலக்கடலை': 'Groundnut',
+    'మొక్కజొన్న': 'Maize', 'ಜೋಳ': 'Maize', 'ಮೆಕ್ಕೆಜೋಳ': 'Maize', 'मक्का': 'Maize', 'சோளம்': 'Maize', 'ചോളം': 'Maize',
+    'గోధుమ': 'Wheat', 'ಗೋಧಿ': 'Wheat', 'गेहूं': 'Wheat', 'கோதுமை': 'Wheat', 'ഗോതമ്പ്': 'Wheat',
+    'చెరకు': 'Sugarcane', 'ಕಬ್ಬು': 'Sugarcane', 'गन्ना': 'Sugarcane', 'கரும்பு': 'Sugarcane', 'കരിമ്പ്': 'Sugarcane',
+    'బంగాళాదుంప': 'Potato', 'ಆಲೂಗಡ್ಡೆ': 'Potato', 'आलू': 'Potato', 'உருளைக்கிழங்கு': 'Potato', 'ഉരുളക്കിഴങ്ങ്': 'Potato',
+    'అరటి': 'Banana', 'ಬಾಳೆ': 'Banana', 'केला': 'Banana', 'வாழை': 'Banana', 'വാഴ': 'Banana'
+};
+
+function normalizeRegionalCropName(rawCrop) {
+    const raw = (rawCrop || '').trim().replace(/[.\s]+$/g, '');
+    if (!raw) return { display: 'General farming', canonical: 'General farming' };
+    if (REGIONAL_CROP_MAP[raw]) {
+        return { display: raw, canonical: REGIONAL_CROP_MAP[raw] };
+    }
+    for (const [k, v] of Object.entries(REGIONAL_CROP_MAP)) {
+        if (raw.includes(k)) return { display: raw, canonical: v };
+    }
+    return { display: raw, canonical: raw };
+}
+
+// Reject garbled mixed-script outputs or leaked translator/meta commentary
+function isCleanRegionalOutput(text, lang) {
+    if (!text || typeof text !== 'string' || text.trim().length < 40) return false;
+    const trimmed = text.trim();
+    if (/\b(?:can['']?t write in|need to rephrase|assuming this is meant|missing context|unable to write|likely ['"]?\w+['"]?)\b/i.test(trimmed)) {
+        return false;
+    }
+    // Reject accidental Arabic, Cyrillic, or CJK token leakage
+    if (/[\u0600-\u06FF\u0400-\u04FF\u4E00-\u9FFF]/.test(trimmed)) {
+        return false;
+    }
+    const scriptRanges = {
+        te: /[\u0C00-\u0C7F]/g,
+        kn: /[\u0C80-\u0CFF]/g,
+        ta: /[\u0B80-\u0BFF]/g,
+        ml: /[\u0D00-\u0D7F]/g,
+        hi: /[\u0900-\u097F]/g
+    };
+    if (lang && scriptRanges[lang]) {
+        const nativeMatches = trimmed.match(scriptRanges[lang]) || [];
+        if (nativeMatches.length < 25) return false;
+        const asciiWords = trimmed.match(/[A-Za-z]{4,}/g) || [];
+        // Reject outputs that fall back mostly into English sentences
+        if (asciiWords.length > 18 && asciiWords.length > nativeMatches.length * 0.25) {
+            return false;
+        }
+    }
+    return true;
+}
+
 async function callAI(prompt, lang, preferredModel = null) {
     const apiKey = process.env.OPENROUTER_API_KEY;
     if (!apiKey) return null;
 
-    const langInstruction = lang && lang !== 'en' 
-        ? `IMPORTANT: Respond ENTIRELY in ${lang === 'kn' ? 'Kannada' : lang === 'ta' ? 'Tamil' : lang === 'te' ? 'Telugu' : lang === 'ml' ? 'Malayalam' : lang === 'hi' ? 'Hindi' : 'English'} language using native script.` 
+    const langName = lang === 'kn' ? 'Kannada' : lang === 'ta' ? 'Tamil' : lang === 'te' ? 'Telugu' : lang === 'ml' ? 'Malayalam' : lang === 'hi' ? 'Hindi' : 'English';
+    const langInstruction = lang && lang !== 'en'
+        ? `CRITICAL: Respond 100% in ${langName} (${lang}) native script. Never output English sentences, translator apologies, or foreign scripts.`
         : '';
 
     const fullPrompt = langInstruction ? `${langInstruction}\n\n${prompt}` : prompt;
 
-    // Configured non-reasoning instruction-following models prioritized (sub-second latency)
+    // Live OpenRouter free multilingual instruction-following models (avoid slow VL/reasoning loops)
     const defaultModels = [
-        'nvidia/nemotron-3-super-120b-a12b:free',
-        'nvidia/nemotron-3.5-lightning:free',
-        'liquid/lfm-2.5-2.6b:free'
+        'google/gemma-4-31b-it:free',
+        'google/gemma-4-26b-a4b-it:free',
+        'openrouter/free'
     ];
 
     const modelsToTry = preferredModel 
         ? [preferredModel, ...defaultModels.filter(m => m !== preferredModel)]
         : defaultModels;
 
+    const startTime = Date.now();
     for (const model of modelsToTry) {
+        if ((Date.now() - startTime) > 14000) break;
         try {
             const response = await axios.post(OPENROUTER_URL, {
                 model,
                 messages: [{ role: 'user', content: fullPrompt }],
-                max_tokens: 800,
+                max_tokens: 1400,
+                temperature: 0.3,
                 reasoning: { max_tokens: 0 }
             }, {
                 headers: {
@@ -158,13 +230,16 @@ async function callAI(prompt, lang, preferredModel = null) {
                     'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
                     'X-Title': 'Krishi Vaani'
                 },
-                timeout: 7000 // Fast 7s timeout for responsive model fallback
+                timeout: 7000
             });
 
             const content = response.data?.choices?.[0]?.message?.content;
             if (content && content.trim()) {
                 const cleaned = stripReasoningText(content);
-                return cleaned || content;
+                if (isCleanRegionalOutput(cleaned, lang)) {
+                    return cleaned;
+                }
+                console.warn(`AI model ${model} rejected by language/quality guard for lang=${lang}`);
             }
         } catch (err) {
             console.warn(`AI model ${model} failed:`, err.response?.status || err.message);
@@ -382,9 +457,13 @@ router.post('/', aiLimiter, requireFarmerAuth, async (req, res) => {
     try {
         const { weatherData, cropInfo, message, location, language, lat, lon, city, district, state } = req.body;
         const locName = location || [city, district, state].filter(Boolean).join(', ') || 'India';
-        const cropName = cropInfo || 'General farming';
+        const { display: cropDisplay, canonical: canonicalCrop } = normalizeRegionalCropName(cropInfo);
+        const cropName = cropDisplay;
+        const promptCropLabel = canonicalCrop.toLowerCase() !== cropDisplay.toLowerCase()
+            ? `${cropDisplay} (${canonicalCrop})`
+            : cropDisplay;
         const todayKey = new Date().toISOString().split('T')[0];
-        const cacheKey = `advice_${cropName.toLowerCase().trim()}_${locName.toLowerCase().trim()}_${language || 'en'}_${todayKey}`;
+        const cacheKey = `advice_v2_${canonicalCrop.toLowerCase()}_${locName.toLowerCase().trim()}_${language || 'en'}_${todayKey}`;
 
         const cachedAdvice = getFromAiCache(cacheKey);
         if (cachedAdvice) {
@@ -410,7 +489,7 @@ router.post('/', aiLimiter, requireFarmerAuth, async (req, res) => {
         // Collect all telemetry in parallel: OpenWeather Forecast, Mandi API, Season, Soil/Water context
         const [forecastInfo, mandiInfo] = await Promise.all([
             fetchWeatherForecast(latitude, longitude),
-            fetchMandiCropContext(cropName, state, district)
+            fetchMandiCropContext(canonicalCrop, state, district)
         ]);
 
         const seasonInfo = getAgriSeasonContext();
@@ -496,52 +575,48 @@ router.post('/', aiLimiter, requireFarmerAuth, async (req, res) => {
         const prompt = `You are a Senior Agricultural Extension Officer writing a concise, practical, human-like field advisory report for a farmer.
 
 FIELD DATA:
-- Crop: ${cropName}
+- Crop: ${promptCropLabel}
 - Location: ${locName} (${coordsStr})
 - Agro-Climatic Zone: ${soilEnv.regionalZone}
 - Current Weather: ${temp}°C, Humidity ${humidity}%, Wind ${windSpeed} m/s, Sky: ${weatherDesc}
 - Forecast (48h): Temperature ${forecastInfo ? forecastInfo.tempRange : 'stable'}, Rainfall: ${forecastInfo ? `${forecastInfo.expectedRainfallMm} mm (${forecastInfo.rainLikelihood})` : 'Data not available'}
 - Season: ${seasonInfo.seasonName} (${seasonInfo.currentMonth})
-- Mandi API Data: ${mandiInfo.available ? `Modal Price: ${mandiInfo.avgModalPrice}, Range: ${mandiInfo.priceRange}` : 'Data not available from recent state arrivals'}
-- Field-level Soil/Water Lab Tests: UNAVAILABLE
+- Mandi API Data: ${mandiInfo.available ? `Modal Price: ${mandiInfo.avgModalPrice}, Range: ${mandiInfo.priceRange}` : 'Unavailable for recent state arrivals'}
+- Field-level Soil/Water Lab Tests: Unavailable
 
 ADVISORY FORMAT:
-Write a crisp, practical advisory (concise and 20-30% shorter than long articles) following this exact plain-text structure:
+Write a clean, practical advisory in ${targetLang} following this exact plain-text structure (keep all headings verbatim):
 
 ${rh.crop}: ${cropName}
 ${rh.location}: ${locName}
 ${rh.weather}: ${temp}°C | ${rh.humidity}: ${humidity}%
 
 ${rh.suitability}
-[1-2 direct sentences assessing suitability based on verified location, weather, season, and crop.]
+[1-2 clear sentences in ${targetLang} assessing suitability for ${promptCropLabel} given location, season, and weather.]
 
 ${rh.soilWater}
-[1-2 direct sentences: explain that specific field soil and water laboratory test data is not available, and recommend getting a Soil Health Card test from local KVK. Never guess exact soil pH or nutrient numbers.]
+[1-2 clear sentences in ${targetLang}: explain that field lab soil/water test data is unavailable and recommend a Soil Health Card test from local KVK/Agriculture Officer before choosing fertilizer doses.]
 
 ${rh.weatherImpact}
-[1-2 direct sentences on how current temperature (${temp}°C), humidity (${humidity}%), and 48h forecast affect the crop.]
+[1-2 clear sentences in ${targetLang}: explain how ${temp}°C, ${humidity}% humidity, and 48h forecast affect ${promptCropLabel}.]
 
 ${rh.actions}
-1. [First concise practical action]
-2. [Second concise practical action]
-3. [Third concise practical action]
-4. [Consult local KVK or Agriculture Officer for exact crop/soil-specific doses if applying chemical treatments]
+1. [First practical action in ${targetLang}]
+2. [Second practical action in ${targetLang}]
+3. [Third practical action in ${targetLang}]
+4. [Recommendation in ${targetLang} to confirm chemical/pesticide doses with local KVK or Agriculture Officer]
 
 ${rh.risks}
-- [Key pest, disease, or weather risk to monitor under current conditions]
-- [Secondary risk precaution]
+- [Key pest, disease, or weather risk to monitor in ${targetLang}]
+- [Secondary risk precaution in ${targetLang}]
 
 ${rh.market}
-[If Mandi API data available: Modal price ${mandiInfo.avgModalPrice || 'available rates'} and 1 brief quality tip. If unavailable: "Data not available from recent state mandi arrivals."]
+[Write 1-2 clear sentences in ${targetLang}: ${mandiInfo.available ? `mention modal price ${mandiInfo.avgModalPrice} (${mandiInfo.priceRange}) and 1 grading tip` : 'note that recent mandi arrival rates are currently unavailable for this state and suggest checking the Marketplace tab + proper grading'}.]
 
-CRITICAL WRITING RULES:
-1. CONCISE & PUNCHY: Keep explanations short (1-2 sentences per section). Avoid fluff, repetition, and long paragraphs.
-2. NO RAW MARKDOWN SYMBOLS: Do NOT use #, ##, ###, ****, **, *, ---, or markdown tables.
-3. NO EMOJIS: Do NOT include any emojis or stickers.
-4. NO AI INTRODUCTIONS/OUTROS: Start directly with the metadata header. Do not write generic greetings or farewells.
-5. NO DOSAGE GUESSWORK: Do not give specific chemical doses unless verified; advise consulting local KVK.
-6. NATURAL REGIONAL SCRIPT: Write entirely in ${targetLang} in natural native script without mixing in English terms.
-7. EVIDENCE-BASED: Never guess unverified soil, water, or weather data. State "Data not available" where appropriate.`;
+STRICT QUALITY RULES:
+1. Write EVERY sentence strictly in ${targetLang} native script cleanly and naturally — NEVER include English helper notes, apologies, parenthetical translations of thoughts, Spanish/Arabic/French words, or phrases like "missing context" / "need to rephrase".
+2. NO RAW MARKDOWN SYMBOLS (#, ##, **, *, ---) and NO EMOJIS.
+3. Start directly with "${rh.crop}: ${cropName}". Complete every section cleanly through "${rh.market}".`;
 
         let adviceText = await callAI(prompt, language);
         
@@ -837,11 +912,11 @@ Schema:
                 const apiKey = process.env.OPENROUTER_API_KEY;
 
                 if (apiKey) {
-                    // Selected non-reasoning instruction-following model: liquid/lfm-2.5-2.6b:free
+                    // Multilingual OpenRouter free models prioritized by quality
                     const modelsToTry = [
-                        'liquid/lfm-2.5-2.6b:free',
-                        'openrouter/free',
-                        'google/gemma-4-26b-a4b-it:free'
+                        'google/gemma-4-31b-it:free',
+                        'google/gemma-4-26b-a4b-it:free',
+                        'openrouter/free'
                     ];
 
                     for (const m of modelsToTry) {
@@ -1046,19 +1121,22 @@ RULES:
             const apiKey = process.env.OPENROUTER_API_KEY;
 
             if (apiKey) {
-                // High-performance models cascade prioritized by sub-second latency
+                // Live multilingual free models cascade
                 const chatModels = [
-                    'nvidia/nemotron-3-super-120b-a12b:free',
-                    'nvidia/nemotron-3.5-lightning:free',
-                    'liquid/lfm-2.5-2.6b:free'
+                    'google/gemma-4-31b-it:free',
+                    'google/gemma-4-26b-a4b-it:free',
+                    'openrouter/free'
                 ];
 
+                const chatStart = Date.now();
                 for (const model of chatModels) {
+                    if ((Date.now() - chatStart) > 12000) break;
                     try {
                         const response = await axios.post(OPENROUTER_URL, {
                             model,
                             messages,
-                            max_tokens: 500,
+                            max_tokens: 800,
+                            temperature: 0.35,
                             reasoning: { max_tokens: 0 }
                         }, {
                             headers: {
@@ -1067,12 +1145,16 @@ RULES:
                                 'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
                                 'X-Title': 'Krishi Vaani Agent'
                             },
-                            timeout: 6000 // Fast 6s timeout per model for immediate failover
+                            timeout: 6500
                         });
                         const content = response.data?.choices?.[0]?.message?.content;
                         if (content && content.trim()) {
-                            chatResult = stripReasoningText(content);
-                            if (chatResult) break;
+                            const cleanedChat = stripReasoningText(content);
+                            if (isCleanRegionalOutput(cleanedChat, clientLang)) {
+                                chatResult = cleanedChat;
+                                break;
+                            }
+                            console.warn(`Chat model ${model} rejected by language/quality guard for lang=${clientLang}`);
                         }
                     } catch (err) {
                         aiError = err.response?.status || err.message;
@@ -1183,7 +1265,8 @@ function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData,
 
 // Intelligent offline fallback for AI Advisory
 function generateOfflineFallback(weatherData, cropInfo, lang = 'en', locName = '') {
-    const currentMonth = new Date().toLocaleString('default', { month: 'long' });
+    const monthLocale = { kn: 'kn-IN', te: 'te-IN', ta: 'ta-IN', ml: 'ml-IN', hi: 'hi-IN' }[lang] || 'en-IN';
+    const currentMonth = new Date().toLocaleString(monthLocale, { month: 'long' });
     let temp = weatherData?.main?.temp ? Math.round(weatherData.main.temp) : 28;
     let humidity = weatherData?.main?.humidity || 65;
     const locationDisplay = locName || 'India';
@@ -1629,7 +1712,168 @@ function generateSeasonalRecommendations(weatherData, locName = '', state = '', 
     return `🌾 **Recommended Crops for ${currentMonth} (${seasonNameEn} Season - ${displayLoc}):**\n${formattedCrops}\n\n🌿 **Farming Tip:** ${farmingTip}\n\n⚠️ **Caution:** ${cautionText}`;
 }
 
+const NEURAL_VOICE_MAP = {
+    en: 'en-IN-NeerjaNeural',
+    te: 'te-IN-ShrutiNeural',
+    kn: 'kn-IN-SapnaNeural',
+    hi: 'hi-IN-SwaraNeural',
+    ta: 'ta-IN-PallaviNeural',
+    ml: 'ml-IN-SobhanaNeural'
+};
+
+const TTS_DEGREE_C_WORD = {
+    en: ' degrees Celsius',
+    te: ' డిగ్రీల సెల్సియస్',
+    kn: ' ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್',
+    hi: ' डिग्री सेल्सियस',
+    ta: ' டிகிரி செல்சியஸ்',
+    ml: ' ഡിഗ്രി സെൽഷ്യസ്'
+};
+
+const TTS_CACHE_TTL_MS = 60 * 60 * 1000;
+const TTS_CACHE_MAX_ENTRIES = 80;
+const ttsAudioCache = new Map();
+
+function formatSpeechNaturalText(rawText, lang = 'en') {
+    const safeLang = NEURAL_VOICE_MAP[lang] ? lang : 'en';
+    const degreeWord = TTS_DEGREE_C_WORD[safeLang] || TTS_DEGREE_C_WORD.en;
+    let text = String(rawText || '')
+        .replace(/[`*_~#>]/g, ' ')
+        .replace(/[•|]/g, ', ')
+        .replace(/(\d+)\s*°\s*C\b/gi, `$1${degreeWord}`)
+        .replace(/(\d+)\s*°/g, safeLang === 'en' ? '$1 degrees' : `$1${degreeWord}`)
+        .replace(/\bKVK\b/g, 'K V K')
+        .replace(/\bIMD\b/g, 'I M D')
+        .replace(/\bNPK\b/g, 'N P K')
+        .replace(/\bMSP\b/g, 'M S P')
+        .replace(/\bAPMC\b/g, 'A P M C')
+        .replace(/\s*\/\s*/g, safeLang === 'en' ? ' or ' : ', ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    if (text.length > 900) {
+        const sliced = text.slice(0, 900);
+        const lastBreak = Math.max(sliced.lastIndexOf('.'), sliced.lastIndexOf('।'), sliced.lastIndexOf(','));
+        text = (lastBreak > 450 ? sliced.slice(0, lastBreak + 1) : sliced).trim();
+    }
+
+    // Escape XML reserved characters before SSML wrapping
+    return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+}
+
+function getCachedTtsAudio(key) {
+    const entry = ttsAudioCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.createdAt > TTS_CACHE_TTL_MS) {
+        ttsAudioCache.delete(key);
+        return null;
+    }
+    ttsAudioCache.delete(key);
+    ttsAudioCache.set(key, entry);
+    return entry.buffer;
+}
+
+function setCachedTtsAudio(key, buffer) {
+    if (!buffer || !buffer.length) return;
+    ttsAudioCache.set(key, { buffer, createdAt: Date.now() });
+    while (ttsAudioCache.size > TTS_CACHE_MAX_ENTRIES) {
+        const oldestKey = ttsAudioCache.keys().next().value;
+        ttsAudioCache.delete(oldestKey);
+    }
+}
+
+async function synthesizeNeuralSpeech({ text, lang = 'en', rate = '-5%' }) {
+    const safeLang = NEURAL_VOICE_MAP[lang] ? lang : 'en';
+    const voice = NEURAL_VOICE_MAP[safeLang];
+    const safeRate = typeof rate === 'string' && /^[+-]?\d{1,2}%$/.test(rate.trim()) ? rate.trim() : '-5%';
+
+    const tts = new MsEdgeTTS();
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
+    return new Promise((resolve, reject) => {
+        let settled = false;
+        const chunks = [];
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            try { tts.close(); } catch (_) {}
+            reject(new Error('Neural TTS synthesis timed out'));
+        }, 8000);
+
+        const finishWithError = (err) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try { tts.close(); } catch (_) {}
+            reject(err);
+        };
+
+        try {
+            const { audioStream } = tts.toStream(text, { rate: safeRate });
+            audioStream.on('data', (chunk) => chunks.push(chunk));
+            audioStream.on('error', finishWithError);
+            audioStream.on('end', () => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                try { tts.close(); } catch (_) {}
+                const buffer = Buffer.concat(chunks);
+                if (!buffer.length) {
+                    return reject(new Error('Neural TTS returned empty audio'));
+                }
+                resolve({ buffer, voice });
+            });
+        } catch (err) {
+            finishWithError(err);
+        }
+    });
+}
+
+router.post('/tts', ttsLimiter, async (req, res) => {
+    try {
+        const rawText = typeof req.body?.text === 'string' ? req.body.text : '';
+        const lang = NEURAL_VOICE_MAP[req.body?.lang] ? req.body.lang : 'en';
+        const rate = typeof req.body?.rate === 'string' ? req.body.rate : '-5%';
+        const formattedText = formatSpeechNaturalText(rawText, lang);
+
+        if (!formattedText || formattedText.length < 2) {
+            return res.status(400).json({ success: false, error: 'Speech text is required.' });
+        }
+
+        const voice = NEURAL_VOICE_MAP[lang];
+        const cacheKey = `${lang}|${rate}|${formattedText}`;
+        const cached = getCachedTtsAudio(cacheKey);
+        if (cached) {
+            res.set({
+                'Content-Type': 'audio/mpeg',
+                'Cache-Control': 'private, max-age=3600',
+                'X-TTS-Voice': voice,
+                'X-TTS-Cache': 'HIT'
+            });
+            return res.send(cached);
+        }
+
+        const { buffer } = await synthesizeNeuralSpeech({ text: formattedText, lang, rate });
+        setCachedTtsAudio(cacheKey, buffer);
+
+        res.set({
+            'Content-Type': 'audio/mpeg',
+            'Cache-Control': 'private, max-age=3600',
+            'X-TTS-Voice': voice,
+            'X-TTS-Cache': 'MISS'
+        });
+        return res.send(buffer);
+    } catch (err) {
+        console.error('Neural TTS error:', err.message);
+        return res.status(502).json({ success: false, error: 'Neural voice temporarily unavailable' });
+    }
+});
+
 router.stripReasoningText = stripReasoningText;
 router.normalizeCategory = normalizeCategory;
 router.getBuiltinSeasonalFallback = getBuiltinSeasonalFallback;
+router.formatSpeechNaturalText = formatSpeechNaturalText;
 module.exports = router;

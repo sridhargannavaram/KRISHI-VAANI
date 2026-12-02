@@ -16,6 +16,7 @@
     <title>Smart Crop Alerts | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
     <style>
@@ -259,6 +260,543 @@
             background: #1B2B33;
             border-color: #2E404B;
         }
+
+        /* Merged Hub Segmented Switcher */
+        .alerts-hub-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.38rem;
+            margin: 0 auto 1.75rem;
+            max-width: 560px;
+            border-radius: 16px;
+            background: var(--bg-subtle, #f1f5f9);
+            border: 1px solid var(--border-color);
+        }
+        .alerts-hub-tab-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.65rem 1rem;
+            border: none;
+            border-radius: 12px;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .alerts-hub-tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(15, 23, 42, 0.04);
+        }
+        .alerts-hub-tab-btn.active {
+            background: var(--bg-surface, #ffffff);
+            color: var(--primary-dark, #15803d);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+            font-weight: 700;
+        }
+        [data-theme='dark'] .alerts-hub-tabs {
+            background: #132028;
+            border-color: #2E404B;
+        }
+        [data-theme='dark'] .alerts-hub-tab-btn.active {
+            background: #1E323C;
+            color: #4ade80;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+        }
+        .guard-quick-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid rgba(22, 163, 74, 0.3);
+            background: rgba(22, 163, 74, 0.08);
+            color: var(--primary-dark, #15803d);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .guard-quick-cta:hover {
+            background: rgba(22, 163, 74, 0.16);
+        }
+        [data-theme='dark'] .guard-quick-cta {
+            background: rgba(34, 197, 94, 0.14);
+            color: #4ade80;
+            border-color: rgba(34, 197, 94, 0.32);
+        }
+
+        /* Embedded AlertGuard Styles */
+        .alert-page {
+            max-width: 720px;
+            margin: 0.5rem auto 2rem;
+            width: 100%;
+        }
+        .crop-input-wrap {
+            position: relative;
+            margin-bottom: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .crop-input-wrap input {
+            width: 100%;
+            box-sizing: border-box;
+            padding-left: 2.8rem;
+            font-size: 0.95rem;
+            height: 48px;
+        }
+        .crop-icon-left {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+        .crop-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        .crop-suggestion-item {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            transition: background 0.2s;
+        }
+        .crop-suggestion-item:hover { background: var(--bg-subtle); }
+        .crop-suggestion-item:last-child { border-bottom: none; }
+        .crop-suggestion-item .crop-details { font-size: 0.75rem; color: var(--text-secondary); }
+        .active-crop-badge {
+            display: none;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem 1.5rem;
+            border-radius: 14px;
+            margin-bottom: 1.5rem;
+            background: var(--primary-light);
+            border: 1px solid var(--primary-border);
+        }
+        .active-crop-badge .crop-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary-dark);
+        }
+        .active-crop-badge .crop-tolerance {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .clear-crop-btn {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1rem;
+            transition: color 0.2s;
+        }
+        .clear-crop-btn:hover { color: #ef4444; }
+        .threshold-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 600px) {
+            .threshold-grid { grid-template-columns: 1fr; }
+            .alerts-hub-tabs { flex-direction: column; border-radius: 14px; }
+        }
+        .threshold-card {
+            padding: 1.2rem;
+            border-radius: 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s;
+        }
+        .threshold-card:hover {
+            border-color: var(--primary-border);
+            box-shadow: var(--shadow-md);
+        }
+        .threshold-card label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.6rem;
+        }
+        .threshold-card input {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+        .threshold-card input:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+        .threshold-help {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            margin-top: 0.4rem;
+        }
+        .threshold-changed {
+            animation: pulseHighlight 0.5s ease;
+        }
+        @keyframes pulseHighlight {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); border-color: var(--primary); }
+            100% { transform: scale(1); }
+        }
+        .status-box {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1.5rem;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .status-box.active-alerts {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            display: block;
+        }
+        .status-box.all-clear {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #22c55e;
+            display: block;
+        }
+        .alert-item-mini {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            font-size: 0.85rem;
+        }
+        .alert-item-mini:last-child { border-bottom: none; }
+
+        /* Feature 1-8 Styles: Guarding Pill, Decision Strip, Timeline, Listen/Share, Channels, History */
+        .active-guard-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            padding: 0.65rem 1rem;
+            margin: 0 auto 1.25rem;
+            max-width: 960px;
+            border-radius: 14px;
+            background: rgba(22, 163, 74, 0.08);
+            border: 1px solid rgba(22, 163, 74, 0.24);
+            font-size: 0.84rem;
+        }
+        [data-theme='dark'] .active-guard-banner {
+            background: rgba(34, 197, 94, 0.12);
+            border-color: rgba(34, 197, 94, 0.3);
+        }
+        .guard-status-left, .guard-status-right {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+        .guard-shield-pulse {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(22, 163, 74, 0.16);
+            color: #16a34a;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        [data-theme='dark'] .guard-shield-pulse {
+            color: #4ade80;
+        }
+        .guard-status-text {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+        }
+        .guard-chan-summary {
+            display: inline-flex;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+        }
+        .guard-chan-pill {
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+        .guard-edit-inline-btn {
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            border: 1px solid rgba(22, 163, 74, 0.35);
+            background: var(--bg-surface);
+            color: var(--primary-dark, #15803d);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        [data-theme='dark'] .guard-edit-inline-btn {
+            color: #4ade80;
+        }
+        .crop-pin-tag {
+            font-size: 0.68rem;
+            opacity: 0.85;
+            margin-left: 2px;
+        }
+        .decision-action-strip {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.9rem;
+            margin-top: 1.25rem;
+        }
+        @media (max-width: 820px) {
+            .decision-action-strip { grid-template-columns: 1fr; }
+        }
+        .decision-card {
+            padding: 0.9rem 1.05rem;
+            border-radius: 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid #22c55e;
+            box-shadow: var(--shadow-sm);
+        }
+        .decision-card.tone-caution { border-left-color: #f59e0b; }
+        .decision-card.tone-danger { border-left-color: #ef4444; }
+        .decision-card.tone-info { border-left-color: #38bdf8; }
+        .decision-card-head {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-secondary);
+            margin-bottom: 0.3rem;
+        }
+        .decision-card-val {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.35;
+        }
+        .alerts-listen-btn, .share-alert-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.36rem 0.82rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+        }
+        .alerts-listen-btn:hover, .share-alert-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary-dark, #15803d);
+        }
+        .alerts-listen-btn.active-speaking {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #ffffff;
+        }
+        .five-day-timeline-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 0.85rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 900px) { .five-day-timeline-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+        @media (max-width: 560px) { .five-day-timeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .timeline-day-card {
+            padding: 0.85rem 0.9rem;
+            border-radius: 14px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+        .timeline-day-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .timeline-day-icon { color: #38bdf8; }
+        .timeline-day-card.tone-high .timeline-day-icon { color: #ef4444; }
+        .timeline-day-card.tone-caution .timeline-day-icon { color: #f59e0b; }
+        .timeline-day-temps {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        .timeline-min {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+        .timeline-day-meta {
+            display: flex;
+            gap: 0.65rem;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+        }
+        .timeline-day-risk {
+            margin-top: 0.2rem;
+            align-self: flex-start;
+            padding: 0.16rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(34, 197, 94, 0.14);
+            color: #16a34a;
+        }
+        .timeline-day-card.tone-caution .timeline-day-risk {
+            background: rgba(245, 158, 11, 0.16);
+            color: #d97706;
+        }
+        .timeline-day-card.tone-high .timeline-day-risk {
+            background: rgba(239, 68, 68, 0.16);
+            color: #ef4444;
+        }
+        .channels-box {
+            margin-bottom: 1.35rem;
+            padding: 0.95rem 1.1rem;
+            border-radius: 14px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+        }
+        .channels-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.65rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+        .channels-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        .channel-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.85rem;
+            border-radius: 999px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            font-size: 0.84rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .channel-pill input { width: 16px; height: 16px; cursor: pointer; }
+        .guard-actions-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.75rem;
+        }
+        @media (max-width: 560px) { .guard-actions-row { grid-template-columns: 1fr; } }
+        .btn-test-alert {
+            padding: 0.95rem 1.2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.92rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            transition: all 0.16s ease;
+        }
+        .btn-test-alert:hover {
+            border-color: var(--primary);
+            color: var(--primary-dark, #15803d);
+        }
+        .alert-history-card {
+            max-width: 720px;
+            margin: 0 auto 2rem;
+        }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+        }
+        .history-item {
+            padding: 0.75rem 0.95rem;
+            border-radius: 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+        }
+        .history-item-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.86rem;
+            margin-bottom: 0.25rem;
+        }
+        .history-item-msg {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            line-height: 1.38;
+        }
+        .history-item-time {
+            margin-top: 0.35rem;
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            opacity: 0.85;
+        }
+        .history-empty {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            padding: 0.75rem 0;
+        }
     </style>
     <meta name="description" content="Set custom price target alerts for your crops and receive real-time SMS, WhatsApp, and push notifications when prices surge.">
     <meta name="theme-color" content="#2E7D32">
@@ -373,10 +911,7 @@
                         <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
                     </a>
                     <a href="crop-alerts.html" class="nav-tab active">
-                        <img src="/assets/icons/bell.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
-                    </a>
-                    <a href="alert-guard.html" class="nav-tab ">
-                        <img src="/assets/icons/shield.png" alt="AlertGuard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_alert_guard">AlertGuard</span>
+                        <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
                     </a>
                     <a href="news.html" class="nav-tab ">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
@@ -464,10 +999,7 @@
                 <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
             </a>
             <a href="crop-alerts.html" class="mobile-drawer-link active">
-                <img src="/assets/icons/bell.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
-            </a>
-            <a href="alert-guard.html" class="mobile-drawer-link ">
-                <img src="/assets/icons/shield.png" alt="AlertGuard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_alert_guard">AlertGuard</span>
+                <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
             </a>
             <a href="news.html" class="mobile-drawer-link ">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
@@ -484,71 +1016,183 @@
 
     <div class="container">
         <div class="page-header">
-            <h2><img src="/assets/icons/shield.png" alt="Crop Alert Engine" class="kv-icon kv-icon-md"> Smart Crop Alert Engine</h2>
-            <p>Select your crop to get weather-based alerts with priority levels & trigger actions</p>
+            <h2 id="caMainTitle"><img src="/assets/icons/shield.png" alt="Crop Alert Engine" class="kv-icon kv-icon-md"> Smart Crop Alerts &amp; Guard</h2>
+            <p id="caMainSubtitle">Select your crop to get weather-based alerts, forecast charts, and automatic SMS &amp; Voice protection</p>
         </div>
 
-        <!-- Crop Selector -->
-        <div class="crop-selector" id="cropSelector">
-            <button class="crop-btn" data-crop="rice"><img src="/assets/icons/wheat.png" alt="Rice" class="kv-icon kv-icon-xs"> Rice</button>
-            <button class="crop-btn" data-crop="wheat"><img src="/assets/icons/wheat.png" alt="Wheat" class="kv-icon kv-icon-xs"> Wheat</button>
-            <button class="crop-btn" data-crop="tomato"><img src="/assets/icons/seedling.png" alt="Tomato" class="kv-icon kv-icon-xs"> Tomato</button>
-            <button class="crop-btn" data-crop="potato"><img src="/assets/icons/seedling.png" alt="Potato" class="kv-icon kv-icon-xs"> Potato</button>
-            <button class="crop-btn" data-crop="onion"><img src="/assets/icons/seedling.png" alt="Onion" class="kv-icon kv-icon-xs"> Onion</button>
-            <button class="crop-btn" data-crop="cotton"><img src="/assets/icons/leaf.png" alt="Cotton" class="kv-icon kv-icon-xs"> Cotton</button>
-            <button class="crop-btn" data-crop="sugarcane"><img src="/assets/icons/seedling.png" alt="Sugarcane" class="kv-icon kv-icon-xs"> Sugarcane</button>
-            <button class="crop-btn" data-crop="chilli"><img src="/assets/icons/leaf.png" alt="Chilli" class="kv-icon kv-icon-xs"> Chilli</button>
-            <button class="crop-btn" data-crop="ragi"><img src="/assets/icons/wheat.png" alt="Ragi" class="kv-icon kv-icon-xs"> Ragi</button>
+        <!-- Unified Crop Alerts + AlertGuard Subtab Switcher -->
+        <div class="alerts-hub-tabs" role="tablist" aria-label="Crop Alerts Workspace">
+            <button type="button" class="alerts-hub-tab-btn active" id="liveRiskTabBtn" role="tab" aria-selected="true" onclick="switchAlertsSubtab('live')">
+                <i class="fas fa-bolt"></i> <span data-i18n="ca_title">Crop Alerts &amp; Forecast</span>
+            </button>
+            <button type="button" class="alerts-hub-tab-btn" id="guardTabBtn" role="tab" aria-selected="false" onclick="switchAlertsSubtab('guard')">
+                <i class="fas fa-shield-halved"></i> <span data-i18n="ag_title">AlertGuard Settings</span>
+            </button>
         </div>
 
-        <!-- Weather Summary -->
-        <div class="glass glass-card">
-            <h3 style="margin-bottom: 1rem;"><img src="/assets/icons/cloud-sun.png" alt="Weather" class="kv-icon kv-icon-sm"> Current Weather Summary</h3>
-            <div class="weather-summary" id="weatherSummary">
-                <div class="weather-badge"><i class="fas fa-spinner fa-spin"></i> <span data-i18n="ca_loading_weather">Loading weather...</span></div>
+        <!-- Active Guarding Status Pill -->
+        <div class="active-guard-banner" id="activeGuardingBanner"></div>
+
+        <div id="liveRiskSection">
+            <!-- Crop Selector (Dynamic & Pinned-Crop Prioritized) -->
+            <div class="crop-selector" id="cropSelector"></div>
+
+            <!-- Weather Summary -->
+            <div class="glass glass-card">
+                <h3 id="caWeatherSummaryTitle" style="margin-bottom: 1rem;"><img src="/assets/icons/cloud-sun.png" alt="Weather" class="kv-icon kv-icon-sm"> Current Weather Summary</h3>
+                <div class="weather-summary" id="weatherSummary">
+                    <div class="weather-badge"><i class="fas fa-spinner fa-spin"></i> <span data-i18n="ca_loading_weather">Loading weather...</span></div>
+                </div>
+            </div>
+
+            <!-- 48h Spray Window + Irrigation Advice + Crop Risk Strip -->
+            <div class="decision-action-strip" id="decisionActionStrip"></div>
+
+            <!-- Alert Results -->
+            <div class="glass glass-card" style="margin-top: 1.25rem;" id="alertsSection">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <h3><img src="/assets/icons/warning.png" alt="Alerts" class="kv-icon kv-icon-sm"> <span id="alertTitle">Crop Alerts</span></h3>
+                    <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+                        <div id="alertSummary" style="font-size: 0.85rem; color: var(--text-secondary);"></div>
+                        <button type="button" id="alertsListenBtn" class="alerts-listen-btn" onclick="handleListenCropAlerts()">
+                            <i class="fas fa-volume-high"></i> <span id="alertsListenTxt">Listen Alerts</span>
+                        </button>
+                        <button type="button" class="guard-quick-cta" onclick="switchAlertsSubtab('guard')">
+                            <i class="fas fa-bell"></i> <span data-i18n="ag_title">AlertGuard SMS &amp; Voice</span> <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="alerts-container" id="alertsBox">
+                    <div class="no-alerts"><i class="fas fa-spinner fa-spin"></i><p><span data-i18n="ca_analyzing">Analyzing crop conditions...</span></p></div>
+                </div>
+            </div>
+
+            <hr class="section-divider">
+
+            <!-- 5-Day Daily Risk Timeline Strip -->
+            <div id="fiveDayTimelineSection">
+                <div class="page-header" style="margin-top: 0; margin-bottom: 1rem;">
+                    <h2 id="fiveDayTimelineTitle"><i class="fas fa-calendar-days" style="color: #38bdf8;"></i> 5-Day Field Outlook</h2>
+                    <p id="fiveDayTimelineSub">Daily summary so you can plan spraying, irrigation &amp; harvest at a glance</p>
+                </div>
+                <div class="five-day-timeline-grid" id="fiveDayTimelineGrid"></div>
+            </div>
+
+            <!-- Weather Visualization Charts -->
+            <div class="page-header" style="margin-top: 1rem;">
+                <h2 id="caForecastTitle"><img src="/assets/icons/dashboard.png" alt="Forecast Charts" class="kv-icon kv-icon-md"> Weather Forecast Visualization</h2>
+                <p id="caForecastSubtitle">5-day weather trends for your location</p>
+            </div>
+
+            <div class="charts-grid">
+                <div class="glass glass-card chart-card">
+                    <h4 style="margin-bottom: 1rem;"><img src="/assets/icons/temp.png" alt="Temperature" class="kv-icon kv-icon-sm"> Temperature (°C)</h4>
+                    <canvas id="tempChart"></canvas>
+                </div>
+                <div class="glass glass-card chart-card">
+                    <h4 style="margin-bottom: 1rem;"><i class="fas fa-tint" style="color: #4fc3f7;"></i> Humidity (%)</h4>
+                    <canvas id="humidityChart"></canvas>
+                </div>
+                <div class="glass glass-card chart-card">
+                    <h4 style="margin-bottom: 1rem;"><i class="fas fa-wind" style="color: #aed581;"></i> Wind Speed (m/s)</h4>
+                    <canvas id="windChart"></canvas>
+                </div>
+                <div class="glass glass-card chart-card">
+                    <h4 style="margin-bottom: 1rem;"><i class="fas fa-compress-arrows-alt" style="color: #ffb74d;"></i> Pressure (hPa)</h4>
+                    <canvas id="pressureChart"></canvas>
+                </div>
             </div>
         </div>
 
-        <!-- Alert Results -->
-        <div class="glass glass-card" style="margin-top: 1.5rem;" id="alertsSection">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h3><img src="/assets/icons/warning.png" alt="Alerts" class="kv-icon kv-icon-sm"> <span id="alertTitle">Crop Alerts</span></h3>
-                <div id="alertSummary" style="font-size: 0.85rem; color: var(--text-secondary);"></div>
-            </div>
-            <div class="alerts-container" id="alertsBox">
-                <div class="no-alerts"><i class="fas fa-spinner fa-spin"></i><p><span data-i18n="ca_analyzing">Analyzing crop conditions...</span></p></div>
-            </div>
-        </div>
+        <!-- Tab 2: Integrated AlertGuard Settings Workspace -->
+        <div id="guardSection" style="display: none;">
+            <div class="glass glass-card alert-page">
+                <h2 style="margin-bottom: 0.5rem;"><img src="/assets/icons/shield.png" alt="AlertGuard" class="kv-icon kv-icon-md"> <span data-i18n="ag_title">AlertGuard Settings</span></h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 0.95rem;">
+                    <span data-i18n="ag_subtitle">Type your crop name → thresholds auto-adjust to that crop's sensitivity. Save to activate SMS &amp; Voice alerts.</span>
+                </p>
 
-        <hr class="section-divider">
+                <!-- Crop Input with Autocomplete -->
+                <div class="crop-input-wrap">
+                    <i class="fas fa-seedling crop-icon-left"></i>
+                    <input type="text" id="cropNameInput" class="form-control" data-i18n-placeholder="ag_crop_placeholder" placeholder="Type crop name (e.g., Tomato, Rice, Ragi, Cotton...)" autocomplete="off">
+                    <div class="crop-suggestions" id="cropSuggestions"></div>
+                </div>
 
-        <!-- Weather Visualization Charts -->
-        <div class="page-header" style="margin-top: 0;">
-            <h2><img src="/assets/icons/dashboard.png" alt="Forecast Charts" class="kv-icon kv-icon-md"> Weather Forecast Visualization</h2>
-            <p>5-day weather trends for your location</p>
-        </div>
+                <!-- Active Crop Badge -->
+                <div class="active-crop-badge" id="activeCropBadge">
+                    <i class="fas fa-wheat-awn" style="font-size: 1.4rem; color: var(--primary);" id="cropBadgeIcon"></i>
+                    <div>
+                        <div class="crop-name" id="cropBadgeName">--</div>
+                        <div class="crop-tolerance" id="cropBadgeInfo">--</div>
+                    </div>
+                    <button type="button" class="clear-crop-btn" onclick="clearCrop()" title="Clear crop"><i class="fas fa-times-circle"></i></button>
+                </div>
 
-        <div class="charts-grid">
-            <div class="glass glass-card chart-card">
-                <h4 style="margin-bottom: 1rem;"><img src="/assets/icons/temp.png" alt="Temperature" class="kv-icon kv-icon-sm"> Temperature (°C)</h4>
-                <canvas id="tempChart"></canvas>
+                <form id="alertForm">
+                    <!-- Threshold Cards -->
+                    <div class="threshold-grid">
+                        <div class="threshold-card" id="tempCard">
+                            <label><img src="/assets/icons/temp.png" alt="Temperature" class="kv-icon kv-icon-sm"> <span data-i18n="ca_temp">Temperature (°C)</span></label>
+                            <input type="number" id="tempThreshold" class="form-control" value="35">
+                            <div class="threshold-help" id="tempHelp" data-i18n="ag_temp_help">Alert if temp exceeds this</div>
+                        </div>
+                        <div class="threshold-card" id="humidityCard">
+                            <label><img src="/assets/icons/humidity.png" alt="Humidity" class="kv-icon kv-icon-sm"> <span data-i18n="ca_humidity">Humidity (%)</span></label>
+                            <input type="number" id="humidityThreshold" class="form-control" value="80">
+                            <div class="threshold-help" id="humidityHelp" data-i18n="ag_humidity_help">Alert if humidity exceeds this</div>
+                        </div>
+                        <div class="threshold-card" id="windCard">
+                            <label><img src="/assets/icons/wind.png" alt="Wind Speed" class="kv-icon kv-icon-sm"> <span data-i18n="ca_wind">Wind Speed (m/s)</span></label>
+                            <input type="number" id="windSpeedThreshold" class="form-control" value="15">
+                            <div class="threshold-help" id="windHelp" data-i18n="ag_wind_help">Alert if wind exceeds this</div>
+                        </div>
+                        <div class="threshold-card">
+                            <label><img src="/assets/icons/rain.png" alt="Rain Alert" class="kv-icon kv-icon-sm"> <span data-i18n="ag_rain_label">Rain Alert</span></label>
+                            <div class="rain-toggle" style="height: 42px; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border: none; margin: 0; background: none;">
+                                <input type="checkbox" id="rainAlert" style="width: 20px; height: 20px; cursor: pointer;" checked>
+                                <span style="font-size: 0.9rem; font-weight: 500; color: var(--text-primary);" data-i18n="ag_heavy_rain">Heavy Rain Alerts</span>
+                            </div>
+                            <div class="threshold-help" id="rainHelp" data-i18n="ag_rain_help">Notified on heavy rain</div>
+                        </div>
+                    </div>
+
+                    <!-- Delivery Channels Selection -->
+                    <div class="channels-box">
+                        <div class="channels-title" id="channelsSectionTitle"><i class="fas fa-tower-broadcast" style="color: #16a34a;"></i> Alert Delivery Channels</div>
+                        <div class="channels-row">
+                            <label class="channel-pill"><input type="checkbox" id="chanPush" checked> <span id="chanPushLbl">Push Alert</span></label>
+                            <label class="channel-pill"><input type="checkbox" id="chanSms" checked> <span id="chanSmsLbl">SMS Alert</span></label>
+                            <label class="channel-pill"><input type="checkbox" id="chanVoice"> <span id="chanVoiceLbl">Voice Call</span></label>
+                        </div>
+                    </div>
+
+                    <div class="status-box" id="statusBox"></div>
+
+                    <div class="guard-actions-row">
+                        <button type="submit" id="saveBtn" class="btn btn-primary" style="width: 100%; padding: 1rem; font-size: 1rem;">
+                            <i class="fas fa-save"></i> <span data-i18n="ag_save_btn">Save &amp; Check Current Weather</span>
+                        </button>
+                        <button type="button" id="sendTestAlertBtn" class="btn-test-alert" onclick="triggerTestAlertAction()">
+                            <i class="fas fa-paper-plane"></i> <span id="sendTestAlertLbl">Send Test Alert</span>
+                        </button>
+                    </div>
+                </form>
             </div>
-            <div class="glass glass-card chart-card">
-                <h4 style="margin-bottom: 1rem;"><i class="fas fa-tint" style="color: #4fc3f7;"></i> Humidity (%)</h4>
-                <canvas id="humidityChart"></canvas>
-            </div>
-            <div class="glass glass-card chart-card">
-                <h4 style="margin-bottom: 1rem;"><i class="fas fa-wind" style="color: #aed581;"></i> Wind Speed (m/s)</h4>
-                <canvas id="windChart"></canvas>
-            </div>
-            <div class="glass glass-card chart-card">
-                <h4 style="margin-bottom: 1rem;"><i class="fas fa-compress-arrows-alt" style="color: #ffb74d;"></i> Pressure (hPa)</h4>
-                <canvas id="pressureChart"></canvas>
+
+            <!-- Triggered Alert History Log -->
+            <div class="glass glass-card alert-history-card">
+                <h3 id="alertHistoryTitle" style="margin-bottom: 0.9rem; font-size: 1.05rem;"><i class="fas fa-clock-rotate-left" style="color: #60a5fa;"></i> Recent Triggered &amp; Test Alerts</h3>
+                <div class="history-list" id="alertHistoryList">
+                    <div class="history-empty"><i class="fas fa-spinner fa-spin"></i> Loading history...</div>
+                </div>
             </div>
         </div>
     </div>
 
     <script src="assets/js/app.js"></script>
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
+    <script src="assets/js/cropAlertsHub.js?v=20261202-hub-v1"></script>
     <script>
         if (!isAuthenticated()) window.location.href = 'login.html';
 
@@ -568,8 +1212,56 @@
             : (farmer.latitude && farmer.longitude)
                 ? [parseFloat(farmer.longitude), parseFloat(farmer.latitude)]
                 : [77.5946, 12.9716];
-        let selectedCrop = 'tomato';
+
+        // Default to farmer's saved AlertGuard crop or first pinned Dashboard crop before falling back to tomato
+        const initialGuardKey = window.CropAlertsHub?.resolveCropKey(farmer?.alertPreferences?.selectedCrop);
+        const initialPinnedKeys = window.CropAlertsHub?.getPinnedCropKeys() || [];
+        let selectedCrop = initialGuardKey || initialPinnedKeys[0] || 'tomato';
         let charts = {};
+        let lastAnalyzedWeather = null;
+        let lastAnalyzedCity = '';
+        let lastDecisionSummary = null;
+
+        function getActiveLangCode() {
+            return typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+        }
+
+        function refreshDecisionAndTimeline() {
+            const lang = getActiveLangCode();
+            if (window.CropAlertsHub) {
+                lastDecisionSummary = window.CropAlertsHub.renderDecisionStrip(lastForecastItems, window.currentCropAlerts || [], lang);
+                window.CropAlertsHub.renderFiveDayTimeline(lastForecastItems, selectedCrop, lang);
+            }
+        }
+
+        function syncCropSelectorChips() {
+            const lang = getActiveLangCode();
+            if (window.CropAlertsHub) {
+                window.CropAlertsHub.renderCropChips({
+                    selectedCrop,
+                    lang,
+                    onSelect: (cropKey) => {
+                        selectedCrop = cropKey;
+                        syncCropSelectorChips();
+                        if (typeof selectCrop === 'function' && cropProfiles[selectedCrop]) {
+                            selectCrop(selectedCrop, false);
+                        }
+                        analyzeCrop();
+                    }
+                });
+            }
+        }
+
+        function refreshGuardingBanner() {
+            const lang = getActiveLangCode();
+            if (window.CropAlertsHub) {
+                window.CropAlertsHub.renderActiveGuardingBanner({
+                    farmer,
+                    lang,
+                    onOpenGuard: () => switchAlertsSubtab('guard')
+                });
+            }
+        }
 
         function handleCropAlertsLocationChange(newLoc) {
             farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
@@ -577,6 +1269,7 @@
             const lat = parseFloat(newLoc?.lat || (farmer.location?.coordinates?.[1]) || farmer.latitude || savedGps.lat || loc[1]);
             const lon = parseFloat(newLoc?.lon || (farmer.location?.coordinates?.[0]) || farmer.longitude || savedGps.lon || loc[0]);
             loc = [lon, lat];
+            refreshGuardingBanner();
             analyzeCrop();
         }
 
@@ -589,24 +1282,54 @@
             }
         });
 
-        // Crop selector
-        document.querySelectorAll('.crop-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.crop-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                selectedCrop = btn.dataset.crop;
-                analyzeCrop();
+        window.handleListenCropAlerts = function () {
+            const btn = document.getElementById('alertsListenBtn');
+            const lang = getActiveLangCode();
+            if (window.CropAlertsHub) {
+                window.CropAlertsHub.speakAlertsBrief({
+                    lang,
+                    city: lastAnalyzedCity,
+                    weather: lastAnalyzedWeather,
+                    cropKey: selectedCrop,
+                    localizedAlerts: window.currentCropAlerts || [],
+                    decisionSummary: lastDecisionSummary,
+                    btnEl: btn
+                });
+            }
+        };
+
+        window.shareAlertByIndex = function (idx, btnEl) {
+            const alertItem = window.currentCropAlerts?.[idx];
+            if (!alertItem || !window.CropAlertsHub) return;
+            const lang = getActiveLangCode();
+            window.CropAlertsHub.shareAlertText({
+                cropName: window.CropAlertsHub.getCropName(selectedCrop, lang),
+                city: lastAnalyzedCity,
+                weather: lastAnalyzedWeather,
+                message: alertItem.localizedMessage || alertItem.message,
+                priority: alertItem.priority,
+                btnEl,
+                lang
             });
-        });
+        };
 
         // Analyze crop alerts
         async function analyzeCrop() {
+            const lang = getActiveLangCode();
+            const copy = window.CropAlertsHub ? window.CropAlertsHub.getUi(lang) : { allClear: 'All Clear', noRiskDesc: 'No threats.', listen: 'Listen Alerts', share: 'Share', sendNow: 'Send Alert Now', priorities: { HIGH: 'HIGH', MEDIUM: 'MEDIUM', LOW: 'LOW' } };
+            const cropLabel = window.CropAlertsHub ? window.CropAlertsHub.getCropName(selectedCrop, lang) : selectedCrop;
+
+            const listenBtn = document.getElementById('alertsListenBtn');
+            if (listenBtn && !listenBtn.classList.contains('active-speaking')) {
+                listenBtn.innerHTML = `<i class="fas fa-volume-high"></i> <span id="alertsListenTxt">${escapeHtml(copy.listen)}</span>`;
+            }
+
             const box = document.getElementById('alertsBox');
             box.innerHTML = '<div class="no-alerts"><i class="fas fa-spinner fa-spin"></i><p><span data-i18n="ca_analyzing">Analyzing crop conditions...</span></p></div>';
 
             try {
                 const currentCityStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
-                const token = localStorage.getItem('token'); const res = await fetch(`${API_BASE_URL}/crop-alerts/analyze`, {
+                const res = await fetch(`${API_BASE_URL}/crop-alerts/analyze`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', ...(localStorage.getItem('token') ? { 'Authorization': `Bearer ${localStorage.getItem('token')}` } : {}) },
                     body: JSON.stringify({
@@ -618,8 +1341,10 @@
                 });
                 const data = await res.json();
 
-                // Update weather summary
-                const w = data.weather;
+                const w = data.weather || {};
+                lastAnalyzedWeather = w;
+                lastAnalyzedCity = data.location || currentCityStr;
+
                 document.getElementById('weatherSummary').innerHTML = `
                     <div class="weather-badge"><i class="fas fa-thermometer-half" style="color:#ef5350;"></i> ${escapeHtml(w.temp)}°C</div>
                     <div class="weather-badge"><i class="fas fa-tint" style="color:#4fc3f7;"></i> ${escapeHtml(w.humidity)}%</div>
@@ -628,38 +1353,48 @@
                     <div class="weather-badge"><i class="fas fa-map-marker-alt" style="color:#4CAF50;"></i> ${escapeHtml(data.location)}</div>${data.locationWarning ? `<div class="weather-badge" style="color:#d97706;"><i class="fas fa-circle-info"></i> ${escapeHtml(data.locationWarning)}</div>` : ''}
                 `;
 
-                document.getElementById('alertTitle').innerText = `${data.crop} — ${data.alertCount} Alert(s)`;
-                document.getElementById('alertSummary').innerHTML = data.alertCount > 0 
-                    ? `Highest Priority: <span class="priority-badge badge-${escapeHtml(data.highestPriority)}">${escapeHtml(data.highestPriority)}</span>`
-                    : '<span style="color:#4CAF50;"><i class="fas fa-circle-check" style="margin-right:4px;"></i> All Clear</span>';
+                const localizedAlerts = (data.alerts || []).map((a) => ({
+                    ...a,
+                    localizedMessage: window.CropAlertsHub ? window.CropAlertsHub.localizeAlertMessage(a, selectedCrop, lang) : a.message
+                }));
+                window.currentCropAlerts = localizedAlerts;
 
-                if (!data.alerts || data.alerts.length === 0) {
+                refreshDecisionAndTimeline();
+
+                document.getElementById('alertTitle').innerText = `${cropLabel} — ${localizedAlerts.length} Alert(s)`;
+                const priMap = copy.priorities || { HIGH: 'HIGH', MEDIUM: 'MEDIUM', LOW: 'LOW' };
+                document.getElementById('alertSummary').innerHTML = localizedAlerts.length > 0
+                    ? `<span class="priority-badge badge-${escapeHtml(data.highestPriority)}">${escapeHtml(priMap[data.highestPriority] || data.highestPriority)}</span>`
+                    : `<span style="color:#4CAF50;"><i class="fas fa-circle-check" style="margin-right:4px;"></i> ${escapeHtml(copy.allClear)}</span>`;
+
+                if (localizedAlerts.length === 0) {
                     box.innerHTML = `<div class="no-alerts">
                         <i class="fas fa-check-circle"></i>
-                        <p><strong>All Clear!</strong></p>
-                        <p>No weather threats detected for ${escapeHtml(data.crop)} at your location.</p>
+                        <p><strong>${escapeHtml(copy.allClear)}</strong></p>
+                        <p>${escapeHtml(copy.noRiskDesc.replace('{crop}', cropLabel))}</p>
                     </div>`;
                     return;
                 }
 
-                window.currentCropAlerts = data.alerts;
                 let html = '';
-                data.alerts.forEach((alert, i) => {
+                localizedAlerts.forEach((alert, i) => {
                     const levelClass = `alert-${escapeHtml((alert.priority || '').toLowerCase())}`;
                     const icon = alert.priority === 'HIGH' ? 'fa-exclamation-triangle' : alert.priority === 'MEDIUM' ? 'fa-exclamation-circle' : 'fa-info-circle';
-                    
+                    const priLabel = priMap[alert.priority] || alert.priority;
+
                     html += `
                         <div class="alert-card ${levelClass}">
                             <div class="alert-icon"><i class="fas ${icon}"></i></div>
                             <div class="alert-body">
-                                <div class="alert-msg">${escapeHtml(alert.message)}</div>
+                                <div class="alert-msg">${escapeHtml(alert.localizedMessage)}</div>
                                 <div class="alert-meta">
-                                    <span class="priority-badge badge-${escapeHtml(alert.priority)}">${escapeHtml(alert.priority)}</span>
+                                    <span class="priority-badge badge-${escapeHtml(alert.priority)}">${escapeHtml(priLabel)}</span>
                                     <span><i class="fas fa-tag"></i> ${escapeHtml((alert.condition || '').replace(/_/g, ' '))}</span>
                                 </div>
-                                <div class="alert-actions">
+                                <div class="alert-actions" style="flex-wrap: wrap;">
                                     ${(alert.actions || []).map(a => `<span class="action-chip"><i class="fas ${a === 'SMS' ? 'fa-sms' : a === 'Voice Call' ? 'fa-phone' : 'fa-bell'}"></i> ${escapeHtml(a)}</span>`).join('')}
-                                    ${alert.priority === 'HIGH' ? `<button class="send-alert-btn" onclick="sendAlertByIndex(${i})"><i class="fas fa-paper-plane"></i> Send Alert Now</button>` : ''}
+                                    <button type="button" class="share-alert-btn" onclick="shareAlertByIndex(${i}, this)"><i class="fas fa-share-nodes"></i> ${escapeHtml(copy.share)}</button>
+                                    ${alert.priority === 'HIGH' ? `<button type="button" class="send-alert-btn" onclick="sendAlertByIndex(${i})"><i class="fas fa-paper-plane"></i> ${escapeHtml(copy.sendNow)}</button>` : ''}
                                 </div>
                             </div>
                         </div>
@@ -997,6 +1732,7 @@
 
                 lastForecastItems = items;
                 renderForecastVisualizations(items);
+                refreshDecisionAndTimeline();
             } catch(e) {
                 console.error('Chart Error:', e);
                 if (!lastForecastItems) {
@@ -1026,12 +1762,12 @@
         });
 
         function updateCropAlertsTranslations() {
-            const pageHeaderH2 = document.querySelector('.page-header h2');
+            const pageHeaderH2 = document.getElementById('caMainTitle');
             if (pageHeaderH2) pageHeaderH2.innerHTML = `<i class="fas fa-shield-alt" style="color: var(--accent-color);"></i> ${t('ca_title')}`;
-            const pageHeaderP = document.querySelector('.page-header p');
+            const pageHeaderP = document.getElementById('caMainSubtitle');
             if (pageHeaderP) pageHeaderP.innerText = t('ca_subtitle');
 
-            const weatherSummaryH3 = document.querySelector('.glass-card h3');
+            const weatherSummaryH3 = document.getElementById('caWeatherSummaryTitle');
             if (weatherSummaryH3) weatherSummaryH3.innerHTML = `<i class="fas fa-cloud-sun" style="color: #4fc3f7;"></i> ${t('ca_weather_summary')}`;
 
             const chartHeaders = document.querySelectorAll('.charts-grid h4');
@@ -1040,21 +1776,360 @@
             if (chartHeaders[2]) chartHeaders[2].innerHTML = `<i class="fas fa-wind" style="color: #aed581;"></i> ${t('ca_wind')}`;
             if (chartHeaders[3]) chartHeaders[3].innerHTML = `<i class="fas fa-compress-arrows-alt" style="color: #ffb74d;"></i> ${t('ca_pressure')}`;
 
-            const forecastH2 = document.querySelectorAll('.page-header h2')[1];
+            const forecastH2 = document.getElementById('caForecastTitle');
             if (forecastH2) forecastH2.innerHTML = `<i class="fas fa-chart-area" style="color: #ce93d8;"></i> ${t('ca_forecast_title')}`;
-            const forecastP = document.querySelectorAll('.page-header p')[1];
+            const forecastP = document.getElementById('caForecastSubtitle');
             if (forecastP) forecastP.innerText = t('ca_forecast_subtitle');
 
+            const lang = getActiveLangCode();
+            if (window.CropAlertsHub) {
+                const copy = window.CropAlertsHub.getUi(lang);
+                const chTitle = document.getElementById('channelsSectionTitle');
+                if (chTitle) chTitle.innerHTML = `<i class="fas fa-tower-broadcast" style="color: #16a34a;"></i> ${escapeHtml(copy.channelsTitle)}`;
+                const pushL = document.getElementById('chanPushLbl');
+                const smsL = document.getElementById('chanSmsLbl');
+                const voiceL = document.getElementById('chanVoiceLbl');
+                const testL = document.getElementById('sendTestAlertLbl');
+                if (pushL) pushL.innerText = copy.pushChan;
+                if (smsL) smsL.innerText = copy.smsChan;
+                if (voiceL) voiceL.innerText = copy.voiceChan;
+                if (testL) testL.innerText = copy.testBtn;
+                window.CropAlertsHub.loadAlertHistory(lang);
+            }
+
+            syncCropSelectorChips();
+            refreshGuardingBanner();
+            refreshDecisionAndTimeline();
             analyzeCrop();
         }
+
+        // =============================================================
+        // INTEGRATED ALERTGUARD SUBTAB LOGIC & CONTROLLER
+        // =============================================================
+        const cropProfiles = {
+            rice:       { name: 'Rice (Paddy)', icon: 'fa-wheat-awn', tempMax: 38, humidityMax: 95, windMax: 12, rainSensitive: false, info: 'Rain tolerant • Heat sensitive above 38°C' },
+            wheat:      { name: 'Wheat',        icon: 'fa-seedling', tempMax: 30, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive at harvest • Rust risk above 70% humidity' },
+            tomato:     { name: 'Tomato',       icon: 'fa-apple-whole', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Very rain sensitive • Blight risk above 65% humidity' },
+            ragi:       { name: 'Ragi (Finger Millet)', icon: 'fa-plant-wilt', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Drought resistant • Moderate rain tolerance' },
+            cotton:     { name: 'Cotton',       icon: 'fa-feather', tempMax: 40, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (boll rot) • Bollworm risk in humidity' },
+            sugarcane:  { name: 'Sugarcane',    icon: 'fa-tree', tempMax: 40, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Wind sensitive (lodging) • High water need' },
+            groundnut:  { name: 'Groundnut',    icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (pod rot) • Tikka disease risk' },
+            maize:      { name: 'Maize (Corn)', icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 75, windMax: 10, rainSensitive: false, info: 'Moderate tolerance • Stalk borer risk in humidity' },
+            sunflower:  { name: 'Sunflower',    icon: 'fa-sun', tempMax: 35, humidityMax: 70, windMax: 8,  rainSensitive: true,  info: 'Lodging risk in wind • Head rot in humidity' },
+            onion:      { name: 'Onion',        icon: 'fa-circle-notch', tempMax: 32, humidityMax: 65, windMax: 10, rainSensitive: true,  info: 'Very rain sensitive • Thrips attack in dry heat' },
+            chilli:     { name: 'Chilli',       icon: 'fa-pepper-hot', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Rain sensitive • Anthracnose risk above 65% humidity' },
+            banana:     { name: 'Banana',       icon: 'fa-leaf', tempMax: 38, humidityMax: 85, windMax: 6,  rainSensitive: false, info: 'Very wind sensitive • Needs high moisture' },
+            coconut:    { name: 'Coconut',      icon: 'fa-tree', tempMax: 40, humidityMax: 90, windMax: 12, rainSensitive: false, info: 'Wind tolerant • Root wilt in waterlogging' },
+            turmeric:   { name: 'Turmeric',     icon: 'fa-seedling', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Needs moisture • Rhizome rot in waterlogging' },
+            pepper:     { name: 'Black Pepper', icon: 'fa-circle-dot', tempMax: 35, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Shade loving • Quick wilt in waterlogging' }
+        };
+
+        let selectedCropKey = null;
+
+        if (farmer.alertPreferences) {
+            const tempEl = document.getElementById('tempThreshold');
+            const humEl = document.getElementById('humidityThreshold');
+            const windEl = document.getElementById('windSpeedThreshold');
+            const rainEl = document.getElementById('rainAlert');
+            const pushEl = document.getElementById('chanPush');
+            const smsEl = document.getElementById('chanSms');
+            const voiceEl = document.getElementById('chanVoice');
+            if (tempEl) tempEl.value = farmer.alertPreferences.temperatureThreshold || 35;
+            if (humEl) humEl.value = farmer.alertPreferences.humidityThreshold || 80;
+            if (windEl) windEl.value = farmer.alertPreferences.windSpeedThreshold || 15;
+            if (rainEl) rainEl.checked = farmer.alertPreferences.rainAlert !== false;
+            if (pushEl && farmer.alertPreferences.channels) pushEl.checked = farmer.alertPreferences.channels.push !== false;
+            if (smsEl && farmer.alertPreferences.channels) smsEl.checked = farmer.alertPreferences.channels.sms !== false;
+            if (voiceEl && farmer.alertPreferences.channels) voiceEl.checked = Boolean(farmer.alertPreferences.channels.voice);
+        }
+
+        const cropInput = document.getElementById('cropNameInput');
+        const suggestionsBox = document.getElementById('cropSuggestions');
+
+        if (cropInput && suggestionsBox) {
+            cropInput.addEventListener('input', () => {
+                const q = cropInput.value.trim().toLowerCase();
+                if (q.length < 1) { suggestionsBox.style.display = 'none'; return; }
+
+                const matches = Object.entries(cropProfiles).filter(([key, val]) =>
+                    key.includes(q) || val.name.toLowerCase().includes(q)
+                );
+
+                if (matches.length === 0) {
+                    suggestionsBox.style.display = 'none';
+                    return;
+                }
+
+                suggestionsBox.innerHTML = matches.map(([key, crop]) => `
+                    <div class="crop-suggestion-item" data-key="${encodeURIComponent(key)}">
+                        <span class="crop-icon-chip"><i class="fas ${crop.icon || 'fa-leaf'}" style="color: var(--primary); font-size: 1.1rem;"></i></span>
+                        <div>
+                            <div style="font-weight: 600;">${escapeHtml(crop.name)}</div>
+                            <div class="crop-details">${escapeHtml(crop.info)}</div>
+                        </div>
+                    </div>
+                `).join('');
+                suggestionsBox.style.display = 'block';
+
+                suggestionsBox.querySelectorAll('.crop-suggestion-item').forEach(item => {
+                    item.addEventListener('click', () => selectCrop(item.dataset.key, true));
+                });
+            });
+
+            cropInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const q = cropInput.value.trim().toLowerCase();
+                    const match = Object.entries(cropProfiles).find(([key, val]) =>
+                        key === q || val.name.toLowerCase().startsWith(q)
+                    );
+                    if (match) selectCrop(match[0], true);
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.crop-input-wrap')) suggestionsBox.style.display = 'none';
+            });
+        }
+
+        function animateThreshold(inputId, targetValue, cardId) {
+            const input = document.getElementById(inputId);
+            const card = document.getElementById(cardId);
+            if (!input || !card) return;
+            const current = parseInt(input.value, 10);
+
+            card.classList.add('threshold-changed');
+            setTimeout(() => card.classList.remove('threshold-changed'), 500);
+
+            if (Number.isNaN(current) || current === targetValue) {
+                input.value = targetValue;
+                return;
+            }
+            const step = targetValue > current ? 1 : -1;
+            let val = current;
+            const timer = setInterval(() => {
+                val += step;
+                input.value = val;
+                if (val === targetValue) clearInterval(timer);
+            }, 25);
+        }
+
+        function selectCrop(key, shouldAnimate = true) {
+            const crop = cropProfiles[key];
+            if (!crop) return;
+
+            selectedCropKey = key;
+            if (suggestionsBox) suggestionsBox.style.display = 'none';
+            if (cropInput) cropInput.value = '';
+
+            const badge = document.getElementById('activeCropBadge');
+            if (badge) badge.style.display = 'flex';
+            const badgeIcon = document.getElementById('cropBadgeIcon');
+            if (badgeIcon) badgeIcon.className = 'fas ' + (crop.icon || 'fa-wheat-awn');
+            document.getElementById('cropBadgeName').innerText = crop.name;
+            document.getElementById('cropBadgeInfo').innerText = crop.info;
+
+            if (shouldAnimate) {
+                animateThreshold('tempThreshold', crop.tempMax, 'tempCard');
+                animateThreshold('humidityThreshold', crop.humidityMax, 'humidityCard');
+                animateThreshold('windSpeedThreshold', crop.windMax, 'windCard');
+            } else {
+                document.getElementById('tempThreshold').value = crop.tempMax;
+                document.getElementById('humidityThreshold').value = crop.humidityMax;
+                document.getElementById('windSpeedThreshold').value = crop.windMax;
+            }
+
+            document.getElementById('rainAlert').checked = crop.rainSensitive;
+            document.getElementById('rainHelp').innerHTML = crop.rainSensitive
+                ? `<i class="fas fa-triangle-exclamation" style="color: #f59e0b; margin-right: 4px;"></i> ${escapeHtml(crop.name)} is rain sensitive!`
+                : `<i class="fas fa-circle-check" style="color: #22c55e; margin-right: 4px;"></i> ${escapeHtml(crop.name)} tolerates rain`;
+
+            document.getElementById('tempHelp').innerText = `Alert if temp > ${crop.tempMax}°C (${crop.name})`;
+            document.getElementById('humidityHelp').innerText = `Alert if humidity > ${crop.humidityMax}% (${crop.name})`;
+            document.getElementById('windHelp').innerText = `Alert if wind > ${crop.windMax} m/s (${crop.name})`;
+        }
+
+        function clearCrop() {
+            selectedCropKey = null;
+            document.getElementById('activeCropBadge').style.display = 'none';
+            document.getElementById('tempThreshold').value = 35;
+            document.getElementById('humidityThreshold').value = 80;
+            document.getElementById('windSpeedThreshold').value = 15;
+            document.getElementById('rainAlert').checked = true;
+            document.getElementById('tempHelp').innerText = 'Alert if temp exceeds this';
+            document.getElementById('humidityHelp').innerText = 'Alert if humidity exceeds this';
+            document.getElementById('windHelp').innerText = 'Alert if wind exceeds this';
+            document.getElementById('rainHelp').innerText = 'Notified on heavy rain';
+        }
+
+        document.getElementById('alertForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('saveBtn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving & Checking Weather...';
+            btn.disabled = true;
+
+            const preferences = {
+                temperatureThreshold: parseFloat(document.getElementById('tempThreshold').value),
+                humidityThreshold: parseFloat(document.getElementById('humidityThreshold').value),
+                windSpeedThreshold: parseFloat(document.getElementById('windSpeedThreshold').value),
+                rainAlert: document.getElementById('rainAlert').checked,
+                selectedCrop: selectedCropKey ? cropProfiles[selectedCropKey].name : null,
+                channels: {
+                    push: Boolean(document.getElementById('chanPush')?.checked),
+                    sms: Boolean(document.getElementById('chanSms')?.checked),
+                    voice: Boolean(document.getElementById('chanVoice')?.checked)
+                }
+            };
+
+            try {
+                const saveRes = await apiFetch('/api/farmer/profile', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ alertPreferences: preferences })
+                });
+                if (!saveRes.ok) {
+                    const errBody = await saveRes.json().catch(() => ({}));
+                    throw new Error(errBody.error || 'Failed to save preferences');
+                }
+
+                farmer.alertPreferences = preferences;
+                localStorage.setItem('farmer', JSON.stringify(farmer));
+                refreshGuardingBanner();
+
+                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lat) || loc[1] || 12.9716;
+                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lon) || loc[0] || 77.5946;
+                const alertLocStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+
+                const alertRes = await apiFetch('/api/crop-alerts/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        crop: selectedCropKey || 'rice',
+                        location: alertLocStr,
+                        lat: alertLat,
+                        lon: alertLon
+                    })
+                });
+                const alertData = await alertRes.json();
+                const statusBox = document.getElementById('statusBox');
+
+                if (alertData.alerts && alertData.alerts.length > 0) {
+                    statusBox.className = 'status-box active-alerts';
+                    statusBox.innerHTML = `
+                        <strong><i class="fas fa-exclamation-triangle"></i> ${alertData.alerts.length} Active Alert(s) Triggered!</strong>
+                        <div style="margin-top: 0.5rem;">
+                            ${alertData.alerts.map(a => `
+                                <div class="alert-item-mini">
+                                    <span>${escapeHtml(a.message)}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div style="margin-top: 0.5rem; font-size: 0.8rem;">
+                            <i class="fas fa-check-circle"></i> Preferences saved! In-app and push alerts will trigger when these conditions occur in ${escapeHtml(alertLocStr)}.
+                        </div>
+                    `;
+                } else {
+                    statusBox.className = 'status-box all-clear';
+                    statusBox.innerHTML = `
+                        <strong><i class="fas fa-check-circle"></i> AlertGuard Active — All Conditions Normal in ${escapeHtml(alertLocStr)}!</strong>
+                        <p style="margin-top: 0.3rem; margin-bottom: 0;">
+                            Current weather at your location is within safe thresholds${selectedCropKey ? ' for ' + escapeHtml(cropProfiles[selectedCropKey].name) : ''}.
+                            You will be notified via in-app and push alerts if thresholds are breached.
+                        </p>
+                    `;
+                }
+
+                btn.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
+                setTimeout(() => {
+                    btn.innerHTML = '<i class="fas fa-save"></i> <span data-i18n="ag_save_btn">Save & Check Current Weather</span>';
+                    btn.disabled = false;
+                }, 2000);
+            } catch (err) {
+                console.error(err);
+                btn.innerHTML = '<i class="fas fa-times"></i> Error saving. Try again.';
+                btn.disabled = false;
+            }
+        });
+
+        window.triggerTestAlertAction = async function () {
+            const btn = document.getElementById('sendTestAlertBtn');
+            const statusBox = document.getElementById('statusBox');
+            const lang = getActiveLangCode();
+            const copy = window.CropAlertsHub ? window.CropAlertsHub.getUi(lang) : { testing: 'Sending...', testBtn: 'Send Test Alert' };
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${escapeHtml(copy.testing)}`;
+            }
+            const cityStr = farmer.city || farmer.district || lastAnalyzedCity || 'Bengaluru';
+            if (window.CropAlertsHub) {
+                await window.CropAlertsHub.sendTestGuardAlert({
+                    selectedCropKey: selectedCropKey || selectedCrop,
+                    lang,
+                    city: cityStr,
+                    onDone: ({ ok, detail }) => {
+                        if (statusBox) {
+                            statusBox.className = ok ? 'status-box all-clear' : 'status-box active-alerts';
+                            statusBox.innerHTML = `<strong><i class="fas ${ok ? 'fa-check-circle' : 'fa-circle-info'}"></i> ${escapeHtml(detail)}</strong>`;
+                        }
+                    }
+                });
+            }
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fas fa-paper-plane"></i> <span id="sendTestAlertLbl">${escapeHtml(copy.testBtn)}</span>`;
+            }
+        };
+
+        window.switchAlertsSubtab = function (tab, updateHash = true) {
+            const isGuard = tab === 'guard';
+            const liveSec = document.getElementById('liveRiskSection');
+            const guardSec = document.getElementById('guardSection');
+            const liveBtn = document.getElementById('liveRiskTabBtn');
+            const guardBtn = document.getElementById('guardTabBtn');
+            if (!liveSec || !guardSec) return;
+
+            liveSec.style.display = isGuard ? 'none' : 'block';
+            guardSec.style.display = isGuard ? 'block' : 'none';
+            if (liveBtn) {
+                liveBtn.classList.toggle('active', !isGuard);
+                liveBtn.setAttribute('aria-selected', String(!isGuard));
+            }
+            if (guardBtn) {
+                guardBtn.classList.toggle('active', isGuard);
+                guardBtn.setAttribute('aria-selected', String(isGuard));
+            }
+            if (updateHash) {
+                const targetHash = isGuard ? '#guard' : '#live';
+                if (window.location.hash !== targetHash) {
+                    history.replaceState(null, '', targetHash);
+                }
+            }
+            if (!isGuard && lastForecastItems && lastForecastItems.length > 0) {
+                setTimeout(() => renderForecastVisualizations(lastForecastItems), 60);
+            }
+            if (isGuard && window.CropAlertsHub) {
+                window.CropAlertsHub.loadAlertHistory(getActiveLangCode());
+            }
+        };
+
+        window.addEventListener('hashchange', () => {
+            switchAlertsSubtab(window.location.hash === '#guard' ? 'guard' : 'live', false);
+        });
 
         window.addEventListener('krishi:languageChanged', () => {
             updateCropAlertsTranslations();
         });
 
-        // Initial load
+        // Sync pre-selected crop badge inside AlertGuard if resolved from saved prefs/pinned crop
+        if (cropProfiles[selectedCrop]) {
+            selectCrop(selectedCrop, false);
+        }
+        // Initial load (respect #guard hash if redirected from AlertGuard links)
         updateCropAlertsTranslations();
         loadCharts();
+        if (window.location.hash === '#guard') {
+            switchAlertsSubtab('guard', false);
+        }
     </script>
 
     <!-- In-App Notification Center Modal -->
@@ -1065,5 +2140,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
 </body>
 </html>

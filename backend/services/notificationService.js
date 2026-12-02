@@ -765,7 +765,26 @@ async function updateFarmerNotificationPreferences(farmerId, prefs = {}) {
                 if (seen.has(lower)) continue; // prevent duplicate crop selections
                 seen.add(lower);
                 const isEnabled = typeof item === 'object' && item.enabled !== undefined ? !!item.enabled : true;
-                mandiCropPrefs.push({ crop: cropName, enabled: isEnabled });
+                const rawTarget = typeof item === 'object' && item.targetPrice !== undefined && item.targetPrice !== null && item.targetPrice !== ''
+                    ? Number(item.targetPrice)
+                    : null;
+                const targetPrice = (rawTarget !== null && Number.isFinite(rawTarget) && rawTarget > 0 && rawTarget <= 1000000)
+                    ? Math.round(rawTarget)
+                    : null;
+                const direction = typeof item === 'object' && (item.direction === 'below' || item.direction === 'above')
+                    ? item.direction
+                    : 'above';
+                const rawPct = typeof item === 'object' && item.pctThreshold !== undefined && item.pctThreshold !== null
+                    ? Number(item.pctThreshold)
+                    : 10;
+                const pctThreshold = (Number.isFinite(rawPct) && rawPct >= 1 && rawPct <= 100) ? Math.round(rawPct) : 10;
+                mandiCropPrefs.push({
+                    crop: cropName,
+                    enabled: isEnabled,
+                    ...(targetPrice !== null ? { targetPrice } : {}),
+                    direction,
+                    pctThreshold
+                });
             }
         }
         mandiCropJson = JSON.stringify(mandiCropPrefs);

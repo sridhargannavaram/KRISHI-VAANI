@@ -16,6 +16,7 @@
     <title>AlertGuard Settings | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .alert-page {
@@ -478,6 +479,9 @@
 
     <script src="assets/js/app.js"></script>
     <script>
+        if (!new URLSearchParams(window.location.search).has('legacy')) {
+            window.location.replace('crop-alerts.html#guard');
+        }
         if (!isAuthenticated()) window.location.href = 'login.html';
 
         var escapeHtml = window.escapeHtml || function (str) {
@@ -756,5 +760,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
 </body>
 </html>

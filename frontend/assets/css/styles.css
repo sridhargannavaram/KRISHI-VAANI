@@ -2947,6 +2947,8 @@ body > nav.glass {
   transform: translateY(10px);
   transition: opacity 0.38s cubic-bezier(0.16, 1, 0.3, 1), transform 0.38s cubic-bezier(0.16, 1, 0.3, 1);
 }
+.is-revealed .stats-strip .stat-item,
+.stats-strip.is-revealed .stat-item { opacity: 1; transform: translateY(0); }
 .is-revealed .stats-strip .stat-item:nth-child(1),
 .stats-strip.is-revealed .stat-item:nth-child(1) { opacity: 1; transform: translateY(0); transition-delay: 0.03s; }
 .is-revealed .stats-strip .stat-item:nth-child(2),
@@ -2955,6 +2957,10 @@ body > nav.glass {
 .stats-strip.is-revealed .stat-item:nth-child(3) { opacity: 1; transform: translateY(0); transition-delay: 0.13s; }
 .is-revealed .stats-strip .stat-item:nth-child(4),
 .stats-strip.is-revealed .stat-item:nth-child(4) { opacity: 1; transform: translateY(0); transition-delay: 0.18s; }
+.is-revealed .stats-strip .stat-item:nth-child(5),
+.stats-strip.is-revealed .stat-item:nth-child(5) { opacity: 1; transform: translateY(0); transition-delay: 0.23s; }
+.is-revealed .stats-strip .stat-item:nth-child(6),
+.stats-strip.is-revealed .stat-item:nth-child(6) { opacity: 1; transform: translateY(0); transition-delay: 0.28s; }
 
 /* Staggered Marketplace Commodity Cards */
 .commodity-cards-grid .commodity-card {

@@ -90,22 +90,22 @@ async function fetchWithRetry(url, options = {}, maxRetries = 3) {
  * Synchronize mandi prices from data.gov.in using bounded pagination.
  * @param {number|Object} options - Total limit (as number) or options object { maxRecords, pageSize, maxPages }
  */
-async function syncMandiData(options = 6000) {
+async function syncMandiData(options = 10000) {
   if (isSyncInProgress) {
     console.warn('⚠️ Mandi synchronization is already in progress. Skipping overlapping run.');
     return { success: false, error: 'Synchronization already in progress.' };
   }
 
-  let maxRecords = 6000;
+  let maxRecords = 10000;
   let pageSize = 500;
-  let maxPages = 12;
+  let maxPages = 20;
 
   if (typeof options === 'number') {
-    maxRecords = Math.max(1, Math.min(options, 10000));
+    maxRecords = Math.max(1, Math.min(options, 15000));
     pageSize = Math.min(500, maxRecords);
     maxPages = Math.ceil(maxRecords / pageSize);
   } else if (typeof options === 'object' && options !== null) {
-    maxRecords = Math.max(1, Math.min(options.maxRecords || 6000, 10000));
+    maxRecords = Math.max(1, Math.min(options.maxRecords || 10000, 15000));
     pageSize = Math.min(options.pageSize || 500, maxRecords);
     maxPages = options.maxPages || Math.ceil(maxRecords / pageSize);
   }
@@ -325,7 +325,7 @@ async function syncMandiData(options = 6000) {
  * Safe to invoke on startup or lazily when stale data is detected;
  * guarded by an in-memory cooldown and sync mutex.
  */
-async function ensureFreshMandiData(maxRecords = 6000) {
+async function ensureFreshMandiData(maxRecords = 10000) {
   if (!process.env.DATA_GOV_API_KEY || isSyncInProgress) {
     return { skipped: true, reason: isSyncInProgress ? 'sync_in_progress' : 'missing_api_key' };
   }
@@ -372,7 +372,7 @@ if (!process.env.VERCEL) {
   cron.schedule('0 6 * * *', async () => {
     console.log('⏰ Running daily Mandi synchronization cron job (06:00 AM IST)...');
     lastAutoCheckAt = Date.now();
-    await syncMandiData(6000);
+    await syncMandiData(10000);
   }, { timezone: 'Asia/Kolkata' });
 }
 

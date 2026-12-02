@@ -1,0 +1,307 @@
+/* ==========================================================================
+   KRISHI VAANI — OPTION A MODERN NAVIGATION SYSTEM
+   Reversible progressive stylesheet layered cleanly over styles.css.
+   1. Frosted full-width Row 1 with Live Farm Context Pill & Profile Monogram
+   2. Left-aligned frosted Row 2 Primary Sub-Bar (with smart scroll auto-collapse)
+   3. Thumb-friendly Mobile Bottom App Dock (<= 768px) replacing top scroll pills
+   ========================================================================== */
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  width: 100%;
+  margin-bottom: 0.65rem;
+  pointer-events: auto;
+}
+
+/* ---------- ROW 1: BRAND + CLEAN UTILITIES ---------- */
+.app-header .header-top-row {
+  height: 56px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme='dark'] .app-header .header-top-row {
+  background: rgba(18, 30, 38, 0.92);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+
+/* De-clutter Install App CTA from Row 1 (mirrored inside Profile Dropdown & Mobile Drawer) */
+.app-header .header-top-row .btn-install-app {
+  display: none !important;
+}
+
+/* Compact avatar monogram inside Profile Pill */
+.kv-nav-avatar-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  letter-spacing: 0;
+}
+
+.app-header .nav-profile-button {
+  gap: 0.45rem;
+  padding: 0.32rem 0.72rem 0.32rem 0.42rem;
+  border-radius: 999px;
+}
+
+.app-header .nav-lang-box {
+  border-radius: 999px;
+  padding: 0.3rem 0.65rem;
+}
+
+.app-header .nav-notification-btn {
+  border-radius: 50%;
+}
+
+/* ---------- ROW 2: LEFT-ALIGNED FROSTED WORKSPACE NAV ---------- */
+.app-header .header-nav-row {
+  width: 100%;
+  background: rgba(248, 250, 252, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+  padding: 0;
+  max-height: 54px;
+  overflow: hidden;
+  transition: max-height 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease, transform 0.24s ease, border-color 0.2s ease;
+}
+
+[data-theme='dark'] .app-header .header-nav-row {
+  background: rgba(15, 25, 32, 0.92);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+
+/* Smart Scroll Auto-Collapse on Desktop */
+.app-header.kv-nav-collapsed .header-nav-row {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-6px);
+  border-bottom-color: transparent;
+  pointer-events: none;
+}
+
+.app-header .header-container-bottom {
+  justify-content: flex-start !important;
+}
+
+.app-header .header-nav-primary {
+  justify-content: flex-start !important;
+  margin-left: 0 !important;
+  gap: 0.3rem;
+  padding: 0.36rem 0;
+  width: 100%;
+}
+
+.app-header .header-nav-primary .nav-tab {
+  position: relative;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary, #64748b);
+}
+
+.app-header .header-nav-primary .nav-tab:hover {
+  background: rgba(15, 23, 42, 0.05);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--text-primary, #0f172a);
+}
+
+.app-header .header-nav-primary .nav-tab.active {
+  background: rgba(22, 163, 74, 0.1);
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--primary-dark, #15803d);
+  font-weight: 700;
+}
+
+.app-header .header-nav-primary .nav-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -5px;
+  height: 2.5px;
+  border-radius: 999px;
+  background: #16a34a;
+}
+
+[data-theme='dark'] .app-header .header-nav-primary .nav-tab {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #a9b8c2;
+}
+
+[data-theme='dark'] .app-header .header-nav-primary .nav-tab:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+}
+
+[data-theme='dark'] .app-header .header-nav-primary .nav-tab.active {
+  background: rgba(34, 197, 94, 0.14);
+  color: #4ade80;
+}
+
+[data-theme='dark'] .app-header .header-nav-primary .nav-tab.active::after {
+  background: #4ade80;
+}
+
+/* Live subtle alert pulse dot on Crop Alerts tab */
+.kv-nav-alert-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.kv-nav-alert-dot.is-high {
+  background: #ef4444;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+}
+
+/* Profile Dropdown Install App Item */
+.kv-popover-install-item {
+  color: var(--primary-dark, #15803d) !important;
+  font-weight: 600;
+}
+
+[data-theme='dark'] .kv-popover-install-item {
+  color: #4ade80 !important;
+}
+
+/* ---------- MOBILE BOTTOM THUMB BAR (<= 768px) ---------- */
+.kv-mobile-bottom-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .app-header .header-nav-row {
+    display: none !important;
+  }
+
+  .app-header {
+    margin-bottom: 0.45rem;
+  }
+
+  .app-header .header-top-row {
+    height: 52px;
+  }
+
+  body.kv-has-bottom-nav {
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .kv-mobile-bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 980;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 5px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border-color, #e2e8f0);
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+  }
+
+  [data-theme='dark'] .kv-mobile-bottom-nav {
+    background: rgba(18, 30, 38, 0.96);
+    border-top-color: rgba(255, 255, 255, 0.09);
+    box-shadow: 0 -6px 22px rgba(0, 0, 0, 0.4);
+  }
+
+  .kv-mob-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: var(--text-secondary, #64748b);
+    font-size: 0.67rem;
+    font-weight: 600;
+    line-height: 1.1;
+    min-width: 0;
+    position: relative;
+    transition: color 0.16s ease, background 0.16s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .kv-mob-tab-icon {
+    width: 34px;
+    height: 24px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    transition: background 0.16s ease, transform 0.16s ease;
+  }
+
+  .kv-mob-tab-icon img {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+  }
+
+  .kv-mob-tab span.kv-mob-label {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kv-mob-tab.active {
+    color: var(--primary-dark, #15803d);
+    font-weight: 700;
+  }
+
+  .kv-mob-tab.active .kv-mob-tab-icon {
+    background: rgba(22, 163, 74, 0.15);
+    transform: translateY(-1px);
+  }
+
+  [data-theme='dark'] .kv-mob-tab {
+    color: #94a3b8;
+  }
+
+  [data-theme='dark'] .kv-mob-tab.active {
+    color: #4ade80;
+  }
+
+  [data-theme='dark'] .kv-mob-tab.active .kv-mob-tab-icon {
+    background: rgba(34, 197, 94, 0.22);
+  }
+}

@@ -17,6 +17,7 @@
     <title>Dashboard | KRISHI VAANI</title>
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
@@ -2547,6 +2548,193 @@
             justify-content: space-between;
             margin-top: auto;
         }
+
+        /* Quick Action Launchpad, Daily Brief Listen, My Crops Pinboard, Forecast Tags, Map Toggle */
+        .quick-launchpad {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        @media (max-width: 900px) {
+            .quick-launchpad {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .launchpad-tile {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.72rem 0.9rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            color: var(--text-primary, #ffffff);
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: left;
+            min-width: 0;
+        }
+        [data-theme='light'] .launchpad-tile {
+            background: #ffffff;
+            border-color: #e2e8f0;
+            color: #0f172a;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+        }
+        .launchpad-tile:hover {
+            border-color: rgba(34, 197, 94, 0.45);
+            transform: translateY(-2px);
+        }
+        .launchpad-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+        }
+        .launchpad-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+        .launchpad-lbl {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-secondary, #94a3b8);
+        }
+        .launchpad-val {
+            font-size: 0.86rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .brief-listen-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.36rem 0.75rem;
+            border-radius: 9999px;
+            background: rgba(34, 197, 94, 0.14);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            color: #4ade80;
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        [data-theme='light'] .brief-listen-btn {
+            color: #15803d;
+            background: rgba(22, 163, 74, 0.1);
+        }
+        .brief-listen-btn.active-speaking {
+            background: rgba(239, 68, 68, 0.14);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .forecast-tag-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            margin-top: 0.3rem;
+            padding: 1px 7px;
+            border-radius: 9999px;
+            font-size: 0.65rem;
+            font-weight: 700;
+        }
+        .forecast-tag-pill.spray-slot {
+            background: rgba(34, 197, 94, 0.16);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+        }
+        .forecast-tag-pill.rain-peak {
+            background: rgba(59, 130, 246, 0.18);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+        }
+        [data-theme='light'] .forecast-tag-pill.spray-slot { color: #15803d; }
+        [data-theme='light'] .forecast-tag-pill.rain-peak { color: #1d4ed8; }
+
+        .pinned-crops-bar,
+        .advisor-chips-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            flex-wrap: wrap;
+            margin-top: 0.55rem;
+            margin-bottom: 0.45rem;
+        }
+        .pinned-crop-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.24rem 0.6rem;
+            border-radius: 9999px;
+            background: rgba(34, 197, 94, 0.12);
+            border: 1px solid rgba(34, 197, 94, 0.28);
+            color: var(--text-primary, #e2e8f0);
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        [data-theme='light'] .pinned-crop-chip {
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .pinned-crop-chip:hover {
+            border-color: #22c55e;
+        }
+        .pinned-crop-remove {
+            background: none;
+            border: none;
+            color: inherit;
+            opacity: 0.7;
+            cursor: pointer;
+            padding: 0 2px;
+            font-size: 0.75rem;
+            line-height: 1;
+        }
+        .pinned-crop-remove:hover {
+            opacity: 1;
+            color: #ef4444;
+        }
+
+        .btn-mic-crop {
+            border: 1px solid rgba(147, 51, 234, 0.35);
+            background: rgba(147, 51, 234, 0.12);
+            color: #c084fc;
+            border-radius: 10px;
+            padding: 0 0.75rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+        [data-theme='light'] .btn-mic-crop {
+            color: #7e22ce;
+            background: #faf5ff;
+        }
+        .btn-mic-crop.listening {
+            background: rgba(239, 68, 68, 0.16);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .dash-map-collapsed #map,
+        .dash-map-collapsed .map-search-results {
+            display: none !important;
+        }
     </style>
     <script src="assets/js/commodityImages.js"></script>
     <meta name="description" content="Personalized dashboard for farmers: tracked crops, real-time mandi prices, rainfall forecast, and voice-assisted agricultural tools.">
@@ -2663,10 +2851,7 @@
                         <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
                     </a>
                     <a href="crop-alerts.html" class="nav-tab ">
-                        <img src="/assets/icons/bell.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
-                    </a>
-                    <a href="alert-guard.html" class="nav-tab ">
-                        <img src="/assets/icons/shield.png" alt="AlertGuard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_alert_guard">AlertGuard</span>
+                        <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
                     </a>
                     <a href="news.html" class="nav-tab ">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
@@ -2754,10 +2939,7 @@
                 <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
             </a>
             <a href="crop-alerts.html" class="mobile-drawer-link ">
-                <img src="/assets/icons/bell.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
-            </a>
-            <a href="alert-guard.html" class="mobile-drawer-link ">
-                <img src="/assets/icons/shield.png" alt="AlertGuard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_alert_guard">AlertGuard</span>
+                <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
             </a>
             <a href="news.html" class="mobile-drawer-link ">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
@@ -2829,6 +3011,38 @@
             </div>
         </div>
 
+        <!-- Quick Action Farm Launchpad -->
+        <div class="quick-launchpad" id="quickLaunchpadBar">
+            <button type="button" class="launchpad-tile" onclick="document.getElementById('todayAgriStatusSection')?.scrollIntoView({behavior:'smooth'})">
+                <span class="launchpad-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;"><i class="fas fa-wind"></i></span>
+                <span class="launchpad-meta">
+                    <span class="launchpad-lbl" id="launchSprayLbl">Spray Window</span>
+                    <span class="launchpad-val" id="launchSprayVal">Checking forecast...</span>
+                </span>
+            </button>
+            <a href="marketplace.html#trends" class="launchpad-tile" id="launchMandiTile">
+                <span class="launchpad-icon" style="background: rgba(34, 197, 94, 0.15); color: #22c55e;"><i class="fas fa-arrow-trend-up"></i></span>
+                <span class="launchpad-meta">
+                    <span class="launchpad-lbl" id="launchMandiLbl">Top Crop Rate</span>
+                    <span class="launchpad-val" id="launchMandiVal">Open Price Trends</span>
+                </span>
+            </a>
+            <a href="crop-alerts.html" class="launchpad-tile">
+                <span class="launchpad-icon" style="background: rgba(234, 88, 12, 0.15); color: #f97316;"><i class="fas fa-shield-virus"></i></span>
+                <span class="launchpad-meta">
+                    <span class="launchpad-lbl" id="launchAlertsLbl">Farm Shield</span>
+                    <span class="launchpad-val" id="launchAlertsVal">Crop &amp; Pest Alerts</span>
+                </span>
+            </a>
+            <button type="button" class="launchpad-tile" onclick="const ci=document.getElementById('cropInput'); if(ci){ ci.scrollIntoView({behavior:'smooth',block:'center'}); ci.focus(); }">
+                <span class="launchpad-icon" style="background: rgba(147, 51, 234, 0.15); color: #a855f7;"><i class="fas fa-microphone"></i></span>
+                <span class="launchpad-meta">
+                    <span class="launchpad-lbl" id="launchAskLbl">Krishi Vaani AI</span>
+                    <span class="launchpad-val" id="launchAskVal">Ask Crop Advisor</span>
+                </span>
+            </button>
+        </div>
+
         <!-- Today's Agricultural Status Section (Executive Agricultural Intelligence Panel) -->
         <div class="agri-intel-panel" id="todayAgriStatusSection">
             <div class="agri-intel-header">
@@ -2852,8 +3066,13 @@
                         <i class="fas fa-triangle-exclamation"></i> Forecast unavailable, showing current conditions only
                     </div>
                 </div>
-                <div class="agri-intel-telemetry-chip" id="agriStatusTelemetryChip">
-                    <i class="fas fa-cloud-sun" style="color: #22c55e;"></i> <span id="intelTelemTemp">--°C</span> • <span id="intelTelemHum">--% Humidity</span>
+                <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
+                    <button type="button" id="dashBriefListenBtn" class="brief-listen-btn" onclick="toggleDailyFarmBriefSpeech()" title="Listen to today's farm summary">
+                        <i class="fas fa-volume-high"></i> <span id="dashBriefListenTxt">Listen Brief</span>
+                    </button>
+                    <div class="agri-intel-telemetry-chip" id="agriStatusTelemetryChip">
+                        <i class="fas fa-cloud-sun" style="color: #22c55e;"></i> <span id="intelTelemTemp">--°C</span> • <span id="intelTelemHum">--% Humidity</span>
+                    </div>
                 </div>
             </div>
 
@@ -2936,10 +3155,14 @@
         </div>
 
         <div class="glass glass-card" style="margin-top: 1.5rem;" id="forecastSectionCard">
-            <div class="section-header">
+            <div class="section-header" style="flex-wrap: wrap; gap: 0.5rem;">
                 <div class="section-title">
                     <i class="fas fa-clock" style="color: var(--primary);"></i>
                     <span id="forecastTitle" data-i18n="dash_forecast_24h">24-Hour Weather Forecast</span>
+                </div>
+                <div style="display: flex; gap: 0.45rem; flex-wrap: wrap;">
+                    <span class="forecast-tag-pill spray-slot"><i class="fas fa-wind"></i> Best Spray Slot</span>
+                    <span class="forecast-tag-pill rain-peak"><i class="fas fa-cloud-rain"></i> Rain Peak</span>
                 </div>
             </div>
             <div class="forecast-grid-full" id="forecastBox">
@@ -2947,11 +3170,12 @@
             </div>
         </div>
 
-        <!-- Full-Width Interactive Map with Reduced Height (Compact & Functional) -->
-        <div class="map-container glass glass-card" style="padding: 0; overflow: hidden; margin-top: 1.5rem;">
+        <!-- Full-Width Interactive Map with Reduced Height (Compact & Collapsible on Mobile) -->
+        <div class="map-container glass glass-card" id="dashMapContainer" style="padding: 0; overflow: hidden; margin-top: 1.5rem;">
             <div class="map-search-bar">
                 <input type="text" id="mapSearch" placeholder="Search village, city, or district..." autocomplete="off">
-                <button id="mapSearchBtn"><img src="/assets/icons/search.png" alt="Search Map" class="kv-icon kv-icon-sm"></button>
+                <button id="mapSearchBtn" title="Search Map"><img src="/assets/icons/search.png" alt="Search Map" class="kv-icon kv-icon-sm"></button>
+                <button type="button" id="dashMapToggleBtn" onclick="toggleDashboardMap()" title="Collapse or expand map" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: var(--text-secondary); padding: 0 0.65rem; border-radius: 8px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;">Hide Map</button>
             </div>
             <div class="map-search-results" id="mapSearchResults"></div>
             <div id="map"></div>
@@ -2978,8 +3202,10 @@
                 <p class="advisor-subtitle" id="cropAdvisorDesc">
                     Get location and weather-based advice for your crop.
                 </p>
+                <div class="advisor-chips-row" id="advisorQuickCropsBar"></div>
                 <div class="crop-input-group">
                     <input type="text" id="cropInput" class="form-control" placeholder="e.g., Ragi, Tomato, Paddy, Cotton..." autocomplete="off">
+                    <button type="button" id="cropVoiceMicBtn" class="btn-mic-crop" onclick="startCropVoiceInput()" title="Speak crop name"><i class="fas fa-microphone"></i></button>
                     <button id="getCropAdviceBtn" class="btn-advisor-submit"><i class="fas fa-wand-magic-sparkles"></i> <span>Get Advice</span></button>
                 </div>
                 <div class="advisor-output-box" id="cropAdviceBox">
@@ -2999,10 +3225,11 @@
                     <i class="fas fa-store" style="color: #4ade80;"></i>
                     <span id="mandiSummaryTitle">Nearby Markets / Mandi Prices</span>
                 </div>
-                <a href="marketplace.html" class="btn-loc-secondary" id="btnViewMarketplace" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none; border-radius: 6px;">
+                <a href="marketplace.html#trends" class="btn-loc-secondary" id="btnViewMarketplace" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; text-decoration: none; border-radius: 6px;">
                     <span id="txtViewMarketplace">View Marketplace</span> <i class="fas fa-arrow-right" style="font-size: 0.7rem; margin-left: 0.2rem;"></i>
                 </a>
             </div>
+            <div class="pinned-crops-bar" id="pinnedCropsBar"></div>
             <div class="mandi-preview-grid" id="mandiPreviewGrid">
                 <div class="mandi-preview-item">
                     <img src="assets/images/commodities/ragi.webp" alt="Ragi" class="mandi-preview-thumb" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, 'Ragi')" loading="lazy">
@@ -3357,8 +3584,8 @@
             function formatReportText(clean) {
                 const knownHeadings = [
                     'Crop Suitability', 'Soil & Water', 'Soil & Water Management', 'Weather Impact', 'Current Weather Impact', 'What to Do Now', 'Key Actions', 'Risks to Watch', 'Pests & Diseases to Watch', 'Market Information', 'Mandi Market Insights',
-                    'ಬೆಳೆ ಸೂಕ್ತತೆ', 'ಮಣ್ಣು ಮತ್ತು ನೀರು', 'ಮಣ್ಣು ಮತ್ತು ನೀರಿನ ನಿರ್ವಹಣೆ', 'ಹವಾಮಾನ ಪ್ರಭಾವ', 'ಪ್ರಸ್ತುತ ಹವಾಮಾನ', 'ಈಗ ಏನು ಮಾಡಬೇಕು', 'ಪ್ರಮುಖ ಕ್ರಮಗಳು', 'ಗಮನಿಸಬೇಕಾದ ಅಪಾಯಗಳು', 'ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ',
-                    'పంట అనుకూలత', 'నేల మరియు నీరు', 'నేల మరియు నీటి నిర్వహణ', 'వాతావరణ ప్రభావం', 'ప్రస్తుత వాతావరణం', 'ఇప్పుడు ఏమి చేయాలి', 'చేయవలసిన పనులు', 'గమనించవలసిన ప్రమాదాలు', 'మార్కెట్ సమాచారం',
+                    'ಬೆಳೆ ಸೂಕ್ತತೆ', 'ಬೆಳೆಯ ಸೂಕ್ತತೆ', 'ಮಣ್ಣು ಮತ್ತು ನೀರು', 'ಮಣ್ಣು ಮತ್ತು ನೀರಿನ ನಿರ್ವಹಣೆ', 'ಹವಾಮಾನ ಪ್ರಭಾವ', 'ಹವಾಮಾನ ಪರಿಣಾಮ', 'ಪ್ರಸ್ತುತ ಹವಾಮಾನ', 'ಈಗ ಏನು ಮಾಡಬೇಕು', 'ಈಗ ಮಾಡಬೇಕಾದ ಕೆಲಸಗಳು', 'ಪ್ರಮುಖ ಕ್ರಮಗಳು', 'ಗಮನಿಸಬೇಕಾದ ಅಪಾಯಗಳು', 'ಎಚ್ಚರಿಕೆ ವಹಿಸಬೇಕಾದ ಅಪಾಯಗಳು', 'ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ',
+                    'పంట అనుకూలత', 'పంట అనుకూలం', 'నేల మరియు నీరు', 'నేల మరియు నీటి నిర్వహణ', 'వాతావరణ ప్రభావం', 'ప్రస్తుత వాతావరణం', 'ఇప్పుడు ఏమి చేయాలి', 'ఇప్పుడు చేయవలసిన పనులు', 'చేయవలసిన పనులు', 'గమనించవలసిన ప్రమాదాలు', 'గమనించవలసిన సమస్యలు', 'మార్కెట్ సమాచారం',
                     'பயிர் பொருத்தம்', 'மண் மற்றும் நீர்', 'மண் மற்றும் நீர் மேலாண்மை', 'வானிலை தாக்கம்', 'வானிலை சூழல்', 'இப்போது செய்ய வேண்டியவை', 'தற்போது செய்ய வேண்டிய பணிகள்', 'கவனிக்க வேண்டிய பாதிப்புகள்', 'சந்தை நிலவரம்',
                     'കൃഷി അനുയോജ്യത', 'മണ്ണും ജലവും', 'കാലാവസ്ഥ സ്വാധീനം', 'കാലാവസ്ഥ സ്ഥിതി', 'ഇപ്പോൾ ചെയ്യേണ്ട കാര്യങ്ങൾ', 'ശ്രദ്ധിക്കേണ്ട രോഗങ്ങളും കീടങ്ങളും', 'വിപണി വിവരം',
                     'फसल की उपयुक्तता', 'मिट्टी और जल प्रबंधन', 'मौसम का प्रभाव', 'मौसम की स्थिति', 'अभी क्या करें', 'अभी क्या करना चाहिए', 'संभावित खतरे', 'संभावित खतरे और सावधानियां', 'मंडी और बाजार जानकारी'
@@ -3368,7 +3595,7 @@
                 let resHtml = '';
 
                 lines.forEach(rawLine => {
-                    const line = rawLine.trim();
+                    const line = rawLine.trim().replace(/^#+\s*/, '').replace(/^\*{1,2}([^*]+)\*{1,2}$/, '$1').trim();
                     if (!line) {
                         resHtml += '<div style="height: 0.35rem;"></div>';
                         return;
@@ -3381,7 +3608,8 @@
                     }
 
                     // Section titles
-                    const isHeading = knownHeadings.some(h => line.toLowerCase() === h.toLowerCase() || line.toLowerCase().startsWith(h.toLowerCase()));
+                    const normLine = line.replace(/[:\-–]+$/, '').trim().toLowerCase();
+                    const isHeading = knownHeadings.some(h => normLine === h.toLowerCase() || normLine.startsWith(h.toLowerCase()));
                     if (isHeading) {
                         resHtml += `<div style="font-size: 0.88rem; font-weight: 700; color: var(--primary-dark, #15803d); margin-top: 0.75rem; margin-bottom: 0.25rem; padding-bottom: 0.15rem; border-bottom: 1px solid var(--border-color, #e2e8f0);">${escapeHtml(line)}</div>`;
                         return;
@@ -3395,7 +3623,7 @@
                     }
 
                     // Bullet risk items
-                    const bulletMatch = line.match(/^[-•–—]\s+(.+)$/);
+                    const bulletMatch = line.match(/^[-•–—*]\s+(.+)$/);
                     if (bulletMatch) {
                         resHtml += `<div style="display: flex; gap: 0.45rem; margin: 0.18rem 0; font-size: 0.82rem; line-height: 1.5;"><span style="color: #ea580c; font-weight: 700; flex-shrink: 0;">•</span><span style="color: var(--text-primary);">${escapeHtml(bulletMatch[1])}</span></div>`;
                         return;
@@ -3409,12 +3637,21 @@
             }
 
             const formattedContent = formatReportText(rawText.trim());
+            window.lastCropAdviceSpeechText = `${cropName}. ${rawText.replace(/\s+/g, ' ').trim().slice(0, 380)}`;
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const humLbl = { te: 'తేమ', kn: 'ತೇವಾಂಶ', hi: 'नमी', ta: 'ஈரப்பதம்', ml: 'ഈർപ്പം' }[activeLang] || 'Humidity';
+            const listenLbl = { te: 'వినండి', kn: 'ಕೇಳಿ', hi: 'सुनें', ta: 'கேளுங்கள்', ml: 'കേൾക്കുക' }[activeLang] || 'Listen';
 
             return `
                 <div class="advisor-result-card">
-                    <div class="advisor-meta-strip">
-                        <span class="advisor-crop-badge"><i class="fas fa-leaf"></i> ${escapeHtml(cropName)}</span>
-                        <span class="advisor-weather-badge"><i class="fas fa-cloud-sun"></i> ${temp}°C • ${humidity}% Humidity</span>
+                    <div class="advisor-meta-strip" style="justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                            <span class="advisor-crop-badge"><i class="fas fa-leaf"></i> ${escapeHtml(cropName)}</span>
+                            <span class="advisor-weather-badge"><i class="fas fa-cloud-sun"></i> ${temp}°C • ${humidity}% ${escapeHtml(humLbl)}</span>
+                        </div>
+                        <button type="button" class="brief-listen-btn" onclick="speakAdvisorResponse(this)" style="padding: 0.22rem 0.6rem; font-size: 0.72rem;" title="Read crop advice aloud">
+                            <i class="fas fa-volume-high"></i> ${escapeHtml(listenLbl)}
+                        </button>
                     </div>
                     <div style="font-size: 0.82rem; line-height: 1.55; color: var(--text-primary); padding: 0.3rem 0;">
                         ${formattedContent}
@@ -3424,13 +3661,14 @@
         }
 
         // Crop Advisor Event Listeners & Fetch Function
-        window.lastAdvisedCrop = window.lastAdvisedCrop || '';
+        let lastAdvisedCrop = window.lastAdvisedCrop || '';
 
         async function fetchCropAdvice(cropName) {
             const btn = document.getElementById('getCropAdviceBtn');
             const box = document.getElementById('cropAdviceBox');
             if (btn) btn.disabled = true;
             lastAdvisedCrop = cropName;
+            window.lastAdvisedCrop = cropName;
             
             if (box) {
                 box.innerHTML = `
@@ -4009,7 +4247,7 @@
             if (elFeels) elFeels.innerText = `${feelsLike}°`;
         }
 
-        // Render 24h Forecast
+        // Render 24h Forecast with Spray Window & Rain Peak highlights
         function renderForecastBox(forecastData) {
             if (!forecastData || !Array.isArray(forecastData.list)) return;
             let html = '';
@@ -4017,11 +4255,20 @@
                 const time = new Date(item.dt_txt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                 const temp = Math.round(item.main.temp);
                 const iconCode = item.weather?.[0]?.icon || '01d';
+                const popPct = Math.round((item.pop || 0) * 100);
+                const windSpd = item.wind?.speed || 0;
+                const wMain = item.weather?.[0]?.main || '';
+                const isRainPeak = popPct >= 50 || /rain|thunderstorm|drizzle/i.test(wMain);
+                const isBestSpray = !isRainPeak && popPct < 20 && windSpd <= 4.5;
+                const slotBadge = isRainPeak
+                    ? `<div class="forecast-tag-pill rain-peak"><i class="fas fa-cloud-rain"></i> ${popPct > 0 ? popPct + '% Rain' : 'Rain'}</div>`
+                    : (isBestSpray ? `<div class="forecast-tag-pill spray-slot"><i class="fas fa-wind"></i> Best Spray</div>` : '');
                 html += `
                     <div class="forecast-item">
                         <div style="font-size: 0.8em; color: var(--text-secondary);">${time}</div>
                         <img src="https://openweathermap.org/img/wn/${iconCode}.png" alt="icon" width="40" loading="lazy">
                         <div style="font-weight: 700; font-size: 1.1rem;">${temp}°</div>
+                        ${slotBadge}
                     </div>
                 `;
             });
@@ -4176,6 +4423,14 @@
                 if (r48 && payload.raw?.forecast48h) r48.innerText = payload.raw.forecast48h.rainMm + ' mm (' + payload.raw.forecast48h.maxProbPercent + '% prob)';
                 if (spw && payload.rules?.sprayingWindow) spw.innerText = payload.rules.sprayingWindow.summary;
             }
+
+            // Update Launchpad Spray tile with live summary
+            const launchSpw = document.getElementById('launchSprayVal');
+            if (launchSpw) {
+                launchSpw.innerText = (bundle.miniRow && bundle.miniRow.valSpw)
+                    || payload.rules?.sprayingWindow?.summary
+                    || (card2?.sub || 'See forecast');
+            }
         }
         window.renderAdvisoryCardsFromPayload = renderAdvisoryCardsFromPayload;
 
@@ -4187,12 +4442,20 @@
 
         // Listen for language changes across the app: instant render with 0 extra API calls (Item 5)
         window.addEventListener('krishi:languageChanged', function(e) {
+            try {
+                if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (err) {}
             const newLang = e.detail?.language || getAppLanguage();
             if (window.lastAdvisoryPayload) {
                 renderAdvisoryCardsFromPayload(window.lastAdvisoryPayload, newLang);
             }
             if (typeof reRenderSeasonalCropsCurrentLanguage === 'function') {
                 reRenderSeasonalCropsCurrentLanguage(newLang);
+            }
+            if (typeof window.renderPinnedCropsAndAdvisorChips === 'function') {
+                window.renderPinnedCropsAndAdvisorChips();
             }
         });
 
@@ -6362,7 +6625,7 @@
                                     <span>${escapeHtml(i18n.weather_advisory_header || 'WEATHER ADVISORY')}</span>
                                 </div>
                                 <div class="advisory-box-text">${escapeHtml(activeCaution)}</div>
-                                <a href="#weatherWidget" class="advisory-box-link">${escapeHtml(i18n.view_details_link || 'View Details →')}</a>
+                                <a href="#forecastSectionCard" class="advisory-box-link">${escapeHtml(i18n.view_details_link || 'View Details →')}</a>
                             </div>
                         </div>
                     </div>
@@ -6567,65 +6830,7 @@
         setTimeout(() => fetchSeasonalCrops(false), 50);
         document.getElementById('refreshSeasonalBtn')?.addEventListener('click', () => fetchSeasonalCrops(true));
 
-        // Crop Advisor (supports dynamic language)
-        document.getElementById('getCropAdviceBtn')?.addEventListener('click', () => {
-            const crop = document.getElementById('cropInput').value.trim();
-            if (!crop) return alert('Please enter a crop name first!');
-            fetchCropAdvice(crop);
-        });
-
-        document.getElementById('cropInput')?.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const crop = document.getElementById('cropInput').value.trim();
-                if (crop) fetchCropAdvice(crop);
-            }
-        });
-
-        let lastAdvisedCrop = '';
-
-        async function fetchCropAdvice(cropName) {
-            const btn = document.getElementById('getCropAdviceBtn');
-            const box = document.getElementById('cropAdviceBox');
-            if (btn) btn.disabled = true;
-            lastAdvisedCrop = cropName;
-            box.innerHTML = `
-                <div style="padding: 1.5rem 1rem; text-align: center; color: var(--text-secondary); font-size: 0.85rem;">
-                    <i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.2rem; margin-bottom: 0.4rem;"></i><br>
-                    Analyzing ${escapeHtml(cropName)} for current local climate...
-                </div>
-            `;
-
-            try {
-                const locParts = [currentCity, currentDistrict, currentState].filter(Boolean);
-                const locString = locParts.length > 0 ? `${locParts.join(', ')}, India` : 'India';
-
-                const res = await fetch(`${API_BASE_URL}/ai-advisory`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        weatherData: lastWeatherData,
-                        cropInfo: cropName,
-                        location: locString,
-                        lat: currentLat,
-                        lon: currentLon,
-                        city: currentCity,
-                        district: currentDistrict,
-                        state: currentState,
-                        message: `I am a farmer in ${locString} planning to grow ${cropName}. What precautions and advice should I follow given current weather?`,
-                        language: currentLang
-                    })
-                });
-                const data = await res.json();
-                box.innerHTML = renderCropAdviceUI(data.advice || '', cropName);
-            } catch (e) {
-                box.innerHTML = '<p style="color: #ea580c; padding: 0.5rem 0; font-size: 0.84rem;"><i class="fas fa-triangle-exclamation"></i> Failed to fetch crop advice. Please try again.</p>';
-            }
-            if (btn) btn.disabled = false;
-        }
+        // (Canonical AI Crop Advisor handlers are bound earlier on #getCropAdviceBtn & #cropInput)
 
         // AI Chatbot (supports dynamic language)
         const chatFab = document.getElementById('chatFab');
@@ -6943,7 +7148,171 @@ function openFarmerSettingsModal(e) {
         let lastMarketRecords = null;
         let marketFetchAbortController = null;
 
-        // Render functions for Mandi Previews
+        // ============================================================
+        // Dashboard Enhancements: My Crops Pinboard, Brief Audio, Voice Mic, Clickable Cards
+        // ============================================================
+        const DEFAULT_PINNED_CROPS = ['Tomato', 'Ragi', 'Paddy', 'Onion'];
+
+        function getPinnedCrops() {
+            try {
+                const raw = JSON.parse(localStorage.getItem('kv_pinned_crops') || 'null');
+                if (Array.isArray(raw) && raw.length > 0) return raw.slice(0, 5);
+            } catch (e) {}
+            return [...DEFAULT_PINNED_CROPS];
+        }
+
+        function savePinnedCrops(list) {
+            const clean = [...new Set((list || []).map(c => String(c || '').trim()).filter(Boolean))].slice(0, 5);
+            localStorage.setItem('kv_pinned_crops', JSON.stringify(clean.length ? clean : DEFAULT_PINNED_CROPS));
+            renderPinnedCropsAndAdvisorChips();
+            lastMarketRecords = null;
+            fetchDashboardMarketPrices();
+        }
+
+        window.promptAddPinnedCrop = function () {
+            const val = prompt('Enter crop name to pin on your dashboard (e.g., Banana, Wheat, Onion):');
+            if (!val || !val.trim()) return;
+            const list = getPinnedCrops();
+            list.unshift(val.trim());
+            savePinnedCrops(list);
+        };
+
+        window.removePinnedCrop = function (cropName, evt) {
+            if (evt) { evt.preventDefault(); evt.stopPropagation(); }
+            const list = getPinnedCrops().filter(c => c.toLowerCase() !== String(cropName).toLowerCase());
+            savePinnedCrops(list);
+        };
+
+        window.selectQuickAdvisorCrop = function (cropName) {
+            const ci = document.getElementById('cropInput');
+            if (ci) {
+                ci.value = cropName;
+                if (typeof fetchCropAdvice === 'function') fetchCropAdvice(cropName);
+            }
+        };
+
+        function renderPinnedCropsAndAdvisorChips() {
+            const pinned = getPinnedCrops();
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const pinnedBar = document.getElementById('pinnedCropsBar');
+            const advisorBar = document.getElementById('advisorQuickCropsBar');
+
+            if (pinnedBar) {
+                const chips = pinned.map(c => {
+                    const label = typeof translateCommodityName === 'function' ? translateCommodityName(c, activeLang) : c;
+                    return `
+                        <span class="pinned-crop-chip" onclick="window.location.href='marketplace.html?commodity=${encodeURIComponent(c)}#trends'" title="Open ${escapeHtml(c)} in Price Trends">
+                            <i class="fas fa-thumbtack" style="font-size: 0.66rem;"></i> ${escapeHtml(label)}
+                            <button type="button" class="pinned-crop-remove" onclick="removePinnedCrop('${escapeHtml(c)}', event)" aria-label="Remove ${escapeHtml(c)}">&times;</button>
+                        </span>
+                    `;
+                }).join('');
+                pinnedBar.innerHTML = `<span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted, #94a3b8);">My Crops:</span> ${chips} <button type="button" class="pinned-crop-chip" onclick="promptAddPinnedCrop()" style="border-style: dashed;"><i class="fas fa-plus"></i> Pin Crop</button>`;
+            }
+
+            if (advisorBar) {
+                advisorBar.innerHTML = pinned.map(c => {
+                    const label = typeof translateCommodityName === 'function' ? translateCommodityName(c, activeLang) : c;
+                    return `<button type="button" class="pinned-crop-chip" onclick="selectQuickAdvisorCrop('${escapeHtml(c)}')"><i class="fas fa-wand-magic-sparkles" style="font-size: 0.65rem;"></i> ${escapeHtml(label)}</button>`;
+                }).join('');
+            }
+        }
+        window.renderPinnedCropsAndAdvisorChips = renderPinnedCropsAndAdvisorChips;
+
+        window.toggleDashboardMap = function () {
+            const wrap = document.getElementById('dashMapContainer');
+            const btn = document.getElementById('dashMapToggleBtn');
+            if (!wrap) return;
+            const collapsed = wrap.classList.toggle('dash-map-collapsed');
+            if (btn) btn.innerText = collapsed ? 'Show Map' : 'Hide Map';
+            if (!collapsed && typeof map !== 'undefined' && map && map.invalidateSize) {
+                setTimeout(() => map.invalidateSize(), 120);
+            }
+        };
+
+        window.startCropVoiceInput = function () {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const btn = document.getElementById('cropVoiceMicBtn');
+            const input = document.getElementById('cropInput');
+            if (!SpeechRec) {
+                alert('Voice input is not supported in this browser. Type your crop name or pick a chip above.');
+                return;
+            }
+            const langMap = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', te: 'te-IN', ta: 'ta-IN', ml: 'ml-IN' };
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const rec = new SpeechRec();
+            rec.lang = langMap[activeLang] || 'en-IN';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+            if (btn) btn.classList.add('listening');
+            rec.onresult = (evt) => {
+                const spoken = evt.results?.[0]?.[0]?.transcript?.trim();
+                if (spoken && input) {
+                    input.value = spoken;
+                    if (typeof fetchCropAdvice === 'function') fetchCropAdvice(spoken);
+                }
+            };
+            rec.onerror = () => { if (btn) btn.classList.remove('listening'); };
+            rec.onend = () => { if (btn) btn.classList.remove('listening'); };
+            rec.start();
+        };
+
+        window.speakDashboardText = function (text, preferredLang, btnEl, defaultHtml) {
+            const lang = preferredLang || (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
+            if (window.KrishiVoice && typeof window.KrishiVoice.speak === 'function') {
+                window.KrishiVoice.speak({
+                    text,
+                    lang,
+                    buttonEl: btnEl || null,
+                    idleHtml: defaultHtml || (btnEl ? btnEl.innerHTML : '<i class="fas fa-volume-high"></i> Listen'),
+                    stopHtml: '<i class="fas fa-stop"></i> Stop'
+                });
+                return;
+            }
+            if (!('speechSynthesis' in window)) {
+                alert('Voice readout is not supported in this browser.');
+                return;
+            }
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+                if (btnEl && defaultHtml) {
+                    btnEl.classList.remove('active-speaking');
+                    btnEl.innerHTML = defaultHtml;
+                }
+                return;
+            }
+            const utter = new SpeechSynthesisUtterance(text);
+            const langMap = { en: 'en-IN', hi: 'hi-IN', kn: 'kn-IN', te: 'te-IN', ta: 'ta-IN', ml: 'ml-IN' };
+            utter.lang = langMap[lang] || 'en-IN';
+            utter.rate = 0.94;
+            window.speechSynthesis.speak(utter);
+        };
+
+        window.toggleDailyFarmBriefSpeech = function () {
+            const btn = document.getElementById('dashBriefListenBtn');
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const tempTxt = document.getElementById('intelTelemTemp')?.innerText || '';
+            const humTxt = document.getElementById('intelTelemHum')?.innerText || '';
+            const placeTxt = document.getElementById('agriStatusPlaceName')?.innerText || currentCity || 'your farm';
+            const sprayTxt = document.getElementById('miniSprayWindowVal')?.innerText || document.getElementById('launchSprayVal')?.innerText || '';
+            const recTitle = document.getElementById('subRecAction')?.innerText || '';
+            const recAct = document.getElementById('actionRecAction')?.innerText || '';
+
+            const briefText = `${placeTxt}. ${tempTxt}, ${humTxt}. ${sprayTxt}. ${recTitle}: ${recAct}`;
+            window.speakDashboardText(briefText, activeLang, btn, '<i class="fas fa-volume-high"></i> <span id="dashBriefListenTxt">Listen Brief</span>');
+        };
+
+        window.speakAdvisorResponse = function (btnEl) {
+            const txt = window.lastCropAdviceSpeechText || document.getElementById('cropAdviceBox')?.innerText?.slice(0, 900) || '';
+            if (!txt) return;
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : 'en';
+            window.speakDashboardText(txt, activeLang, btnEl, '<i class="fas fa-volume-high"></i> Listen');
+        };
+
+        // Pre-render My Crops pills right away
+        renderPinnedCropsAndAdvisorChips();
+
+        // Render functions for Mandi Previews (Clickable deep links to Price Trends)
         function renderDefaultMandiFallbackItems(lang) {
             const defaultItems = [
                 { commodity: 'Ragi', market: 'Bengaluru APMC', price: '3,450', statusKey: 'dash_stable_demand', statusDefault: 'Stable Demand', icon: 'fa-arrow-trend-up', color: '#4ade80' },
@@ -6968,7 +7337,7 @@ function openFarmerSettingsModal(e) {
                 const statusText = typeof t === 'function' ? t(item.statusKey, item.statusDefault) : item.statusDefault;
                 
                 return `
-                    <div class="mandi-preview-item">
+                    <a href="marketplace.html?commodity=${encodeURIComponent(item.commodity)}#trends" class="mandi-preview-item" style="text-decoration: none;">
                         <img src="${imgUrl}" alt="${escapeHtml(translatedComm)}" class="mandi-preview-thumb" width="48" height="48" loading="lazy" decoding="async" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(item.commodity)}')">
                         <div class="mandi-item-content">
                             <div class="mandi-item-top">
@@ -6976,9 +7345,9 @@ function openFarmerSettingsModal(e) {
                                 <span class="mandi-market-tag">${escapeHtml(item.market)}</span>
                             </div>
                             <div class="mandi-price-val">₹${item.price} <span style="font-size: 0.75rem; font-weight: 500; color: var(--text-secondary);">${escapeHtml(perQtlText)}</span></div>
-                            <div style="font-size: 0.72rem; color: ${item.color};"><i class="fas ${item.icon}"></i> ${escapeHtml(statusText)}</div>
+                            <div style="font-size: 0.72rem; color: ${item.color};"><i class="fas ${item.icon}"></i> ${escapeHtml(statusText)} &bull; Trends &rarr;</div>
                         </div>
-                    </div>
+                    </a>
                 `;
             }).join('');
         }
@@ -6992,8 +7361,20 @@ function openFarmerSettingsModal(e) {
             }
 
             const activeLang = lang || (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
-            const liveModalPriceText = typeof t === 'function' ? t('dash_live_modal_price', 'Live Modal Price') : 'Live Modal Price';
             const perQtlText = typeof t === 'function' ? t('dash_per_qtl', '/ Qtl') : '/ Qtl';
+
+            // Update Quick Launchpad Top Crop tile with #1 card
+            const topRec = records[0];
+            const launchMandiVal = document.getElementById('launchMandiVal');
+            const launchMandiTile = document.getElementById('launchMandiTile');
+            if (launchMandiVal && topRec) {
+                const topName = typeof translateCommodityName === 'function' ? translateCommodityName(topRec.commodity || 'Crop', activeLang) : (topRec.commodity || 'Crop');
+                const topPrice = Number(topRec.modal_price || topRec.max_price || 0).toLocaleString('en-IN');
+                launchMandiVal.innerText = `${topName}: ₹${topPrice}/Qtl`;
+                if (launchMandiTile && topRec.commodity) {
+                    launchMandiTile.href = `marketplace.html?commodity=${encodeURIComponent(topRec.commodity)}#trends`;
+                }
+            }
 
             grid.innerHTML = records.map(r => {
                 const rawCommodity = r.commodity || 'Commodity';
@@ -7006,9 +7387,10 @@ function openFarmerSettingsModal(e) {
                 const safeCommodity = escapeHtml(translatedComm);
                 const safeMarket = escapeHtml(r.market || 'Local Mandi');
                 const price = Number(r.modal_price || r.max_price || 0).toLocaleString('en-IN');
+                const dateLabel = r.arrival_date ? String(r.arrival_date).split('T')[0] : 'Latest';
                 
                 return `
-                    <div class="mandi-preview-item">
+                    <a href="marketplace.html?commodity=${encodeURIComponent(rawCommodity)}#trends" class="mandi-preview-item" style="text-decoration: none;" title="Open ${safeCommodity} price trends">
                         <img src="${imgUrl}" alt="${safeCommodity}" class="mandi-preview-thumb" width="48" height="48" loading="lazy" decoding="async" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${escapeHtml(rawCommodity)}')">
                         <div class="mandi-item-content">
                             <div class="mandi-item-top">
@@ -7016,9 +7398,9 @@ function openFarmerSettingsModal(e) {
                                 <span class="mandi-market-tag">${safeMarket}</span>
                             </div>
                             <div class="mandi-price-val">₹${price} <span style="font-size: 0.75rem; font-weight: 500; color: var(--text-secondary);">${escapeHtml(perQtlText)}</span></div>
-                            <div style="font-size: 0.72rem; color: #4ade80;"><i class="fas fa-circle-check"></i> ${escapeHtml(liveModalPriceText)}</div>
+                            <div style="font-size: 0.72rem; color: #4ade80;"><i class="fas fa-calendar-check"></i> ${escapeHtml(dateLabel)} &bull; Trends &rarr;</div>
                         </div>
-                    </div>
+                    </a>
                 `;
             }).join('');
         }
@@ -7039,18 +7421,35 @@ function openFarmerSettingsModal(e) {
                 marketFetchAbortController = new AbortController();
 
                 const queryState = currentState || 'Karnataka';
-                let res = await fetch(`${API_BASE_URL}/market-prices?state=${encodeURIComponent(queryState)}&limit=4`, {
+                let res = await fetch(`${API_BASE_URL}/market-prices?state=${encodeURIComponent(queryState)}&limit=20`, {
                     signal: marketFetchAbortController.signal
                 });
                 let data = await res.json();
                 if ((!data.success || !Array.isArray(data.records) || data.records.length === 0) && queryState) {
-                    res = await fetch(`${API_BASE_URL}/market-prices?limit=4`, {
+                    res = await fetch(`${API_BASE_URL}/market-prices?limit=20`, {
                         signal: marketFetchAbortController.signal
                     });
                     data = await res.json();
                 }
                 if (data.success && Array.isArray(data.records) && data.records.length > 0) {
-                    lastMarketRecords = data.records.slice(0, 4);
+                    // Prioritize farmer's pinned crops and deduplicate commodities so 4 cards show distinct crops
+                    const pinned = getPinnedCrops().map(c => c.toLowerCase());
+                    const sorted = [...data.records].sort((a, b) => {
+                        const aMatch = pinned.some(p => (a.commodity || '').toLowerCase().includes(p)) ? 0 : 1;
+                        const bMatch = pinned.some(p => (b.commodity || '').toLowerCase().includes(p)) ? 0 : 1;
+                        return aMatch - bMatch;
+                    });
+                    const seenComms = new Set();
+                    const distinct = [];
+                    for (const rec of sorted) {
+                        const key = (rec.commodity || '').trim().toLowerCase();
+                        if (key && !seenComms.has(key)) {
+                            seenComms.add(key);
+                            distinct.push(rec);
+                            if (distinct.length >= 4) break;
+                        }
+                    }
+                    lastMarketRecords = distinct.length > 0 ? distinct : sorted.slice(0, 4);
                     renderMandiPreviewItems(lastMarketRecords, lang);
                 } else {
                     renderDefaultMandiFallbackItems(lang);
@@ -7086,8 +7485,9 @@ function openFarmerSettingsModal(e) {
                 const pubDateStr = art.publishedAt ? new Date(art.publishedAt).toLocaleDateString() : todayText;
                 const sourceName = art.source?.name || defaultSource;
 
+                const qParam = art.title ? `?q=${encodeURIComponent(String(art.title).slice(0, 60))}` : '';
                 return `
-                    <a href="news.html" class="news-preview-item">
+                    <a href="news.html${qParam}" class="news-preview-item" title="${escapeHtml(art.title || '')}">
                         ${imgHtml}
                         <div class="news-preview-body">
                             <div class="news-preview-title">${escapeHtml(art.title)}</div>
@@ -7301,8 +7701,10 @@ function openFarmerSettingsModal(e) {
         </div>
     </div>
     
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
 </body>
 
 </html>

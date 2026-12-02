@@ -258,7 +258,7 @@ router.get('/', async (req, res) => {
     const formattedLatestDate = rawLatestDate ? String(rawLatestDate).split('T')[0] : new Date().toISOString().split('T')[0];
 
     if (!process.env.VERCEL && (!rawLatestDate || formattedLatestDate < getTodayIstDate())) {
-      void ensureFreshMandiData(6000).catch(() => {});
+      void ensureFreshMandiData(10000).catch(() => {});
     }
 
     res.json({
@@ -838,8 +838,20 @@ router.get('/summary', async (req, res) => {
     const rawArrival = counts.rows[0]?.latest_arrival_date;
     const formattedArrival = rawArrival ? String(rawArrival).split('T')[0] : '';
 
+    let latestDateMarketsCount = 0;
+    let latestDateRecordsCount = 0;
+    if (formattedArrival) {
+      const todayRes = await query(`
+        SELECT COUNT(DISTINCT market) as today_markets, COUNT(*) as today_records
+        FROM market_prices
+        WHERE arrival_date = $1
+      `, [formattedArrival]).catch(() => null);
+      latestDateMarketsCount = parseInt(todayRes?.rows[0]?.today_markets, 10) || 0;
+      latestDateRecordsCount = parseInt(todayRes?.rows[0]?.today_records, 10) || 0;
+    }
+
     if (!process.env.VERCEL && (!formattedArrival || formattedArrival < getTodayIstDate())) {
-      void ensureFreshMandiData(6000).catch(() => {});
+      void ensureFreshMandiData(10000).catch(() => {});
     }
 
     res.json({
@@ -848,6 +860,8 @@ router.get('/summary', async (req, res) => {
         statesCount: parseInt(counts.rows[0].states_count) || 0,
         districtsCount: parseInt(counts.rows[0].districts_count) || 0,
         marketsCount: parseInt(counts.rows[0].markets_count) || 0,
+        latestDateMarketsCount,
+        latestDateRecordsCount,
         commoditiesCount: parseInt(counts.rows[0].commodities_count) || 0,
         latestArrivalDate: formattedArrival,
         lastSync: counts.rows[0].last_sync || new Date().toISOString(),
@@ -860,9 +874,9 @@ router.get('/summary', async (req, res) => {
 });
 
 // -------------------------------------------------------------
-// 11b. GET /api/market-prices/sync-status (Data Updates & Sync Logs)
+// 11b. GET /api/market-prices/sync-status (Admin-only Data Updates & Sync Logs)
 // -------------------------------------------------------------
-router.get('/sync-status', async (req, res) => {
+router.get('/sync-status', requireAdminOrCron, async (req, res) => {
   try {
     const logsRes = await query(`
       SELECT id, started_at, completed_at, status, records_received, records_inserted, records_updated, records_failed, error_message

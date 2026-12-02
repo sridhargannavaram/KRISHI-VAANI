@@ -35,6 +35,7 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://cdnjs.cloudflare.com", "https://unpkg.com", "https://cdn.jsdelivr.net"],
       fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdnjs.cloudflare.com", "data:"],
       imgSrc: ["'self'", "data:", "blob:", "https:", "http:", "https://api.maptiler.com"],
+      mediaSrc: ["'self'", "blob:", "data:"],
       connectSrc: ["'self'", "https:", "http:", "ws:", "wss:", "https://api.maptiler.com"],
       workerSrc: ["'self'"],
       frameSrc: ["'self'"],
@@ -300,7 +301,7 @@ app.use((err, req, res, next) => {
 if (!process.env.VERCEL) {
   require('./scheduler/alertGuard');
   const { ensureFreshMandiData } = require('./services/mandiSyncService');
-  ensureFreshMandiData(6000).catch((err) => {
+  ensureFreshMandiData(10000).catch((err) => {
     console.warn('⚠️ Initial Mandi freshness check warning:', err.message);
   });
 }
