@@ -2,6 +2,8 @@
 <html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -236,6 +238,7 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -254,7 +257,7 @@
                                 </div>
                                 <div class="popover-user-info">
                                     <div class="popover-user-name" id="popoverUserName">Farmer</div>
-                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> My Profile</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
                                 </div>
                                 <i class="fas fa-chevron-right popover-arrow"></i>
                             </a>
@@ -477,7 +480,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script>
         if (!new URLSearchParams(window.location.search).has('legacy')) {
             window.location.replace('crop-alerts.html#guard');
@@ -760,6 +763,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
-    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
 </body>
 </html>

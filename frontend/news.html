@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -177,6 +179,41 @@
             border-color: var(--primary);
         }
 
+        .news-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-top: auto;
+        }
+        .news-card-actions .read-more-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.55rem 0.8rem;
+        }
+        .news-action-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color, rgba(148,163,184,0.35));
+            background: var(--bg-subtle, rgba(255,255,255,0.06));
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .news-action-icon-btn:hover,
+        .news-action-icon-btn.active {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--primary-light);
+        }
+
         /* Clean Image unavailable placeholder */
         .news-no-img-placeholder {
             width: 100%;
@@ -298,6 +335,7 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -316,7 +354,7 @@
                                 </div>
                                 <div class="popover-user-info">
                                     <div class="popover-user-name" id="popoverUserName">Farmer</div>
-                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> My Profile</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
                                 </div>
                                 <i class="fas fa-chevron-right popover-arrow"></i>
                             </a>
@@ -489,10 +527,11 @@
         <!-- Category Filter Tabs -->
         <div class="category-tabs">
             <button class="category-tab active" data-cat="all"><img src="/assets/icons/news.png" alt="All" class="kv-icon kv-icon-xs"> All News</button>
-            <button class="category-tab" data-cat="crops"><img src="/assets/icons/seedling.png" alt="Crops" class="kv-icon kv-icon-xs"> Crops & Market</button>
+            <button class="category-tab" data-cat="crops"><img src="/assets/icons/seedling.png" alt="Crops" class="kv-icon kv-icon-xs"> Crops &amp; Market</button>
             <button class="category-tab" data-cat="weather"><img src="/assets/icons/cloud-sun.png" alt="Weather" class="kv-icon kv-icon-xs"> Weather</button>
             <button class="category-tab" data-cat="schemes"><img src="/assets/icons/shield.png" alt="Schemes" class="kv-icon kv-icon-xs"> Govt Schemes</button>
             <button class="category-tab" data-cat="technology"><img src="/assets/icons/tractor.png" alt="Agri-Tech" class="kv-icon kv-icon-xs"> Agri-Tech</button>
+            <button class="category-tab" data-cat="saved" id="savedNewsTabBtn"><i class="fas fa-bookmark" style="color: var(--primary);"></i> Saved (<span id="savedNewsCount">0</span>)</button>
         </div>
 
         <div class="news-grid" id="newsBox">
@@ -500,11 +539,88 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
     <script>
-        if (!isAuthenticated()) {
-            window.location.href = 'login.html';
+        // Agri-News is publicly readable for both guests and logged-in farmers
+        const NEWS_SAVED_KEY = 'kv_saved_news_v1';
+        let latestFetchedArticles = [];
+
+        function getSavedNewsList() {
+            try {
+                const raw = localStorage.getItem(NEWS_SAVED_KEY);
+                const list = JSON.parse(raw || '[]');
+                return Array.isArray(list) ? list : [];
+            } catch (e) { return []; }
         }
+
+        function updateSavedNewsBadge() {
+            const countEl = document.getElementById('savedNewsCount');
+            if (countEl) countEl.innerText = String(getSavedNewsList().length);
+        }
+
+        function isArticleSaved(url) {
+            return getSavedNewsList().some(a => a.url === url);
+        }
+
+        window.toggleSaveNewsArticle = function(idx, btnEl) {
+            const article = latestFetchedArticles[idx];
+            if (!article) return;
+            const list = getSavedNewsList();
+            const existingIdx = list.findIndex(a => a.url === article.url);
+            if (existingIdx >= 0) {
+                list.splice(existingIdx, 1);
+                if (btnEl) {
+                    btnEl.classList.remove('active');
+                    btnEl.title = 'Save article';
+                }
+            } else {
+                list.unshift({
+                    title: article.title,
+                    description: article.description,
+                    url: article.url,
+                    urlToImage: article.urlToImage,
+                    category: article.category,
+                    publishedAt: article.publishedAt,
+                    source: article.source
+                });
+                if (list.length > 40) list.pop();
+                if (btnEl) {
+                    btnEl.classList.add('active');
+                    btnEl.title = 'Remove bookmark';
+                }
+            }
+            try { localStorage.setItem(NEWS_SAVED_KEY, JSON.stringify(list)); } catch (e) {}
+            updateSavedNewsBadge();
+            if (currentCategory === 'saved') {
+                renderNewsArticles(getSavedNewsList());
+            }
+        };
+
+        window.listenNewsArticle = function(idx, btnEl) {
+            const article = latestFetchedArticles[idx];
+            if (!article) return;
+            const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const text = `${article.title || ''}. ${article.description || ''}`.trim();
+            if (window.KrishiVoice && typeof window.KrishiVoice.toggle === 'function') {
+                window.KrishiVoice.toggle(text, { lang, button: btnEl });
+            } else if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(text);
+                window.speechSynthesis.speak(u);
+            }
+        };
+
+        window.shareNewsArticle = function(idx) {
+            const article = latestFetchedArticles[idx];
+            if (!article) return;
+            const msg = `📰 ${article.title}\n${article.url || window.location.href}`;
+            if (navigator.share) {
+                navigator.share({ title: article.title, text: article.description || article.title, url: article.url || window.location.href }).catch(() => {});
+                return;
+            }
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+        };
 
         // HTML Escape Helper
         function escapeHtml(str) {
@@ -555,11 +671,89 @@
             });
         }
 
+        function renderNewsArticles(articles) {
+            const newsBox = document.getElementById('newsBox');
+            const readMoreText = typeof t === 'function' ? t('news_read_more') : 'Read Full Article';
+            const noNewsText = currentCategory === 'saved'
+                ? 'No saved articles yet. Tap the bookmark icon on any news card to save it.'
+                : (typeof t === 'function' ? (t('news_no_news') || 'No recent relevant news available.') : 'No recent relevant news available.');
+
+            latestFetchedArticles = Array.isArray(articles) ? articles : [];
+            if (latestFetchedArticles.length === 0) {
+                newsBox.innerHTML = `<p style="text-align:center; grid-column: 1 / -1; color: var(--text-secondary); padding: 2.5rem 1rem;">${escapeHtml(noNewsText)}</p>`;
+                return;
+            }
+
+            let html = '';
+            latestFetchedArticles.forEach((article, idx) => {
+                const cat = article.category || guessCategory((article.title || '') + ' ' + (article.description || ''));
+                const badgeClass = `badge-${cat}`;
+
+                let catLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
+                if (typeof t === 'function') {
+                    if (cat === 'crops') catLabel = t('news_cat_crops');
+                    else if (cat === 'weather') catLabel = t('news_cat_weather');
+                    else if (cat === 'schemes') catLabel = t('news_cat_schemes');
+                    else if (cat === 'technology') catLabel = t('news_cat_tech');
+                }
+
+                const timeAgo = article.publishedAt ? getTimeAgo(article.publishedAt) : '';
+                const dateFormatted = article.publishedAt ? formatPubDate(article.publishedAt) : '';
+                const source = article.source?.name || 'Agri News';
+
+                const safeArticleUrl = (typeof sanitizeUrl === 'function') ? sanitizeUrl(article.url) : escapeHtml(article.url);
+                const safeImageUrl = (article.urlToImage && typeof sanitizeUrl === 'function') ? sanitizeUrl(article.urlToImage) : '';
+
+                const hasImg = safeImageUrl && safeImageUrl !== '#' && safeImageUrl.startsWith('http');
+                const imgSection = hasImg
+                    ? `<div class="news-img-wrap">
+                            <img class="news-card-img" src="${escapeHtml(safeImageUrl)}" alt="${escapeHtml(article.title)}" width="300" height="180" loading="lazy" decoding="async" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'news-no-img-placeholder\\'><i class=\\'fas fa-image\\'></i><span>Image unavailable</span></div><span class=\\'news-badge ${badgeClass}\\'>${escapeHtml(catLabel)}</span>';">
+                            <span class="news-badge ${badgeClass}">${escapeHtml(catLabel)}</span>
+                       </div>`
+                    : `<div class="news-img-wrap">
+                            <div class="news-no-img-placeholder"><i class="fas fa-image"></i><span>Image unavailable</span></div>
+                            <span class="news-badge ${badgeClass}">${escapeHtml(catLabel)}</span>
+                       </div>`;
+
+                const saved = isArticleSaved(article.url);
+                html += `
+                    <div class="glass news-card">
+                        ${imgSection}
+                        <div class="news-content">
+                            <div class="news-title">${escapeHtml(article.title)}</div>
+                            <div class="news-desc">${escapeHtml(article.description || 'Read more for agricultural details.')}</div>
+                            <div class="news-meta">
+                                <span class="news-source"><i class="fas fa-newspaper" style="color: var(--primary); margin-right: 3px;"></i> ${escapeHtml(source)}</span>
+                                <span title="${dateFormatted}"><i class="far fa-clock" style="margin-right: 3px;"></i> ${timeAgo}</span>
+                            </div>
+                            <div class="news-card-actions">
+                                <a href="${escapeHtml(safeArticleUrl)}" target="_blank" rel="noopener noreferrer" class="read-more-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${readMoreText}</a>
+                                <button type="button" class="news-action-icon-btn" onclick="listenNewsArticle(${idx}, this)" title="Listen aloud" aria-label="Listen aloud"><i class="fas fa-volume-high"></i></button>
+                                <button type="button" class="news-action-icon-btn ${saved ? 'active' : ''}" onclick="toggleSaveNewsArticle(${idx}, this)" title="${saved ? 'Saved' : 'Save article'}" aria-label="Save article"><i class="fas fa-bookmark"></i></button>
+                                <button type="button" class="news-action-icon-btn" onclick="shareNewsArticle(${idx})" title="Share on WhatsApp" aria-label="Share article"><i class="fas fa-share-nodes"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            newsBox.innerHTML = html;
+            if (typeof initScrollRevealAnimations === 'function') requestAnimationFrame(() => initScrollRevealAnimations());
+        }
+
         async function fetchNews(category = 'all', searchQuery = '') {
+            updateSavedNewsBadge();
+            if (category === 'saved') {
+                let savedList = getSavedNewsList();
+                if (searchQuery) {
+                    const q = searchQuery.toLowerCase();
+                    savedList = savedList.filter(a => ((a.title || '') + ' ' + (a.description || '')).toLowerCase().includes(q));
+                }
+                renderNewsArticles(savedList);
+                return;
+            }
+
             const newsBox = document.getElementById('newsBox');
             const loadingText = typeof t === 'function' ? t('news_loading') : 'Loading farmer news...';
-            const readMoreText = typeof t === 'function' ? t('news_read_more') : 'Read Full Article';
-            const noNewsText = typeof t === 'function' ? (t('news_no_news') || 'No recent relevant news available.') : 'No recent relevant news available.';
             const failedText = typeof t === 'function' ? t('news_failed') : 'Failed to load news. Please try again later.';
 
             newsBox.innerHTML = `<p style="text-align: center; grid-column: 1 / -1; padding: 2.5rem 1rem; color: var(--text-secondary);"><i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.6rem; margin-bottom: 0.6rem;"></i><br>${loadingText}</p>`;
@@ -573,59 +767,7 @@
 
                 const res = await fetch(url);
                 const data = await res.json();
-                
-                if (data.articles && data.articles.length > 0) {
-                    let html = '';
-                    data.articles.forEach(article => {
-                        const cat = article.category || guessCategory(article.title + ' ' + article.description);
-                        const badgeClass = `badge-${cat}`;
-                        
-                        let catLabel = cat.charAt(0).toUpperCase() + cat.slice(1);
-                        if (typeof t === 'function') {
-                            if (cat === 'crops') catLabel = t('news_cat_crops');
-                            else if (cat === 'weather') catLabel = t('news_cat_weather');
-                            else if (cat === 'schemes') catLabel = t('news_cat_schemes');
-                            else if (cat === 'technology') catLabel = t('news_cat_tech');
-                        }
-                        
-                        const timeAgo = article.publishedAt ? getTimeAgo(article.publishedAt) : '';
-                        const dateFormatted = article.publishedAt ? formatPubDate(article.publishedAt) : '';
-                        const source = article.source?.name || 'Agri News';
-
-                        const safeArticleUrl = (typeof sanitizeUrl === 'function') ? sanitizeUrl(article.url) : escapeHtml(article.url);
-                        const safeImageUrl = (article.urlToImage && typeof sanitizeUrl === 'function') ? sanitizeUrl(article.urlToImage) : '';
-
-                        const hasImg = safeImageUrl && safeImageUrl !== '#' && safeImageUrl.startsWith('http');
-                        const imgSection = hasImg
-                            ? `<div class="news-img-wrap">
-                                    <img class="news-card-img" src="${escapeHtml(safeImageUrl)}" alt="${escapeHtml(article.title)}" width="300" height="180" loading="lazy" decoding="async" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'news-no-img-placeholder\\'><i class=\\'fas fa-image\\'></i><span>Image unavailable</span></div><span class=\\'news-badge ${badgeClass}\\'>${escapeHtml(catLabel)}</span>';">
-                                    <span class="news-badge ${badgeClass}">${escapeHtml(catLabel)}</span>
-                               </div>`
-                            : `<div class="news-img-wrap">
-                                    <div class="news-no-img-placeholder"><i class="fas fa-image"></i><span>Image unavailable</span></div>
-                                    <span class="news-badge ${badgeClass}">${escapeHtml(catLabel)}</span>
-                               </div>`;
-
-                        html += `
-                            <div class="glass news-card">
-                                ${imgSection}
-                                <div class="news-content">
-                                    <div class="news-title">${escapeHtml(article.title)}</div>
-                                    <div class="news-desc">${escapeHtml(article.description || 'Read more for agricultural details.')}</div>
-                                    <div class="news-meta">
-                                        <span class="news-source"><i class="fas fa-newspaper" style="color: var(--primary); margin-right: 3px;"></i> ${escapeHtml(source)}</span>
-                                        <span title="${dateFormatted}"><i class="far fa-clock" style="margin-right: 3px;"></i> ${timeAgo}</span>
-                                    </div>
-                                    <a href="${escapeHtml(safeArticleUrl)}" target="_blank" rel="noopener noreferrer" class="read-more-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${readMoreText}</a>
-                                </div>
-                            </div>
-                        `;
-                    });
-                    newsBox.innerHTML = html;
-            if (typeof initScrollRevealAnimations === 'function') requestAnimationFrame(() => initScrollRevealAnimations());
-                } else {
-                    newsBox.innerHTML = `<p style="text-align:center; grid-column: 1 / -1; color: var(--text-secondary); padding: 2.5rem 1rem;">${noNewsText}</p>`;
-                }
+                renderNewsArticles(data.articles || []);
             } catch(e) {
                 newsBox.innerHTML = `<p style="color:#ff6b6b; text-align: center; grid-column: 1 / -1; padding: 2rem;">${failedText}</p>`;
             }
@@ -685,9 +827,15 @@
                     te: 'వ్యవసాయ వార్తలు, పంటలు, పథకాలు, వర్షం శోధించండి...',
                     ta: 'விவசாய செய்திகள், பயிர்கள், திட்டங்கள், மழை தேடவும்...',
                     ml: 'കാർഷിക വാർത്തകൾ, വിളകൾ, പദ്ധതികൾ തിരയുക...',
-                    hi: 'कृषि समाचार, फसलें, सरकारी योजनाएं, मानसून खोजें...'
+                    hi: 'कृषि समाचार, फसलें, सरकारी योजनाएं, मानसून खोजें...',
+                    mr: 'शेती बातम्या, पिके, योजना, हवामान शोधा...'
                 };
                 searchInput.placeholder = placeholders[lang] || placeholders.en;
+            }
+            const savedLbl = document.getElementById('savedNewsTabBtn');
+            if (savedLbl) {
+                const cnt = getSavedNewsList().length;
+                savedLbl.innerHTML = `<i class="fas fa-bookmark" style="color: var(--primary);"></i> Saved (<span id="savedNewsCount">${cnt}</span>)`;
             }
 
             const searchVal = document.getElementById('newsSearchInput')?.value.trim() || '';
@@ -723,6 +871,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
-    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
 </body>
 </html>

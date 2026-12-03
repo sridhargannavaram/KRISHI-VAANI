@@ -1718,7 +1718,8 @@ const NEURAL_VOICE_MAP = {
     kn: 'kn-IN-SapnaNeural',
     hi: 'hi-IN-SwaraNeural',
     ta: 'ta-IN-PallaviNeural',
-    ml: 'ml-IN-SobhanaNeural'
+    ml: 'ml-IN-SobhanaNeural',
+    mr: 'mr-IN-AarohiNeural'
 };
 
 const TTS_DEGREE_C_WORD = {
@@ -1727,7 +1728,8 @@ const TTS_DEGREE_C_WORD = {
     kn: ' ಡಿಗ್ರಿ ಸೆಲ್ಸಿಯಸ್',
     hi: ' डिग्री सेल्सियस',
     ta: ' டிகிரி செல்சியஸ்',
-    ml: ' ഡിഗ്രി സെൽഷ്യസ്'
+    ml: ' ഡിഗ്രി സെൽഷ്യസ്',
+    mr: ' अंश सेल्सिअस'
 };
 
 const TTS_CACHE_TTL_MS = 60 * 60 * 1000;
@@ -1801,7 +1803,7 @@ async function synthesizeNeuralSpeech({ text, lang = 'en', rate = '-5%' }) {
             settled = true;
             try { tts.close(); } catch (_) {}
             reject(new Error('Neural TTS synthesis timed out'));
-        }, 8000);
+        }, 14000);
 
         const finishWithError = (err) => {
             if (settled) return;

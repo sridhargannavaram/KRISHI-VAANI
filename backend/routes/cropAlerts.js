@@ -215,6 +215,77 @@ const CROP_PROFILES = {
             { condition: 'temp_low', threshold: 12, msg: 'Low temperatures cause chilling injury in banana. Apply mulching.', priority: 'HIGH' },
             { condition: 'humidity_high', threshold: 85, msg: 'Sigatoka leaf spot risk is high under prolonged humidity. Spray propiconazole.', priority: 'MEDIUM' }
         ]
+    },
+    sunflower: {
+        name: 'Sunflower',
+        rainTolerance: 'LOW',
+        tempMin: 15, tempMax: 35,
+        humidityMax: 70,
+        windMax: 8,
+        rules: [
+            { condition: 'heavy_rain', msg: 'Heavy rain causes head rot in sunflower during maturity. Drain fields rapidly.', priority: 'HIGH' },
+            { condition: 'humidity_high', threshold: 70, msg: 'High humidity promotes Alternaria leaf spot and head rot in sunflower.', priority: 'MEDIUM' },
+            { condition: 'wind_high', threshold: 8, msg: 'Strong winds may lodge tall sunflower plants. Avoid heavy irrigation in windy weather.', priority: 'MEDIUM' }
+        ]
+    },
+    coconut: {
+        name: 'Coconut',
+        rainTolerance: 'HIGH',
+        tempMin: 15, tempMax: 40,
+        humidityMax: 90,
+        windMax: 12,
+        rules: [
+            { condition: 'humidity_high', threshold: 88, msg: 'Prolonged humidity increases bud rot risk in coconut palms. Inspect crown and clear debris.', priority: 'MEDIUM' },
+            { condition: 'temp_high', threshold: 39, msg: 'Intense heat increases moisture stress in palms. Maintain basin mulching and drip irrigation.', priority: 'MEDIUM' },
+            { condition: 'heavy_rain', msg: 'Ensure proper palm basin drainage during heavy downpours to prevent root wilt.', priority: 'LOW' }
+        ]
+    },
+    turmeric: {
+        name: 'Turmeric',
+        rainTolerance: 'MEDIUM',
+        tempMin: 18, tempMax: 35,
+        humidityMax: 80,
+        windMax: 10,
+        rules: [
+            { condition: 'heavy_rain', msg: 'Standing water causes rhizome rot in turmeric! Clear drainage channels immediately.', priority: 'HIGH' },
+            { condition: 'humidity_high', threshold: 80, msg: 'High humidity raises leaf blotch risk in turmeric. Scout lower leaves closely.', priority: 'MEDIUM' },
+            { condition: 'temp_high', threshold: 36, msg: 'Heat stress above 36°C requires mulching and light irrigation to protect rhizomes.', priority: 'MEDIUM' }
+        ]
+    },
+    pepper: {
+        name: 'Black Pepper',
+        rainTolerance: 'MEDIUM',
+        tempMin: 18, tempMax: 35,
+        humidityMax: 85,
+        windMax: 8,
+        rules: [
+            { condition: 'heavy_rain', msg: 'Excess rainwater triggers quick wilt (Phytophthora) in pepper vines. Ensure root-zone drainage.', priority: 'HIGH' },
+            { condition: 'humidity_high', threshold: 85, msg: 'High humidity favors slow wilt and pollu beetle in black pepper vines.', priority: 'MEDIUM' }
+        ]
+    },
+    arecanut: {
+        name: 'Arecanut',
+        rainTolerance: 'MEDIUM',
+        tempMin: 15, tempMax: 38,
+        humidityMax: 88,
+        windMax: 10,
+        rules: [
+            { condition: 'heavy_rain', msg: 'Heavy rain & high humidity elevate Koleroga (mahali nut rot) risk in arecanut. Inspect bunches.', priority: 'HIGH' },
+            { condition: 'humidity_high', threshold: 85, msg: 'High humidity triggers fruit rot in arecanut palms. Ensure canopy ventilation.', priority: 'MEDIUM' },
+            { condition: 'wind_high', threshold: 10, msg: 'Strong winds may snap fruiting arecanut bunches.', priority: 'MEDIUM' }
+        ]
+    },
+    pomegranate: {
+        name: 'Pomegranate',
+        rainTolerance: 'LOW',
+        tempMin: 12, tempMax: 38,
+        humidityMax: 70,
+        windMax: 10,
+        rules: [
+            { condition: 'humidity_high', threshold: 70, msg: 'High humidity increases bacterial blight (oil spot) risk in pomegranate. Take preventive care.', priority: 'HIGH' },
+            { condition: 'heavy_rain', msg: 'Unseasonal rain during fruiting causes fruit cracking and blight in pomegranate.', priority: 'HIGH' },
+            { condition: 'temp_high', threshold: 38, msg: 'Severe heat may scorch pomegranate fruits. Maintain uniform drip irrigation.', priority: 'MEDIUM' }
+        ]
     }
 };
 

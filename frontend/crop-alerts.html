@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -840,6 +842,7 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -858,7 +861,7 @@
                                 </div>
                                 <div class="popover-user-info">
                                     <div class="popover-user-name" id="popoverUserName">Farmer</div>
-                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> My Profile</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
                                 </div>
                                 <i class="fas fa-chevron-right popover-arrow"></i>
                             </a>
@@ -1190,7 +1193,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
     <script src="assets/js/cropAlertsHub.js?v=20261202-hub-v1"></script>
     <script>
@@ -1807,21 +1810,26 @@
         // INTEGRATED ALERTGUARD SUBTAB LOGIC & CONTROLLER
         // =============================================================
         const cropProfiles = {
-            rice:       { name: 'Rice (Paddy)', icon: 'fa-wheat-awn', tempMax: 38, humidityMax: 95, windMax: 12, rainSensitive: false, info: 'Rain tolerant • Heat sensitive above 38°C' },
-            wheat:      { name: 'Wheat',        icon: 'fa-seedling', tempMax: 30, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive at harvest • Rust risk above 70% humidity' },
-            tomato:     { name: 'Tomato',       icon: 'fa-apple-whole', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Very rain sensitive • Blight risk above 65% humidity' },
-            ragi:       { name: 'Ragi (Finger Millet)', icon: 'fa-plant-wilt', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Drought resistant • Moderate rain tolerance' },
-            cotton:     { name: 'Cotton',       icon: 'fa-feather', tempMax: 40, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (boll rot) • Bollworm risk in humidity' },
-            sugarcane:  { name: 'Sugarcane',    icon: 'fa-tree', tempMax: 40, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Wind sensitive (lodging) • High water need' },
-            groundnut:  { name: 'Groundnut',    icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (pod rot) • Tikka disease risk' },
-            maize:      { name: 'Maize (Corn)', icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 75, windMax: 10, rainSensitive: false, info: 'Moderate tolerance • Stalk borer risk in humidity' },
-            sunflower:  { name: 'Sunflower',    icon: 'fa-sun', tempMax: 35, humidityMax: 70, windMax: 8,  rainSensitive: true,  info: 'Lodging risk in wind • Head rot in humidity' },
-            onion:      { name: 'Onion',        icon: 'fa-circle-notch', tempMax: 32, humidityMax: 65, windMax: 10, rainSensitive: true,  info: 'Very rain sensitive • Thrips attack in dry heat' },
-            chilli:     { name: 'Chilli',       icon: 'fa-pepper-hot', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Rain sensitive • Anthracnose risk above 65% humidity' },
-            banana:     { name: 'Banana',       icon: 'fa-leaf', tempMax: 38, humidityMax: 85, windMax: 6,  rainSensitive: false, info: 'Very wind sensitive • Needs high moisture' },
-            coconut:    { name: 'Coconut',      icon: 'fa-tree', tempMax: 40, humidityMax: 90, windMax: 12, rainSensitive: false, info: 'Wind tolerant • Root wilt in waterlogging' },
-            turmeric:   { name: 'Turmeric',     icon: 'fa-seedling', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Needs moisture • Rhizome rot in waterlogging' },
-            pepper:     { name: 'Black Pepper', icon: 'fa-circle-dot', tempMax: 35, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Shade loving • Quick wilt in waterlogging' }
+            rice:        { name: 'Rice (Paddy)', icon: 'fa-wheat-awn', tempMax: 38, humidityMax: 95, windMax: 12, rainSensitive: false, info: 'Rain tolerant • Heat sensitive above 38°C' },
+            wheat:       { name: 'Wheat',        icon: 'fa-seedling', tempMax: 30, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive at harvest • Rust risk above 70% humidity' },
+            tomato:      { name: 'Tomato',       icon: 'fa-apple-whole', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Very rain sensitive • Blight risk above 65% humidity' },
+            potato:      { name: 'Potato',       icon: 'fa-circle-dot', tempMax: 32, humidityMax: 75, windMax: 10, rainSensitive: true,  info: 'Late blight risk above 75% humidity • Avoid frost' },
+            onion:       { name: 'Onion',        icon: 'fa-circle-notch', tempMax: 32, humidityMax: 65, windMax: 10, rainSensitive: true,  info: 'Very rain sensitive • Thrips attack in dry heat' },
+            cotton:      { name: 'Cotton',       icon: 'fa-feather', tempMax: 40, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (boll rot) • Bollworm risk in humidity' },
+            sugarcane:   { name: 'Sugarcane',    icon: 'fa-tree', tempMax: 40, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Wind sensitive (lodging) • High water need' },
+            chilli:      { name: 'Chilli',       icon: 'fa-pepper-hot', tempMax: 35, humidityMax: 65, windMax: 8,  rainSensitive: true,  info: 'Rain sensitive • Anthracnose risk above 65% humidity' },
+            ragi:        { name: 'Ragi (Finger Millet)', icon: 'fa-plant-wilt', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Drought resistant • Moderate rain tolerance' },
+            groundnut:   { name: 'Groundnut',    icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Rain sensitive (pod rot) • Tikka disease risk' },
+            maize:       { name: 'Maize (Corn)', icon: 'fa-cubes-stacked', tempMax: 35, humidityMax: 75, windMax: 10, rainSensitive: false, info: 'Moderate tolerance • Stalk borer risk in humidity' },
+            mustard:     { name: 'Mustard',      icon: 'fa-seedling', tempMax: 30, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Alternaria blight & aphid risk in high humidity' },
+            soybean:     { name: 'Soybean',      icon: 'fa-seedling', tempMax: 35, humidityMax: 75, windMax: 10, rainSensitive: true,  info: 'Rust & pod-shattering risk in unseasonal rain' },
+            banana:      { name: 'Banana',       icon: 'fa-leaf', tempMax: 38, humidityMax: 85, windMax: 6,  rainSensitive: false, info: 'Very wind sensitive • Needs high moisture' },
+            sunflower:   { name: 'Sunflower',    icon: 'fa-sun', tempMax: 35, humidityMax: 70, windMax: 8,  rainSensitive: true,  info: 'Lodging risk in wind • Head rot in humidity' },
+            coconut:     { name: 'Coconut',      icon: 'fa-tree', tempMax: 40, humidityMax: 90, windMax: 12, rainSensitive: false, info: 'Wind tolerant • Root wilt in waterlogging' },
+            turmeric:    { name: 'Turmeric',     icon: 'fa-seedling', tempMax: 35, humidityMax: 80, windMax: 10, rainSensitive: false, info: 'Needs moisture • Rhizome rot in waterlogging' },
+            pepper:      { name: 'Black Pepper', icon: 'fa-circle-dot', tempMax: 35, humidityMax: 85, windMax: 8,  rainSensitive: false, info: 'Shade loving • Quick wilt in waterlogging' },
+            arecanut:    { name: 'Arecanut',     icon: 'fa-tree', tempMax: 38, humidityMax: 85, windMax: 8,  rainSensitive: true,  info: 'Koleroga (fruit rot) risk in prolonged humidity & rain' },
+            pomegranate: { name: 'Pomegranate',  icon: 'fa-apple-whole', tempMax: 38, humidityMax: 70, windMax: 10, rainSensitive: true,  info: 'Bacterial blight risk above 70% humidity • Cracking prevention' }
         };
 
         let selectedCropKey = null;
@@ -2140,6 +2148,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
-    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
 </body>
 </html>

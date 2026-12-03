@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -22,8 +24,73 @@
     <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="assets/css/mandiWorkspace.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <style>
+        .mkt-type-pill-bar {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-bottom: 1rem;
+            background: var(--bg-surface, #fff);
+            padding: 0.35rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color, #e2e8f0);
+        }
+        .mkt-type-pill {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary, #475569);
+            padding: 0.48rem 0.9rem;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: all 0.2s;
+        }
+        .mkt-type-pill:hover {
+            color: var(--primary, #16a34a);
+            background: var(--primary-light, rgba(22,163,74,0.08));
+        }
+        .mkt-type-pill.active {
+            background: var(--primary, #16a34a);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(22,163,74,0.28);
+        }
+        .listing-actions-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+        .listing-action-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.5rem 0.65rem;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-decoration: none;
+            border: 1px solid var(--border-color, #cbd5e1);
+            color: var(--text-primary);
+            background: var(--bg-subtle, rgba(255,255,255,0.04));
+            transition: all 0.2s;
+        }
+        .listing-action-btn.wa {
+            background: rgba(22, 163, 74, 0.12);
+            color: #15803d;
+            border-color: rgba(22, 163, 74, 0.35);
+        }
+        .listing-action-btn:hover {
+            transform: translateY(-1px);
+            border-color: var(--primary, #16a34a);
+        }
         /* Subtle card fade-in animation for Marketplace only */
         @keyframes mandiCardFadeIn {
             from {
@@ -1758,6 +1825,7 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -1776,7 +1844,7 @@
                                 </div>
                                 <div class="popover-user-info">
                                     <div class="popover-user-name" id="popoverUserName">Farmer</div>
-                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> My Profile</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
                                 </div>
                                 <i class="fas fa-chevron-right popover-arrow"></i>
                             </a>
@@ -2130,6 +2198,19 @@
                     <span id="staleMarketDataText">Prices last updated -- (-- days ago)</span>
                 </div>
 
+                <!-- Quick Buy & Sell Segmented Filter Pills -->
+                <div class="mkt-type-pill-bar" id="mktQuickTypePills" role="tablist" aria-label="Market view filter">
+                    <button type="button" class="mkt-type-pill active" data-market-type="mandi" onclick="switchMarketView('mandi')">
+                        <i class="fas fa-building-columns"></i> <span>APMC Mandis</span>
+                    </button>
+                    <button type="button" class="mkt-type-pill" data-market-type="sell" onclick="switchMarketView('sell')">
+                        <i class="fas fa-tractor"></i> <span>Farmer Sell Offers</span>
+                    </button>
+                    <button type="button" class="mkt-type-pill" data-market-type="buy" onclick="switchMarketView('buy')">
+                        <i class="fas fa-basket-shopping"></i> <span>Buyer Demands</span>
+                    </button>
+                </div>
+
                 <div class="section-headline-bar">
                     <div>
                         <h2 id="mainSectionTitle">Today's Mandi Prices</h2>
@@ -2206,7 +2287,15 @@
                 <div class="sidebar-panel">
                     <div class="sidebar-panel-header">
                         <h3><i class="fas fa-location-crosshairs" style="color: var(--primary);"></i> Nearby Markets</h3>
-                        <a href="javascript:void(0)" onclick="filterByNearby()">View All</a>
+                        <div style="display:flex; align-items:center; gap:0.65rem;">
+                            <button type="button" id="btnToggleNearbyMap" onclick="toggleNearbyMandiMap()" style="background:var(--primary-light, rgba(22,163,74,0.1)); color:var(--primary, #16a34a); border:1px solid var(--primary-border, rgba(22,163,74,0.28)); border-radius:6px; padding:3px 8px; font-size:0.74rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
+                                <i class="fas fa-map-location-dot"></i> Map
+                            </button>
+                            <a href="javascript:void(0)" onclick="filterByNearby()">View All</a>
+                        </div>
+                    </div>
+                    <div id="nearbyMandiMapWrap" style="display:none; margin-bottom:0.85rem;">
+                        <div id="nearbyMandiMap" style="height:220px; border-radius:12px; overflow:hidden; border:1px solid var(--border-color, #cbd5e1); background:var(--bg-subtle, #0f172a);"></div>
                     </div>
                     <div id="nearbyMarketsList">
                         <!-- Populated dynamically with real PostGIS distance calculations -->
@@ -2347,7 +2436,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script src="assets/js/commodityImages.js"></script>
     <script>
         window.API_BASE_URL = window.API_BASE_URL || '/api';
@@ -2453,10 +2542,10 @@
             // 1. Check logged-in farmer profile in localStorage as fallback
             const farmer = JSON.parse(localStorage.getItem('farmer') || 'null');
             if (farmer) {
-                const authBtn = document.getElementById('navAuthBtn') || document.getElementById('profileDropdownBtn');
-                if (authBtn && farmer.name) {
+                const navProfileNameEl = document.getElementById('navProfileName') || document.getElementById('navAuthBtn')?.querySelector('span');
+                if (navProfileNameEl && farmer.name) {
                     const firstName = (farmer.name || 'Farmer').split(' ')[0];
-                    authBtn.innerHTML = `<i class="fas fa-user"></i> <span>${escapeHtml(firstName)}</span>`;
+                    navProfileNameEl.innerText = firstName;
                 }
                 if (farmer.city || farmer.state || farmer.district) {
                     farmerLocation.city = formatShortLocation(farmer);
@@ -3039,6 +3128,11 @@
 
         function switchMarketView(val) {
             currentMarketType = val;
+            const selectEl = document.getElementById('marketTypeSelect');
+            if (selectEl && selectEl.value !== val) selectEl.value = val;
+            document.querySelectorAll('#mktQuickTypePills .mkt-type-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.marketType === val);
+            });
             const titleEl = document.getElementById('mainSectionTitle');
             const subEl = document.getElementById('mainSectionSubtitle');
             if (val === 'mandi') {
@@ -3215,6 +3309,9 @@
             const isSell = String(l.type || '').toUpperCase() === 'SELL';
             const badgeText = isSell ? 'Farmer Sell Offer' : 'Buyer Requirement';
             const postedDate = l.created_at ? String(l.created_at).split('T')[0] : '';
+            const rawPhone = String(l.contact_phone || '').replace(/[^\d+]/g, '');
+            const waDigits = rawPhone.replace(/^\+/, '');
+            const waText = encodeURIComponent(`Namaste, regarding your Krishi Vaani listing for ${l.commodity || 'produce'} (${l.quantity_qtl || 0} Qtl @ Rs.${l.price_per_qtl || 0}/Qtl).`);
 
             return `
                 <div class="commodity-card">
@@ -3228,7 +3325,7 @@
                             <div class="card-commodity-name">${safeComm}</div>
                             <span class="card-grade-tag">${escapeHtml(l.quantity_qtl || 0)} Qtl</span>
                         </div>
-                        <div class="card-variety-subtitle">${escapeHtml(l.variety || 'Standard')}${l.farmer_name ? ' • ' + escapeHtml(l.farmer_name) : ''}</div>
+                        <div class="card-variety-subtitle">${escapeHtml(l.variety || 'Standard')}${l.farmer_name ? ' • ' + escapeHtml(l.farmer_name) : ''} <span style="display:inline-flex;align-items:center;gap:3px;color:#16a34a;font-weight:700;font-size:0.72rem;margin-left:4px;"><i class="fas fa-circle-check"></i> Verified</span></div>
                         <div class="card-price-headline">
                             <div class="card-modal-price">₹${Number(l.price_per_qtl || 0).toLocaleString()} <span class="card-unit-label">/ Quintal</span></div>
                         </div>
@@ -3243,6 +3340,12 @@
                             <i class="fas fa-phone"></i>
                             <div><strong>${escapeHtml(l.contact_phone || 'N/A')}</strong></div>
                         </div>
+                        ${rawPhone ? `
+                            <div class="listing-actions-row">
+                                <a href="tel:${escapeHtml(rawPhone)}" class="listing-action-btn"><i class="fas fa-phone"></i> Call</a>
+                                <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="listing-action-btn wa"><i class="fab fa-whatsapp"></i> WhatsApp</a>
+                            </div>
+                        ` : ''}
                     </div>
                 </div>
             `;
@@ -3419,8 +3522,79 @@
                         </div>
                     `;
                 }).join('');
+
+                window.__latestNearbyMarkets = markets;
+                if (window.__nearbyMandiMapVisible) {
+                    renderNearbyMandiMapMarkers(markets);
+                }
             } catch (e) {
                 container.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-muted); padding: 0.5rem 0;">Could not load nearby markets.</p>';
+            }
+        }
+
+        let nearbyMandiMapInstance = null;
+        let nearbyMandiLayerGroup = null;
+        window.__nearbyMandiMapVisible = false;
+
+        function toggleNearbyMandiMap() {
+            const wrap = document.getElementById('nearbyMandiMapWrap');
+            const btn = document.getElementById('btnToggleNearbyMap');
+            if (!wrap) return;
+            window.__nearbyMandiMapVisible = !window.__nearbyMandiMapVisible;
+            wrap.style.display = window.__nearbyMandiMapVisible ? 'block' : 'none';
+            if (btn) {
+                btn.innerHTML = window.__nearbyMandiMapVisible
+                    ? '<i class="fas fa-xmark"></i> Hide Map'
+                    : '<i class="fas fa-map-location-dot"></i> Map';
+            }
+            if (window.__nearbyMandiMapVisible) {
+                renderNearbyMandiMapMarkers(window.__latestNearbyMarkets || []);
+            }
+        }
+
+        function renderNearbyMandiMapMarkers(markets) {
+            if (typeof L === 'undefined') return;
+            const mapEl = document.getElementById('nearbyMandiMap');
+            if (!mapEl) return;
+            const centerLat = (farmerLocation && farmerLocation.lat) ? Number(farmerLocation.lat) : 12.9716;
+            const centerLon = (farmerLocation && farmerLocation.lon) ? Number(farmerLocation.lon) : 77.5946;
+
+            if (!nearbyMandiMapInstance) {
+                nearbyMandiMapInstance = L.map('nearbyMandiMap').setView([centerLat, centerLon], 8);
+                if (typeof getMapTileLayer === 'function') {
+                    getMapTileLayer(nearbyMandiMapInstance).then(layer => {
+                        if (layer) layer.addTo(nearbyMandiMapInstance);
+                    }).catch(() => {});
+                }
+                nearbyMandiLayerGroup = L.layerGroup().addTo(nearbyMandiMapInstance);
+            } else {
+                nearbyMandiLayerGroup.clearLayers();
+            }
+
+            setTimeout(() => { if (nearbyMandiMapInstance) nearbyMandiMapInstance.invalidateSize(); }, 180);
+
+            L.circleMarker([centerLat, centerLon], {
+                radius: 7, color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.9, weight: 2
+            }).bindPopup('<strong>Your Location</strong>').addTo(nearbyMandiLayerGroup);
+
+            const bounds = [[centerLat, centerLon]];
+            (markets || []).slice(0, 12).forEach(m => {
+                const mLat = Number(m.lat ?? m.latitude);
+                const mLon = Number(m.lon ?? m.longitude ?? m.lng);
+                if (!Number.isFinite(mLat) || !Number.isFinite(mLon)) return;
+                bounds.push([mLat, mLon]);
+                const marker = L.circleMarker([mLat, mLon], {
+                    radius: 7, color: '#15803d', fillColor: '#22c55e', fillOpacity: 0.85, weight: 2
+                });
+                const distLabel = m.formatted_distance || (m.distance_km != null ? `${Number(m.distance_km).toFixed(1)} km` : '');
+                marker.bindPopup(`<b>${escapeHtml(m.market || 'APMC Mandi')}</b><br>${escapeHtml(m.commodity || '')}: ₹${Number(m.modal_price || 0).toLocaleString()}/Qtl${distLabel ? '<br>' + escapeHtml(distLabel) : ''}`);
+                marker.addTo(nearbyMandiLayerGroup);
+            });
+
+            if (bounds.length > 1) {
+                try { nearbyMandiMapInstance.fitBounds(bounds, { padding: [22, 22], maxZoom: 10 }); } catch (e) {}
+            } else {
+                nearbyMandiMapInstance.setView([centerLat, centerLon], 8);
             }
         }
 
@@ -4062,6 +4236,61 @@
                 mkt_max_price: "अधिकतम मूल्य",
                 mkt_modal_price: "मॉडल मूल्य",
                 mkt_verified_arrival: "सत्यापित आगमन: एग्मार्कनेट पोर्टल द्वारा दर्ज।"
+            },
+            mr: {
+                mkt_title_prefix: "भारतीय",
+                mkt_title_accent: "कृषी मंडी बाजार",
+                mkt_subtitle: "संपूर्ण भारतातील दैनिक मंडी भाव, जवळचे बाजार आणि शेतकरी माल यादी पहा.",
+                mkt_your_location: "तुमचे ठिकाण",
+                mkt_last_updated: "शेवटचे अपडेट",
+                mkt_active_mandis: "सक्रिय मंड्या",
+                mkt_states_covered: "समाविष्ट राज्ये",
+                mkt_commodities: "शेतमाल / पिके",
+                mkt_latest_price_date: "ताज्या भावाची तारीख",
+                mkt_filter_type: "प्रकार",
+                mkt_filter_state: "राज्य",
+                mkt_filter_district: "जिल्हा",
+                mkt_filter_commodity: "पीक / शेतमाल",
+                common_search: "शोधा",
+                mkt_type_mandi: "मंडी भाव (सरकारी)",
+                mkt_type_seller: "शेतकरी विक्री प्रस्ताव",
+                mkt_type_buyer: "खरेदीदार मागण्या",
+                mkt_filter_search_ph: "पीक, मंडी, जिल्हा शोधा...",
+                mkt_filter_apply: "लागू करा",
+                mkt_all_commodities: "सर्व पिके",
+                mkt_all_states: "सर्व राज्ये",
+                mkt_all_districts: "सर्व जिल्हे",
+                mkt_reported_daily_title: "आजचे मंडी भाव",
+                mkt_reported_daily: "भारतभरातून नोंदवलेले दैनिक मंडी भाव",
+                mkt_sort_recent: "क्रमवारी: ताजी तारीख",
+                mkt_sort_highest: "क्रमवारी: सर्वाधिक भाव",
+                mkt_sort_lowest: "क्रमवारी: किमान भाव",
+                mkt_sort_nearest: "क्रमवारी: जवळची मंडी",
+                mkt_nearby_title: "जवळच्या मंड्या",
+                mkt_view_all: "सर्व पहा",
+                mkt_highlights_title: "बाजारातील ठळक घडामोडी",
+                mkt_highlight_1_title: "टोमॅटो व कांदा आवक जोरदार",
+                mkt_highlight_1_desc: "दक्षिण आणि पश्चिम एपीएमसी बाजारात सक्रिय व्यवहार नोंदवले गेले.",
+                mkt_highlight_2_title: "दैनिक सिंकिंग",
+                mkt_highlight_2_desc: "दररोज सकाळी 06:00 वाजता Agmarknet आणि Data.gov.in वरून दर अपडेट होतात.",
+                mkt_highlight_3_title: "थेट शेतकरी विक्री",
+                mkt_highlight_3_desc: "सत्यापित स्थानिक शेतकरी आणि FPO शी थेट संपर्क साधा.",
+                mkt_data_source: "डेटा स्रोत:",
+                mkt_data_source_text: "भारत सरकार ओपन गव्हर्नमेंट डेटा (data.gov.in) आणि एगमार्कनेट.",
+                mkt_disclaimer_note: "टीप: मंडी दर हे नोंदवलेले आवक दर आहेत आणि मालाची प्रत व लिलाव वेळेनुसार बदलू शकतात.",
+                mkt_btn_details: "तपशील आणि इतिहास पहा",
+                mkt_btn_compare: "मंड्यांची तुलना करा",
+                mkt_no_prices_title: "कोणतेही मंडी भाव सापडले नाहीत",
+                mkt_no_prices_desc: "तुमच्या फिल्टरसाठी मंडी भाव सापडले नाहीत. कृपया दुसरे राज्य किंवा पीक निवडा किंवा फिल्टर रीसेट करा.",
+                mkt_reset_all: "सर्व फिल्टर रीसेट करा",
+                mkt_prev: "मागील",
+                mkt_next: "पुढील",
+                mkt_market_price_badge: "मंडी भाव",
+                mkt_per_quintal: "/ क्विंटल",
+                mkt_min_price: "किमान भाव",
+                mkt_max_price: "कमाल भाव",
+                mkt_modal_price: "सरासरी भाव",
+                mkt_verified_arrival: "सत्यापित आवक: एगमार्कनेट पोर्टलवरून नोंदवलेले."
             }
         };
 
@@ -4137,6 +4366,12 @@
                 typeSelect.options[1].text = getMarketplaceText('mkt_type_seller');
                 typeSelect.options[2].text = getMarketplaceText('mkt_type_buyer');
             }
+            const pillMap = { mandi: 'mkt_type_mandi', sell: 'mkt_type_seller', buy: 'mkt_type_buyer' };
+            document.querySelectorAll('#mktQuickTypePills .mkt-type-pill').forEach(btn => {
+                const span = btn.querySelector('span');
+                const k = pillMap[btn.dataset.marketType];
+                if (span && k) span.innerText = getMarketplaceText(k);
+            });
 
             // Filter Search placeholder & Apply button
             const filterSearch = document.getElementById('filterSearch');
@@ -4223,7 +4458,8 @@
             loadMandiPrices(currentPage);
         });
 
-        // Initialize translations on load
+        // Initialize translations immediately & on load (prevents English FOUC on Telugu/regional navigation)
+        updateMarketplaceTranslations();
         document.addEventListener('DOMContentLoaded', () => {
             updateMarketplaceTranslations();
         });
@@ -4246,6 +4482,6 @@
     <script src="assets/js/chart.umd.js"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
     <script src="assets/js/mandiWorkspace.js?v=20261202-alerts-v10"></script>
-    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
 </body>
 </html>

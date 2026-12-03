@@ -285,6 +285,9 @@ async function syncMandiData(options = 10000) {
     }
 
     console.log(`✅ Mandi Sync Completed: Received ${totalReceived} | Processed ${totalProcessed} | Failed ${totalFailed}`);
+    await evaluateFarmerPriceTargetsAfterSync().catch((e) => {
+      console.warn('⚠️ Post-sync price target evaluation warning:', e.message);
+    });
     for (const listener of syncCompleteListeners) {
       try {
         listener();
@@ -365,6 +368,66 @@ async function ensureFreshMandiData(maxRecords = 10000) {
     console.warn('⚠️ Auto mandi freshness check failed:', err.message);
     return { success: false, error: err.message };
   }
+}
+
+/**
+ * Evaluate farmers' saved mandi price target rules against latest arrival date prices.
+ * Respects ALERTGUARD_DRY_RUN and per-crop enabled flags cleanly.
+ */
+async function evaluateFarmerPriceTargetsAfterSync() {
+  if (process.env.ALERTGUARD_DRY_RUN === 'true') {
+    return { skipped: true, reason: 'dry_run' };
+  }
+  const notificationService = require('./notificationService');
+  const todayIst = getTodayIstDate();
+
+  const prefRes = await query(`
+    SELECT farmer_id, mandi_alerts, mandi_crop_preferences
+    FROM notification_preferences
+    WHERE mandi_alerts = TRUE
+      AND jsonb_array_length(COALESCE(mandi_crop_preferences, '[]'::jsonb)) > 0
+  `).catch(() => ({ rows: [] }));
+
+  if (!prefRes.rows || prefRes.rows.length === 0) return { evaluated: 0, triggered: 0 };
+
+  let triggered = 0;
+  for (const row of prefRes.rows) {
+    const prefs = Array.isArray(row.mandi_crop_preferences) ? row.mandi_crop_preferences : [];
+    for (const item of prefs) {
+      if (!item || item.enabled === false || !item.crop || !item.targetPrice) continue;
+      const targetPrice = Number(item.targetPrice);
+      if (!Number.isFinite(targetPrice) || targetPrice <= 0) continue;
+      const direction = item.direction === 'below' ? 'below' : 'above';
+
+      const mRes = await query(`
+        SELECT market, modal_price
+        FROM market_prices
+        WHERE LOWER(commodity) = LOWER($1) AND arrival_date >= $2::date - INTERVAL '1 day'
+        ORDER BY ${direction === 'above' ? 'modal_price DESC' : 'modal_price ASC'}
+        LIMIT 1
+      `, [item.crop.trim(), todayIst]).catch(() => ({ rows: [] }));
+
+      const top = mRes.rows[0];
+      if (!top) continue;
+      const modal = Number(top.modal_price || 0);
+      const isHit = direction === 'above' ? (modal >= targetPrice) : (modal <= targetPrice);
+      if (!isHit) continue;
+
+      const pctDiff = Math.round(((modal - targetPrice) / Math.max(targetPrice, 1)) * 100);
+      await notificationService.triggerMandiPriceAlert(row.farmer_id, {
+        crop: item.crop,
+        mandi: top.market || 'APMC Market',
+        price: modal,
+        change: pctDiff || (direction === 'above' ? 10 : -10),
+        previousPrice: targetPrice
+      }).catch(() => {});
+      triggered++;
+    }
+  }
+  if (triggered > 0) {
+    console.log(`🔔 Evaluated farmer target rules post-sync: ${triggered} target alert(s) processed.`);
+  }
+  return { evaluated: prefRes.rows.length, triggered };
 }
 
 // Scheduled daily sync at 06:00 AM IST (only in persistent server environments; disabled on Vercel serverless)

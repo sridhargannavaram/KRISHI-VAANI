@@ -1223,6 +1223,10 @@
                 <i class="fas fa-triangle-exclamation"></i>
                 <span>Weather Alerts Log</span>
             </a>
+            <a class="nav-link" onclick="switchTab('mandi-ops')">
+                <i class="fas fa-rotate"></i>
+                <span>Mandi Sync &amp; Ops</span>
+            </a>
             <a class="nav-link" onclick="switchTab('settings')">
                 <i class="fas fa-gear"></i>
                 <span>System Settings</span>
@@ -1555,6 +1559,52 @@
         <!-- =============================================================
              TAB 7: SYSTEM SETTINGS
         ============================================================= -->
+        <!-- =============================================================
+             TAB 8: MANDI SYNC & OPERATIONS
+        ============================================================= -->
+        <section class="content-panel" id="panel-mandi-ops">
+            <div class="panel-header" style="flex-wrap: wrap; gap: 0.75rem;">
+                <h3><i class="fas fa-rotate" style="color: #4ade80;"></i> Mandi Data Sync &amp; Operations</h3>
+                <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                    <a href="marketplace.html#updates" target="_blank" class="filter-chip" style="text-decoration: none; border: 1px solid var(--border-color);">
+                        <i class="fas fa-external-link-alt"></i> Marketplace Data Updates
+                    </a>
+                    <button type="button" id="btnTriggerManualSync" onclick="triggerAdminMandiSync()" class="btn-view-user" style="background: #16a34a; color: #fff; border: none;">
+                        <i class="fas fa-sync-alt"></i> Run Manual Mandi Sync
+                    </button>
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Latest Price Arrival Date</div>
+                    <strong id="opsLatestArrivalDate" style="font-size: 1.1rem; color: #ffffff;">Checking...</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Target Price Alert Evaluator</div>
+                    <strong style="font-size: 1rem; color: #4ade80;">Auto-runs after each sync</strong>
+                </div>
+            </div>
+            <div id="adminSyncFeedback" style="display: none; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.85rem;"></div>
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Run ID</th>
+                            <th>Started</th>
+                            <th>Completed</th>
+                            <th>Status</th>
+                            <th>Received</th>
+                            <th>Inserted / Updated</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mandiSyncOpsTableBody">
+                        <tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">Loading sync logs...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section class="content-panel" id="panel-settings">
             <div class="panel-header">
                 <h3><i class="fas fa-gear"></i> System Infrastructure & Environment Configuration</h3>
@@ -1667,6 +1717,7 @@
                 'seller-listings': ['Farmer Sell Listings', 'Community agricultural marketplace produce offerings'],
                 'buyer-requirements': ['Buyer Requirements', 'Procurement requests from verified buyers and FPOs'],
                 'alerts': ['Weather Alerts Log', 'Real-time and automated weather alert dispatch history'],
+                'mandi-ops': ['Mandi Sync & Operations', 'Monitor Agmarknet synchronization runs and trigger manual refreshes'],
                 'settings': ['System Settings', 'Inspect backend configuration and database health status']
             };
 
@@ -1685,6 +1736,7 @@
             if (tabId === 'seller-listings') loadSellerListings();
             if (tabId === 'buyer-requirements') loadBuyerRequirements();
             if (tabId === 'alerts') loadAlertsLog();
+            if (tabId === 'mandi-ops') loadMandiOperationsPanel();
             if (tabId === 'settings') loadSystemSettings();
         }
 
@@ -2342,6 +2394,80 @@
         // -------------------------------------------------------------
         // ADMIN LOGOUT
         // -------------------------------------------------------------
+        // -------------------------------------------------------------
+        // 10. MANDI SYNC & OPERATIONS PANEL
+        // -------------------------------------------------------------
+        async function loadMandiOperationsPanel() {
+            const tbody = document.getElementById('mandiSyncOpsTableBody');
+            const latestEl = document.getElementById('opsLatestArrivalDate');
+            if (!tbody) return;
+            try {
+                const res = await apiFetch(`${API_BASE_URL}/market-prices/sync-status`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to load sync status');
+                if (latestEl) latestEl.innerText = data.latestArrivalDate || 'N/A';
+                const logs = Array.isArray(data.recentLogs) ? data.recentLogs : [];
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No mandi sync runs recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = logs.map(log => {
+                    const st = String(log.status || 'UNKNOWN').toUpperCase();
+                    const pillCls = st === 'COMPLETED' || st === 'SUCCESS' ? 'success' : (st === 'FAILED' ? 'danger' : 'info');
+                    return `
+                        <tr>
+                            <td>#${escapeHtml(log.id)}</td>
+                            <td>${log.started_at ? new Date(log.started_at).toLocaleString('en-IN') : '--'}</td>
+                            <td>${log.completed_at ? new Date(log.completed_at).toLocaleString('en-IN') : '--'}</td>
+                            <td><span class="badge-status-pill ${pillCls}">${escapeHtml(st)}</span></td>
+                            <td>${Number(log.records_received || 0).toLocaleString()}</td>
+                            <td>${Number(log.records_inserted || 0).toLocaleString()} / ${Number(log.records_updated || 0).toLocaleString()}</td>
+                            <td style="max-width:240px; font-size:0.78rem; color:var(--text-muted);">${escapeHtml(log.error_message || 'OK')}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: #fca5a5;">${escapeHtml(e.message || 'Failed to load sync logs.')}</td></tr>`;
+            }
+        }
+
+        async function triggerAdminMandiSync() {
+            const btn = document.getElementById('btnTriggerManualSync');
+            const fb = document.getElementById('adminSyncFeedback');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing...';
+            }
+            if (fb) {
+                fb.style.display = 'block';
+                fb.style.background = 'rgba(59,130,246,0.12)';
+                fb.style.color = '#93c5fd';
+                fb.innerText = 'Triggering Agmarknet synchronization & target alert check...';
+            }
+            try {
+                const res = await apiFetch(`${API_BASE_URL}/market-prices/sync`, { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Sync failed');
+                if (fb) {
+                    fb.style.background = 'rgba(22,163,74,0.15)';
+                    fb.style.color = '#86efac';
+                    fb.innerText = data.message || 'Mandi synchronization completed successfully.';
+                }
+                await loadMandiOperationsPanel();
+            } catch (e) {
+                if (fb) {
+                    fb.style.background = 'rgba(239,68,68,0.15)';
+                    fb.style.color = '#fca5a5';
+                    fb.innerText = e.message || 'Sync failed.';
+                }
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-sync-alt"></i> Run Manual Mandi Sync';
+                }
+            }
+        }
+
         function handleAdminLogout() {
             if (liveRefreshInterval) clearInterval(liveRefreshInterval);
             localStorage.removeItem('admin_token');

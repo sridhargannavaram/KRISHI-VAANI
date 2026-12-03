@@ -243,6 +243,8 @@ body > nav.glass {
 
 /* ROW 1: Brand & Top Header Controls (Full-Width Top Header Bar) */
 .header-top-row {
+  position: relative;
+  z-index: 20;
   width: 100%;
   height: 52px;
   background: #ffffff;
@@ -275,6 +277,8 @@ body > nav.glass {
 
 /* ROW 2: Primary Navigation Menu (Compact Balanced Floating Pill Strip) */
 .header-nav-row {
+  position: relative;
+  z-index: 10;
   width: 100%;
   background: transparent;
   border: none;
@@ -771,7 +775,7 @@ body > nav.glass {
   border-radius: 14px;
   box-shadow: 0 10px 30px -5px rgba(15, 23, 42, 0.15);
   padding: 0.5rem;
-  z-index: 1000;
+  z-index: 1200;
   display: none;
   flex-direction: column;
   gap: 0.25rem;

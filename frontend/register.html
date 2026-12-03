@@ -9,6 +9,8 @@
         } catch(e) {}
     </script>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -36,39 +38,81 @@
 <body>
     <nav class="glass">
         <a href="index.html" class="logo"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
-        <div class="nav-links">
+        <div class="nav-links" style="display:flex; align-items:center; gap:0.75rem;">
+            <div class="nav-lang-box" title="Select Language">
+                <i class="fas fa-globe"></i>
+                <select id="langSelect" class="nav-lang-select" aria-label="Select Language">
+                    <option value="en">English</option>
+                    <option value="kn">ಕನ್ನಡ</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="ml">മലയാളം</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="mr">मराठी</option>
+                </select>
+                <i class="fas fa-chevron-down nav-lang-arrow"></i>
+            </div>
             <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
-            <a href="login.html" class="btn btn-glass">Login</a>
+            <a href="login.html" id="navLoginLink" class="btn btn-glass">Login</a>
         </div>
     </nav>
 
     <div class="container flex-center">
         <div class="glass glass-card" style="width: 100%; max-width: 500px;">
-            <h2 style="text-align: center; margin-bottom: 2rem;">Create Account</h2>
+            <h2 id="regHeading" style="text-align: center; margin-bottom: 0.5rem;">Create Account</h2>
+            <p id="regSubheading" style="text-align: center; color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.5rem;">Get local weather alerts, AI crop advice, and nearby mandi prices.</p>
             <form id="registerForm">
                 <div class="form-group">
-                    <label for="name">Full Name</label>
-                    <input type="text" id="name" class="form-control" placeholder="Ramesh Kumar" required>
+                    <label for="name" id="regNameLabel">Full Name</label>
+                    <input type="text" id="name" class="form-control" placeholder="Ramesh Kumar" autocomplete="name" required>
                 </div>
                 <div class="form-group">
-                    <label for="phone">Phone Number</label>
-                    <input type="tel" id="phone" class="form-control" placeholder="+919876543210" required>
+                    <label for="phone" id="regPhoneLabel">Phone Number</label>
+                    <input type="tel" id="phone" class="form-control" placeholder="+919876543210" autocomplete="tel" required>
                 </div>
                 <div class="form-group">
-                    <label for="password">Password (Minimum 8 characters)</label>
-                    <input type="password" id="password" class="form-control" placeholder="••••••••" minlength="8" required>
-                </div>
-                <div class="form-group">
-                    <label for="city">City/Village</label>
-                    <input type="text" id="city" class="form-control" placeholder="Mysore" required>
-                </div>
-                <div class="form-group">
-                    <label>Location (Auto-detected)</label>
-                    <div style="display: flex; gap: 0.5rem;">
-                        <input type="text" id="lat" class="form-control" placeholder="Lat">
-                        <input type="text" id="lng" class="form-control" placeholder="Lng">
-                        <button type="button" id="getLocBtn" class="btn btn-glass" title="Get Location"><i class="fas fa-location-crosshairs"></i></button>
+                    <label for="password" id="regPwLabel">Password (Minimum 8 characters)</label>
+                    <div style="position: relative;">
+                        <input type="password" id="password" class="form-control" placeholder="••••••••" minlength="8" autocomplete="new-password" style="padding-right: 44px;" required>
+                        <button type="button" id="toggleRegPassword" aria-label="Show password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px 6px;">
+                            <i class="fas fa-eye"></i>
+                        </button>
                     </div>
+                    <small id="pwStrengthHint" style="display: block; margin-top: 4px; font-size: 0.78rem; color: var(--text-secondary);">Use at least 8 characters.</small>
+                </div>
+                <div class="form-group">
+                    <label for="stateSelect" id="regStateLabel">State</label>
+                    <select id="stateSelect" class="form-control">
+                        <option value="">-- Select State --</option>
+                        <option value="Karnataka" data-lat="12.9716" data-lng="77.5946" data-city="Bengaluru">Karnataka</option>
+                        <option value="Maharashtra" data-lat="19.0760" data-lng="72.8777" data-city="Pune">Maharashtra</option>
+                        <option value="Andhra Pradesh" data-lat="16.5062" data-lng="80.6480" data-city="Vijayawada">Andhra Pradesh</option>
+                        <option value="Telangana" data-lat="17.3850" data-lng="78.4867" data-city="Hyderabad">Telangana</option>
+                        <option value="Tamil Nadu" data-lat="11.0168" data-lng="76.9558" data-city="Coimbatore">Tamil Nadu</option>
+                        <option value="Kerala" data-lat="10.8505" data-lng="76.2711" data-city="Thrissur">Kerala</option>
+                        <option value="Punjab" data-lat="30.9010" data-lng="75.8573" data-city="Ludhiana">Punjab</option>
+                        <option value="Madhya Pradesh" data-lat="23.2599" data-lng="77.4126" data-city="Bhopal">Madhya Pradesh</option>
+                        <option value="Uttar Pradesh" data-lat="26.8467" data-lng="80.9462" data-city="Lucknow">Uttar Pradesh</option>
+                        <option value="Gujarat" data-lat="23.0225" data-lng="72.5714" data-city="Ahmedabad">Gujarat</option>
+                        <option value="Rajasthan" data-lat="26.9124" data-lng="75.7873" data-city="Jaipur">Rajasthan</option>
+                        <option value="West Bengal" data-lat="22.5726" data-lng="88.3639" data-city="Kolkata">West Bengal</option>
+                        <option value="Odisha" data-lat="20.2961" data-lng="85.8245" data-city="Bhubaneswar">Odisha</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="city" id="regCityLabel">District / City / Village</label>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <input type="text" id="city" class="form-control" placeholder="Mysore" required>
+                        <button type="button" id="getLocBtn" class="btn btn-glass" title="Auto-detect via GPS" style="white-space: nowrap;"><i class="fas fa-location-crosshairs"></i> GPS</button>
+                    </div>
+                    <div id="locDetectedBadge" style="margin-top: 6px; font-size: 0.78rem; color: var(--text-secondary);">Choose your State &amp; Village or tap GPS for exact weather forecasts.</div>
+                    <details style="margin-top: 8px;">
+                        <summary style="font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">Manual GPS Coordinates (Optional)</summary>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 6px;">
+                            <input type="text" id="lat" class="form-control" placeholder="Latitude (optional)">
+                            <input type="text" id="lng" class="form-control" placeholder="Longitude (optional)">
+                        </div>
+                    </details>
                 </div>
                 <div id="regError" style="color: #ff6b6b; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
                 <div id="regSuccess" style="color: #4CAF50; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
@@ -79,6 +123,75 @@
 
     <script src="assets/js/app.js"></script>
     <script>
+        const REG_I18N = {
+            en: { h: 'Create Account', sub: 'Get local weather alerts, AI crop advice, and nearby mandi prices.', name: 'Full Name', phone: 'Phone Number', pw: 'Password (Minimum 8 characters)', state: 'State', city: 'District / City / Village', btn: 'Sign Up', login: 'Login', hint: 'Use at least 8 characters.' },
+            kn: { h: 'ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ', sub: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, AI ಬೆಳೆ ಸಲಹೆ ಮತ್ತು ಮಂಡಿ ದರಗಳನ್ನು ಪಡೆಯಿರಿ.', name: 'ಪೂರ್ಣ ಹೆಸರು', phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', pw: 'ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು)', state: 'ರಾಜ್ಯ', city: 'ಜಿಲ್ಲೆ / ನಗರ / ಗ್ರಾಮ', btn: 'ನೋಂದಾಯಿಸಿ', login: 'ಲಾಗಿನ್', hint: 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.' },
+            hi: { h: 'नया खाता बनाएं', sub: 'स्थानीय मौसम अलर्ट, AI फसल सलाह और नज़दीकी मंडी भाव प्राप्त करें।', name: 'पूरा नाम', phone: 'फ़ोन नंबर', pw: 'पासवर्ड (कम से कम 8 अक्षर)', state: 'राज्य', city: 'ज़िला / शहर / गाँव', btn: 'साइन अप करें', login: 'लॉग इन', hint: 'कम से कम 8 अक्षर दर्ज करें।' },
+            te: { h: 'ఖాతా తెరవండి', sub: 'స్థానిక వాతావరణ హెచ్చరికలు, AI పంట సలహాలు మరియు మండి ధరలను పొందండి.', name: 'పూర్తి పేరు', phone: 'ఫోన్ నంబర్', pw: 'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)', state: 'రాష్ట్రం', city: 'జిల్లా / పట్టణం / గ్రామం', btn: 'నమోదు చేసుకోండి', login: 'లాగిన్', hint: 'కనీసం 8 అక్షరాలు ఉపయోగించండి.' },
+            ta: { h: 'கணக்கை உருவாக்கவும்', sub: 'உள்ளூர் வானிலை எச்சரிக்கைகள், AI பயிர் ஆலோசனை மற்றும் மண்டி விலைகளைப் பெறுங்கள்.', name: 'முழுப் பெயர்', phone: 'கைபேசி எண்', pw: 'கடவுச்சொல் (குறைந்தது 8 எழுத்துகள்)', state: 'மாநிலம்', city: 'மாவட்டம் / நகரம் / கிராமம்', btn: 'பதிவு செய்', login: 'உள்நுழைக', hint: 'குறைந்தது 8 எழுத்துகளைப் பயன்படுத்தவும்.' },
+            ml: { h: 'അക്കൗണ്ട് സൃഷ്ടിക്കുക', sub: 'പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, AI വിള ഉപദേശം, മണ്ടി വിലകൾ എന്നിവ നേടുക.', name: 'മുഴുവൻ പേര്', phone: 'ഫോൺ നമ്പർ', pw: 'പാസ്‌വേഡ് (കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ)', state: 'സംസ്ഥാനം', city: 'ജില്ല / നഗരം / ഗ്രാമം', btn: 'രജിസ്റ്റർ ചെയ്യുക', login: 'ലോഗിൻ', hint: 'കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ നൽകുക.' },
+            mr: { h: 'नवीन खाते तयार करा', sub: 'स्थानिक हवामान सूचना, AI पीक सल्ला आणि जवळच्या मंडीचे भाव मिळवा.', name: 'पूर्ण नाव', phone: 'फोन नंबर', pw: 'पासवर्ड (किमान 8 अक्षरे)', state: 'राज्य', city: 'जिल्हा / शहर / गाव', btn: 'नोंदणी करा', login: 'लॉग इन', hint: 'किमान 8 अक्षरे वापरा.' }
+        };
+
+        function applyRegLang(lang) {
+            const c = REG_I18N[lang] || REG_I18N.en;
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            set('regHeading', c.h);
+            set('regSubheading', c.sub);
+            set('regNameLabel', c.name);
+            set('regPhoneLabel', c.phone);
+            set('regPwLabel', c.pw);
+            set('regStateLabel', c.state);
+            set('regCityLabel', c.city);
+            set('submitBtn', c.btn);
+            set('navLoginLink', c.login);
+            set('pwStrengthHint', c.hint);
+        }
+
+        applyRegLang((window.getAppLanguage && window.getAppLanguage()) || localStorage.getItem('krishiLang') || 'en');
+        document.addEventListener('DOMContentLoaded', () => {
+            applyRegLang((window.getAppLanguage && window.getAppLanguage()) || localStorage.getItem('krishiLang') || 'en');
+            const toggleBtn = document.getElementById('toggleRegPassword');
+            const pwInput = document.getElementById('password');
+            const hint = document.getElementById('pwStrengthHint');
+            if (toggleBtn && pwInput) {
+                toggleBtn.addEventListener('click', () => {
+                    const isHidden = pwInput.type === 'password';
+                    pwInput.type = isHidden ? 'text' : 'password';
+                    toggleBtn.innerHTML = isHidden ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+                });
+            }
+            if (pwInput && hint) {
+                pwInput.addEventListener('input', () => {
+                    const len = pwInput.value.length;
+                    if (len >= 8) {
+                        hint.style.color = '#4ade80';
+                        hint.innerText = `✓ ${len} characters — password length looks good`;
+                    } else {
+                        hint.style.color = 'var(--text-secondary)';
+                        hint.innerText = `${8 - len} more character(s) needed (minimum 8)`;
+                    }
+                });
+            }
+            const stateSelect = document.getElementById('stateSelect');
+            if (stateSelect) {
+                stateSelect.addEventListener('change', () => {
+                    const opt = stateSelect.options[stateSelect.selectedIndex];
+                    if (opt && opt.dataset.lat && opt.dataset.lng) {
+                        if (!document.getElementById('lat').value) document.getElementById('lat').value = opt.dataset.lat;
+                        if (!document.getElementById('lng').value) document.getElementById('lng').value = opt.dataset.lng;
+                        const cityInput = document.getElementById('city');
+                        if (cityInput && !cityInput.value.trim() && opt.dataset.city) {
+                            cityInput.placeholder = opt.dataset.city;
+                        }
+                        const badge = document.getElementById('locDetectedBadge');
+                        if (badge) badge.innerHTML = `<i class="fas fa-check-circle" style="color:#4ade80;"></i> State set: ${opt.value}`;
+                    }
+                });
+            }
+        });
+        window.addEventListener('krishi:languageChanged', (e) => applyRegLang(e.detail?.language || 'en'));
+
         document.getElementById('getLocBtn').addEventListener('click', async () => {
             const btn = document.getElementById('getLocBtn');
             const originalHTML = btn.innerHTML;

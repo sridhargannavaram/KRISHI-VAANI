@@ -202,6 +202,9 @@
         syncCropAlertsStatusDot();
         ensureMobileBottomDock();
         setupSmartScrollCollapse();
+        if (typeof window.applyAllTranslations === 'function' && typeof window.getAppLanguage === 'function') {
+            try { window.applyAllTranslations(window.getAppLanguage()); } catch (_) {}
+        }
 
         setTimeout(syncCropAlertsStatusDot, 1500);
         window.addEventListener('krishi:languageChanged', () => {

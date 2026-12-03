@@ -29,23 +29,20 @@ if (firebaseConfig.apiKey && firebaseConfig.projectId) {
     messaging = firebase.messaging();
 }
 
-// Immediate activation
-self.addEventListener('install', (event) => {
+// Shared offline app-shell & safe GET API caching logic
+try {
+    importScripts('/sw.js');
+} catch (e) {
+    // Offline update fallback; install/activate continue below
+}
+
+// Immediate activation fallback
+self.addEventListener('install', () => {
     self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(clients.claim());
-});
-
-// Explicit fetch bypass: Never cache /api responses
-self.addEventListener('fetch', (event) => {
-    const url = new URL(event.request.url);
-    if (url.pathname.startsWith('/api/')) {
-        // Direct network pass-through, never cache API responses
-        event.respondWith(fetch(event.request));
-        return;
-    }
 });
 
 // ---------------------------------------------------------

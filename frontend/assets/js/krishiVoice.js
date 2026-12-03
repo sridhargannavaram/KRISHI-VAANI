@@ -7,18 +7,24 @@
         kn: 'kn-IN',
         hi: 'hi-IN',
         ta: 'ta-IN',
-        ml: 'ml-IN'
+        ml: 'ml-IN',
+        mr: 'mr-IN'
     };
 
     const state = {
         token: 0,
         activeButton: null,
+        activeContainer: null,
         idleHtml: '',
+        stopHtml: '',
         onStateChange: null,
         audio: null,
         objectUrl: null,
         abortController: null,
-        speaking: false
+        speaking: false,
+        paused: false,
+        usingWebSpeech: false,
+        mode: 'idle'
     };
 
     function getApiBase() {
@@ -33,10 +39,10 @@
             .replace(/[•|]/g, ', ')
             .replace(/\s+/g, ' ')
             .trim();
-        if (cleaned.length <= 900) return cleaned;
-        const slice = cleaned.slice(0, 900);
+        if (cleaned.length <= 600) return cleaned;
+        const slice = cleaned.slice(0, 600);
         const lastStop = Math.max(slice.lastIndexOf('.'), slice.lastIndexOf('।'), slice.lastIndexOf(','));
-        return (lastStop > 450 ? slice.slice(0, lastStop + 1) : slice).trim();
+        return (lastStop > 320 ? slice.slice(0, lastStop + 1) : slice).trim();
     }
 
     function scoreVoice(voice, targetLang) {
@@ -125,17 +131,25 @@
         }
     }
 
-    function restoreActiveButton(mode, customStopHtml) {
+    function restoreActiveButton(mode, customStopHtml, customLoadingHtml) {
+        state.mode = mode;
+        if (state.activeContainer) {
+            state.activeContainer.classList.toggle('is-loading', mode === 'loading');
+            state.activeContainer.classList.toggle('is-speaking', mode === 'playing');
+            state.activeContainer.classList.toggle('is-paused', mode === 'paused');
+        }
         if (state.activeButton) {
             if (mode === 'idle') {
                 state.activeButton.classList.remove('active-speaking');
                 if (state.idleHtml) state.activeButton.innerHTML = state.idleHtml;
             } else if (mode === 'loading') {
                 state.activeButton.classList.add('active-speaking');
-                state.activeButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading...';
+                state.activeButton.innerHTML = customLoadingHtml || '<i class="fas fa-spinner fa-spin"></i> Loading...';
             } else if (mode === 'playing') {
                 state.activeButton.classList.add('active-speaking');
-                state.activeButton.innerHTML = customStopHtml || '<i class="fas fa-stop"></i> Stop';
+                state.activeButton.innerHTML = customStopHtml || state.stopHtml || '<i class="fas fa-stop"></i> Stop';
+            } else if (mode === 'paused') {
+                state.activeButton.classList.add('active-speaking');
             }
         }
         if (typeof state.onStateChange === 'function') {
@@ -146,11 +160,71 @@
     function stop() {
         state.token += 1;
         state.speaking = false;
+        state.paused = false;
+        state.usingWebSpeech = false;
         cleanupAudioResources();
         restoreActiveButton('idle');
         state.activeButton = null;
+        state.activeContainer = null;
         state.idleHtml = '';
+        state.stopHtml = '';
         state.onStateChange = null;
+    }
+
+    function pause() {
+        if (!state.speaking || state.paused) return false;
+        if (state.audio && !state.usingWebSpeech) {
+            try {
+                state.audio.pause();
+                state.paused = true;
+                restoreActiveButton('paused');
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        if (state.usingWebSpeech && 'speechSynthesis' in window) {
+            try {
+                window.speechSynthesis.pause();
+                state.paused = true;
+                restoreActiveButton('paused');
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    function resume() {
+        if (!state.speaking || !state.paused) return false;
+        if (state.audio && !state.usingWebSpeech) {
+            try {
+                state.paused = false;
+                restoreActiveButton('playing');
+                const p = state.audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        if (state.usingWebSpeech && 'speechSynthesis' in window) {
+            try {
+                window.speechSynthesis.resume();
+                state.paused = false;
+                restoreActiveButton('playing');
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    function togglePause() {
+        if (!state.speaking) return false;
+        return state.paused ? resume() : pause();
     }
 
     function speakWithWebSpeechFallback(text, lang, token, stopHtml) {
@@ -165,6 +239,8 @@
         const chunks = splitIntoNaturalChunks(text);
         let idx = 0;
 
+        state.usingWebSpeech = true;
+        state.paused = false;
         restoreActiveButton('playing', stopHtml);
 
         const speakNext = () => {
@@ -201,8 +277,13 @@
         if (!cleanText) return;
 
         const buttonEl = opts.buttonEl || null;
-        const wasSameButton = Boolean(state.speaking && buttonEl && state.activeButton === buttonEl);
-        const wasAnyActiveWithoutBtn = Boolean(state.speaking && !buttonEl && !state.activeButton);
+        const containerEl = opts.containerEl || null;
+        const wasSameButton = Boolean(
+            state.speaking &&
+            !opts.manageOwnControls &&
+            ((buttonEl && state.activeButton === buttonEl) || (containerEl && state.activeContainer === containerEl))
+        );
+        const wasAnyActiveWithoutBtn = Boolean(state.speaking && !opts.manageOwnControls && !buttonEl && !state.activeButton && !containerEl);
 
         if (wasSameButton || wasAnyActiveWithoutBtn) {
             stop();
@@ -216,20 +297,26 @@
 
         const token = ++state.token;
         const lang = LANG_LOCALE_MAP[opts.lang] ? opts.lang : 'en';
-        const stopHtml = opts.stopHtml || '<i class="fas fa-stop"></i> Stop';
+        const isIconOnly = Boolean(opts.iconOnly);
+        const stopHtml = opts.stopHtml || (isIconOnly ? '<i class="fas fa-stop"></i>' : '<i class="fas fa-stop"></i> Stop');
+        const loadingHtml = opts.loadingHtml || (isIconOnly ? '<i class="fas fa-spinner fa-spin"></i>' : '<i class="fas fa-spinner fa-spin"></i> Loading...');
 
         state.speaking = true;
+        state.paused = false;
+        state.usingWebSpeech = false;
         state.activeButton = buttonEl;
+        state.activeContainer = containerEl;
         state.idleHtml = opts.idleHtml || (buttonEl ? buttonEl.innerHTML : '');
+        state.stopHtml = stopHtml;
         state.onStateChange = typeof opts.onStateChange === 'function' ? opts.onStateChange : null;
 
-        restoreActiveButton('loading', stopHtml);
+        restoreActiveButton('loading', stopHtml, loadingHtml);
 
         const controller = new AbortController();
         state.abortController = controller;
         const timeoutId = setTimeout(() => {
             try { controller.abort(); } catch (_) {}
-        }, 8000);
+        }, 15000);
 
         try {
             const response = await fetch(`${getApiBase()}/ai-advisory/tts`, {
@@ -282,7 +369,7 @@
             await audio.play();
         } catch (err) {
             clearTimeout(timeoutId);
-            if (token !== state.token) return;
+            if (token !== state.token || state.paused || (err && err.name === 'AbortError')) return;
             cleanupAudioResources();
             speakWithWebSpeechFallback(cleanText, lang, token, stopHtml);
         }
@@ -291,11 +378,41 @@
     window.addEventListener('krishi:languageChanged', stop);
     window.addEventListener('pagehide', stop);
 
+    function toggle(textOrOptions, extraOpts) {
+        if (textOrOptions && typeof textOrOptions === 'object') {
+            return speak(textOrOptions);
+        }
+        const opts = Object.assign({}, extraOpts || {});
+        return speak({
+            text: textOrOptions,
+            lang: opts.lang,
+            buttonEl: opts.buttonEl || opts.button || null,
+            iconOnly: opts.iconOnly !== false && Boolean(opts.buttonEl || opts.button),
+            stopHtml: opts.stopHtml,
+            idleHtml: opts.idleHtml
+        });
+    }
+
     window.KrishiVoice = {
         speak,
+        toggle,
+        pause,
+        resume,
+        togglePause,
         stop,
         isSpeaking: function () {
             return state.speaking;
+        },
+        isPaused: function () {
+            return state.paused;
+        },
+        getState: function () {
+            return {
+                mode: state.mode,
+                speaking: state.speaking,
+                paused: state.paused,
+                activeContainer: state.activeContainer
+            };
         }
     };
 })(window);

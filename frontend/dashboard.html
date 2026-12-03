@@ -3,6 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -2799,7 +2801,7 @@
                                 </div>
                                 <div class="popover-user-info">
                                     <div class="popover-user-name" id="popoverUserName">Farmer</div>
-                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> My Profile</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
                                 </div>
                                 <i class="fas fa-chevron-right popover-arrow"></i>
                             </a>
@@ -3011,38 +3013,6 @@
             </div>
         </div>
 
-        <!-- Quick Action Farm Launchpad -->
-        <div class="quick-launchpad" id="quickLaunchpadBar">
-            <button type="button" class="launchpad-tile" onclick="document.getElementById('todayAgriStatusSection')?.scrollIntoView({behavior:'smooth'})">
-                <span class="launchpad-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;"><i class="fas fa-wind"></i></span>
-                <span class="launchpad-meta">
-                    <span class="launchpad-lbl" id="launchSprayLbl">Spray Window</span>
-                    <span class="launchpad-val" id="launchSprayVal">Checking forecast...</span>
-                </span>
-            </button>
-            <a href="marketplace.html#trends" class="launchpad-tile" id="launchMandiTile">
-                <span class="launchpad-icon" style="background: rgba(34, 197, 94, 0.15); color: #22c55e;"><i class="fas fa-arrow-trend-up"></i></span>
-                <span class="launchpad-meta">
-                    <span class="launchpad-lbl" id="launchMandiLbl">Top Crop Rate</span>
-                    <span class="launchpad-val" id="launchMandiVal">Open Price Trends</span>
-                </span>
-            </a>
-            <a href="crop-alerts.html" class="launchpad-tile">
-                <span class="launchpad-icon" style="background: rgba(234, 88, 12, 0.15); color: #f97316;"><i class="fas fa-shield-virus"></i></span>
-                <span class="launchpad-meta">
-                    <span class="launchpad-lbl" id="launchAlertsLbl">Farm Shield</span>
-                    <span class="launchpad-val" id="launchAlertsVal">Crop &amp; Pest Alerts</span>
-                </span>
-            </a>
-            <button type="button" class="launchpad-tile" onclick="const ci=document.getElementById('cropInput'); if(ci){ ci.scrollIntoView({behavior:'smooth',block:'center'}); ci.focus(); }">
-                <span class="launchpad-icon" style="background: rgba(147, 51, 234, 0.15); color: #a855f7;"><i class="fas fa-microphone"></i></span>
-                <span class="launchpad-meta">
-                    <span class="launchpad-lbl" id="launchAskLbl">Krishi Vaani AI</span>
-                    <span class="launchpad-val" id="launchAskVal">Ask Crop Advisor</span>
-                </span>
-            </button>
-        </div>
-
         <!-- Today's Agricultural Status Section (Executive Agricultural Intelligence Panel) -->
         <div class="agri-intel-panel" id="todayAgriStatusSection">
             <div class="agri-intel-header">
@@ -3215,6 +3185,12 @@
                         <div class="advisor-empty-desc">Enter any crop name above for instant agronomic and weather-tailored guidance.</div>
                     </div>
                 </div>
+                <details id="savedFarmNotesWrap" style="margin-top: 0.75rem; background: var(--bg-subtle, rgba(255,255,255,0.03)); border: 1px solid var(--border-color, rgba(148,163,184,0.2)); border-radius: 10px; padding: 0.5rem 0.75rem;">
+                    <summary style="cursor: pointer; font-size: 0.8rem; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between;">
+                        <span><i class="fas fa-book-bookmark" style="color: var(--primary); margin-right: 6px;"></i> Saved Farm Log (<span id="savedFarmNotesCount">0</span>)</span>
+                    </summary>
+                    <div id="savedFarmNotesList" style="margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 220px; overflow-y: auto;"></div>
+                </details>
             </div>
         </div>
 
@@ -3346,7 +3322,7 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="assets/js/app.js"></script>
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script>
         function escapeHtml(str) {
             if (!str) return '';
@@ -3638,32 +3614,94 @@
 
             const formattedContent = formatReportText(rawText.trim());
             window.lastCropAdviceSpeechText = `${cropName}. ${rawText.replace(/\s+/g, ' ').trim().slice(0, 380)}`;
+            window.lastCropAdviceRecord = { crop: cropName, advice: rawText.trim(), temp, humidity, savedAt: new Date().toISOString() };
             const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const humLbl = { te: 'తేమ', kn: 'ತೇವಾಂಶ', hi: 'नमी', ta: 'ஈரப்பதம்', ml: 'ഈർപ്പം' }[activeLang] || 'Humidity';
-            const listenLbl = { te: 'వినండి', kn: 'ಕೇಳಿ', hi: 'सुनें', ta: 'கேளுங்கள்', ml: 'കേൾക്കുക' }[activeLang] || 'Listen';
+            const humLbl = { te: 'తేమ', kn: 'ತೇವಾಂಶ', hi: 'नमी', ta: 'ஈரப்பதம்', ml: 'ഈർപ്പം', mr: 'आर्द्रता' }[activeLang] || 'Humidity';
+            const listenLbl = { te: 'వినండి', kn: 'ಕೇಳಿ', hi: 'सुनें', ta: 'கேளுங்கள்', ml: 'കേൾക്കുക', mr: 'ऐका' }[activeLang] || 'Listen';
+            const saveLbl = { te: 'లాగ్‌లో సేవ్', kn: 'ದಾಖಲಿಸಿ', hi: 'सेव करें', ta: 'சேமி', ml: 'സേവ്', mr: 'जतन करा' }[activeLang] || 'Save to Log';
 
             return `
                 <div class="advisor-result-card">
-                    <div class="advisor-meta-strip" style="justify-content: space-between;">
+                    <div class="advisor-meta-strip" style="justify-content: space-between; gap: 0.4rem; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
                             <span class="advisor-crop-badge"><i class="fas fa-leaf"></i> ${escapeHtml(cropName)}</span>
                             <span class="advisor-weather-badge"><i class="fas fa-cloud-sun"></i> ${temp}°C • ${humidity}% ${escapeHtml(humLbl)}</span>
                         </div>
-                        <button type="button" class="brief-listen-btn" onclick="speakAdvisorResponse(this)" style="padding: 0.22rem 0.6rem; font-size: 0.72rem;" title="Read crop advice aloud">
-                            <i class="fas fa-volume-high"></i> ${escapeHtml(listenLbl)}
-                        </button>
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <button type="button" class="brief-listen-btn" onclick="saveCurrentAdviceToFarmLog(this)" style="padding: 0.22rem 0.6rem; font-size: 0.72rem;" title="Save advice to Farm Log">
+                                <i class="fas fa-bookmark"></i> ${escapeHtml(saveLbl)}
+                            </button>
+                            <button type="button" class="brief-listen-btn" onclick="speakAdvisorResponse(this)" style="padding: 0.22rem 0.6rem; font-size: 0.72rem;" title="Read crop advice aloud">
+                                <i class="fas fa-volume-high"></i> ${escapeHtml(listenLbl)}
+                            </button>
+                        </div>
                     </div>
                     <div style="font-size: 0.82rem; line-height: 1.55; color: var(--text-primary); padding: 0.3rem 0;">
                         ${formattedContent}
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; padding-top: 0.5rem; border-top: 1px dashed var(--border-color, rgba(148,163,184,0.25));">
+                        <button type="button" class="advisor-chip" onclick="fetchCropAdvice('${escapeHtml(cropName)}', 'fertilizer and nutrient dosage schedule')"><i class="fas fa-flask"></i> Fertilizer Schedule</button>
+                        <button type="button" class="advisor-chip" onclick="fetchCropAdvice('${escapeHtml(cropName)}', 'irrigation timing and rain precautions')"><i class="fas fa-droplet"></i> Irrigation &amp; Rain</button>
+                        <button type="button" class="advisor-chip" onclick="fetchCropAdvice('${escapeHtml(cropName)}', 'pest and disease prevention tips')"><i class="fas fa-shield-virus"></i> Pest Prevention</button>
+                        <button type="button" class="advisor-chip" onclick="fetchCropAdvice('${escapeHtml(cropName)}', 'harvesting and post-harvest storage')"><i class="fas fa-wheat-awn"></i> Harvest &amp; Storage</button>
                     </div>
                 </div>
             `;
         }
 
+        const FARM_NOTES_KEY = 'kv_farm_notes_v1';
+        function getSavedFarmNotes() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(FARM_NOTES_KEY) || '[]');
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) { return []; }
+        }
+        function renderSavedFarmNotes() {
+            const notes = getSavedFarmNotes();
+            const cnt = document.getElementById('savedFarmNotesCount');
+            const listEl = document.getElementById('savedFarmNotesList');
+            if (cnt) cnt.innerText = String(notes.length);
+            if (!listEl) return;
+            if (notes.length === 0) {
+                listEl.innerHTML = '<div style="font-size:0.78rem; color:var(--text-secondary);">No saved advice notes yet. Run AI Crop Advisor and tap <b>Save to Log</b>.</div>';
+                return;
+            }
+            listEl.innerHTML = notes.map((n, i) => `
+                <div style="padding: 0.5rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-color, rgba(148,163,184,0.2)); background: var(--bg-surface, rgba(255,255,255,0.04)); font-size: 0.78rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                        <strong><i class="fas fa-leaf" style="color:var(--primary);"></i> ${escapeHtml(n.crop)}</strong>
+                        <div style="display:flex; align-items:center; gap:0.4rem;">
+                            <span style="font-size:0.7rem; color:var(--text-secondary);">${n.temp || '--'}°C · ${new Date(n.savedAt).toLocaleDateString()}</span>
+                            <button type="button" onclick="deleteSavedFarmNote(${i})" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.75rem;" title="Delete note"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                    <div style="color:var(--text-secondary); line-height:1.4;">${escapeHtml(String(n.advice || '').slice(0, 200))}${String(n.advice || '').length > 200 ? '...' : ''}</div>
+                </div>
+            `).join('');
+        }
+        window.saveCurrentAdviceToFarmLog = function(btn) {
+            if (!window.lastCropAdviceRecord) return;
+            const list = getSavedFarmNotes();
+            list.unshift(window.lastCropAdviceRecord);
+            if (list.length > 25) list.pop();
+            try { localStorage.setItem(FARM_NOTES_KEY, JSON.stringify(list)); } catch (e) {}
+            renderSavedFarmNotes();
+            const wrap = document.getElementById('savedFarmNotesWrap');
+            if (wrap) wrap.open = true;
+            if (btn) btn.innerHTML = '<i class="fas fa-check"></i> Saved';
+        };
+        window.deleteSavedFarmNote = function(index) {
+            const list = getSavedFarmNotes();
+            list.splice(index, 1);
+            try { localStorage.setItem(FARM_NOTES_KEY, JSON.stringify(list)); } catch (e) {}
+            renderSavedFarmNotes();
+        };
+        document.addEventListener('DOMContentLoaded', renderSavedFarmNotes);
+
         // Crop Advisor Event Listeners & Fetch Function
         let lastAdvisedCrop = window.lastAdvisedCrop || '';
 
-        async function fetchCropAdvice(cropName) {
+        async function fetchCropAdvice(cropName, followUpFocus = '') {
             const btn = document.getElementById('getCropAdviceBtn');
             const box = document.getElementById('cropAdviceBox');
             if (btn) btn.disabled = true;
@@ -3700,7 +3738,9 @@
                         city: currentCity,
                         district: currentDistrict,
                         state: currentState,
-                        message: `I am a farmer in ${locString} planning to grow ${cropName}. What precautions and advice should I follow given current weather?`,
+                        message: followUpFocus
+                            ? `I am a farmer in ${locString} growing ${cropName}. Specifically advise on ${followUpFocus} given the current weather.`
+                            : `I am a farmer in ${locString} planning to grow ${cropName}. What precautions and advice should I follow given current weather?`,
                         language: lang
                     })
                 });
@@ -7701,10 +7741,10 @@ function openFarmerSettingsModal(e) {
         </div>
     </div>
     
-    <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v2"></script>
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
-    <script src="assets/js/nav-modern.js?v=20261202-nav-a1"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
 </body>
 
 </html>

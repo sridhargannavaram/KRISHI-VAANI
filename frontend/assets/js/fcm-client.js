@@ -1511,6 +1511,16 @@ class KrishiNotificationClient {
                 }
 
                 const relativeTime = formatLocalizedTime(item.createdAt, lang);
+                const resolvedActionUrl = item.actionUrl || (
+                    (group.type === 'WEATHER' || group.type === 'CROP') ? '/crop-alerts.html' :
+                    (group.type === 'MANDI' || group.type === 'MARKET' || group.type === 'PRICE') ? '/marketplace.html' :
+                    (group.type === 'SCHEME' || group.type === 'GOV') ? '/news.html' : '/dashboard.html'
+                );
+                const actionLabel = resolvedActionUrl.includes('crop-alerts')
+                    ? 'View Alerts'
+                    : (resolvedActionUrl.includes('marketplace')
+                        ? 'Open Mandi'
+                        : (resolvedActionUrl.includes('news') ? 'Read News' : 'Open'));
 
                 return `
                     <div class="notif-card ${sevClass} ${group.hasUnread ? '' : 'is-read'}" 
@@ -1529,6 +1539,7 @@ class KrishiNotificationClient {
                             <div class="notif-card-footer">
                                 <span class="notif-pill ${pillClass}">${safeEscape(sevLabel)}</span>
                                 <span>${safeEscape(relativeTime)}</span>
+                                <button type="button" class="notif-pill" style="margin-left:auto; background:rgba(22,163,74,0.14); color:#15803d; border:1px solid rgba(22,163,74,0.3); cursor:pointer; font-weight:700;" onclick="event.stopPropagation(); krishiFCM.handleGroupCardClick(krishiFCM.currentGroups['${group.key}'])">${safeEscape(actionLabel)} <i class="fas fa-arrow-right"></i></button>
                             </div>
                         </div>
                     </div>

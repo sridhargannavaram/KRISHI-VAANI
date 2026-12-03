@@ -113,6 +113,7 @@ const I18N_DICT = {
         nav_notifications: "Notifications",
         nav_settings: "Settings",
         nav_logout: "Logout",
+        nav_install_app: "Install App",
         nav_light: "Light",
         nav_dark: "Dark",
         nav_system: "System",
@@ -276,7 +277,8 @@ const I18N_DICT = {
         common_success: "Success",
         common_save: "Save",
         common_cancel: "Cancel",
-        common_close: "Close",
+        common_close: "Close"
+        ,
         profile_title: "Farmer Profile",
         profile_verified: "Verified Krishi Vaani Account",
         profile_personal_info: "Personal Information",
@@ -317,7 +319,8 @@ const I18N_DICT = {
         cp_err_same: "New password cannot be identical to your current password.",
         cp_success: "Password updated successfully.",
     },
-    kn: {        profile_title: "ರೈತರ ಪ್ರೊಫೈಲ್",
+    kn: {
+        profile_title: "ರೈತರ ಪ್ರೊಫೈಲ್",
         profile_verified: "ಪರಿಶೀಲಿಸಿದ ಕೃಷಿ ವಾಣಿ ಖಾತೆ",
         profile_personal_info: "ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ",
         profile_full_name: "ಪೂರ್ಣ ಹೆಸರು",
@@ -376,6 +379,7 @@ const I18N_DICT = {
         nav_notifications: "ಸೂಚನೆಗಳು",
         nav_settings: "ಸೆಟ್ಟಿಂಗ್ಸ್",
         nav_logout: "ಲಾಗ್ ಔಟ್",
+        nav_install_app: "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
         nav_light: "ಬೆಳಕು",
         nav_dark: "ಕತ್ತಲೆ",
         nav_system: "ಸಿಸ್ಟಮ್",
@@ -553,7 +557,8 @@ const I18N_DICT = {
         mkt_nearby_markets_short: "அருகிலுள்ள சந்தைகள்",
         mkt_sort_latest: "வரிசைப்படுத்து: சமீபத்திய தேதி",
         mkt_reported_daily: "இந்தியா முழுவதிலும் இருந்து தினசரி மண்டி விலைகள்",
-        mkt_todays_mandi_prices: "இன்றைய மண்டி விலைகள்",        profile_title: "விவசாயி சுயவிவரம்",
+        mkt_todays_mandi_prices: "இன்றைய மண்டி விலைகள்",
+        profile_title: "விவசாயி சுயவிவரம்",
         profile_verified: "சரிபார்க்கப்பட்ட கிருஷி வாணி கணக்கு",
         profile_personal_info: "தனிப்பட்ட தகவல்",
         profile_full_name: "முழு பெயர்",
@@ -605,6 +610,7 @@ const I18N_DICT = {
         nav_notifications: "அறிவிப்புகள்",
         nav_settings: "அமைப்புகள்",
         nav_logout: "வெளியேறு",
+        nav_install_app: "ஆப் நிறுவு",
         nav_light: "வெளிச்சம்",
         nav_dark: "இருள்",
         nav_system: "கணினி",
@@ -770,7 +776,8 @@ const I18N_DICT = {
         common_cancel: "ரத்து செய்",
         common_close: "மூடு"
     },
-    te: {        profile_title: "రైతు ప్రొఫైల్",
+    te: {
+        profile_title: "రైతు ప్రొఫైల్",
         profile_verified: "ధృవీకరించబడిన కృషి వాణి ఖాతా",
         profile_personal_info: "వ్యక్తిగత సమాచారం",
         profile_full_name: "పూర్తి పేరు",
@@ -829,6 +836,7 @@ const I18N_DICT = {
         nav_notifications: "నోటిఫికేషన్లు",
         nav_settings: "సెట్టింగ్‌లు",
         nav_logout: "లాగ్ అవుట్",
+        nav_install_app: "యాప్ ఇన్‌స్టాల్ చేయండి",
         nav_light: "లైట్",
         nav_dark: "డార్క్",
         nav_system: "సిస్టమ్",
@@ -1006,7 +1014,8 @@ const I18N_DICT = {
         mkt_highlight_2_title: "പ്രതിദിന വില പുതുക്കൽ",
         mkt_highlight_2_desc: "Agmarknet, Data.gov.in എന്നിവയിൽ നിന്ന് ദിവസവും പുതുക്കുന്നു.",
         mkt_highlight_3_title: "നേരിട്ടുള്ള കർഷക ലിസ്റ്റിംഗുകൾ",
-        mkt_highlight_3_desc: "കർഷകരുമായും FPO-കളുമായും നേരിട്ട് ബന്ധപ്പെടുക.",        profile_title: "കർഷക പ്രൊഫൈൽ",
+        mkt_highlight_3_desc: "കർഷകരുമായും FPO-കളുമായും നേരിട്ട് ബന്ധപ്പെടുക.",
+        profile_title: "കർഷക പ്രൊഫൈൽ",
         profile_verified: "പരിശോധിച്ചുറപ്പിച്ച കൃഷി വാണി അക്കൗണ്ട്",
         profile_personal_info: "വ്യക്തിഗത വിവരങ്ങൾ",
         profile_full_name: "പൂർണ്ണമായ പേര്",
@@ -1058,6 +1067,7 @@ const I18N_DICT = {
         nav_notifications: "അറിയിപ്പുകൾ",
         nav_settings: "ക്രമീകരണങ്ങൾ",
         nav_logout: "പുറത്തുകടക്കുക",
+        nav_install_app: "ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക",
         nav_light: "ലൈറ്റ്",
         nav_dark: "ഡാർക്ക്",
         nav_system: "സിസ്റ്റം",
@@ -1223,7 +1233,8 @@ const I18N_DICT = {
         common_cancel: "റദ്ദാക്കുക",
         common_close: "അടയ്ക്കുക"
     },
-    hi: {        profile_title: "किसान प्रोफ़ाइल",
+    hi: {
+        profile_title: "किसान प्रोफ़ाइल",
         profile_verified: "सत्यापित कृषि वाणी खाता",
         profile_personal_info: "व्यक्तिगत जानकारी",
         profile_full_name: "पूरा नाम",
@@ -1282,6 +1293,7 @@ const I18N_DICT = {
         nav_notifications: "सूचनाएं",
         nav_settings: "सेटिंग्स",
         nav_logout: "लॉग आउट",
+        nav_install_app: "ऐप इंस्टॉल करें",
         nav_light: "लाइट",
         nav_dark: "डार्क",
         nav_system: "सिस्टम",
@@ -1461,6 +1473,8 @@ const I18N_DICT = {
         nav_notifications: "सूचना",
         nav_settings: "सेटिंग्ज",
         nav_logout: "लॉगआउट",
+        nav_install_app: "अॅप इन्स्टॉल करा",
+        profile_my_profile: "माझे प्रोफाइल",
         dash_welcome: "पुन्हा स्वागत आहे",
         dash_loading_loc: "स्थान लोड होत आहे...",
         dash_gps_verified: "GPS सत्यापित",
@@ -1889,11 +1903,26 @@ function updateThemeIcon(theme) {
 const currentSavedTheme = localStorage.getItem('theme') || 'light';
 setAppTheme(currentSavedTheme);
 
+// Apply saved language & farmer profile name synchronously before first paint (zero English/placeholder FOUC)
+try {
+    const _syncLang = getAppLanguage();
+    if (_syncLang && _syncLang !== 'en') {
+        applyAllTranslations(_syncLang);
+    }
+    syncUserProfileDisplay();
+} catch (_) {}
+
 // DOM Initialization on Page Load
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Initial Language Sync & Event Listeners
     const initialLang = getAppLanguage();
     applyAllTranslations(initialLang);
+    syncUserProfileDisplay();
+    requestAnimationFrame(() => {
+        if (typeof applyAllTranslations === 'function') applyAllTranslations(getAppLanguage());
+        if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
+        document.documentElement.classList.remove('kv-i18n-pending');
+    });
 
     document.querySelectorAll('.nav-lang-select, #langSelect').forEach(select => {
         select.value = initialLang;
@@ -1914,7 +1943,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (popoverAvatarEl) {
             popoverAvatarEl.innerText = farmerName.trim().charAt(0).toUpperCase() || 'F';
         }
-    } catch(e) {}
+    } catch (e) { }
 
     // 3. Profile Dropdown & Mobile Drawer Toggle Logic
     const profileDropdownBtn = document.getElementById('profileDropdownBtn');
@@ -1951,7 +1980,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (mobileNavToggle && mobileNavDrawer) {
-        window.closeMobileDrawer = function() {
+        window.closeMobileDrawer = function () {
             mobileNavDrawer.classList.remove('open');
             const backdrop = document.getElementById('mobileNavBackdrop');
             if (backdrop) backdrop.classList.remove('open');
@@ -1962,7 +1991,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        window.openMobileDrawer = function() {
+        window.openMobileDrawer = function () {
             mobileNavDrawer.classList.add('open');
             let backdrop = document.getElementById('mobileNavBackdrop');
             if (!backdrop) {
@@ -2082,7 +2111,7 @@ if (isAuthenticated() && !window.location.pathname.includes('admin')) {
                 if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
             }
         })
-        .catch(() => {});
+        .catch(() => { });
 }
 
 
@@ -2118,7 +2147,7 @@ function syncUserProfileDisplay() {
         let farmer = {};
         try {
             farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-        } catch(e) { farmer = {}; }
+        } catch (e) { farmer = {}; }
 
         const rawName = farmer.name || farmer.fullName || farmer.farmerName || 'Farmer';
         const fullName = rawName.trim();
@@ -2152,7 +2181,7 @@ function syncUserProfileDisplay() {
                     img.style.height = '22px';
                     img.style.borderRadius = '50%';
                     img.style.objectFit = 'cover';
-                    img.onerror = function() {
+                    img.onerror = function () {
                         navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
                     };
                     navAvatarChip.appendChild(img);
@@ -2170,49 +2199,49 @@ function syncUserProfileDisplay() {
         if (popoverSub && dict.profile_my_profile) popoverSub.innerText = dict.profile_my_profile;
 
         const popoverAvatar = document.getElementById('popoverAvatar');
-        
-    const mDrawerName = document.getElementById('mobileDrawerUserName');
-    if (mDrawerName) mDrawerName.innerText = farmer.name || 'Farmer';
-    const mDrawerAvatar = document.getElementById('mobileDrawerAvatar');
-    if (mDrawerAvatar) {
-        const existingImg = mDrawerAvatar.querySelector('img');
-        if (profileImgUrl) {
-            if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
-                mDrawerAvatar.innerHTML = '';
-                const dImg = document.createElement('img');
-                dImg.src = profileImgUrl;
-                dImg.alt = fullName || 'Profile';
-                dImg.style.width = '100%';
-                dImg.style.height = '100%';
-                dImg.style.borderRadius = '50%';
-                dImg.style.objectFit = 'cover';
-                dImg.onerror = function() {
-                    mDrawerAvatar.textContent = initials;
-                };
-                mDrawerAvatar.appendChild(dImg);
+
+        const mDrawerName = document.getElementById('mobileDrawerUserName');
+        if (mDrawerName) mDrawerName.innerText = farmer.name || 'Farmer';
+        const mDrawerAvatar = document.getElementById('mobileDrawerAvatar');
+        if (mDrawerAvatar) {
+            const existingImg = mDrawerAvatar.querySelector('img');
+            if (profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                    mDrawerAvatar.innerHTML = '';
+                    const dImg = document.createElement('img');
+                    dImg.src = profileImgUrl;
+                    dImg.alt = fullName || 'Profile';
+                    dImg.style.width = '100%';
+                    dImg.style.height = '100%';
+                    dImg.style.borderRadius = '50%';
+                    dImg.style.objectFit = 'cover';
+                    dImg.onerror = function () {
+                        mDrawerAvatar.textContent = initials;
+                    };
+                    mDrawerAvatar.appendChild(dImg);
+                }
+            } else if (mDrawerAvatar.textContent !== initials) {
+                mDrawerAvatar.textContent = initials;
             }
-        } else if (mDrawerAvatar.textContent !== initials) {
-            mDrawerAvatar.textContent = initials;
         }
-    }
-    if (popoverAvatar) {
-        const existingImg = popoverAvatar.querySelector('img');
-        if (profileImgUrl) {
-            if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
-                popoverAvatar.innerHTML = '';
-                const img = document.createElement('img');
-                img.src = profileImgUrl;
-                img.alt = fullName;
-                img.className = 'popover-avatar-img';
-                img.onerror = function() {
-                    popoverAvatar.innerText = initials;
-                };
-                popoverAvatar.appendChild(img);
+        if (popoverAvatar) {
+            const existingImg = popoverAvatar.querySelector('img');
+            if (profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                    popoverAvatar.innerHTML = '';
+                    const img = document.createElement('img');
+                    img.src = profileImgUrl;
+                    img.alt = fullName;
+                    img.className = 'popover-avatar-img';
+                    img.onerror = function () {
+                        popoverAvatar.innerText = initials;
+                    };
+                    popoverAvatar.appendChild(img);
+                }
+            } else if (popoverAvatar.innerText !== initials) {
+                popoverAvatar.innerText = initials;
             }
-        } else if (popoverAvatar.innerText !== initials) {
-            popoverAvatar.innerText = initials;
         }
-    }
 
         // 4. Modal Profile Elements & Translations
         const modalName = document.getElementById('modalProfileName');
@@ -2238,7 +2267,7 @@ function syncUserProfileDisplay() {
                     img.src = profileImgUrl;
                     img.alt = fullName;
                     img.className = 'modal-avatar-img';
-                    img.onerror = function() {
+                    img.onerror = function () {
                         modalAvatar.innerHTML = `${escapeHtml(initials)}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
                     };
                     const badge = document.createElement('span');
@@ -2264,7 +2293,7 @@ function syncUserProfileDisplay() {
             if (dict[key]) el.setAttribute('placeholder', dict[key]);
         });
 
-    } catch(err) {
+    } catch (err) {
         console.warn('[ProfileSync] Error syncing profile display:', err);
     }
 }
@@ -2282,11 +2311,11 @@ async function handleGlobalProfilePhotoUpload(e) {
     let farmer = {};
     try {
         farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-    } catch(err) { farmer = {}; }
+    } catch (err) { farmer = {}; }
 
     // 1. Immediate local Preview via Base64 FileReader (0ms latency UI update)
     const reader = new FileReader();
-    reader.onload = function(evt) {
+    reader.onload = function (evt) {
         const base64Data = evt.target.result;
         farmer.profileImage = base64Data;
         localStorage.setItem('farmer', JSON.stringify(farmer));
@@ -2322,7 +2351,7 @@ async function handleGlobalProfilePhotoUpload(e) {
                         break;
                     }
                 }
-            } catch(err) {}
+            } catch (err) { }
         }
     }
 }
@@ -2558,7 +2587,7 @@ if (typeof document !== 'undefined') {
 }
 
 // Toggle password visibility helper
-window.togglePasswordVisibility = function(inputId, btn) {
+window.togglePasswordVisibility = function (inputId, btn) {
     const input = document.getElementById(inputId);
     if (!input) return;
     const isPassword = input.type === 'password';
@@ -2570,9 +2599,9 @@ window.togglePasswordVisibility = function(inputId, btn) {
 };
 
 // Open Farmer Profile Modal
-window.openFarmerProfileModal = function(e) {
+window.openFarmerProfileModal = function (e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
-    
+
     // Close dropdown menu
     const dd = document.getElementById('navProfileDropdown');
     const btn = document.getElementById('profileDropdownBtn');
@@ -2584,7 +2613,7 @@ window.openFarmerProfileModal = function(e) {
     let farmer = {};
     try {
         farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-    } catch(err) { farmer = {}; }
+    } catch (err) { farmer = {}; }
 
     const rawName = farmer.name || farmer.fullName || 'Farmer';
     const fullName = rawName.trim();
@@ -2616,7 +2645,7 @@ window.openFarmerProfileModal = function(e) {
 };
 
 // Close Farmer Profile Modal
-window.closeFarmerProfileModal = function() {
+window.closeFarmerProfileModal = function () {
     const modal = document.getElementById('farmerProfileModal');
     if (modal) {
         modal.classList.remove('active');
@@ -2626,7 +2655,7 @@ window.closeFarmerProfileModal = function() {
 };
 
 // Open Change Password Modal
-window.openChangePasswordModal = function() {
+window.openChangePasswordModal = function () {
     ensureFarmerModalsInDOM();
     const alertBox = document.getElementById('cpStatusAlert');
     if (alertBox) {
@@ -2655,7 +2684,7 @@ window.openChangePasswordModal = function() {
 };
 
 // Close Change Password Modal
-window.closeChangePasswordModal = function() {
+window.closeChangePasswordModal = function () {
     const cpModal = document.getElementById('changePasswordModal');
     if (cpModal) {
         cpModal.classList.remove('active');
@@ -2667,7 +2696,7 @@ window.closeChangePasswordModal = function() {
 };
 
 // Submit Change Password Form
-window.submitChangePassword = async function(e) {
+window.submitChangePassword = async function (e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
     const lang = getAppLanguage();
@@ -2715,7 +2744,7 @@ window.submitChangePassword = async function(e) {
     let farmer = {};
     try {
         farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-    } catch(err) { farmer = {}; }
+    } catch (err) { farmer = {}; }
 
     const farmerId = farmer.id || farmer._id;
     if (!farmerId) {
@@ -2756,7 +2785,7 @@ window.submitChangePassword = async function(e) {
         } else {
             showAlert(data.error || 'Failed to update password. Please check your current password.', true);
         }
-    } catch(err) {
+    } catch (err) {
         console.error('Password update network error:', err);
         showAlert('Network error. Please verify your connection and try again.', true);
     } finally {
@@ -2790,7 +2819,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Universal Scroll Reveal & Component Visibility Initializer
 function initScrollRevealObserver() {
     const selector = '.scroll-reveal, .page-header-row, .stats-strip, .filter-card, .main-layout-grid, .commodity-cards-grid, .table-view-container, .sidebar-panel, .disclaimer-card, .page-header, .charts-grid, .alerts-container, .alert-page, .threshold-grid, .news-header, .news-grid';
-    
+
     // Immediately reveal existing elements on page load
     const elements = document.querySelectorAll(selector);
     elements.forEach(el => el.classList.add('is-revealed'));
@@ -2809,7 +2838,7 @@ function initScrollRevealObserver() {
     }
 }
 
-window.revealNewElements = function(container) {
+window.revealNewElements = function (container) {
     if (!container) return;
     const items = container.querySelectorAll('.commodity-card, .alert-card, .news-card, .stat-item, .chart-card, .threshold-card');
     items.forEach(el => el.classList.add('is-revealed'));
@@ -2846,7 +2875,7 @@ window.addEventListener('appinstalled', () => {
     }
 });
 
-window.triggerPwaInstallPrompt = async function() {
+window.triggerPwaInstallPrompt = async function () {
     if (window.deferredPwaPrompt) {
         window.deferredPwaPrompt.prompt();
         const choice = await window.deferredPwaPrompt.userChoice;
@@ -2967,18 +2996,18 @@ function checkAndShowIOSInstallBanner(delayMs = 3000) {
 
         document.body.appendChild(banner);
 
-        requestAnimationFrame(function() {
-            requestAnimationFrame(function() {
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
                 banner.style.transform = 'translateY(0)';
             });
         });
 
         const closeBtn = document.getElementById('iosInstallBannerClose');
         if (closeBtn) {
-            closeBtn.addEventListener('click', function() {
+            closeBtn.addEventListener('click', function () {
                 banner.style.transform = 'translateY(100%)';
                 localStorage.setItem('krishi_ios_banner_dismissed', String(Date.now()));
-                setTimeout(function() { banner.remove(); }, 400);
+                setTimeout(function () { banner.remove(); }, 400);
             });
         }
     };
@@ -2999,7 +3028,7 @@ checkAndShowIOSInstallBanner(3000);
  * URL Sanitization Helper (XSS Protection)
  * Strictly allows only safe http/https web protocols.
  */
-window.sanitizeUrl = function(rawUrl) {
+window.sanitizeUrl = function (rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '#';
     const trimmed = rawUrl.trim();
     try {
@@ -3071,8 +3100,8 @@ async function getMapTileLayer(mapInstance = null, options = {}) {
     const config = _cachedMapConfig;
     const isLocalhost = Boolean(
         (window.location.hostname === 'localhost' ||
-        window.location.hostname === '127.0.0.1' ||
-        window.location.hostname === '') &&
+            window.location.hostname === '127.0.0.1' ||
+            window.location.hostname === '') &&
         !window.__FORCE_PROD_TILES__ &&
         !window.location.search.includes('simulate_prod=1')
     );
@@ -3129,5 +3158,53 @@ function normalizeCategory(value) {
 window.getMapTileLayer = getMapTileLayer;
 window.showMapUnavailableOverlay = showMapUnavailableOverlay;
 window.normalizeCategory = normalizeCategory;
+
+// =============================================================
+// PWA OFFLINE APP-SHELL SERVICE WORKER & CONNECTIVITY BANNER
+// =============================================================
+(function initKrishiOfflinePwa() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    function updateOfflineBanner() {
+        const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        let banner = document.getElementById('kvOfflineToast');
+        if (isOffline) {
+            if (!banner && document.body) {
+                banner = document.createElement('div');
+                banner.id = 'kvOfflineToast';
+                banner.setAttribute('role', 'status');
+                banner.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(15,23,42,0.95);color:#fde68a;border:1px solid rgba(251,191,36,0.45);padding:10px 18px;border-radius:999px;font-size:0.85rem;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,0.35);display:flex;align-items:center;gap:8px;backdrop-filter:blur(8px);';
+                banner.innerHTML = '<i class="fas fa-wifi-slash"></i> <span>Offline mode — showing saved app data where available</span>';
+                document.body.appendChild(banner);
+            }
+        } else if (banner) {
+            banner.remove();
+        }
+    }
+
+    window.addEventListener('offline', updateOfflineBanner);
+    window.addEventListener('online', updateOfflineBanner);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateOfflineBanner);
+    } else {
+        updateOfflineBanner();
+    }
+
+    if ('serviceWorker' in navigator && !window.location.pathname.includes('admin')) {
+        window.addEventListener('load', async () => {
+            try {
+                // Only register standalone /sw.js if FCM SW isn't already controlling/registering root scope
+                // (When FCM is active, firebase-messaging-sw.js imports /sw.js cleanly)
+                const existingReg = await navigator.serviceWorker.getRegistration('/');
+                if (!existingReg && !window.krishiFCM) {
+                    await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                }
+            } catch (err) {
+                // Non-fatal in unsupported/private contexts
+            }
+        });
+    }
+})();
+
 
 

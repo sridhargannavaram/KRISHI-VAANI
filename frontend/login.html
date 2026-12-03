@@ -9,6 +9,8 @@
         } catch(e) {}
     </script>
     <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- PWA & Mobile Installability Meta Tags -->
     <link rel="manifest" href="/manifest.json">
@@ -36,28 +38,51 @@
 <body>
     <nav class="glass">
         <a href="index.html" class="logo"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
-        <div class="nav-links">
+        <div class="nav-links" style="display:flex; align-items:center; gap:0.75rem;">
+            <div class="nav-lang-box" title="Select Language">
+                <i class="fas fa-globe"></i>
+                <select id="langSelect" class="nav-lang-select" aria-label="Select Language">
+                    <option value="en">English</option>
+                    <option value="kn">ಕನ್ನಡ</option>
+                    <option value="ta">தமிழ்</option>
+                    <option value="te">తెలుగు</option>
+                    <option value="ml">മലയാളം</option>
+                    <option value="hi">हिन्दी</option>
+                    <option value="mr">मराठी</option>
+                </select>
+                <i class="fas fa-chevron-down nav-lang-arrow"></i>
+            </div>
             <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
-            <a href="register.html" class="btn btn-primary">Sign Up</a>
+            <a href="register.html" id="navSignupLink" class="btn btn-primary">Sign Up</a>
         </div>
     </nav>
 
     <div class="container flex-center">
-        <div class="glass glass-card" style="width: 100%; max-width: 400px;">
-            <h2 style="text-align: center; margin-bottom: 2rem;">Welcome Back</h2>
+        <div class="glass glass-card" style="width: 100%; max-width: 420px;">
+            <h2 id="loginHeading" style="text-align: center; margin-bottom: 0.5rem;">Welcome Back</h2>
+            <p id="loginSubheading" style="text-align: center; color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.5rem;">Sign in with your registered mobile number and password.</p>
             <form id="loginForm">
                 <div class="form-group">
-                    <label for="phone">Phone Number</label>
-                    <input type="tel" id="phone" class="form-control" placeholder="+919876543210" required>
+                    <label for="phone" id="phoneLabel">Phone Number</label>
+                    <input type="tel" id="phone" class="form-control" placeholder="+919876543210" autocomplete="tel" required>
                 </div>
                 <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" class="form-control" placeholder="••••••••" required>
+                    <label for="password" id="passwordLabel">Password</label>
+                    <div style="position: relative;">
+                        <input type="password" id="password" class="form-control" placeholder="••••••••" autocomplete="current-password" style="padding-right: 44px;" required>
+                        <button type="button" id="toggleLoginPassword" aria-label="Show password" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--text-secondary); cursor: pointer; padding: 4px 6px;">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </div>
                 <div id="loginError" style="color: #ff6b6b; margin-bottom: 1rem; display: none; text-align: center; font-size: 0.9rem;"></div>
                 <button type="submit" id="loginSubmitBtn" class="btn btn-primary" style="width: 100%;">
-                    <i class="fas fa-sign-in-alt"></i> Login
+                    <i class="fas fa-sign-in-alt"></i> <span id="loginBtnText">Login</span>
                 </button>
+                <details style="margin-top: 0.85rem; font-size: 0.82rem; color: var(--text-secondary); background: rgba(255,255,255,0.03); border-radius: 8px; padding: 8px 10px;">
+                    <summary id="forgotHelpSummary" style="cursor: pointer; font-weight: 600; color: var(--text-primary);">Need help with your password?</summary>
+                    <p id="forgotHelpBody" style="margin-top: 6px; margin-bottom: 0; line-height: 1.45;">Krishi Vaani uses secure password authentication (no SMS OTP wait). If you forgot your password, contact your local Krishi Kendra coordinator or platform administrator for recovery.</p>
+                </details>
                 <div id="demoLoginWrap">
                     <div style="display: flex; align-items: center; margin: 1rem 0; gap: 0.5rem;">
                         <div style="flex: 1; height: 1px; background: rgba(255,255,255,0.15);"></div>
@@ -70,13 +95,54 @@
                 </div>
             </form>
             <p style="text-align: center; margin-top: 1.5rem; color: var(--text-secondary); font-size: 0.9rem;">
-                Don't have an account? <a href="register.html" style="color: var(--accent-color); text-decoration: none;">Sign up here</a>
+                <span id="noAccountText">Don't have an account?</span> <a href="register.html" id="signupHereLink" style="color: var(--accent-color); text-decoration: none;">Sign up here</a>
             </p>
         </div>
     </div>
 
     <script src="assets/js/app.js"></script>
     <script>
+        const LOGIN_I18N = {
+            en: { h: 'Welcome Back', sub: 'Sign in with your registered mobile number and password.', phone: 'Phone Number', pw: 'Password', btn: 'Login', signup: 'Sign Up', noAcc: "Don't have an account?", signupHere: 'Sign up here', helpTitle: 'Need help with your password?', helpBody: 'Krishi Vaani uses secure password authentication (no SMS OTP wait). If you forgot your password, contact your local Krishi Kendra coordinator or platform administrator for recovery.' },
+            kn: { h: 'ಮರಳಿ ಸ್ವಾಗತ', sub: 'ನಿಮ್ಮ ನೋಂದಾಯಿತ ಮೊಬೈಲ್ ಸಂಖ್ಯೆ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಮೂಲಕ ಲಾಗಿನ್ ಆಗಿ.', phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', pw: 'ಪಾಸ್‌ವರ್ಡ್', btn: 'ಲಾಗಿನ್', signup: 'ನೋಂದಾಯಿಸಿ', noAcc: 'ಖಾತೆ ಇಲ್ಲವೇ?', signupHere: 'ಇಲ್ಲಿ ನೋಂದಾಯಿಸಿ', helpTitle: 'ಪಾಸ್‌ವರ್ಡ್ ಸಹಾಯ ಬೇಕೇ?', helpBody: 'ಕೃಷಿ ವಾಣಿ ಸುರಕ್ಷಿತ ಪಾಸ್‌ವರ್ಡ್ ಲಾಗಿನ್ ಬಳಸುತ್ತದೆ. ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದರೆ ನಿಮ್ಮ ಕೃಷಿ ಕೇಂದ್ರ ಅಥವಾ ನಿರ್ವಾಹಕರನ್ನು ಸಂಪರ್ಕಿಸಿ.' },
+            hi: { h: 'वापसी पर स्वागत है', sub: 'अपने पंजीकृत मोबाइल नंबर और पासवर्ड से लॉग इन करें।', phone: 'फ़ोन नंबर', pw: 'पासवर्ड', btn: 'लॉग इन', signup: 'साइन अप', noAcc: 'खाता नहीं है?', signupHere: 'यहाँ पंजीकरण करें', helpTitle: 'पासवर्ड मदद चाहिए?', helpBody: 'कृषि वाणी सुरक्षित पासवर्ड लॉगिन का उपयोग करता है। पासवर्ड भूलने पर अपने स्थानीय कृषि केंद्र या एडमिन से संपर्क करें।' },
+            te: { h: 'మళ్లీ స్వాగతం', sub: 'మీ నమోదు చేసిన మొబైల్ నంబర్ మరియు పాస్‌వర్డ్‌తో లాగిన్ అవ్వండి.', phone: 'ఫోన్ నంబర్', pw: 'పాస్‌వర్డ్', btn: 'లాగిన్', signup: 'నమోదు', noAcc: 'ఖాతా లేదా?', signupHere: 'ఇక్కడ సైన్ అప్ చేయండి', helpTitle: 'పాస్‌వర్డ్ సహాయం కావాలా?', helpBody: 'కృషి వాణి సురక్షిత పాస్‌వర్డ్ లాగిన్‌ను ఉపయోగిస్తుంది. పాస్‌వర్డ్ మర్చిపోతే మీ కృషి కేంద్రం లేదా అడ్మిన్‌ను సంప్రదించండి.' },
+            ta: { h: 'மீண்டும் வருக', sub: 'உங்கள் பதிவுசெய்த கைபேசி எண் மற்றும் கடவுச்சொல் மூலம் உள்நுழையவும்.', phone: 'கைபேசி எண்', pw: 'கடவுச்சொல்', btn: 'உள்நுழைக', signup: 'பதிவு செய்', noAcc: 'கணக்கு இல்லையா?', signupHere: 'இங்கே பதிவு செய்யவும்', helpTitle: 'கடவுச்சொல் உதவி தேவையா?', helpBody: 'கிருஷி வாணி பாதுகாப்பான கடவுச்சொல் உள்நுழைவைப் பயன்படுத்துகிறது. மறந்துவிட்டால் உங்கள் வேளாண் மையம் அல்லது நிர்வாகியைத் தொடர்பு கொள்ளவும்.' },
+            ml: { h: 'വീണ്ടും സ്വാഗതം', sub: 'രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പറും പാസ്‌വേഡും ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യുക.', phone: 'ഫോൺ നമ്പർ', pw: 'പാസ്‌വേഡ്', btn: 'ലോഗിൻ', signup: 'രജിസ്റ്റർ ചെയ്യുക', noAcc: 'അക്കൗണ്ട് ഇല്ലേ?', signupHere: 'ഇവിടെ രജിസ്റ്റർ ചെയ്യുക', helpTitle: 'പാസ്‌വേഡ് സഹായം വേണോ?', helpBody: 'കൃഷി വാണി സുരക്ഷിതമായ പാസ്‌വേഡ് ലോഗിൻ ഉപയോഗിക്കുന്നു. പാസ്‌വേഡ് മറന്നാൽ നിങ്ങളുടെ കൃഷി കേന്ദ്രവുമായോ അഡ്മിനുമായോ ബന്ധപ്പെടുക.' },
+            mr: { h: 'पुन्हा स्वागत आहे', sub: 'तुमच्या नोंदणीकृत मोबाईल नंबर आणि पासवर्डने लॉग इन करा.', phone: 'फोन नंबर', pw: 'पासवर्ड', btn: 'लॉग इन', signup: 'नोंदणी करा', noAcc: 'खाते नाही का?', signupHere: 'येथे नोंदणी करा', helpTitle: 'पासवर्डबद्दल मदत हवी आहे?', helpBody: 'कृषी वाणी सुरक्षित पासवर्ड लॉगिन वापरते (OTP प्रतीक्षा नाही). पासवर्ड विसरल्यास तुमच्या स्थानिक कृषी केंद्राशी किंवा अॅडमिनशी संपर्क साधा.' }
+        };
+
+        function applyLoginLang(lang) {
+            const c = LOGIN_I18N[lang] || LOGIN_I18N.en;
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            set('loginHeading', c.h);
+            set('loginSubheading', c.sub);
+            set('phoneLabel', c.phone);
+            set('passwordLabel', c.pw);
+            set('loginBtnText', c.btn);
+            set('navSignupLink', c.signup);
+            set('noAccountText', c.noAcc);
+            set('signupHereLink', c.signupHere);
+            set('forgotHelpSummary', c.helpTitle);
+            set('forgotHelpBody', c.helpBody);
+        }
+
+        applyLoginLang((window.getAppLanguage && window.getAppLanguage()) || localStorage.getItem('krishiLang') || 'en');
+        document.addEventListener('DOMContentLoaded', () => {
+            applyLoginLang((window.getAppLanguage && window.getAppLanguage()) || localStorage.getItem('krishiLang') || 'en');
+            const toggleBtn = document.getElementById('toggleLoginPassword');
+            const pwInput = document.getElementById('password');
+            if (toggleBtn && pwInput) {
+                toggleBtn.addEventListener('click', () => {
+                    const isHidden = pwInput.type === 'password';
+                    pwInput.type = isHidden ? 'text' : 'password';
+                    toggleBtn.innerHTML = isHidden ? '<i class="fas fa-eye-slash"></i>' : '<i class="fas fa-eye"></i>';
+                    toggleBtn.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+                });
+            }
+        });
+        window.addEventListener('krishi:languageChanged', (e) => applyLoginLang(e.detail?.language || 'en'));
+
         const isLocalEnvironment = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
         var escapeHtml = window.escapeHtml || function (str) {
             if (str === null || str === undefined) return '';

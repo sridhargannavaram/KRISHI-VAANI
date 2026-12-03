@@ -17,6 +17,8 @@
 
 /* ---------- ROW 1: BRAND + CLEAN UTILITIES ---------- */
 .app-header .header-top-row {
+  position: relative;
+  z-index: 20;
   height: 56px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(16px);
@@ -69,6 +71,8 @@
 
 /* ---------- ROW 2: LEFT-ALIGNED FROSTED WORKSPACE NAV ---------- */
 .app-header .header-nav-row {
+  position: relative;
+  z-index: 10;
   width: 100%;
   background: rgba(248, 250, 252, 0.92);
   backdrop-filter: blur(14px);

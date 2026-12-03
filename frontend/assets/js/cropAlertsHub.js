@@ -15,44 +15,57 @@
         { key: 'maize', icon: '/assets/icons/wheat.png' },
         { key: 'mustard', icon: '/assets/icons/leaf.png' },
         { key: 'soybean', icon: '/assets/icons/seedling.png' },
-        { key: 'banana', icon: '/assets/icons/leaf.png' }
+        { key: 'banana', icon: '/assets/icons/leaf.png' },
+        { key: 'sunflower', icon: '/assets/icons/seedling.png' },
+        { key: 'coconut', icon: '/assets/icons/leaf.png' },
+        { key: 'turmeric', icon: '/assets/icons/seedling.png' },
+        { key: 'pepper', icon: '/assets/icons/leaf.png' },
+        { key: 'arecanut', icon: '/assets/icons/leaf.png' },
+        { key: 'pomegranate', icon: '/assets/icons/seedling.png' }
     ];
 
     const CROP_NAMES = {
         en: {
             rice: 'Rice (Paddy)', wheat: 'Wheat', tomato: 'Tomato', potato: 'Potato', onion: 'Onion',
             cotton: 'Cotton', sugarcane: 'Sugarcane', chilli: 'Chilli', ragi: 'Ragi', groundnut: 'Groundnut',
-            maize: 'Maize', mustard: 'Mustard', soybean: 'Soybean', banana: 'Banana'
+            maize: 'Maize', mustard: 'Mustard', soybean: 'Soybean', banana: 'Banana',
+            sunflower: 'Sunflower', coconut: 'Coconut', turmeric: 'Turmeric', pepper: 'Black Pepper', arecanut: 'Arecanut', pomegranate: 'Pomegranate'
         },
         te: {
             rice: 'వరి (ధాన్యం)', wheat: 'గోధుమ', tomato: 'టమోటా', potato: 'బంగాళాదుంప', onion: 'ఉల్లిపాయ',
             cotton: 'పత్తి', sugarcane: 'చెరకు', chilli: 'మిర్చి', ragi: 'రాగి', groundnut: 'వేరుశెనగ',
-            maize: 'మొక్కజొన్న', mustard: 'ఆవాలు', soybean: 'సోయాబీన్', banana: 'అరటి'
+            maize: 'మొక్కజొన్న', mustard: 'ఆవాలు', soybean: 'సోయాబీన్', banana: 'అరటి',
+            sunflower: 'పొద్దుతిరుగుడు', coconut: 'కొబ్బరి', turmeric: 'పసుపు', pepper: 'మిరియాలు', arecanut: 'పోక (వక్క)', pomegranate: 'దానిమ్మ'
         },
         kn: {
             rice: 'ಭತ್ತ', wheat: 'ಗೋಧಿ', tomato: 'ಟೊಮೆಟೊ', potato: 'ಆಲೂಗಡ್ಡೆ', onion: 'ಈರುಳ್ಳಿ',
             cotton: 'ಹತ್ತಿ', sugarcane: 'ಕಬ್ಬು', chilli: 'ಮೆಣಸಿನಕಾಯಿ', ragi: 'ರಾಗಿ', groundnut: 'ಶೇಂಗಾ',
-            maize: 'ಮೆಕ್ಕೆಜೋಳ', mustard: 'ಸಾಸಿವೆ', soybean: 'ಸೋಯಾಬೀನ್', banana: 'ಬಾಳೆ'
+            maize: 'ಮೆಕ್ಕೆಜೋಳ', mustard: 'ಸಾಸಿವೆ', soybean: 'ಸೋಯಾಬೀನ್', banana: 'ಬಾಳೆ',
+            sunflower: 'ಸೂರ್ಯಕಾಂತಿ', coconut: 'ತೆಂಗು', turmeric: 'ಅರಿಶಿನ', pepper: 'ಕಾಳುಮೆಣಸು', arecanut: 'ಅಡಿಕೆ', pomegranate: 'ದಾಳಿಂಬೆ'
         },
         hi: {
             rice: 'धान (चावल)', wheat: 'गेहूँ', tomato: 'टमाटर', potato: 'आलू', onion: 'प्याज',
             cotton: 'कपास', sugarcane: 'गन्ना', chilli: 'मिर्च', ragi: 'रागी', groundnut: 'मूंगफली',
-            maize: 'मक्का', mustard: 'सरसों', soybean: 'सोयाबीन', banana: 'केला'
+            maize: 'मक्का', mustard: 'सरसों', soybean: 'सोयाबीन', banana: 'केला',
+            sunflower: 'सूरजमुखी', coconut: 'नारियल', turmeric: 'हल्दी', pepper: 'काली मिर्च', arecanut: 'सुपारी', pomegranate: 'अनार'
         },
         ta: {
             rice: 'நெல்', wheat: 'கோதுமை', tomato: 'தக்காளி', potato: 'உருளைக்கிழங்கு', onion: 'வெங்காயம்',
             cotton: 'பருத்தி', sugarcane: 'கரும்பு', chilli: 'மிளகாய்', ragi: 'கேழ்வரகு', groundnut: 'நிலக்கடலை',
-            maize: 'மக்காச்சோளம்', mustard: 'கடுகு', soybean: 'சோயாபீன்', banana: 'வாழை'
+            maize: 'மக்காச்சோளம்', mustard: 'கடுகு', soybean: 'சோயாபீன்', banana: 'வாழை',
+            sunflower: 'சூரியகாந்தி', coconut: 'தேங்காய்', turmeric: 'மஞ்சள்', pepper: 'மிளகு', arecanut: 'பாக்கு', pomegranate: 'மாதுளை'
         },
         ml: {
             rice: 'നെല്ല്', wheat: 'ഗോതമ്പ്', tomato: 'തക്കാളി', potato: 'ഉരുളക്കിഴങ്ങ്', onion: 'സവാള',
             cotton: 'പരുത്തി', sugarcane: 'കരിമ്പ്', chilli: 'മുളക്', ragi: 'റാഗി', groundnut: 'നിലക്കടല',
-            maize: 'ചോളം', mustard: 'കടുക്', soybean: 'സോയാബീൻ', banana: 'വാഴ'
+            maize: 'ചോളം', mustard: 'കടുക്', soybean: 'സോയാബീൻ', banana: 'വാഴ',
+            sunflower: 'സൂര്യകാന്തി', coconut: 'തേങ്ങ', turmeric: 'മഞ്ഞൾ', pepper: 'കുരുമുളക്', arecanut: 'അടയ്ക്ക', pomegranate: 'മാതളനാരങ്ങ'
         },
         mr: {
             rice: 'भात (तांदूळ)', wheat: 'गहू', tomato: 'टोमॅटो', potato: 'बटाटा', onion: 'कांदा',
             cotton: 'कापूस', sugarcane: 'ऊस', chilli: 'मिरची', ragi: 'नाचणी', groundnut: 'भुईमूग',
-            maize: 'मका', mustard: 'मोहरी', soybean: 'सोयाबीन', banana: 'केळी'
+            maize: 'मका', mustard: 'मोहरी', soybean: 'सोयाबीन', banana: 'केळी',
+            sunflower: 'सूर्यफूल', coconut: 'नारळ', turmeric: 'हळद', pepper: 'काळी मिरी', arecanut: 'सुपारी', pomegranate: 'डाळिंब'
         }
     };
 
