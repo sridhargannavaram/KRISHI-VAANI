@@ -6980,18 +6980,122 @@
         // Theme pill UI sync (app.js handles the actual theme logic)
         const savedTheme = localStorage.getItem('theme') || 'light';
         updateThemePills(savedTheme);
-function openFarmerSettingsModal(e) {
+async function openFarmerSettingsModal(e) {
             if (e) e.preventDefault();
             const _dd = document.getElementById('navProfileDropdown');
             const _btn = document.getElementById('profileDropdownBtn');
             if (_dd) _dd.classList.remove('show');
             if (_btn) _btn.classList.remove('active');
+            const langSel = document.getElementById('settingsLangSelect');
+            if (langSel && typeof getAppLanguage === 'function') {
+                langSel.value = getAppLanguage();
+            }
+            const alertToggle = document.getElementById('settingAlertToggle');
+            const cropToggle = document.getElementById('settingCropAlertsToggle');
+            const mandiToggle = document.getElementById('settingMandiAlertsToggle');
+            const smsToggle = document.getElementById('settingSmsToggle');
+            const voiceToggle = document.getElementById('settingVoiceToggle');
+            if (alertToggle) {
+                try {
+                    const storedF = JSON.parse(localStorage.getItem('farmer') || '{}');
+                    alertToggle.checked = storedF?.alertPreferences?.rainAlert !== false;
+                } catch (_) {}
+            }
             document.getElementById('farmerSettingsModal').classList.add('active');
+            const tok = localStorage.getItem('token') || '';
+            if (tok && typeof API_BASE_URL === 'string') {
+                try {
+                    const prefRes = await fetch(`${API_BASE_URL}/notifications/preferences`, {
+                        headers: { 'Authorization': `Bearer ${tok}` }
+                    });
+                    if (prefRes.ok) {
+                        const d = await prefRes.json();
+                        const p = d.preferences || {};
+                        if (alertToggle) alertToggle.checked = p.weather_alerts !== false;
+                        if (cropToggle) cropToggle.checked = p.crop_alerts !== false;
+                        if (mandiToggle) mandiToggle.checked = Boolean(p.mandi_alerts);
+                        if (smsToggle) smsToggle.checked = Boolean(p.sms_enabled);
+                        if (voiceToggle) voiceToggle.checked = Boolean(p.voice_call_enabled);
+                    }
+                } catch (_) {}
+            }
         }
 
         function closeFarmerSettingsModal() {
             const modal = document.getElementById('farmerSettingsModal');
             if (modal) modal.classList.remove('active');
+        }
+
+        async function saveFarmerSettingsModal() {
+            const langSel = document.getElementById('settingsLangSelect');
+            const alertToggle = document.getElementById('settingAlertToggle');
+            const cropToggle = document.getElementById('settingCropAlertsToggle');
+            const mandiToggle = document.getElementById('settingMandiAlertsToggle');
+            const smsToggle = document.getElementById('settingSmsToggle');
+            const voiceToggle = document.getElementById('settingVoiceToggle');
+
+            const selectedLang = langSel ? langSel.value : (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
+            const weatherEnabled = alertToggle ? Boolean(alertToggle.checked) : true;
+            const cropEnabled = cropToggle ? Boolean(cropToggle.checked) : true;
+            const mandiEnabled = mandiToggle ? Boolean(mandiToggle.checked) : false;
+            const smsEnabled = smsToggle ? Boolean(smsToggle.checked) : false;
+            const voiceEnabled = voiceToggle ? Boolean(voiceToggle.checked) : false;
+
+            if (typeof setAppLanguage === 'function') {
+                setAppLanguage(selectedLang);
+            } else {
+                localStorage.setItem('krishiLang', selectedLang);
+            }
+
+            try {
+                const storedF = JSON.parse(localStorage.getItem('farmer') || '{}');
+                storedF.preferred_language = selectedLang;
+                storedF.preferredLanguage = selectedLang;
+                storedF.alertPreferences = Object.assign({}, storedF.alertPreferences || {}, {
+                    rainAlert: weatherEnabled,
+                    windAlert: weatherEnabled
+                });
+                localStorage.setItem('farmer', JSON.stringify(storedF));
+                if (typeof farmer !== 'undefined' && farmer) {
+                    farmer.preferred_language = selectedLang;
+                    farmer.preferredLanguage = selectedLang;
+                    farmer.alertPreferences = storedF.alertPreferences;
+                }
+
+                const tok = localStorage.getItem('token') || '';
+                if (tok && typeof API_BASE_URL === 'string') {
+                    await Promise.all([
+                        fetch(`${API_BASE_URL}/farmer/profile`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${tok}`
+                            },
+                            body: JSON.stringify({
+                                preferredLanguage: selectedLang,
+                                alertPreferences: storedF.alertPreferences
+                            })
+                        }).catch(() => {}),
+                        fetch(`${API_BASE_URL}/notifications/preferences`, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${tok}`
+                            },
+                            body: JSON.stringify({
+                                weather_alerts: weatherEnabled,
+                                crop_alerts: cropEnabled,
+                                mandi_alerts: mandiEnabled,
+                                sms_enabled: smsEnabled,
+                                voice_call_enabled: voiceEnabled,
+                                preferred_language: selectedLang
+                            })
+                        }).catch(() => {})
+                    ]);
+                }
+            } catch (_) {}
+
+            closeFarmerSettingsModal();
         }
 
 // Duplicate language listener removed (0 extra API calls)
@@ -7164,15 +7268,19 @@ function openFarmerSettingsModal(e) {
                     </select>
                 </div>
                 <div class="manual-form-group">
-                    <label>Smart Crop Alerts</label>
-                    <div style="font-size: 0.85rem; color: #94a3b8; display: flex; align-items: center; gap: 0.5rem; margin-top: 0.2rem;">
-                        <input type="checkbox" checked id="settingAlertToggle" style="accent-color: #4CAF50;"> Enable SMS & Weather Advisory notifications
+                    <label>Notification Channels</label>
+                    <div style="font-size: 0.85rem; color: #94a3b8; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.35rem;">
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" checked id="settingAlertToggle" style="accent-color: #4CAF50;"> Weather Alerts</label>
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" checked id="settingCropAlertsToggle" style="accent-color: #4CAF50;"> Crop &amp; Disease Alerts</label>
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingMandiAlertsToggle" style="accent-color: #4CAF50;"> Mandi Price Alerts</label>
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingSmsToggle" style="accent-color: #4CAF50;"> SMS Alerts (High/Critical)</label>
+                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingVoiceToggle" style="accent-color: #4CAF50;"> Automated Voice Calls (IVR)</label>
                     </div>
                 </div>
             </div>
             <div class="loc-modal-footer">
                 <button class="btn-loc-secondary" onclick="closeFarmerSettingsModal()">Cancel</button>
-                <button class="btn-loc-confirm" onclick="closeFarmerSettingsModal()">
+                <button class="btn-loc-confirm" id="saveSettingsPrefBtn" onclick="saveFarmerSettingsModal()">
                     <i class="fas fa-check"></i> Save Preferences
                 </button>
             </div>
@@ -7683,7 +7791,7 @@ function openFarmerSettingsModal(e) {
     </div>
 
     <!-- Firebase Cloud Messaging Client -->
-    <script src="assets/js/fcm-client.js?v=20261008-fix"></script>
+    <script src="assets/js/fcm-client.js?v=20261212-notif2"></script>
 
     <!-- How is this calculated? Thresholds Modal (Item 4) -->
     <div id="thresholdsModal" class="loc-modal-backdrop" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; backdrop-filter: blur(4px);">

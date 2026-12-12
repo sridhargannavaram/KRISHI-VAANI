@@ -374,60 +374,145 @@ async function ensureFreshMandiData(maxRecords = 10000) {
  * Evaluate farmers' saved mandi price target rules against latest arrival date prices.
  * Respects ALERTGUARD_DRY_RUN and per-crop enabled flags cleanly.
  */
-async function evaluateFarmerPriceTargetsAfterSync() {
+async function evaluateFarmerPriceTargetsAfterSync({ targetFarmerId = null } = {}) {
   if (process.env.ALERTGUARD_DRY_RUN === 'true') {
     return { skipped: true, reason: 'dry_run' };
   }
   const notificationService = require('./notificationService');
   const todayIst = getTodayIstDate();
 
-  const prefRes = await query(`
-    SELECT farmer_id, mandi_alerts, mandi_crop_preferences
-    FROM notification_preferences
-    WHERE mandi_alerts = TRUE
-      AND jsonb_array_length(COALESCE(mandi_crop_preferences, '[]'::jsonb)) > 0
-  `).catch(() => ({ rows: [] }));
-
-  if (!prefRes.rows || prefRes.rows.length === 0) return { evaluated: 0, triggered: 0 };
+  const prefSql = targetFarmerId
+    ? `SELECT farmer_id, mandi_alerts, mandi_crop_preferences FROM notification_preferences WHERE farmer_id = $1 AND mandi_alerts = TRUE AND jsonb_array_length(COALESCE(mandi_crop_preferences, '[]'::jsonb)) > 0`
+    : `SELECT farmer_id, mandi_alerts, mandi_crop_preferences FROM notification_preferences WHERE mandi_alerts = TRUE AND jsonb_array_length(COALESCE(mandi_crop_preferences, '[]'::jsonb)) > 0`;
+  const prefRes = await query(prefSql, targetFarmerId ? [targetFarmerId] : []).catch(() => ({ rows: [] }));
 
   let triggered = 0;
-  for (const row of prefRes.rows) {
+  let suppressed = 0;
+  for (const row of (prefRes.rows || [])) {
     const prefs = Array.isArray(row.mandi_crop_preferences) ? row.mandi_crop_preferences : [];
     for (const item of prefs) {
-      if (!item || item.enabled === false || !item.crop || !item.targetPrice) continue;
-      const targetPrice = Number(item.targetPrice);
-      if (!Number.isFinite(targetPrice) || targetPrice <= 0) continue;
-      const direction = item.direction === 'below' ? 'below' : 'above';
+      if (!item || item.enabled === false || !item.crop) continue;
+      const cropClean = String(item.crop).trim();
+      const targetPrice = item.targetPrice ? Number(item.targetPrice) : 0;
+      const pctThreshold = Number(item.pctThreshold) || 10;
 
-      const mRes = await query(`
-        SELECT market, modal_price
-        FROM market_prices
-        WHERE LOWER(commodity) = LOWER($1) AND arrival_date >= $2::date - INTERVAL '1 day'
-        ORDER BY ${direction === 'above' ? 'modal_price DESC' : 'modal_price ASC'}
-        LIMIT 1
-      `, [item.crop.trim(), todayIst]).catch(() => ({ rows: [] }));
+      if (Number.isFinite(targetPrice) && targetPrice > 0) {
+        const direction = item.direction === 'below' ? 'below' : 'above';
+        const mRes = await query(`
+          SELECT market, modal_price
+          FROM market_prices
+          WHERE LOWER(commodity) = LOWER($1) AND arrival_date >= $2::date - INTERVAL '3 days'
+          ORDER BY ${direction === 'above' ? 'modal_price DESC' : 'modal_price ASC'}
+          LIMIT 1
+        `, [cropClean, todayIst]).catch(() => ({ rows: [] }));
 
-      const top = mRes.rows[0];
-      if (!top) continue;
-      const modal = Number(top.modal_price || 0);
-      const isHit = direction === 'above' ? (modal >= targetPrice) : (modal <= targetPrice);
-      if (!isHit) continue;
+        const top = mRes.rows[0];
+        if (!top) continue;
+        const modal = Number(top.modal_price || 0);
+        const isHit = direction === 'above' ? (modal >= targetPrice) : (modal <= targetPrice);
+        if (!isHit) continue;
 
-      const pctDiff = Math.round(((modal - targetPrice) / Math.max(targetPrice, 1)) * 100);
-      await notificationService.triggerMandiPriceAlert(row.farmer_id, {
-        crop: item.crop,
-        mandi: top.market || 'APMC Market',
-        price: modal,
-        change: pctDiff || (direction === 'above' ? 10 : -10),
-        previousPrice: targetPrice
-      }).catch(() => {});
-      triggered++;
+        const pctDiff = Math.round(((modal - targetPrice) / Math.max(targetPrice, 1)) * 100);
+        const notifOut = await notificationService.triggerMandiPriceAlert(row.farmer_id, {
+          crop: cropClean,
+          mandi: top.market || 'APMC Market',
+          price: modal,
+          change: pctDiff || (direction === 'above' ? 10 : -10),
+          previousPrice: targetPrice
+        }).catch(() => null);
+        if (notifOut && !notifOut.suppressed) triggered++;
+        else if (notifOut?.suppressed) suppressed++;
+      } else if (Number.isFinite(pctThreshold) && pctThreshold > 0) {
+        // Evaluate actual day-over-day price change when farmer set % movement rule without fixed targetPrice
+        const pctRes = await query(`
+          SELECT arrival_date::text AS dt, ROUND(AVG(modal_price)::numeric, 0)::float AS avg_price, MAX(market) AS sample_market
+          FROM market_prices
+          WHERE LOWER(commodity) = LOWER($1) AND modal_price > 0
+          GROUP BY arrival_date
+          ORDER BY arrival_date DESC
+          LIMIT 2
+        `, [cropClean]).catch(() => ({ rows: [] }));
+
+        if (pctRes.rows.length >= 2) {
+          const latest = pctRes.rows[0];
+          const prev = pctRes.rows[1];
+          const pctChange = Math.round(((latest.avg_price - prev.avg_price) / Math.max(prev.avg_price, 1)) * 100);
+          if (Math.abs(pctChange) >= pctThreshold) {
+            const notifOut = await notificationService.triggerMandiPriceAlert(row.farmer_id, {
+              crop: cropClean,
+              mandi: latest.sample_market || 'APMC Market',
+              price: latest.avg_price,
+              change: pctChange,
+              previousPrice: prev.avg_price
+            }).catch(() => null);
+            if (notifOut && !notifOut.suppressed) triggered++;
+            else if (notifOut?.suppressed) suppressed++;
+          }
+        }
+      }
     }
   }
+
+  // Also evaluate dedicated server-side mandi_price_alerts watchlist table (24h cooldown)
+  const alertSql = `
+    SELECT a.id, a.farmer_id, a.commodity, a.state, a.market, a.direction, a.target_price
+    FROM mandi_price_alerts a
+    JOIN notification_preferences np ON np.farmer_id = a.farmer_id AND np.mandi_alerts = TRUE
+    WHERE a.is_active = TRUE
+      ${targetFarmerId ? 'AND a.farmer_id = $1' : ''}
+      AND (a.last_triggered_at IS NULL OR a.last_triggered_at < NOW() - INTERVAL '24 hours')
+  `;
+  const alertRows = await query(alertSql, targetFarmerId ? [targetFarmerId] : []).catch(() => ({ rows: [] }));
+
+  for (const rule of (alertRows.rows || [])) {
+    const dir = rule.direction === 'below' ? 'below' : 'above';
+    const whereExtra = [];
+    const params = [rule.commodity.trim(), todayIst];
+    if (rule.state) {
+      whereExtra.push(`LOWER(state) = LOWER($${params.length + 1})`);
+      params.push(rule.state.trim());
+    }
+    if (rule.market) {
+      whereExtra.push(`LOWER(market) = LOWER($${params.length + 1})`);
+      params.push(rule.market.trim());
+    }
+    const sql = `
+      SELECT market, modal_price
+      FROM market_prices
+      WHERE LOWER(commodity) = LOWER($1) AND arrival_date >= $2::date - INTERVAL '3 days'
+        ${whereExtra.length ? 'AND ' + whereExtra.join(' AND ') : ''}
+      ORDER BY ${dir === 'above' ? 'modal_price DESC' : 'modal_price ASC'}
+      LIMIT 1
+    `;
+    const matchRes = await query(sql, params).catch(() => ({ rows: [] }));
+    const top = matchRes.rows[0];
+    if (!top) continue;
+    const modal = Number(top.modal_price || 0);
+    const target = Number(rule.target_price || 0);
+    if (!target) continue;
+    const hit = dir === 'above' ? (modal >= target) : (modal <= target);
+    if (!hit) continue;
+
+    const pctDiff = Math.round(((modal - target) / Math.max(target, 1)) * 100);
+    const notifOut = await notificationService.triggerMandiPriceAlert(rule.farmer_id, {
+      crop: rule.commodity,
+      mandi: top.market || rule.market || 'APMC Market',
+      price: modal,
+      change: pctDiff || (dir === 'above' ? 10 : -10),
+      previousPrice: target
+    }).catch(() => null);
+
+    await query(
+      `UPDATE mandi_price_alerts SET last_triggered_at = NOW(), last_triggered_price = $2, updated_at = NOW() WHERE id = $1`,
+      [rule.id, modal]
+    ).catch(() => {});
+    if (notifOut && !notifOut.suppressed) triggered++;
+  }
+
   if (triggered > 0) {
     console.log(`🔔 Evaluated farmer target rules post-sync: ${triggered} target alert(s) processed.`);
   }
-  return { evaluated: prefRes.rows.length, triggered };
+  return { evaluated: (prefRes.rows.length + (alertRows.rows?.length || 0)), triggered, suppressed };
 }
 
 // Scheduled daily sync at 06:00 AM IST (only in persistent server environments; disabled on Vercel serverless)
@@ -442,6 +527,7 @@ if (!process.env.VERCEL) {
 module.exports = {
   syncMandiData,
   ensureFreshMandiData,
+  evaluateFarmerPriceTargetsAfterSync,
   onSyncComplete,
   getTodayIstDate
 };

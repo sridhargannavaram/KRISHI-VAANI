@@ -356,6 +356,31 @@ async function initDb() {
     await client.query(`CREATE INDEX IF NOT EXISTS idx_admins_mobile ON admins(mobile);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_admins_role ON admins(role);`);
 
+    // 5. Notification Channel & Mandi Price Alert Additions
+    await client.query(`
+      ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS sms_enabled BOOLEAN DEFAULT FALSE;
+      ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS voice_call_enabled BOOLEAN DEFAULT FALSE;
+      ALTER TABLE notification_preferences ADD COLUMN IF NOT EXISTS daily_paid_cap INTEGER DEFAULT 2;
+    `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS mandi_price_alerts (
+        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+        farmer_id UUID REFERENCES farmers(id) ON DELETE CASCADE,
+        commodity VARCHAR(100) NOT NULL,
+        state VARCHAR(100) DEFAULT '',
+        market VARCHAR(150) DEFAULT '',
+        direction VARCHAR(20) NOT NULL DEFAULT 'above',
+        target_price NUMERIC(10, 2) NOT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
+        last_triggered_at TIMESTAMPTZ,
+        last_triggered_price NUMERIC(10, 2),
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS idx_mandi_price_alerts_farmer ON mandi_price_alerts(farmer_id, is_active);
+    `);
+
     console.log('✅ PostgreSQL Tables & Indexes Verified/Created Successfully.');
   } catch (err) {
     console.error('❌ Error during schema initialization:', err.message);

@@ -150,10 +150,18 @@ self.addEventListener('notificationclick', (event) => {
     }
 
     const notificationData = event.notification.data || {};
-    const targetUrl = notificationData.actionUrl || 
-                      notificationData.click_action || 
-                      event.notification.click_action || 
-                      '/dashboard.html';
+    let targetUrl = notificationData.actionUrl || 
+                    notificationData.click_action || 
+                    event.notification.click_action || 
+                    '/dashboard.html';
+    try {
+        const parsed = new URL(targetUrl, self.location.origin);
+        targetUrl = (parsed.origin !== self.location.origin)
+            ? (parsed.pathname + parsed.search + parsed.hash)
+            : parsed.href;
+    } catch (_) {
+        targetUrl = '/dashboard.html';
+    }
 
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {

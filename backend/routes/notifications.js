@@ -1,7 +1,18 @@
 const express = require('express');
 const router = express.Router();
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 const notificationService = require('../services/notificationService');
+
+// Per-farmer rate limiter for test & self-evaluation endpoints (in-memory per server instance)
+const farmerActionLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 10,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { success: false, error: 'Too many notification evaluation/test requests. Please wait 15 minutes.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
 
 // Apply strict isolation & no-cache headers to ALL notification endpoints
 router.use((req, res, next) => {
@@ -28,7 +39,7 @@ router.get('/firebase-config', (req, res) => {
 // -------------------------------------------------------------
 router.post('/register-device', requireFarmerAuth, async (req, res) => {
     try {
-        const { fcmToken, deviceType, browserInfo } = req.body;
+        const { fcmToken, previousToken, deviceType, browserInfo } = req.body;
 
         if (!fcmToken || typeof fcmToken !== 'string' || fcmToken.trim().length < 10) {
             return res.status(400).json({ error: 'Valid fcmToken is required.' });
@@ -41,7 +52,8 @@ router.post('/register-device', requireFarmerAuth, async (req, res) => {
             farmerId,
             fcmToken,
             deviceType || 'web',
-            browserInfo || req.headers['user-agent'] || ''
+            browserInfo || req.headers['user-agent'] || '',
+            previousToken || null
         );
 
         res.status(201).json({
@@ -85,7 +97,8 @@ router.get('/history', requireFarmerAuth, async (req, res) => {
         const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 100);
         const offset = Math.max(parseInt(req.query.offset, 10) || 0, 0);
         const unreadOnly = req.query.unreadOnly === 'true';
-        const days = 5;
+        const daysParam = req.query.days !== undefined ? parseInt(req.query.days, 10) : NaN;
+        const days = Number.isFinite(daysParam) && daysParam > 0 ? daysParam : null;
 
         // Strictly derive farmerId from authenticated JWT (never query/body)
         const farmerId = req.farmerId;
@@ -160,7 +173,7 @@ router.patch('/read-all', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 // 7. POST /api/notifications/test-alert (Send a Test Notification to Self)
 // -------------------------------------------------------------
-router.post('/test-alert', requireFarmerAuth, async (req, res) => {
+router.post('/test-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
     if (process.env.NODE_ENV === 'production') {
         return res.status(403).json({ error: 'Test alert endpoints are disabled in production.' });
     }
@@ -192,7 +205,7 @@ router.post('/test-alert', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 // 8. POST /api/notifications/test-weather-alert (Send a Random Weather Alert in Farmer's Language)
 // -------------------------------------------------------------
-router.post('/test-weather-alert', requireFarmerAuth, async (req, res) => {
+router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
     if (process.env.NODE_ENV === 'production') {
         return res.status(403).json({ error: 'Test weather alert endpoints are disabled in production.' });
     }
@@ -240,7 +253,7 @@ router.post('/test-weather-alert', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 // 8b. POST /api/notifications/test-mandi-alert (Trigger Verified Mandi Alert for Farmer)
 // -------------------------------------------------------------
-router.post('/test-mandi-alert', requireFarmerAuth, async (req, res) => {
+router.post('/test-mandi-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
     try {
         const { crop = 'Tomato', mandi = 'APMC Market', price = 2500, change = 15 } = req.body;
         const result = await notificationService.triggerMandiPriceAlert(req.farmerId, {
@@ -304,6 +317,153 @@ router.patch('/language', requireFarmerAuth, async (req, res) => {
     } catch (error) {
         console.error('Language Sync Error:', error);
         res.status(500).json({ error: 'Failed to sync preferred language.' });
+    }
+});
+
+// -------------------------------------------------------------
+// 8c. Public Signed IVR Audio Endpoint + SMS/Voice Test Trigger (No WhatsApp)
+// -------------------------------------------------------------
+const {
+    verifyAndTakeClipMeta,
+    synthesizeClipMp3,
+    dispatchSmsAndVoiceAlert,
+    isTwilioConfigured
+} = require('../services/telecomAlertService');
+
+router.get('/voice-audio/:tokenFile', async (req, res) => {
+    try {
+        const cleanToken = String(req.params.tokenFile || '').replace(/\.mp3$/i, '');
+        const meta = verifyAndTakeClipMeta(cleanToken);
+        if (!meta) {
+            return res.status(404).send('Voice clip token invalid or expired.');
+        }
+        const mp3Buf = await synthesizeClipMp3(meta.text, meta.lang);
+        res.setHeader('Content-Type', 'audio/mpeg');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(mp3Buf);
+    } catch (err) {
+        console.error('IVR voice audio error:', err.message);
+        res.status(500).send('Audio synthesis failed.');
+    }
+});
+
+router.post('/test-telecom-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ success: false, error: 'Test telecom endpoint is disabled in production.' });
+    }
+    try {
+        const Farmer = require('../models/Farmer');
+        const farmer = await Farmer.findById(req.farmerId);
+        if (!farmer || !farmer.phone) {
+            return res.status(400).json({ success: false, error: 'Registered farmer phone not found.' });
+        }
+        const prefs = await notificationService.getFarmerNotificationPreferences(req.farmerId);
+        const lang = await notificationService.getFarmerPreferredLanguage(req.farmerId);
+        const sampleMsg = String(req.body?.message || 'Krishi Vaani Urgent Advisory: Check spray wind and morning mandi prices.').slice(0, 280);
+        const channel = String(req.body?.channel || 'BOTH').toUpperCase();
+
+        const result = await dispatchSmsAndVoiceAlert(req.farmerId, {
+            phone: farmer.phone,
+            crop: req.body?.crop || 'Tomato',
+            message: sampleMsg,
+            priority: 'HIGH',
+            lang,
+            smsEnabled: channel === 'SMS' || channel === 'BOTH' ? true : Boolean(prefs.sms_enabled),
+            voiceEnabled: channel === 'VOICE' || channel === 'BOTH' ? true : Boolean(prefs.voice_call_enabled),
+            dailyCap: prefs.daily_paid_cap || 2,
+            forceSimulate: process.env.ALERTGUARD_DRY_RUN === 'true' || req.body?.dryRun !== false
+        });
+
+        res.json({
+            success: true,
+            twilioConfigured: isTwilioConfigured(),
+            result
+        });
+    } catch (err) {
+        console.error('Test telecom alert error:', err.message);
+        res.status(500).json({ success: false, error: 'Failed to evaluate SMS / Voice alert.' });
+    }
+});
+
+// -------------------------------------------------------------
+// 8d. POST /api/notifications/evaluate-weather-self (Controlled Single-Farmer Check)
+// Evaluates ONLY req.farmerId against live OpenWeather thresholds without broadcasting to all farmers.
+// -------------------------------------------------------------
+router.post('/evaluate-weather-self', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    try {
+        const { runAlertGuardCheck } = require('../scheduler/alertGuard');
+        const isGlobalDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
+        const stats = await runAlertGuardCheck({
+            targetFarmerId: req.farmerId,
+            allowControlledDispatch: !isGlobalDryRun
+        });
+        return res.json({
+            success: true,
+            checked: stats.checked,
+            alertsTriggered: stats.alertsTriggered,
+            skipped: stats.skipped,
+            errors: stats.errors,
+            results: stats.results || []
+        });
+    } catch (err) {
+        console.error('Controlled self weather eval error:', err.message);
+        return res.status(500).json({ success: false, error: 'Failed to evaluate weather alert for your farm.' });
+    }
+});
+
+// -------------------------------------------------------------
+// 8e. POST /api/notifications/evaluate-mandi-self (Controlled Single-Farmer Mandi Target Check)
+// Evaluates ONLY req.farmerId's saved Mandi targets/prefs against market_prices without affecting other farmers.
+// -------------------------------------------------------------
+router.post('/evaluate-mandi-self', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    try {
+        const { evaluateFarmerPriceTargetsAfterSync } = require('../services/mandiSyncService');
+        const evalRes = await evaluateFarmerPriceTargetsAfterSync({
+            targetFarmerId: req.farmerId
+        });
+        return res.json({
+            success: true,
+            ...evalRes
+        });
+    } catch (err) {
+        console.error('Controlled self mandi eval error:', err.message);
+        return res.status(500).json({ success: false, error: 'Failed to evaluate Mandi alert rules.' });
+    }
+});
+
+// -------------------------------------------------------------
+// 8f. POST /api/notifications/evaluate-crop-self (Controlled Single-Farmer Crop-Risk Check)
+// Evaluates ONLY req.farmerId's registered crops against weather conditions; supports dryRun mode.
+// -------------------------------------------------------------
+router.post('/evaluate-crop-self', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    try {
+        const { runAlertGuardCheck } = require('../scheduler/alertGuard');
+        const isGlobalDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
+        const dryRun = isGlobalDryRun
+            ? true
+            : (req.body?.dryRun !== undefined ? Boolean(req.body.dryRun) : true);
+
+        const stats = await runAlertGuardCheck({
+            targetFarmerId: req.farmerId,
+            allowControlledDispatch: !isGlobalDryRun && !dryRun,
+            cropDryRun: dryRun,
+            skipWeatherAlerts: true
+        });
+        return res.json({
+            success: true,
+            dryRun,
+            checked: stats.checked,
+            skipped: stats.skipped,
+            cropAlertsEvaluated: stats.cropAlertsEvaluated,
+            cropAlertsTriggered: stats.cropAlertsTriggered,
+            cropAlertsSuppressed: stats.cropAlertsSuppressed,
+            cropSkippedNoCrops: stats.cropSkippedNoCrops,
+            errors: stats.errors,
+            cropResults: stats.cropResults || []
+        });
+    } catch (err) {
+        console.error('Controlled self crop eval error:', err.message);
+        return res.status(500).json({ success: false, error: 'Failed to evaluate crop alerts for your farm.' });
     }
 });
 

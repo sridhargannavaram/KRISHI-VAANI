@@ -292,6 +292,8 @@ class KrishiNotificationClient {
         this.lastError = null;
         this.previousFocusedElement = null;
         this.currentFarmerId = null;
+        this._tokenInFlightPromise = null;
+        this._tokenInFlightFarmerId = null;
     }
 
     getFarmerId() {
@@ -321,6 +323,8 @@ class KrishiNotificationClient {
         this.notifications = [];
         this.currentFarmerId = null;
         this.currentFCMToken = null;
+        this._tokenInFlightPromise = null;
+        this._tokenInFlightFarmerId = null;
         this.lastError = null;
         this.isLoading = false;
         this.closeNotificationCenter();
@@ -460,10 +464,8 @@ class KrishiNotificationClient {
             this.renderModalContent();
 
             if (permission === 'granted') {
+                this._wantEnableToast = true;
                 const tokenResult = await this.obtainAndRegisterToken();
-                if (typeof showNotification === 'function') {
-                    showNotification('✅ Live alerts enabled!', 'success');
-                }
                 return tokenResult;
             }
             return { success: false, reason: permission };
@@ -471,6 +473,10 @@ class KrishiNotificationClient {
             console.error('Permission Request Error:', error);
             return { success: false, error: error.message };
         }
+    }
+
+    async requestPushPermission() {
+        return await this.requestPermissionAndRegister();
     }
 
     async obtainAndRegisterToken() {
@@ -486,34 +492,67 @@ class KrishiNotificationClient {
         }
         this.currentFarmerId = fid;
 
-        try {
-            const activeSw = this.swRegistration || (await navigator.serviceWorker.ready);
-            const token = await this.messaging.getToken({
-                vapidKey: this.config.vapidKey,
-                serviceWorkerRegistration: activeSw
-            });
-            if (!token) return { success: false, reason: 'No token returned' };
-
-            this.currentFCMToken = token;
-            const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
-            const response = await fetchFn('/api/notifications/register-device', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fcmToken: token,
-                    deviceType: 'web',
-                    browserInfo: navigator.userAgent
-                })
-            });
-
-            if (response.ok) {
-                sessionStorage.setItem(`krishi_notif_${fid}_fcm_registered`, 'true');
-                return { success: true, token };
-            }
-            return { success: false, reason: 'Backend registration failed' };
-        } catch (error) {
-            return { success: false, error: error.message };
+        if (this._tokenInFlightPromise && this._tokenInFlightFarmerId === fid) {
+            return await this._tokenInFlightPromise;
         }
+
+        const storageTokKey = `krishi_notif_${fid}_last_fcm_token`;
+        this._tokenInFlightFarmerId = fid;
+        this._tokenInFlightPromise = (async () => {
+            try {
+                const activeSw = this.swRegistration || (await navigator.serviceWorker.ready);
+                const token = await this.messaging.getToken({
+                    vapidKey: this.config.vapidKey,
+                    serviceWorkerRegistration: activeSw
+                });
+                if (!token) return { success: false, reason: 'No token returned' };
+
+                let previousToken = this.currentFCMToken || null;
+                try {
+                    const storedPrev = localStorage.getItem(storageTokKey);
+                    if (storedPrev && storedPrev !== token) {
+                        previousToken = storedPrev;
+                    }
+                } catch (_) {}
+
+                this.currentFCMToken = token;
+                const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
+                const response = await fetchFn('/api/notifications/register-device', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fcmToken: token,
+                        previousToken: (previousToken && previousToken !== token) ? previousToken : undefined,
+                        deviceType: 'web',
+                        browserInfo: navigator.userAgent
+                    })
+                });
+
+                if (response.ok) {
+                    sessionStorage.setItem(`krishi_notif_${fid}_fcm_registered`, 'true');
+                    try { localStorage.setItem(storageTokKey, token); } catch (_) {}
+                    if (this._wantEnableToast) {
+                        this._wantEnableToast = false;
+                        const enabledMsg = '✅ Live alerts enabled!';
+                        if (typeof showNotification === 'function') {
+                            showNotification(enabledMsg, 'success');
+                        } else {
+                            this.showInAppToast({ title: 'Krishi Vaani', body: enabledMsg, priority: 'LOW', toastType: 'success' });
+                        }
+                    }
+                    return { success: true, token };
+                }
+                return { success: false, reason: 'Backend registration failed' };
+            } catch (error) {
+                return { success: false, error: error.message };
+            } finally {
+                if (this._tokenInFlightFarmerId === fid) {
+                    this._tokenInFlightPromise = null;
+                }
+            }
+        })();
+
+        return await this._tokenInFlightPromise;
     }
 
     async syncTokenSilently() {
@@ -522,14 +561,96 @@ class KrishiNotificationClient {
         await this.obtainAndRegisterToken();
     }
 
+    showInAppToast({ title = '🌾 Krishi Vaani Alert', body = '', priority = 'MEDIUM', toastType = 'info', actionUrl = null, notificationId = null } = {}) {
+        try {
+            this.injectStyles();
+            let container = document.getElementById('krishiFgToastContainer');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'krishiFgToastContainer';
+                container.className = 'krishi-fg-toast-container';
+                container.setAttribute('aria-live', 'polite');
+                document.body.appendChild(container);
+            }
+
+            const pUpper = String(priority || 'MEDIUM').toUpperCase();
+            const toneClass = toastType === 'success'
+                ? 'is-success'
+                : (toastType === 'warning' ? 'is-warning' : (pUpper === 'CRITICAL' || pUpper === 'HIGH' ? 'is-urgent' : 'is-info'));
+
+            const toast = document.createElement('div');
+            toast.className = `krishi-fg-toast ${toneClass}`;
+            toast.setAttribute('role', 'status');
+
+            const bodyRow = document.createElement('div');
+            bodyRow.className = 'krishi-fg-toast-main';
+            const titleEl = document.createElement('div');
+            titleEl.className = 'krishi-fg-toast-title';
+            titleEl.textContent = title || '🌾 Krishi Vaani Alert';
+            const msgEl = document.createElement('div');
+            msgEl.className = 'krishi-fg-toast-body';
+            msgEl.textContent = body || '';
+            bodyRow.appendChild(titleEl);
+            if (body) bodyRow.appendChild(msgEl);
+
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'krishi-fg-toast-close';
+            closeBtn.setAttribute('aria-label', 'Dismiss notification');
+            closeBtn.innerHTML = '&times;';
+
+            const removeToast = () => {
+                toast.classList.remove('is-visible');
+                setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 200);
+            };
+            closeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeToast();
+            });
+
+            if (actionUrl && actionUrl !== '#' && actionUrl !== 'javascript:void(0)') {
+                toast.classList.add('is-clickable');
+                toast.addEventListener('click', async () => {
+                    if (notificationId) {
+                        try {
+                            const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
+                            await fetchFn(`/api/notifications/${notificationId}/read`, { method: 'PATCH' });
+                            this.fetchUnreadCount();
+                        } catch (_) {}
+                    }
+                    const target = this.resolveActionUrlForCurrentOrigin(actionUrl);
+                    removeToast();
+                    window.location.href = target;
+                });
+            }
+
+            toast.appendChild(bodyRow);
+            toast.appendChild(closeBtn);
+            container.appendChild(toast);
+            void toast.offsetWidth;
+            toast.classList.add('is-visible');
+
+            const autoHideMs = pUpper === 'CRITICAL' ? 12000 : 7500;
+            setTimeout(removeToast, autoHideMs);
+            return toast;
+        } catch (err) {
+            console.warn('Toast render notice:', err.message);
+            return null;
+        }
+    }
+
     handleForegroundMessage(payload) {
         const title = payload.notification?.title || payload.data?.title || '🌾 Krishi Vaani Alert';
         const body = payload.notification?.body || payload.data?.body || payload.data?.message || '';
         const priority = payload.data?.priority || 'MEDIUM';
+        const actionUrl = payload.data?.actionUrl || '/dashboard.html';
+        const notificationId = payload.data?.notificationId || null;
 
         if (typeof showNotification === 'function') {
             const toastType = (priority === 'CRITICAL' || priority === 'HIGH') ? 'error' : 'info';
             showNotification(`🔔 ${title}: ${body}`, toastType);
+        } else {
+            this.showInAppToast({ title, body, priority, actionUrl, notificationId });
         }
 
         this.fetchUnreadCount();
@@ -1122,6 +1243,62 @@ class KrishiNotificationClient {
                     padding: 0.95rem;
                 }
             }
+
+            /* Foreground Push Toast Banner */
+            .krishi-fg-toast-container {
+                position: fixed;
+                top: 76px;
+                right: 16px;
+                z-index: 100001;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                max-width: min(390px, calc(100vw - 32px));
+                pointer-events: none;
+            }
+            .krishi-fg-toast {
+                pointer-events: auto;
+                display: flex;
+                align-items: flex-start;
+                gap: 10px;
+                background: var(--notif-panel-bg);
+                color: var(--notif-text);
+                border: 1px solid var(--notif-border);
+                border-left: 4px solid var(--notif-primary);
+                border-radius: 12px;
+                padding: 12px 14px;
+                box-shadow: var(--notif-shadow);
+                opacity: 0;
+                transform: translateY(-10px);
+                transition: opacity 0.2s ease, transform 0.2s ease;
+            }
+            .krishi-fg-toast.is-visible {
+                opacity: 1;
+                transform: translateY(0);
+            }
+            .krishi-fg-toast.is-urgent { border-left-color: var(--notif-critical); }
+            .krishi-fg-toast.is-warning { border-left-color: var(--notif-warning); }
+            .krishi-fg-toast.is-info { border-left-color: var(--notif-advisory); }
+            .krishi-fg-toast.is-clickable { cursor: pointer; }
+            .krishi-fg-toast-main { flex: 1; min-width: 0; }
+            .krishi-fg-toast-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 3px; word-break: break-word; }
+            .krishi-fg-toast-body { font-size: 0.82rem; color: var(--notif-subtext); line-height: 1.38; word-break: break-word; }
+            .krishi-fg-toast-close {
+                background: transparent;
+                border: none;
+                color: var(--notif-subtext);
+                font-size: 1.15rem;
+                line-height: 1;
+                cursor: pointer;
+                padding: 2px 4px;
+            }
+            @media (max-width: 640px) {
+                .krishi-fg-toast-container {
+                    right: 12px;
+                    left: 12px;
+                    max-width: none;
+                }
+            }
         `;
         document.head.appendChild(style);
     }
@@ -1168,14 +1345,14 @@ class KrishiNotificationClient {
         );
         if (focusables.length === 0) return;
 
+        const firstEl = focusables[0];
+        const lastEl = focusables[focusables.length - 1];
+
         if (!modal.contains(document.activeElement)) {
             firstEl.focus();
             e.preventDefault();
             return;
         }
-
-        const firstEl = focusables[0];
-        const lastEl = focusables[focusables.length - 1];
 
         if (e.shiftKey) {
             if (document.activeElement === firstEl) {
@@ -1197,8 +1374,11 @@ class KrishiNotificationClient {
         if (window.__redirectingToLogin) return;
         const authToken = localStorage.getItem('token');
         if (!authToken) {
+            const signInMsg = 'Please sign in to view your alert history.';
             if (typeof showNotification === 'function') {
-                showNotification('Please sign in to view your alert history.', 'warning');
+                showNotification(signInMsg, 'warning');
+            } else {
+                this.showInAppToast({ title: 'Krishi Vaani', body: signInMsg, toastType: 'warning' });
             }
             return;
         }
@@ -1241,7 +1421,7 @@ class KrishiNotificationClient {
     // -------------------------------------------------------------
     // 6. Fetching & Grouping Alerts
     // -------------------------------------------------------------
-    async fetchNotifications() {
+    async fetchNotifications(append = false) {
         const currentFid = this.getFarmerId();
         if (this.currentFarmerId && this.currentFarmerId !== currentFid) {
             this.clearUserState();
@@ -1250,17 +1430,27 @@ class KrishiNotificationClient {
 
         this.isLoading = true;
         this.lastError = null;
+        const offset = append ? this.notifications.length : 0;
 
         try {
             const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
-            const res = await fetchFn('/api/notifications/history?limit=100');
+            const res = await fetchFn(`/api/notifications/history?limit=100&offset=${offset}`);
             if (res.status === 401) {
                 this.clearUserState();
                 return;
             }
             if (!res.ok) throw new Error('Failed to load alert history');
             const data = await res.json();
-            this.notifications = Array.isArray(data.notifications) ? data.notifications : [];
+            const fetched = Array.isArray(data.notifications) ? data.notifications : [];
+            if (append) {
+                const seen = new Set(this.notifications.map(n => n.id));
+                fetched.forEach(n => { if (!seen.has(n.id)) this.notifications.push(n); });
+            } else {
+                this.notifications = fetched;
+            }
+            this.serverHasMore = Boolean(data.hasMore);
+            this.serverTotalCount = data.totalCount != null ? Number(data.totalCount) : this.notifications.length;
+            this.serverUnreadCount = data.unreadCount != null ? Number(data.unreadCount) : this.notifications.filter(n => !n.isRead).length;
             this.isLoading = false;
             this.renderModalContent();
             this.fetchUnreadCount();
@@ -1283,23 +1473,41 @@ class KrishiNotificationClient {
         }
     }
 
+    resolveActionUrlForCurrentOrigin(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') return '/dashboard.html';
+        const trimmed = rawUrl.trim();
+        if (trimmed.startsWith('/')) return trimmed;
+        try {
+            const parsed = new URL(trimmed);
+            if (parsed.origin !== window.location.origin) {
+                return parsed.pathname + parsed.search + parsed.hash;
+            }
+            return parsed.href;
+        } catch (_) {
+            return '/' + trimmed.replace(/^\/+/, '');
+        }
+    }
+
     async handleGroupCardClick(group) {
         if (!group || !group.items || group.items.length === 0) return;
         const unreadItems = group.items.filter(i => !i.isRead);
 
         if (unreadItems.length > 0) {
             const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
-            for (const item of unreadItems) {
-                fetchFn(`/api/notifications/${item.id}/read`, { method: 'PATCH' }).catch(() => {});
-                item.isRead = true;
-            }
+            await Promise.all(unreadItems.map(async (item) => {
+                try {
+                    await fetchFn(`/api/notifications/${item.id}/read`, { method: 'PATCH' });
+                    item.isRead = true;
+                } catch (_) {}
+            }));
             this.fetchUnreadCount();
         }
 
-        const actionUrl = group.latest.actionUrl;
-        if (actionUrl && actionUrl !== '#' && actionUrl !== 'javascript:void(0)') {
+        const rawAction = group.latest.actionUrl;
+        if (rawAction && rawAction !== '#' && rawAction !== 'javascript:void(0)') {
+            const safeTarget = this.resolveActionUrlForCurrentOrigin(rawAction);
             this.closeNotificationCenter();
-            window.location.href = actionUrl;
+            window.location.href = safeTarget;
         } else {
             this.renderModalContent();
         }
@@ -1352,7 +1560,9 @@ class KrishiNotificationClient {
         if (!modal) return;
 
         const lang = this.getLang();
-        const unreadCount = this.notifications.filter(n => !n.isRead).length;
+        const unreadCount = (this.serverUnreadCount !== undefined && this.activeFilter === 'ALL')
+            ? Math.max(this.serverUnreadCount, this.notifications.filter(n => !n.isRead).length)
+            : this.notifications.filter(n => !n.isRead).length;
 
         // Determine Push Status
         const pushSupported = 'Notification' in window;
@@ -1373,7 +1583,7 @@ class KrishiNotificationClient {
 
         const grouped = this.groupNotifications(filtered);
         const paginated = grouped.slice(0, this.currentPage * this.pageSize);
-        const hasMore = grouped.length > paginated.length;
+        const hasMore = grouped.length > paginated.length || Boolean(this.serverHasMore && this.activeFilter === 'ALL');
 
         // 1. Header HTML
         const headerHtml = `
@@ -1476,12 +1686,16 @@ class KrishiNotificationClient {
                 </div>
             `;
         } else if (paginated.length === 0) {
+            const filterHint = (this.activeFilter !== 'ALL' && this.notifications.length > 0)
+                ? `<button type="button" class="notif-btn-primary" style="margin-top:0.75rem;" onclick="krishiFCM.setFilter('ALL')">${safeEscape(this.t('all'))}</button>`
+                : '';
             bodyHtml = `
                 <div class="notif-body-list">
                     <div class="notif-empty-state">
                         <i class="fas fa-bell-slash notif-empty-icon"></i>
                         <div class="notif-empty-title" id="notifEmptyStateTitle">${safeEscape(this.t('emptyTitle') || this.t('noAlerts'))}</div>
                         <div class="notif-empty-sub" id="notifEmptyStateSub">${safeEscape(this.t('emptySub') || this.t('noAlertsSub'))}</div>
+                        ${filterHint}
                     </div>
                 </div>
             `;
@@ -1578,7 +1792,11 @@ class KrishiNotificationClient {
         this.renderModalContent();
     }
 
-    loadMore() {
+    async loadMore() {
+        const grouped = this.groupNotifications(this.notifications);
+        if (this.serverHasMore && this.currentPage * this.pageSize >= grouped.length && this.activeFilter === 'ALL') {
+            await this.fetchNotifications(true);
+        }
         this.currentPage++;
         this.renderModalContent();
     }

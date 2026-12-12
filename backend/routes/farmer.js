@@ -459,18 +459,32 @@ router.put('/alerts/:id', requireFarmerAuth, async (req, res) => {
             
             if (notificationService) {
                 try {
-                    await notificationService.recordNotification({
-                        farmerId: farmer.id,
+                    const notifRes = await notificationService.sendSmartNotification(farmer.id, {
                         title: 'Krishi Vaani Instant Weather Alert',
                         message: fullMessage,
                         type: 'WEATHER',
-                        priority: isRaining ? 'HIGH' : 'MEDIUM'
+                        priority: isRaining ? 'HIGH' : 'MEDIUM',
+                        source: 'FARMER_CHECK',
+                        actionUrl: '/alert-guard.html',
+                        metadata: {
+                            temp: currentTemp,
+                            humidity: currentHumidity,
+                            wind: currentWind,
+                            isRaining,
+                            district: farmer.district || farmer.city || ''
+                        },
+                        preventSpamHours: 1
                     });
-                    smsStatus = 'delivered_in_app';
-                    callStatus = 'push_delivered';
+                    if (notifRes?.suppressed) {
+                        smsStatus = 'suppressed_by_preferences';
+                        callStatus = 'suppressed';
+                    } else {
+                        smsStatus = 'delivered_in_app';
+                        callStatus = (notifRes?.fcm?.sent && notifRes.fcm.successfulTokens > 0) ? 'push_delivered' : 'in_app_only';
+                    }
                 } catch (notifErr) {
-                    smsStatus = 'notification_recorded';
-                    callStatus = 'notification_recorded';
+                    smsStatus = 'notification_error';
+                    callStatus = 'notification_error';
                 }
             }
             
@@ -538,18 +552,32 @@ const handleCheckInstant = async (req, res) => {
 
             if (notificationService) {
                 try {
-                    await notificationService.recordNotification({
-                        farmerId: farmer.id,
+                    const notifRes = await notificationService.sendSmartNotification(farmer.id, {
                         title: 'Krishi Vaani Instant Weather Alert',
                         message: fullMessage,
                         type: 'WEATHER',
-                        priority: isRaining ? 'HIGH' : 'MEDIUM'
+                        priority: isRaining ? 'HIGH' : 'MEDIUM',
+                        source: 'FARMER_CHECK',
+                        actionUrl: '/alert-guard.html',
+                        metadata: {
+                            temp: currentTemp,
+                            humidity: currentHumidity,
+                            wind: currentWind,
+                            isRaining,
+                            district: farmer.district || farmer.city || ''
+                        },
+                        preventSpamHours: 1
                     });
-                    smsStatus = 'delivered_in_app';
-                    callStatus = 'push_delivered';
+                    if (notifRes?.suppressed) {
+                        smsStatus = 'suppressed_by_preferences';
+                        callStatus = 'suppressed';
+                    } else {
+                        smsStatus = 'delivered_in_app';
+                        callStatus = (notifRes?.fcm?.sent && notifRes.fcm.successfulTokens > 0) ? 'push_delivered' : 'in_app_only';
+                    }
                 } catch (notifErr) {
-                    smsStatus = 'notification_recorded';
-                    callStatus = 'notification_recorded';
+                    smsStatus = 'notification_error';
+                    callStatus = 'notification_error';
                 }
             }
 

@@ -1,18 +1,28 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const { runAlertGuardCheck } = require('../scheduler/alertGuard');
 
-// Helper middleware to strictly verify CRON_SECRET
+// Helper middleware to strictly verify CRON_SECRET using constant-time comparison
 function verifyCronSecret(req, res, next) {
     const authHeader = req.headers['authorization'];
     const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
     const providedSecret = bearerToken || req.headers['x-cron-secret'];
 
     const cronSecret = process.env.CRON_SECRET;
-    if (!cronSecret || providedSecret !== cronSecret) {
-        return res.status(401).json({ 
-            success: false, 
-            error: 'Unauthorized: Valid CRON_SECRET is required to trigger cron tasks.' 
+    if (!cronSecret || !providedSecret) {
+        return res.status(401).json({
+            success: false,
+            error: 'Unauthorized: Valid CRON_SECRET is required to trigger cron tasks.'
+        });
+    }
+
+    const a = Buffer.from(String(providedSecret), 'utf8');
+    const b = Buffer.from(String(cronSecret), 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+        return res.status(401).json({
+            success: false,
+            error: 'Unauthorized: Valid CRON_SECRET is required to trigger cron tasks.'
         });
     }
     next();
