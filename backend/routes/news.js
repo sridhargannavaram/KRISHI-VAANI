@@ -5,84 +5,7 @@ const { query } = require('../config/db');
 
 // In-memory cache for news: { [cacheKey]: { data: [...], timestamp: number } }
 const newsCache = new Map();
-const newsFallbackStore = new Map(); // Persistent fallback store for rate-limit resilience
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes cache for rolling freshness
-
-// Pre-seed verified genuine news snapshots for rate-limit resilience
-const INITIAL_VERIFIED_NEWS = [
-    {
-        title: "Indian wheat body urges FSSAI to issue crop-specific risk-based sampling guidelines",
-        description: "The Roller Flour Millers Federation of India has urged food safety regulator FSSAI to establish scientific sampling standards for domestic wheat arrivals.",
-        url: "https://www.thehindubusinessline.com/economy/agri-business/indian-wheat-body-urges-fssai-to-issue-crop-specific-risk-based-sampling-and-testing-guidelines/article71389719.ece",
-        urlToImage: "https://bl-i.thgim.com/public/incoming/8k5o9j/article71389718.ece/alternates/LANDSCAPE_1200/Wheat%20Stock%20Limit.jpg",
-        publishedAt: new Date(Date.now() - 4 * 3600 * 1000).toISOString(),
-        source: { name: "The HinduBusinessLine" },
-        category: "crops"
-    },
-    {
-        title: "Indian Agriculture Minister asks ICAR to tackle onion price gap",
-        description: "Union Minister Shivraj Singh Chouhan directed ICAR scientists to focus on post-harvest storage technologies to reduce volatility in retail onion prices.",
-        url: "https://economictimes.indiatimes.com/news/economy/agriculture/agriculture-minister-asks-icar-to-tackle-onion-price-gap/articleshow/133526685.cms",
-        urlToImage: "https://img.etimg.com/thumb/msid-133526702,width-1200,height-900,resizemode-4,imgsize-48482/onion-prices.jpg",
-        publishedAt: new Date(Date.now() - 12 * 3600 * 1000).toISOString(),
-        source: { name: "The Economic Times" },
-        category: "crops"
-    },
-    {
-        title: "Monsoon covers 96% of normal Kharif area as sowing window closes",
-        description: "With revival of monsoon showers across Central and Southern India, Kharif crop acreage has reached normal levels across major agrarian states.",
-        url: "https://www.thehindubusinessline.com/economy/agri-business/indian-farmers-cover-96-of-the-normal-kharif-area-as-planting-window-closes/article71385157.ece",
-        urlToImage: "https://bl-i.thgim.com/public/incoming/gehngw/article71385156.ece/alternates/LANDSCAPE_1200/Kharif_Sowing.jpg",
-        publishedAt: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
-        source: { name: "The HinduBusinessLine" },
-        category: "weather"
-    },
-    {
-        title: "ICAR registers 16 new breeds of indigenous livestock including four cattle varieties",
-        description: "Indian Council of Agricultural Research has officially notified new climate-resilient indigenous breeds to support dairy farmers.",
-        url: "https://timesofindia.indiatimes.com/india/icar-registers-16-new-breeds-of-indigenous-animals-including-four-cattle/articleshow/133442828.cms",
-        urlToImage: "https://static.toiimg.com/thumb/msid-133442840,width-1070,height-580,imgsize-12345/cattle.jpg",
-        publishedAt: new Date(Date.now() - 48 * 3600 * 1000).toISOString(),
-        source: { name: "The Times of India" },
-        category: "technology"
-    }
-];
-
-const INITIAL_VERIFIED_SCHEMES = [
-    {
-        title: "Modi Cabinet decisions on PM-Kisan extension and agricultural credit support",
-        description: "Union Cabinet chaired by Prime Minister approved continuation of central sector farm support schemes with enhanced allocation for infrastructure fund.",
-        url: "https://economictimes.indiatimes.com/news/economy/agriculture/modi-hails-cabinet-decisions-on-pm-kisan-extension/articleshow/133475797.cms",
-        urlToImage: "https://img.etimg.com/thumb/msid-133475794,width-1200,height-900,resizemode-4/modi-cabinet.jpg",
-        publishedAt: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString(),
-        source: { name: "The Economic Times" },
-        category: "schemes"
-    },
-    {
-        title: "Government in talks with banks to reduce Kisan Credit Card interest subvention friction",
-        description: "Department of Agriculture is coordinating with public sector lenders to streamline digital sanction of Kisan Credit Cards for small and marginal farmers.",
-        url: "https://economictimes.indiatimes.com/news/economy/agriculture/kisan-credit-card-subvention/articleshow/133493687.cms",
-        urlToImage: "https://img.etimg.com/thumb/msid-133493810,width-1200,height-900/kcc-loan.jpg",
-        publishedAt: new Date(Date.now() - 10 * 24 * 3600 * 1000).toISOString(),
-        source: { name: "The Economic Times" },
-        category: "schemes"
-    },
-    {
-        title: "Cabinet increases fertilizer subsidy allocations to ensure uninterrupted supply for Rabi season",
-        description: "Cabinet Committee on Economic Affairs approved revised Nutrient Based Subsidy (NBS) rates for P&K fertilizers for the upcoming season.",
-        url: "https://www.business-standard.com/markets/news/fertiliser-stocks-jump-as-supply-strengthens/126082500355_1.html",
-        urlToImage: "https://bsmedia.business-standard.com/_media/bs/img/article/2026/fertilizer.jpg",
-        publishedAt: new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString(),
-        source: { name: "Business Standard" },
-        category: "schemes"
-    }
-];
-
-newsFallbackStore.set('all', [...INITIAL_VERIFIED_NEWS, ...INITIAL_VERIFIED_SCHEMES]);
-newsFallbackStore.set('crops', INITIAL_VERIFIED_NEWS.filter(n => n.category === 'crops'));
-newsFallbackStore.set('weather', INITIAL_VERIFIED_NEWS.filter(n => n.category === 'weather'));
-newsFallbackStore.set('technology', INITIAL_VERIFIED_NEWS.filter(n => n.category === 'technology'));
-newsFallbackStore.set('schemes', INITIAL_VERIFIED_SCHEMES);
 
 // Targeted NewsAPI queries per category
 // General news: 5-day rolling window
@@ -266,7 +189,9 @@ function isDuplicate(title, url, seenTitles, seenUrls, seenTokenSets) {
 function fetchSingleQuery(query, lang = 'en', fromDays = 5, pageSize = 100) {
     return new Promise((resolve) => {
         const apiKey = process.env.NEWS_API_KEY;
-        if (!apiKey) return resolve([]);
+        if (!apiKey) {
+            return resolve({ ok: false, statusCode: 503, error: 'News service is temporarily unconfigured.', articles: [] });
+        }
 
         const fromDate = new Date(Date.now() - fromDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
         const apiLang = lang === 'hi' ? 'hi' : 'en';
@@ -281,23 +206,35 @@ function fetchSingleQuery(query, lang = 'en', fromDays = 5, pageSize = 100) {
             res.on('end', () => {
                 try {
                     const parsed = JSON.parse(data);
-                    if (parsed.status === 'ok' && Array.isArray(parsed.articles)) {
-                        resolve(parsed.articles);
+                    if (res.statusCode >= 200 && res.statusCode < 300 && parsed.status === 'ok' && Array.isArray(parsed.articles)) {
+                        resolve({ ok: true, statusCode: res.statusCode, articles: parsed.articles });
                     } else {
-                        resolve([]);
+                        resolve({
+                            ok: false,
+                            statusCode: res.statusCode || 502,
+                            error: parsed.message || parsed.code || `Upstream HTTP ${res.statusCode || 502}`,
+                            articles: []
+                        });
                     }
                 } catch (e) {
-                    resolve([]);
+                    resolve({
+                        ok: false,
+                        statusCode: res.statusCode || 502,
+                        error: 'Invalid upstream response from news provider.',
+                        articles: []
+                    });
                 }
             });
         });
 
         req.on('timeout', () => {
             req.destroy();
-            resolve([]);
+            resolve({ ok: false, statusCode: 504, error: 'News provider request timed out.', articles: [] });
         });
 
-        req.on('error', () => resolve([]));
+        req.on('error', (err) => {
+            resolve({ ok: false, statusCode: 502, error: err?.message || 'Unable to reach news provider.', articles: [] });
+        });
     });
 }
 
@@ -306,23 +243,29 @@ function fetchSingleQuery(query, lang = 'en', fromDays = 5, pageSize = 100) {
 async function fetchCategoryArticles(category, lang = 'en') {
     const queries = CATEGORY_QUERIES[category] || CATEGORY_QUERIES.all;
     const fromDays = (category === 'schemes') ? 30 : 5;
-    
+
     // Fetch NewsAPI in parallel
-    const rawArrays = await Promise.all(
+    const results = await Promise.all(
         queries.map(q => fetchSingleQuery(q, lang, fromDays, 100))
     );
 
-    let combined = rawArrays.flat();
+    let combined = results.flatMap(r => r.articles || []);
+    const anyPrimarySuccess = results.some(r => r.ok);
+    const firstError = results.find(r => !r.ok)?.error || null;
 
-    // If Hindi was requested but returned low results, supplement with English
-    if (lang === 'hi' && combined.length < 5) {
-        const enArrays = await Promise.all(
+    // If Hindi was requested cleanly but returned low results, supplement with English
+    if (lang === 'hi' && anyPrimarySuccess && combined.length < 5) {
+        const enResults = await Promise.all(
             queries.map(q => fetchSingleQuery(q, 'en', fromDays, 100))
         );
-        combined = [...combined, ...enArrays.flat()];
+        combined = [...combined, ...enResults.flatMap(r => r.articles || [])];
     }
 
-    return combined;
+    return {
+        articles: combined,
+        upstreamFailed: !anyPrimarySuccess,
+        error: firstError
+    };
 }
 
 // Process NewsAPI articles into clean, strictly filtered, sorted, deduplicated items
@@ -414,11 +357,12 @@ function filterActiveRollingWindow(articles, maxAgeDays = 5.0) {
     return articles
         .map(a => {
             const pubDate = new Date(a.publishedAt);
+            if (Number.isNaN(pubDate.getTime())) return null;
             const ageHours = (now - pubDate) / (1000 * 60 * 60);
             const ageDays = ageHours / 24;
             return { ...a, ageHours, ageDays };
         })
-        .filter(a => a.ageDays <= maxAgeDays && a.ageHours >= -1)
+        .filter(a => a && a.ageDays <= maxAgeDays && a.ageHours >= -1)
         .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 }
 
@@ -429,6 +373,15 @@ router.get('/', async (req, res) => {
         const searchQuery = (req.query.search || req.query.q || '').trim().toLowerCase();
         const lang = (req.query.lang || 'en').toLowerCase();
         const maxAgeDays = (category === 'schemes') ? 30.0 : 5.0;
+
+        if (!process.env.NEWS_API_KEY) {
+            return res.status(503).json({
+                unavailable: true,
+                source: 'unavailable',
+                error: 'News service is temporarily unconfigured.',
+                articles: []
+            });
+        }
 
         const cacheKey = `${category}__${searchQuery}__${lang}`;
         const cached = newsCache.get(cacheKey);
@@ -456,15 +409,40 @@ router.get('/', async (req, res) => {
             }
         } catch (_) {}
 
-        if (!process.env.NEWS_API_KEY) {
-            if (cached && cached.data.length > 0) {
-                const rollingArticles = filterActiveRollingWindow(cached.data, maxAgeDays);
-                return res.json({ articles: rollingArticles, source: 'cache' });
+        const { articles: rawArticles, upstreamFailed, error: upstreamError } = await fetchCategoryArticles(category, lang);
+        if (upstreamFailed) {
+            const safeServerError = String(upstreamError || 'unknown_error').replace(/apiKey=[^&\s]+/gi, 'apiKey=[REDACTED]');
+            console.error('[Agri-News] Upstream fetch failed:', { category, lang, error: safeServerError });
+
+            if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
+                const rollingStale = filterActiveRollingWindow(cached.data, maxAgeDays);
+                if (rollingStale.length > 0) {
+                    return res.json({ articles: rollingStale, source: 'stale_cache' });
+                }
             }
-            return res.status(503).json({ error: 'News service is temporarily unconfigured.', articles: [] });
+
+            try {
+                const staleDbRes = await query(
+                    'SELECT payload FROM seasonal_cache WHERE key = $1 LIMIT 1',
+                    [`news_${cacheKey}`]
+                );
+                if (staleDbRes.rows[0]?.payload && Array.isArray(staleDbRes.rows[0].payload)) {
+                    const rollingStaleDb = filterActiveRollingWindow(staleDbRes.rows[0].payload, maxAgeDays);
+                    if (rollingStaleDb.length > 0) {
+                        newsCache.set(cacheKey, { data: rollingStaleDb, timestamp: 0 });
+                        return res.json({ articles: rollingStaleDb, source: 'stale_db_cache' });
+                    }
+                }
+            } catch (_) {}
+
+            return res.status(503).json({
+                unavailable: true,
+                source: 'unavailable',
+                error: 'Live agricultural news is currently unavailable.',
+                articles: []
+            });
         }
 
-        const rawArticles = await fetchCategoryArticles(category, lang);
         const articles = processArticles(rawArticles, category, searchQuery);
 
         // Cache the processed result if not empty
@@ -473,26 +451,12 @@ router.get('/', async (req, res) => {
                 data: articles,
                 timestamp: Date.now()
             });
-            newsFallbackStore.set(category, articles);
             query(
                 `INSERT INTO seasonal_cache (key, payload, expires_at)
                  VALUES ($1, $2::jsonb, NOW() + INTERVAL '15 minutes')
                  ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
                 [`news_${cacheKey}`, JSON.stringify(articles)]
             ).catch(() => {});
-        } else {
-            // Graceful fallback on rate limit or zero items
-            const fallbackList = newsFallbackStore.get(category) || newsFallbackStore.get('all') || [];
-            if (fallbackList.length > 0) {
-                const rollingArticles = filterActiveRollingWindow(fallbackList, maxAgeDays);
-                if (rollingArticles.length > 0) {
-                    return res.json({ articles: rollingArticles, source: 'resilient_fallback' });
-                }
-            }
-            if (cached && cached.data.length > 0) {
-                const rollingArticles = filterActiveRollingWindow(cached.data, maxAgeDays);
-                return res.json({ articles: rollingArticles, source: 'stale_cache' });
-            }
         }
 
         res.json({
@@ -501,7 +465,12 @@ router.get('/', async (req, res) => {
         });
     } catch (error) {
         console.error('Agri-News Error:', error.message);
-        res.status(500).json({ error: 'Failed to fetch agricultural news', articles: [] });
+        res.status(500).json({
+            unavailable: true,
+            source: 'unavailable',
+            error: 'Live agricultural news is currently unavailable.',
+            articles: []
+        });
     }
 });
 

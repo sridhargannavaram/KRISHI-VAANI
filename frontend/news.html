@@ -724,7 +724,7 @@
                             <div class="news-desc">${escapeHtml(article.description || 'Read more for agricultural details.')}</div>
                             <div class="news-meta">
                                 <span class="news-source"><i class="fas fa-newspaper" style="color: var(--primary); margin-right: 3px;"></i> ${escapeHtml(source)}</span>
-                                <span title="${dateFormatted}"><i class="far fa-clock" style="margin-right: 3px;"></i> ${timeAgo}</span>
+                                ${timeAgo ? `<span title="${escapeHtml(dateFormatted)}"><i class="far fa-clock" style="margin-right: 3px;"></i> ${escapeHtml(timeAgo)}</span>` : ''}
                             </div>
                             <div class="news-card-actions">
                                 <a href="${escapeHtml(safeArticleUrl)}" target="_blank" rel="noopener noreferrer" class="read-more-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${readMoreText}</a>
@@ -755,8 +755,11 @@
             const newsBox = document.getElementById('newsBox');
             const loadingText = typeof t === 'function' ? t('news_loading') : 'Loading farmer news...';
             const failedText = typeof t === 'function' ? t('news_failed') : 'Failed to load news. Please try again later.';
+            const unavailableText = typeof t === 'function'
+                ? t('news_unavailable', failedText)
+                : 'Live agricultural news is currently unavailable. Please try again later.';
 
-            newsBox.innerHTML = `<p style="text-align: center; grid-column: 1 / -1; padding: 2.5rem 1rem; color: var(--text-secondary);"><i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.6rem; margin-bottom: 0.6rem;"></i><br>${loadingText}</p>`;
+            newsBox.innerHTML = `<p style="text-align: center; grid-column: 1 / -1; padding: 2.5rem 1rem; color: var(--text-secondary);"><i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.6rem; margin-bottom: 0.6rem;"></i><br>${escapeHtml(loadingText)}</p>`;
 
             try {
                 const currentLang = typeof getAppLanguage === 'function' ? getAppLanguage() : 'en';
@@ -766,10 +769,21 @@
                 }
 
                 const res = await fetch(url);
-                const data = await res.json();
+                let data = {};
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    data = {};
+                }
+                if (!res.ok || data.unavailable || data.source === 'unavailable') {
+                    latestFetchedArticles = [];
+                    newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-newspaper" style="font-size: 1.8rem; color: #f59e0b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: var(--text-primary);">${escapeHtml(unavailableText)}</p></div>`;
+                    return;
+                }
                 renderNewsArticles(data.articles || []);
             } catch(e) {
-                newsBox.innerHTML = `<p style="color:#ff6b6b; text-align: center; grid-column: 1 / -1; padding: 2rem;">${failedText}</p>`;
+                latestFetchedArticles = [];
+                newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-triangle-exclamation" style="font-size: 1.8rem; color: #ff6b6b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: #ff6b6b;">${escapeHtml(unavailableText || failedText)}</p></div>`;
             }
         }
 
@@ -785,6 +799,7 @@
         function getTimeAgo(dateStr) {
             const now = new Date();
             const then = new Date(dateStr);
+            if (Number.isNaN(then.getTime())) return '';
             const diff = Math.floor((now - then) / 1000);
             if (diff < 60) return 'Just now';
             if (diff < 3600) return `${Math.floor(diff/60)}m ago`;

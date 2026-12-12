@@ -186,6 +186,7 @@ const I18N_DICT = {
         dash_loading_news: "Loading verified agricultural news...",
         dash_no_news: "No agricultural news available at this time.",
         dash_failed_news: "Could not load news preview.",
+        dash_unavailable_news: "Live agricultural news is currently unavailable. Please try again later.",
         dash_today: "Today",
         dash_image_unavailable: "Image unavailable",
         dash_agri_news_source: "Agri News",
@@ -270,6 +271,7 @@ const I18N_DICT = {
         news_read_more: "Read Full Article",
         news_no_news: "No farmer news found for this category.",
         news_failed: "Failed to load news. Please try again later.",
+        news_unavailable: "Live agricultural news is currently unavailable. Please try again later.",
 
         // Common
         common_loading: "Loading...",
@@ -452,6 +454,7 @@ const I18N_DICT = {
         dash_loading_news: "ಕೃಷಿ ಸುದ್ದಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
         dash_no_news: "ಈ ಸಮಯದಲ್ಲಿ ಯಾವುದೇ ಕೃಷಿ ಸುದ್ದಿ ಲಭ್ಯವಿಲ್ಲ.",
         dash_failed_news: "ಸುದ್ದಿ ಮುನ್ನೋಟವನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.",
+        dash_unavailable_news: "ಪ್ರಸ್ತುತ ನೇರ ಕೃಷಿ ಸುದ್ದಿಗಳು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
         dash_today: "ಇಂದು",
         dash_image_unavailable: "ಚಿತ್ರ ಲಭ್ಯವಿಲ್ಲ",
         dash_agri_news_source: "ಕೃಷಿ ವಾರ್ತೆ",
@@ -536,6 +539,7 @@ const I18N_DICT = {
         news_read_more: "ಸಂಪೂರ್ಣ ಲೇಖನ ಓದಿ",
         news_no_news: "ಈ ವಿಭಾಗದಲ್ಲಿ ಯಾವುದೇ ಸುದ್ದಿ ಲಭ್ಯವಿಲ್ಲ.",
         news_failed: "ಸುದ್ದಿ ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ.",
+        news_unavailable: "ಪ್ರಸ್ತುತ ನೇರ ಕೃಷಿ ಸುದ್ದಿಗಳು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
 
         // Common
         common_loading: "ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
@@ -683,6 +687,7 @@ const I18N_DICT = {
         dash_loading_news: "வேளாண் செய்திகள் ஏற்றப்படுகின்றன...",
         dash_no_news: "தற்போது வேளாண் செய்திகள் எதுவும் கிடைக்கவில்லை.",
         dash_failed_news: "செய்தி முன்னோட்டத்தை ஏற்ற முடியவில்லை.",
+        dash_unavailable_news: "தற்போது நேரடி வேளாண் செய்திகள் கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
         dash_today: "இன்று",
         dash_image_unavailable: "படம் கிடைக்கவில்லை",
         dash_agri_news_source: "வேளாண் செய்தி",
@@ -767,6 +772,7 @@ const I18N_DICT = {
         news_read_more: "முழு செய்தியையும் படிக்கவும்",
         news_no_news: "இந்த பிரிவில் செய்திகள் எதுவும் இல்லை.",
         news_failed: "செய்திகளை ஏற்றுவதில் தோல்வி.",
+        news_unavailable: "தற்போது நேரடி வேளாண் செய்திகள் கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
 
         // Common
         common_loading: "ஏற்றுகிறது...",
@@ -909,6 +915,7 @@ const I18N_DICT = {
         dash_loading_news: "వ్యవసాయ వార్తలను లోడ్ చేస్తోంది...",
         dash_no_news: "ప్రస్తుతం వ్యవసాయ వార్తలు ఏవీ అందుబాటులో లేవు.",
         dash_failed_news: "వార్తల ప్రివ్యూను లోడ్ చేయడం సాధ్యం కాలేదు.",
+        dash_unavailable_news: "ప్రస్తుతం ప్రత్యక్ష వ్యవసాయ వార్తలు అందుబాటులో లేవు. దయచేసి కొంత సమయం తర్వాత మళ్లీ ప్రయత్నించండి.",
         dash_today: "ఈ రోజు",
         dash_image_unavailable: "చిత్రం అందుబాటులో లేదు",
         dash_agri_news_source: "వ్యవసాయ వార్తలు",
@@ -993,6 +1000,7 @@ const I18N_DICT = {
         news_read_more: "పూర్తి కథనాన్ని చదవండి",
         news_no_news: "ఈ విభాగంలో వార్తలు ఏవీ లేవు.",
         news_failed: "వార్తలను లోడ్ చేయడంలో విఫలమైంది.",
+        news_unavailable: "ప్రస్తుతం ప్రత్యక్ష వ్యవసాయ వార్తలు అందుబాటులో లేవు. దయచేసి కొంత సమయం తర్వాత మళ్లీ ప్రయత్నించండి.",
 
         // Common
         common_loading: "లోడ్ అవుతోంది...",
@@ -1140,6 +1148,7 @@ const I18N_DICT = {
         dash_loading_news: "കാർഷിക വാർത്തകൾ ലോഡ് ചെയ്യുന്നു...",
         dash_no_news: "നിലവിൽ കാർഷിക വാർത്തകൾ ലഭ്യമല്ല.",
         dash_failed_news: "വാർത്ത പ്രിവ്യൂ ലോഡ് ചെയ്യാനായില്ല.",
+        dash_unavailable_news: "തത്സമയ കാർഷിക വാർത്തകൾ നിലവിൽ ലഭ്യമല്ല. ദയവായി അൽപസമയത്തിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
         dash_today: "ഇന്ന്",
         dash_image_unavailable: "ചിത്രം ലഭ്യമല്ല",
         dash_agri_news_source: "കാർഷിക വാർത്ത",
@@ -1224,6 +1233,7 @@ const I18N_DICT = {
         news_read_more: "പൂർണ്ണ വിവരങ്ങൾ വായിക്കുക",
         news_no_news: "ഈ വിഭാഗത്തിൽ വാർത്തകളൊന്നും ലഭ്യമല്ല.",
         news_failed: "വാർത്തകൾ ലഭ്യമാക്കാൻ കഴിഞ്ഞില്ല.",
+        news_unavailable: "തത്സമയ കാർഷിക വാർത്തകൾ നിലവിൽ ലഭ്യമല്ല. ദയവായി അൽപസമയത്തിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.",
 
         // Common
         common_loading: "ലഭ്യമാക്കുന്നു...",
@@ -1366,6 +1376,7 @@ const I18N_DICT = {
         dash_loading_news: "कृषि समाचार लोड हो रहे हैं...",
         dash_no_news: "इस समय कोई कृषि समाचार उपलब्ध नहीं है।",
         dash_failed_news: "समाचार पूर्वावलोकन लोड नहीं हो सका।",
+        dash_unavailable_news: "लाइव कृषि समाचार इस समय उपलब्ध नहीं हैं। कृपया कुछ समय बाद पुनः प्रयास करें।",
         dash_today: "आज",
         dash_image_unavailable: "छवि उपलब्ध नहीं है",
         dash_agri_news_source: "कृषि समाचार",
@@ -1450,6 +1461,7 @@ const I18N_DICT = {
         news_read_more: "पूरा लेख पढ़ें",
         news_no_news: "इस श्रेणी के लिए कोई समाचार नहीं मिला।",
         news_failed: "समाचार लोड करने में विफल।",
+        news_unavailable: "लाइव कृषि समाचार इस समय उपलब्ध नहीं हैं। कृपया कुछ समय बाद पुनः प्रयास करें।",
 
         // Common
         common_loading: "लोड हो रहा है...",
@@ -1489,6 +1501,12 @@ const I18N_DICT = {
         dash_seasonal_title: "हंगामी पिके",
         dash_advisor_title: "AI कृषी सल्लागार",
         dash_recent_alerts: "अलीकडील हवामान सूचना",
+        dash_no_news: "या क्षणी कोणतीही कृषी बातमी उपलब्ध नाही.",
+        dash_failed_news: "बातम्यांचे पूर्वावलोकन लोड होऊ शकले नाही.",
+        dash_unavailable_news: "थेट कृषी बातम्या सध्या उपलब्ध नाहीत. कृपया काही वेळाने पुन्हा प्रयत्न करा.",
+        news_no_news: "या श्रेणीसाठी कोणतीही कृषी बातमी आढळली नाही.",
+        news_failed: "बातम्या लोड करण्यात अयशस्वी. कृपया नंतर पुन्हा प्रयत्न करा.",
+        news_unavailable: "थेट कृषी बातम्या सध्या उपलब्ध नाहीत. कृपया काही वेळाने पुन्हा प्रयत्न करा.",
         common_loading: "लोड होत आहे...",
         common_error: "त्रुटी",
         common_success: "यशस्वी",

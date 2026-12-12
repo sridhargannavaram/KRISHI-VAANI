@@ -7621,7 +7621,6 @@ async function openFarmerSettingsModal(e) {
                 return;
             }
 
-            const todayText = typeof t === 'function' ? t('dash_today', 'Today') : 'Today';
             const defaultSource = typeof t === 'function' ? t('dash_agri_news_source', 'Agri News') : 'Agri News';
             const imgUnavailable = typeof t === 'function' ? t('dash_image_unavailable', 'Image unavailable') : 'Image unavailable';
 
@@ -7630,7 +7629,8 @@ async function openFarmerSettingsModal(e) {
                     ? `<img src="${escapeHtml(art.urlToImage)}" width="200" height="120" loading="lazy" decoding="async" class="news-preview-img" alt="${escapeHtml(art.title || 'News Image')}" onerror="this.outerHTML='<div class=\\'news-no-img-placeholder\\' style=\\'height:120px; display:flex; align-items:center; justify-content:center; background:#1e293b; color:#94a3b8; font-size:0.75rem;\\'><i class=\\'fas fa-image\\'></i>&nbsp;${escapeHtml(imgUnavailable)}</div>'">`
                     : `<div class="news-no-img-placeholder" style="height:120px; display:flex; align-items:center; justify-content:center; background:#1e293b; color:#94a3b8; font-size:0.75rem;"><i class="fas fa-image"></i>&nbsp;${escapeHtml(imgUnavailable)}</div>`;
                 
-                const pubDateStr = art.publishedAt ? new Date(art.publishedAt).toLocaleDateString() : todayText;
+                const parsedDate = art.publishedAt ? new Date(art.publishedAt) : null;
+                const pubDateStr = (parsedDate && !Number.isNaN(parsedDate.getTime())) ? parsedDate.toLocaleDateString() : '';
                 const sourceName = art.source?.name || defaultSource;
 
                 const qParam = art.title ? `?q=${encodeURIComponent(String(art.title).slice(0, 60))}` : '';
@@ -7641,7 +7641,7 @@ async function openFarmerSettingsModal(e) {
                             <div class="news-preview-title">${escapeHtml(art.title)}</div>
                             <div class="news-preview-meta">
                                 <span><i class="fas fa-newspaper" style="color: #60a5fa;"></i> ${escapeHtml(sourceName)}</span>
-                                <span>${escapeHtml(pubDateStr)}</span>
+                                ${pubDateStr ? `<span>${escapeHtml(pubDateStr)}</span>` : ''}
                             </div>
                         </div>
                     </a>
@@ -7670,15 +7670,31 @@ async function openFarmerSettingsModal(e) {
                 const res = await fetch(`${API_BASE_URL}/news?category=all&lang=${encodeURIComponent(lang)}`, {
                     signal: newsFetchAbortController.signal
                 });
-                const data = await res.json();
+                let data = {};
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    data = {};
+                }
+                if (!res.ok || data?.unavailable || data?.source === 'unavailable') {
+                    lastNewsArticles = [];
+                    lastNewsLang = null;
+                    const unavailMsg = typeof t === 'function'
+                        ? t('dash_unavailable_news', 'Live agricultural news is currently unavailable. Please try again later.')
+                        : 'Live agricultural news is currently unavailable. Please try again later.';
+                    grid.innerHTML = `<p style="grid-column: 1/-1; padding: 1.25rem; color: var(--text-secondary); text-align: center;"><i class="fas fa-newspaper" style="color: #f59e0b; margin-right: 0.45rem;"></i>${escapeHtml(unavailMsg)}</p>`;
+                    return;
+                }
                 const rawArticles = Array.isArray(data) ? data : (Array.isArray(data.articles) ? data.articles : []);
                 lastNewsArticles = rawArticles.slice(0, 3);
                 lastNewsLang = lang;
                 renderNewsPreviewItems(lastNewsArticles, lang);
             } catch(e) {
                 if (e.name === 'AbortError') return;
-                const errMsg = typeof t === 'function' ? t('dash_failed_news', 'Could not load news preview.') : 'Could not load news preview.';
-                grid.innerHTML = `<p style="grid-column: 1/-1; padding: 1rem; color: var(--text-secondary); text-align: center;">${escapeHtml(errMsg)}</p>`;
+                const errMsg = typeof t === 'function'
+                    ? t('dash_unavailable_news', t('dash_failed_news', 'Could not load news preview.'))
+                    : 'Could not load news preview.';
+                grid.innerHTML = `<p style="grid-column: 1/-1; padding: 1.25rem; color: var(--text-secondary); text-align: center;"><i class="fas fa-triangle-exclamation" style="color: #ff6b6b; margin-right: 0.45rem;"></i>${escapeHtml(errMsg)}</p>`;
             }
         }
 
