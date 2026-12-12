@@ -7,6 +7,37 @@ const { query } = require('../config/db');
 const newsCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes cache for rolling freshness
 
+// Opt-in NewsData.io shared cache configuration (OFF by default)
+const NEWSDATA_POOL_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours shared cache (~48 credits/day for 4 languages)
+const NEWSDATA_DAILY_CREDIT_CAP = 180; // Strict multi-instance cap (< 200/day free plan limit)
+const NEWSDATA_LOCK_TTL_SECONDS = 90;
+const NEWSDATA_SUPPORTED_LANGS = new Set(['en', 'hi', 'te', 'kn']);
+const NEWSDATA_POOL_CACHE = new Map();
+const newsDataInFlight = new Map();
+const newsDataLocalQuota = new Map(); // Fallback only when DB is unreachable
+
+const NEWSDATA_LANG_QUERIES = {
+    en: 'agriculture OR farmer OR farmers OR farming OR crop OR crops OR mandi OR monsoon OR PM-KISAN',
+    hi: 'कृषि OR किसान OR किसानों OR फसल OR फसलें OR मानसून OR खेती',
+    te: 'వ్యవసాయ OR రైతు OR రైతుల OR రైతులకు OR పంట OR పంటల OR ధాన్యం',
+    kn: 'ಕೃಷಿ OR ರೈತ OR ರೈತರ OR ರೈತರಿಗೆ OR ಬೆಳೆ OR ಬೆಳೆಗಳ OR ಕಬ್ಬು OR ಭತ್ತ'
+};
+
+const NEWSDATA_LANG_KEYWORDS = {
+    hi: ['कृषि', 'किसान', 'किसानों', 'फसल', 'फसलें', 'खेती', 'मंडी', 'धान', 'गेहूं', 'गन्ना', 'सिंचाई', 'बीमा', 'मानसून', 'बारिश', 'उर्वरक', 'खाद', 'समर्थन मूल्य', 'पीएम किसान', 'पशुपालन'],
+    te: ['వ్యవసాయ', 'రైతు', 'రైతుల', 'రైతులకు', 'పంట', 'పంటల', 'పంటలు', 'ధాన్యం', 'వరి', 'మిర్చి', 'పత్తి', 'మార్కెట్', 'మండి', 'వర్షం', 'వర్షాలు', 'బీమా', 'రుణ', 'సౌర', 'భూ సర్వే', 'ఉద్యాన'],
+    kn: ['ಕೃಷಿ', 'ರೈತ', 'ರೈತರ', 'ರೈತರಿಗೆ', 'ಬೆಳೆ', 'ಬೆಳೆಗಳ', 'ಭತ್ತ', 'ರಾಗಿ', 'ಕಬ್ಬು', 'ಮೆಣಸಿನಕಾಯಿ', 'ಮಾರುಕಟ್ಟೆ', 'ಜಲಾಶಯ', 'ಬರ', 'ಮಳೆ', 'ನೀರಾವರಿ', 'ವಿಮೆ', 'ಪರಿಹಾರ', 'ದರಖಾಸ್ತು']
+};
+
+const NEWSDATA_FOREIGN_OR_NOISE_PATTERNS = [
+    /\bhoney trap\b/i,
+    /\bmurder\b/i,
+    /\bassault\b/i,
+    /\bus farm bill\b/i,
+    /अमेरिकी किसानों/i,
+    /भालू ने ग्रामीण/i
+];
+
 // Targeted NewsAPI queries per category
 // General news: 5-day rolling window
 // Govt schemes: 30-day rolling window
@@ -144,11 +175,11 @@ function assignCategory(title, desc) {
     return 'crops';
 }
 
-// Tokenize title for similarity checking
+// Tokenize title for similarity checking (supports Latin + Indic scripts)
 function getTitleTokens(title) {
     return new Set(
         title.toLowerCase()
-            .replace(/[^a-z0-9\s]/g, ' ')
+            .replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ')
             .split(/\s+/)
             .filter(w => w.length > 3 && !['with', 'from', 'that', 'this', 'have', 'were', 'been', 'their', 'india', 'indian'].includes(w))
     );
@@ -160,9 +191,9 @@ function isDuplicate(title, url, seenTitles, seenUrls, seenTokenSets) {
     const cleanUrl = url.split('?')[0].toLowerCase().trim().replace(/\/+$/, '');
     if (seenUrls.has(cleanUrl)) return true;
 
-    // 2. Normalized title match
-    const normTitle = title.toLowerCase().replace(/[^a-z0-9]/g, '').substring(0, 50);
-    if (seenTitles.has(normTitle)) return true;
+    // 2. Normalized title match (supports Latin + Devanagari/Telugu/Kannada)
+    const normTitle = title.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '').substring(0, 50);
+    if (normTitle && seenTitles.has(normTitle)) return true;
 
     // 3. Jaccard word-overlap similarity (>= 70% overlap on key terms)
     const tokens = getTitleTokens(title);
@@ -180,7 +211,7 @@ function isDuplicate(title, url, seenTitles, seenUrls, seenTokenSets) {
     }
 
     seenUrls.add(cleanUrl);
-    seenTitles.add(normTitle);
+    if (normTitle) seenTitles.add(normTitle);
     if (tokens.size >= 4) seenTokenSets.push(tokens);
     return false;
 }
@@ -366,9 +397,350 @@ function filterActiveRollingWindow(articles, maxAgeDays = 5.0) {
         .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 }
 
+function assignCategoryLocalized(title, desc, lang = 'en') {
+    const base = assignCategory(title, desc);
+    if (base !== 'crops' || lang === 'en') return base;
+    const text = `${title} ${desc}`.toLowerCase();
+    if (/(सौर|ड्रोन|एआई|डिजिटल|ಸೌರ|ಡ್ರೋನ್|సౌర|డ్రోన్)/i.test(text)) return 'technology';
+    if (/(मानसून|बारिश|चक्रवाती|कोहरा|तूफान|ಬರ|ಮಳೆ|ಜಲಾಶಯ|ನೀರಿನ ಮಟ್ಟ|వర్ష|తుఫాను|బోర్లకు)/i.test(text)) return 'weather';
+    if (/(बीमा|सब्सिडी|समर्थन मूल्य|पीएम किसान|मुआवजा|ವಿಮೆ|ಪರಿಹಾರ|ದರಖಾಸ್ತು|ಖಾತೆ|బీమా|ఖాతాల్లో|రుణ|భూ సర్వే|ప్రభుత్వ|సర్కార్)/i.test(text)) return 'schemes';
+    return 'crops';
+}
+
+function matchesExpectedScript(title, targetLang) {
+    if (targetLang === 'hi') return /[\u0900-\u097F]/.test(title);
+    if (targetLang === 'te') return /[\u0C00-\u0C7F]/.test(title);
+    if (targetLang === 'kn') return /[\u0C80-\u0CFF]/.test(title);
+    // Reject articles tagged 'en' whose title contains non-Latin Indic scripts
+    if (/[\u0900-\u0CFF]/.test(title)) return false;
+    return /[a-zA-Z]/.test(title);
+}
+
+function isRelevantNewsDataArticle(title, desc, sourceName, countryList, targetLang) {
+    const combined = `${title} ${desc} ${sourceName}`.toLowerCase();
+    if (!matchesExpectedScript(title, targetLang)) return false;
+    for (const pat of NEWSDATA_FOREIGN_OR_NOISE_PATTERNS) {
+        if (pat.test(combined)) return false;
+    }
+    for (const nw of NOISE_WORDS) {
+        if (containsWord(combined, nw)) return false;
+    }
+    if (Array.isArray(countryList) && countryList.length > 0) {
+        const lowerCountries = countryList.map(c => String(c || '').toLowerCase());
+        if (!lowerCountries.includes('india') && !lowerCountries.includes('in')) return false;
+    }
+    if (targetLang === 'en') {
+        const titleLower = title.toLowerCase();
+        const titleAgri = AGRI_CORE_WORDS.some(w => containsWord(titleLower, w));
+        const bodyAgri = AGRI_CORE_WORDS.filter(w => containsWord(combined, w)).length >= 2;
+        return titleAgri || bodyAgri;
+    }
+    const langWords = NEWSDATA_LANG_KEYWORDS[targetLang] || [];
+    return langWords.some(kw => title.includes(kw) || combined.includes(kw));
+}
+
+function sanitizeUpstreamError(errMsg) {
+    return String(errMsg || 'unknown_error')
+        .replace(/(apiKey|apikey)=[^&\s]+/gi, '$1=[REDACTED]')
+        .replace(/pub_[a-zA-Z0-9_-]+/g, '[REDACTED]');
+}
+
+function fetchNewsDataSingleLanguage(targetLang = 'en') {
+    return new Promise((resolve) => {
+        const apiKey = process.env.NEWSDATA_API_KEY;
+        if (!apiKey) {
+            return resolve({ ok: false, statusCode: 503, error: 'News service is temporarily unconfigured.', articles: [] });
+        }
+        const qTitle = NEWSDATA_LANG_QUERIES[targetLang] || NEWSDATA_LANG_QUERIES.en;
+        const sp = new URLSearchParams({
+            language: targetLang,
+            country: 'in',
+            q_in_title: qTitle,
+            exclude_category: 'crime,entertainment,sports',
+            size: '10',
+            remove_duplicate: '1'
+        });
+        const url = `https://newsdata.io/api/2/news?${sp.toString()}`;
+        const req = https.get(url, {
+            headers: {
+                'X-ACCESS-KEY': apiKey,
+                'User-Agent': 'KrishiVaaniApp/1.0'
+            },
+            timeout: 10000
+        }, (res) => {
+            let data = '';
+            res.on('data', chunk => data += chunk);
+            res.on('end', () => {
+                try {
+                    const parsed = JSON.parse(data);
+                    if (res.statusCode >= 200 && res.statusCode < 300 && parsed.status === 'success' && Array.isArray(parsed.results)) {
+                        resolve({ ok: true, statusCode: res.statusCode, articles: parsed.results });
+                    } else {
+                        const msg = parsed?.results?.message || parsed?.results?.code || `Upstream HTTP ${res.statusCode || 502}`;
+                        resolve({ ok: false, statusCode: res.statusCode || 502, error: msg, articles: [] });
+                    }
+                } catch (e) {
+                    resolve({ ok: false, statusCode: res.statusCode || 502, error: 'Invalid upstream JSON response.', articles: [] });
+                }
+            });
+        });
+        req.on('timeout', () => {
+            req.destroy();
+            resolve({ ok: false, statusCode: 504, error: 'News provider request timed out.', articles: [] });
+        });
+        req.on('error', (err) => {
+            resolve({ ok: false, statusCode: 502, error: err?.message || 'Unable to reach news provider.', articles: [] });
+        });
+    });
+}
+
+function processNewsDataResults(rawResults, targetLang) {
+    const items = [];
+    const seenTitles = new Set();
+    const seenUrls = new Set();
+    const seenTokenSets = [];
+    const now = new Date();
+
+    for (const r of rawResults) {
+        if (r?.duplicate === true) continue;
+        let title = decodeHtml(r.title || '');
+        const rawDesc = r.meta_description || (r.content && !String(r.content).includes('ONLY AVAILABLE IN') ? r.content : '') || '';
+        const desc = decodeHtml(rawDesc);
+        const link = r.url || '';
+        const sourceName = decodeHtml(r.source?.name || 'Agri News');
+        const urlToImage = r.media?.image_url || '';
+
+        if (!title || !link || title.includes('[Removed]')) continue;
+        if (!isRelevantNewsDataArticle(title, desc, sourceName, r.country, targetLang)) continue;
+        if (isDuplicate(title, link, seenTitles, seenUrls, seenTokenSets)) continue;
+
+        const pubDate = new Date(r.published_at);
+        if (Number.isNaN(pubDate.getTime())) continue;
+        const ageHours = (now - pubDate) / (1000 * 60 * 60);
+        const ageDays = ageHours / 24;
+        if (ageDays > 30.0 || ageHours < -1) continue;
+
+        const assignedCat = assignCategoryLocalized(title, desc, targetLang);
+        items.push({
+            title,
+            description: desc || title,
+            url: link,
+            urlToImage: (typeof urlToImage === 'string' && urlToImage.startsWith('http')) ? urlToImage : '',
+            category: assignedCat,
+            language: targetLang,
+            source: { name: sourceName },
+            publishedAt: pubDate.toISOString(),
+            ageDays,
+            ageHours
+        });
+    }
+
+    items.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    return items;
+}
+
+function filterNewsDataPoolForRequest(poolArticles, category, searchQuery, maxAgeDays) {
+    const rolling = filterActiveRollingWindow(poolArticles, maxAgeDays);
+    if (rolling.length === 0) return { articles: [], hasValidPool: false };
+    let filtered = category === 'all' ? rolling : rolling.filter(a => a.category === category);
+    if (searchQuery) {
+        filtered = filtered.filter(a => `${a.title || ''} ${a.description || ''} ${a.source?.name || ''}`.toLowerCase().includes(searchQuery));
+    }
+    return { articles: filtered, hasValidPool: true };
+}
+
+async function acquireNewsDataLease(targetLang) {
+    const lockKey = `newsdata_lock_v1_${targetLang}`;
+    try {
+        const res = await query(
+            `INSERT INTO seasonal_cache (key, payload, expires_at)
+             VALUES ($1, '{"locked":true}'::jsonb, NOW() + ($2 || ' seconds')::interval)
+             ON CONFLICT (key) DO UPDATE
+               SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at
+               WHERE seasonal_cache.expires_at <= NOW()
+             RETURNING key`,
+            [lockKey, String(NEWSDATA_LOCK_TTL_SECONDS)]
+        );
+        return { acquired: res.rowCount > 0, dbAvailable: true };
+    } catch (_) {
+        return { acquired: true, dbAvailable: false };
+    }
+}
+
+async function releaseNewsDataLease(targetLang) {
+    try {
+        await query('DELETE FROM seasonal_cache WHERE key = $1', [`newsdata_lock_v1_${targetLang}`]);
+    } catch (_) {}
+}
+
+async function reserveNewsDataCredit() {
+    const utcDay = new Date().toISOString().slice(0, 10);
+    const quotaKey = `newsdata_quota_v1_${utcDay}`;
+    try {
+        const res = await query(
+            `INSERT INTO seasonal_cache (key, payload, expires_at)
+             VALUES ($1, '{"used":1}'::jsonb, (DATE_TRUNC('day', NOW() AT TIME ZONE 'UTC') + INTERVAL '2 days') AT TIME ZONE 'UTC')
+             ON CONFLICT (key) DO UPDATE
+               SET payload = jsonb_build_object('used', COALESCE((seasonal_cache.payload->>'used')::int, 0) + 1),
+                   expires_at = EXCLUDED.expires_at
+               WHERE COALESCE((seasonal_cache.payload->>'used')::int, 0) < $2
+             RETURNING (payload->>'used')::int AS used`,
+            [quotaKey, NEWSDATA_DAILY_CREDIT_CAP]
+        );
+        return { allowed: res.rowCount > 0, used: res.rows[0]?.used || NEWSDATA_DAILY_CREDIT_CAP };
+    } catch (_) {
+        const cur = newsDataLocalQuota.get(utcDay) || 0;
+        if (cur >= NEWSDATA_DAILY_CREDIT_CAP) return { allowed: false, used: cur };
+        newsDataLocalQuota.set(utcDay, cur + 1);
+        return { allowed: true, used: cur + 1 };
+    }
+}
+
+async function readStaleNewsDataPool(targetLang, memCached) {
+    if (memCached && Array.isArray(memCached.data) && memCached.data.length > 0) {
+        return { data: memCached.data, source: 'stale_cache' };
+    }
+    try {
+        const dbRes = await query(
+            'SELECT payload FROM seasonal_cache WHERE key = $1 LIMIT 1',
+            [`newsdata_pool_v1_${targetLang}`]
+        );
+        if (Array.isArray(dbRes.rows[0]?.payload) && dbRes.rows[0].payload.length > 0) {
+            NEWSDATA_POOL_CACHE.set(targetLang, { data: dbRes.rows[0].payload, timestamp: 0 });
+            return { data: dbRes.rows[0].payload, source: 'stale_db_cache' };
+        }
+    } catch (_) {}
+    return null;
+}
+
+async function handleNewsDataRequest(req, res) {
+    const category = (req.query.category || 'all').toLowerCase();
+    const searchQuery = (req.query.search || req.query.q || '').trim().toLowerCase();
+    const reqLang = (req.query.lang || 'en').toLowerCase();
+    const targetLang = NEWSDATA_SUPPORTED_LANGS.has(reqLang) ? reqLang : 'en';
+    const maxAgeDays = (category === 'schemes') ? 30.0 : 5.0;
+
+    if (!process.env.NEWSDATA_API_KEY) {
+        return res.status(503).json({
+            unavailable: true,
+            source: 'unavailable',
+            error: 'News service is temporarily unconfigured.',
+            articles: []
+        });
+    }
+
+    const poolCacheKey = `newsdata_pool_v1_${targetLang}`;
+    const memCached = NEWSDATA_POOL_CACHE.get(targetLang);
+    if (memCached && (Date.now() - memCached.timestamp < NEWSDATA_POOL_TTL_MS)) {
+        const { articles, hasValidPool } = filterNewsDataPoolForRequest(memCached.data, category, searchQuery, maxAgeDays);
+        if (hasValidPool) {
+            return res.json({ articles, source: 'cache' });
+        }
+    }
+
+    try {
+        const dbFresh = await query(
+            'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+            [poolCacheKey]
+        );
+        if (Array.isArray(dbFresh.rows[0]?.payload) && dbFresh.rows[0].payload.length > 0) {
+            const { articles, hasValidPool } = filterNewsDataPoolForRequest(dbFresh.rows[0].payload, category, searchQuery, maxAgeDays);
+            if (hasValidPool) {
+                NEWSDATA_POOL_CACHE.set(targetLang, { data: dbFresh.rows[0].payload, timestamp: Date.now() });
+                return res.json({ articles, source: 'db_cache' });
+            }
+        }
+    } catch (_) {}
+
+    const runRefresh = async () => {
+        const lease = await acquireNewsDataLease(targetLang);
+        if (!lease.acquired) {
+            // Another Vercel instance is refreshing right now: wait briefly for shared DB pool
+            for (let i = 0; i < 2; i++) {
+                await new Promise(ok => setTimeout(ok, 600));
+                try {
+                    const retryDb = await query(
+                        'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+                        [poolCacheKey]
+                    );
+                    if (Array.isArray(retryDb.rows[0]?.payload) && retryDb.rows[0].payload.length > 0) {
+                        NEWSDATA_POOL_CACHE.set(targetLang, { data: retryDb.rows[0].payload, timestamp: Date.now() });
+                        return { ok: true, pool: retryDb.rows[0].payload, source: 'db_cache' };
+                    }
+                } catch (_) {}
+            }
+            const stale = await readStaleNewsDataPool(targetLang, memCached);
+            if (stale) return { ok: true, pool: stale.data, source: stale.source };
+            return { ok: false };
+        }
+
+        const quota = await reserveNewsDataCredit();
+        if (!quota.allowed) {
+            console.error('[Agri-News] NewsData daily credit cap reached:', { targetLang, used: quota.used, cap: NEWSDATA_DAILY_CREDIT_CAP });
+            const stale = await readStaleNewsDataPool(targetLang, memCached);
+            if (stale) return { ok: true, pool: stale.data, source: stale.source };
+            return { ok: false };
+        }
+
+        const upstream = await fetchNewsDataSingleLanguage(targetLang);
+        if (!upstream.ok) {
+            console.error('[Agri-News] NewsData upstream fetch failed:', { targetLang, error: sanitizeUpstreamError(upstream.error) });
+            const stale = await readStaleNewsDataPool(targetLang, memCached);
+            if (stale) return { ok: true, pool: stale.data, source: stale.source };
+            return { ok: false };
+        }
+
+        const processedPool = processNewsDataResults(upstream.articles, targetLang);
+        if (processedPool.length > 0) {
+            NEWSDATA_POOL_CACHE.set(targetLang, { data: processedPool, timestamp: Date.now() });
+            try {
+                await query(
+                    `INSERT INTO seasonal_cache (key, payload, expires_at)
+                     VALUES ($1, $2::jsonb, NOW() + INTERVAL '2 hours')
+                     ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+                    [poolCacheKey, JSON.stringify(processedPool)]
+                );
+            } catch (_) {}
+        }
+        await releaseNewsDataLease(targetLang);
+        return { ok: true, pool: processedPool, source: 'newsdata.io' };
+    };
+
+    let inFlightPromise = newsDataInFlight.get(targetLang);
+    if (!inFlightPromise) {
+        inFlightPromise = runRefresh().finally(() => newsDataInFlight.delete(targetLang));
+        newsDataInFlight.set(targetLang, inFlightPromise);
+    }
+
+    const result = await inFlightPromise;
+    if (!result.ok) {
+        return res.status(503).json({
+            unavailable: true,
+            source: 'unavailable',
+            error: 'Live agricultural news is currently unavailable.',
+            articles: []
+        });
+    }
+
+    const { articles, hasValidPool } = filterNewsDataPoolForRequest(result.pool, category, searchQuery, maxAgeDays);
+    if (!hasValidPool && (result.source === 'stale_cache' || result.source === 'stale_db_cache')) {
+        return res.status(503).json({
+            unavailable: true,
+            source: 'unavailable',
+            error: 'Live agricultural news is currently unavailable.',
+            articles: []
+        });
+    }
+    return res.json({ articles, source: result.source });
+}
+
 // GET /api/news
 router.get('/', async (req, res) => {
     try {
+        if (process.env.USE_NEWSDATA_API === 'true') {
+            return await handleNewsDataRequest(req, res);
+        }
+
         const category = (req.query.category || 'all').toLowerCase();
         const searchQuery = (req.query.search || req.query.q || '').trim().toLowerCase();
         const lang = (req.query.lang || 'en').toLowerCase();
