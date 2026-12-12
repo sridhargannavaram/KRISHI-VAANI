@@ -3649,12 +3649,102 @@
         }
 
         // ================= PRICE DETAILS & CHART MODAL =================
+        let detailModalMapInstance = null;
+
+        function destroyDetailModalMap() {
+            if (detailModalMapInstance) {
+                try { detailModalMapInstance.remove(); } catch (_) {}
+                detailModalMapInstance = null;
+            }
+        }
+
+        async function renderDetailModalMap(r) {
+            const wrap = document.getElementById('detailMandiMapWrap');
+            if (!wrap) return;
+
+            let mLat = Number(r.latitude ?? r.lat);
+            let mLon = Number(r.longitude ?? r.lon ?? r.lng);
+            let hasCoords = r.latitude != null && r.longitude != null &&
+                Number.isFinite(mLat) && Number.isFinite(mLon) && !(mLat === 0 && mLon === 0);
+
+            if (!hasCoords) {
+                const locQuery = [r.market, r.district, r.state].filter(Boolean).join(', ');
+                if (locQuery) {
+                    try {
+                        const geoRes = await fetch(`${API_BASE_URL}/farmer/location/search?q=${encodeURIComponent(locQuery)}`);
+                        if (geoRes.ok) {
+                            const geoData = await geoRes.json();
+                            const first = Array.isArray(geoData?.results) ? geoData.results[0] : null;
+                            if (first && Number.isFinite(Number(first.lat)) && Number.isFinite(Number(first.lon))) {
+                                mLat = Number(first.lat);
+                                mLon = Number(first.lon);
+                                hasCoords = !(mLat === 0 && mLon === 0);
+                            }
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            if (!document.getElementById('detailMandiMapWrap')) return;
+
+            if (!hasCoords || typeof L === 'undefined') {
+                wrap.innerHTML = `<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Exact map coordinates unavailable for ${escapeHtml(r.market || 'this mandi')}.</div>`;
+                return;
+            }
+
+            const dirLink = document.getElementById('detailMandiDirectionsLink');
+            if (dirLink) {
+                dirLink.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${mLat},${mLon}`)}`;
+            }
+
+            wrap.innerHTML = `<div id="detailMandiMap" style="height: 200px; width: 100%; border-radius: 10px; overflow: hidden; position: relative; background: var(--bg-subtle, #0f172a);"></div>`;
+            destroyDetailModalMap();
+
+            const map = L.map('detailMandiMap').setView([mLat, mLon], 11);
+            detailModalMapInstance = map;
+
+            if (typeof getMapTileLayer === 'function') {
+                getMapTileLayer(map).then(layer => {
+                    if (layer && detailModalMapInstance === map) layer.addTo(map);
+                }).catch(() => {
+                    if (typeof showMapUnavailableOverlay === 'function') showMapUnavailableOverlay(map);
+                });
+            }
+
+            const distLabel = r.formatted_distance || (r.distance_km != null ? `${Number(r.distance_km).toFixed(1)} km away` : '');
+            const mandiMarker = L.circleMarker([mLat, mLon], {
+                radius: 8, color: '#15803d', fillColor: '#22c55e', fillOpacity: 0.9, weight: 2
+            }).addTo(map).bindPopup(
+                `<strong>${escapeHtml(r.market || 'APMC')} APMC</strong><br>${escapeHtml(r.district || '')}${r.state ? ', ' + escapeHtml(r.state) : ''}${distLabel ? '<br>' + escapeHtml(distLabel) : ''}`
+            );
+
+            const fLat = Number(farmerLocation && farmerLocation.lat);
+            const fLon = Number(farmerLocation && farmerLocation.lon);
+            if (farmerLocation && farmerLocation.lat != null && farmerLocation.lon != null &&
+                Number.isFinite(fLat) && Number.isFinite(fLon) && !(fLat === 0 && fLon === 0)) {
+                L.circleMarker([fLat, fLon], {
+                    radius: 7, color: '#2563eb', fillColor: '#3b82f6', fillOpacity: 0.9, weight: 2
+                }).addTo(map).bindPopup('<strong>Your Location</strong>');
+                try {
+                    map.fitBounds([[mLat, mLon], [fLat, fLon]], { padding: [28, 28], maxZoom: 12 });
+                } catch (_) {}
+            } else {
+                mandiMarker.openPopup();
+            }
+
+            setTimeout(() => {
+                if (detailModalMapInstance === map) map.invalidateSize();
+            }, 200);
+        }
+
         async function openPriceDetailsModal(r) {
+            destroyDetailModalMap();
             const modalBody = document.getElementById('modalBody');
             const safeComm = escapeHtml(r.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(r.commodity);
             const safeCommodityAttr = escapeHtml(r.commodity || '').replace(/'/g, '&#39;');
             const safeStateAttr = escapeHtml(r.state || '').replace(/'/g, '&#39;');
+            const gmapsQuery = encodeURIComponent(`${r.market || ''} APMC ${r.district || ''} ${r.state || ''}`.trim());
 
             modalBody.innerHTML = `
                 <div style="display: flex; gap: 1.2rem; align-items: center; margin-bottom: 1.5rem;">
@@ -3683,6 +3773,16 @@
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main);"><i class="fas fa-map-location-dot" style="color: var(--primary);"></i> Mandi Location Map</h4>
+                    <a id="detailMandiDirectionsLink" href="https://www.google.com/maps/search/?api=1&query=${gmapsQuery}" target="_blank" rel="noopener noreferrer" class="btn-filter-reset" style="height: 30px; padding: 0 0.75rem; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                        <i class="fas fa-diamond-turn-right"></i> Directions
+                    </a>
+                </div>
+                <div id="detailMandiMapWrap" style="background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 0.4rem; margin-bottom: 1.25rem;">
+                    <div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;"><i class="fas fa-spinner fa-spin"></i> Loading mandi map...</div>
+                </div>
+
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
                     <h4 style="font-size: 1rem; font-weight: 800; color: var(--text-main);"><i class="fas fa-chart-area" style="color: var(--primary);"></i> Price Trend Analysis</h4>
                     <button class="btn-filter-reset" onclick="openRegionalCompare('${safeCommodityAttr}', '${safeStateAttr}')" style="height: 32px; padding: 0 0.8rem; font-size: 0.8rem;">
                         <i class="fas fa-scale-balanced"></i> ${getMarketplaceText('mkt_btn_compare')}
@@ -3699,6 +3799,7 @@
             `;
 
             document.getElementById('detailModal').classList.add('active');
+            renderDetailModalMap(r);
             drawTrendLineChart(r.commodity, r.market);
         }
 
@@ -3809,6 +3910,7 @@
         }
 
         function closeModal(id) {
+            if (id === 'detailModal') destroyDetailModalMap();
             const el = document.getElementById(id);
             if (el) el.classList.remove('active');
         }
