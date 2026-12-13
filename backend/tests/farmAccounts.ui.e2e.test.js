@@ -66,7 +66,7 @@ async function main() {
     [`UiTestFarmer_${RUN_ID}`, phone]
   )).rows[0];
   await db.query(
-    `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres) VALUES ($1, 'Demo Plot A', 'Paddy', 2.5)`,
+    `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres, geojson_polygon, center_lat, center_lng) VALUES ($1, 'Demo Plot A', 'Paddy', 2.5, '{}'::jsonb, 0, 0)`,
     [farmer.id]
   );
 

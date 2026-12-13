@@ -48,7 +48,7 @@ async function main() {
     const farmerB = f2Res.rows[0].id;
 
     const p1Res = await pool.query(
-      `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres) VALUES ($1, 'North Plot', 'Paddy', 2.5) RETURNING id`,
+      `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres, geojson_polygon, center_lat, center_lng) VALUES ($1, 'North Plot', 'Paddy', 2.5, '{}'::jsonb, 0, 0) RETURNING id`,
       [farmerA]
     );
     const plotA = p1Res.rows[0].id;

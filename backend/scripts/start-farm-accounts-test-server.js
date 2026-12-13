@@ -32,8 +32,8 @@ async function seedDemoTestFarmer() {
   const plotCnt = await db.query('SELECT COUNT(*)::int AS cnt FROM farm_plots WHERE farmer_id = $1', [farmer.id]);
   if (plotCnt.rows[0].cnt === 0) {
     await db.query(
-      `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres)
-       VALUES ($1, 'North Field', 'Paddy', 2.5), ($1, 'Canal Plot', 'Ragi', 1.5)`,
+      `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres, geojson_polygon, center_lat, center_lng)
+       VALUES ($1, 'North Field', 'Paddy', 2.5, '{}'::jsonb, 0, 0), ($1, 'Canal Plot', 'Ragi', 1.5, '{}'::jsonb, 0, 0)`,
       [farmer.id]
     );
   }

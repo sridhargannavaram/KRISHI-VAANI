@@ -47,7 +47,7 @@ async function main() {
     [`ApiFarmerB_${RUN_ID}`, p2]
   )).rows[0];
   const plotA = (await db.query(
-    `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres) VALUES ($1, 'ApiPlotA', 'Paddy', 3.0) RETURNING id`,
+    `INSERT INTO farm_plots (farmer_id, name, crop_name, area_acres, geojson_polygon, center_lat, center_lng) VALUES ($1, 'ApiPlotA', 'Paddy', 3.0, '{}'::jsonb, 0, 0) RETURNING id`,
     [f1.id]
   )).rows[0];
 
