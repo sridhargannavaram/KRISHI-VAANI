@@ -737,8 +737,7 @@ async function handleNewsDataRequest(req, res) {
 // GET /api/news
 router.get('/', async (req, res) => {
     try {
-        const newsDataEnabled = process.env.USE_NEWSDATA_API === 'true' ||
-            (process.env.USE_NEWSDATA_API !== 'false' && Boolean(process.env.NEWSDATA_API_KEY));
+        const newsDataEnabled = process.env.USE_NEWSDATA_API === 'true';
         if (newsDataEnabled) {
             return await handleNewsDataRequest(req, res);
         }
