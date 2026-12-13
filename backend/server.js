@@ -259,9 +259,11 @@ const notificationRoutes = require('./routes/notifications');
 const cronRoutes = require('./routes/cron');
 const configRoutes = require('./routes/config');
 const advisoryRoutes = require('./routes/advisory');
+const farmAccountsRoutes = require('./routes/farmAccounts');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/advisory', advisoryRoutes);
+app.use('/api/farm-accounts', farmAccountsRoutes);
 app.use('/api/weather', weatherRoutes);
 app.use('/api/ai-advisory', aiRoutes);
 app.use('/api/news', newsRoutes);
