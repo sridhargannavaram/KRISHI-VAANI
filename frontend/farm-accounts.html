@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+    <title>Farm Accounts | KRISHI VAANI</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
+    <link rel="stylesheet" href="assets/css/farm-accounts.css?v=20261213-fa1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <!-- Standardized Modern Navbar -->
+    <header class="app-header">
+        <div class="header-top-row">
+            <div class="header-container-top">
+                <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
+                    <span class="brand-name">KRISHI VAANI</span>
+                </a>
+
+                <div class="header-nav-right">
+                    <div class="nav-notification-container" style="position: relative;">
+                        <button type="button" class="nav-notification-btn" id="notificationBellBtn" onclick="if(window.krishiFCM) krishiFCM.openNotificationCenter()" title="Live Alerts & Notifications" aria-label="Notifications">
+                            <i class="fas fa-bell"></i>
+                            <span id="notificationBadge" class="notification-counter-badge" style="display: none;">0</span>
+                        </button>
+                    </div>
+
+                    <div class="nav-lang-box" title="Select Language">
+                        <i class="fas fa-globe"></i>
+                        <select id="langSelect" class="nav-lang-select" aria-label="Select Language">
+                            <option value="en">English</option>
+                            <option value="kn">ಕನ್ನಡ</option>
+                            <option value="ta">தமிழ்</option>
+                            <option value="te">తెలుగు</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
+                        </select>
+                        <i class="fas fa-chevron-down nav-lang-arrow"></i>
+                    </div>
+
+                    <div class="nav-profile-container">
+                        <button class="nav-profile-button" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false" title="Account Menu">
+                            <i class="fas fa-circle-user nav-profile-icon"></i>
+                            <span id="navProfileName" class="nav-profile-name">Farmer</span>
+                            <i class="fas fa-chevron-down nav-caret"></i>
+                        </button>
+                        <div class="nav-profile-popover" id="navProfileDropdown">
+                            <a href="dashboard.html" class="popover-profile-header" title="Dashboard Profile">
+                                <div class="popover-avatar-wrap">
+                                    <div class="popover-avatar" id="popoverAvatar">F</div>
+                                </div>
+                                <div class="popover-user-info">
+                                    <div class="popover-user-name" id="popoverUserName">Farmer</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
+                                </div>
+                                <i class="fas fa-chevron-right popover-arrow"></i>
+                            </a>
+                            <div class="popover-divider"></div>
+                            <div class="popover-theme-row">
+                                <div class="popover-theme-label">
+                                    <i class="fas fa-palette"></i>
+                                    <span data-i18n="nav_appearance">Appearance</span>
+                                </div>
+                                <div class="popover-theme-pills">
+                                    <button type="button" class="theme-pill" data-theme-val="dark" title="Dark Mode" onclick="setAppTheme('dark')"><img src="/assets/icons/moon.png" alt="Dark" class="kv-icon kv-icon-xs"></button>
+                                    <button type="button" class="theme-pill" data-theme-val="light" title="Light Mode" onclick="setAppTheme('light')"><img src="/assets/icons/sun.png" alt="Light" class="kv-icon kv-icon-xs"></button>
+                                    <button type="button" class="theme-pill" data-theme-val="system" title="System Theme" onclick="setAppTheme('system')"><img src="/assets/icons/desktop.png" alt="System" class="kv-icon kv-icon-xs"></button>
+                                </div>
+                            </div>
+                            <a href="alert-guard.html" class="popover-item"><img src="/assets/icons/bell.png" alt="Notifications" class="kv-icon kv-icon-sm">
+                                <span data-i18n="nav_notifications">Notifications</span>
+                            </a>
+                            <a href="dashboard.html" class="popover-item"><img src="/assets/icons/gear.png" alt="Settings" class="kv-icon kv-icon-sm">
+                                <span data-i18n="nav_settings">Settings</span>
+                            </a>
+                            <a href="#" onclick="logout(event)" class="popover-item popover-logout"><img src="/assets/icons/logout.png" alt="Logout" class="kv-icon kv-icon-sm">
+                                <span data-i18n="nav_logout">Logout</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-install-app" id="installPwaBtn" onclick="if(window.triggerPwaInstallPrompt) triggerPwaInstallPrompt()" title="Install KRISHI VAANI App"><img src="/assets/icons/download.png" alt="Install App" class="kv-icon kv-icon-sm">
+                        <span class="install-pwa-text" data-i18n="nav_install_app">Install App</span>
+                    </button>
+
+                    <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Toggle navigation" aria-expanded="false">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-nav-row">
+            <div class="header-container-bottom">
+                <nav class="header-nav-primary">
+                    <a href="dashboard.html" class="nav-tab ">
+                        <img src="/assets/icons/dashboard.png" alt="Dashboard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_dashboard">Dashboard</span>
+                    </a>
+                    <a href="marketplace.html" class="nav-tab ">
+                        <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
+                    </a>
+                    <a href="crop-alerts.html" class="nav-tab ">
+                        <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
+                    </a>
+                    <a href="news.html" class="nav-tab ">
+                        <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
+                    </a>
+                    <a href="farm-accounts.html" class="nav-tab active">
+                        <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="closeMobileDrawer()"></div>
+    <aside class="mobile-nav-drawer" id="mobileNavDrawer">
+        <div class="mobile-drawer-header">
+            <div class="mobile-drawer-brand">
+                <img src="/assets/images/logo.png" alt="Krishi Vaani logo" class="kv-icon kv-icon-sm">
+                <span>KRISHI VAANI</span>
+            </div>
+            <button class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">&times;</button>
+        </div>
+        <div class="mobile-drawer-nav-section">
+            <div class="mobile-drawer-section-title" data-i18n="nav_menu">Menu</div>
+            <a href="dashboard.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/dashboard.png" alt="Dashboard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_dashboard">Dashboard</span>
+            </a>
+            <a href="marketplace.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span>
+            </a>
+            <a href="crop-alerts.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span>
+            </a>
+            <a href="news.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
+            </a>
+            <a href="farm-accounts.html" class="mobile-drawer-link active">
+                <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+            </a>
+        </div>
+        <div class="mobile-drawer-nav-section" style="margin-top: auto; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+            <a href="#" onclick="logout(event); closeMobileDrawer();" class="mobile-drawer-link mobile-drawer-logout" title="Logout">
+                <img src="/assets/icons/logout.png" alt="Logout" class="kv-icon kv-icon-sm"> <span data-i18n="nav_logout">Logout</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Farm Accounts App Shell -->
+    <main class="fa-page-shell">
+        <section class="fa-hero">
+            <div>
+                <h1 class="fa-hero-title">
+                    <img src="/assets/icons/tractor.png" alt="" class="kv-icon kv-icon-sm">
+                    <span id="faHeroTitle">Farm Accounts</span>
+                </h1>
+                <p class="fa-hero-sub" id="faHeroSub">Simple crop and season ledger: record harvests, sales, buyer payments, paid expenses, own use or loss, and exact stock balance.</p>
+            </div>
+            <div class="fa-hero-actions">
+                <a href="dashboard.html" class="fa-btn-secondary">
+                    <i class="fas fa-arrow-left"></i>
+                    <span id="faBackDashboardLabel">Back to Dashboard</span>
+                </a>
+                <button type="button" class="fa-btn-secondary" id="faRefreshBtn">
+                    <i class="fas fa-rotate"></i>
+                    <span id="faRefreshLabel">Refresh</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Auth Gate (shown if farmer token missing/expired) -->
+        <div id="faAuthGate" class="fa-auth-gate" style="display: none;">
+            <h2 id="faAuthGateTitle" style="margin-top: 0;">Please log in to open your Farm Accounts</h2>
+            <p id="faAuthGateDesc" style="color: var(--text-secondary);">Your harvests, sales, payments, and expenses stay private to your farmer account.</p>
+            <a href="login.html" class="fa-submit-btn" style="text-decoration: none; display: inline-flex; width: auto; min-width: 220px;">
+                <i class="fas fa-right-to-bracket"></i>
+                <span id="faAuthGateBtn">Go to Login</span>
+            </a>
+        </div>
+
+        <div id="faAppContent">
+            <!-- Top KPI Strip -->
+            <section class="fa-kpi-grid" aria-label="Farm Accounts Totals">
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiHarvestedLbl">Harvested</div>
+                    <div class="fa-kpi-value" id="faKpiHarvestedVal">0.000 kg</div>
+                </div>
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiStockLeftLbl">Stock Left</div>
+                    <div class="fa-kpi-value is-positive" id="faKpiStockLeftVal">0.000 kg</div>
+                </div>
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiSalesAmtLbl">Sales Amount</div>
+                    <div class="fa-kpi-value" id="faKpiSalesAmtVal">₹0.00</div>
+                </div>
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiPendingLbl">Money Pending</div>
+                    <div class="fa-kpi-value is-warning" id="faKpiPendingVal">₹0.00</div>
+                </div>
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiExpensesLbl">Paid Expenses</div>
+                    <div class="fa-kpi-value" id="faKpiExpensesVal">₹0.00</div>
+                </div>
+                <div class="fa-kpi-card">
+                    <div class="fa-kpi-label" id="faKpiCashBalLbl">Cash Balance</div>
+                    <div class="fa-kpi-value" id="faKpiCashBalVal">₹0.00</div>
+                </div>
+            </section>
+
+            <!-- Inline Error / Success Banner -->
+            <div id="faBanner" class="fa-banner" role="alert" aria-live="polite">
+                <i id="faBannerIcon" class="fas fa-circle-info" style="margin-top: 2px;"></i>
+                <span id="faBannerText"></span>
+            </div>
+
+            <!-- 7 Large Touch Tabs -->
+            <div class="fa-tabs-grid" role="tablist" aria-label="Farm Accounts Screens">
+                <button type="button" class="fa-tab-btn active" data-tab="summary" role="tab" aria-selected="true">
+                    <i class="fas fa-chart-pie"></i>
+                    <span data-fa-t="tab_summary">Summary</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="harvest" role="tab" aria-selected="false">
+                    <i class="fas fa-wheat-awn"></i>
+                    <span data-fa-t="tab_harvest">Add Harvest</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="sale" role="tab" aria-selected="false">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <span data-fa-t="tab_sale">Add Sale</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="payment" role="tab" aria-selected="false">
+                    <i class="fas fa-money-bill-wave"></i>
+                    <span data-fa-t="tab_payment">Add Payment</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="expense" role="tab" aria-selected="false">
+                    <i class="fas fa-receipt"></i>
+                    <span data-fa-t="tab_expense">Add Expense</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="stock_use" role="tab" aria-selected="false">
+                    <i class="fas fa-box-open"></i>
+                    <span data-fa-t="tab_stock_use">Own Use / Loss</span>
+                </button>
+                <button type="button" class="fa-tab-btn" data-tab="records" role="tab" aria-selected="false">
+                    <i class="fas fa-list-ul"></i>
+                    <span data-fa-t="tab_records">Records</span>
+                </button>
+            </div>
+
+            <datalist id="faCropSuggestions">
+                <option value="Paddy"></option>
+                <option value="Ragi"></option>
+                <option value="Maize"></option>
+                <option value="Wheat"></option>
+                <option value="Groundnut"></option>
+                <option value="Cotton"></option>
+                <option value="Sugarcane"></option>
+                <option value="Tomato"></option>
+                <option value="Onion"></option>
+                <option value="Bengal Gram"></option>
+                <option value="Tur Dal"></option>
+                <option value="Soybean"></option>
+            </datalist>
+
+            <!-- PANEL 1: SUMMARY -->
+            <section id="panel-summary" class="fa-panel active">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-chart-pie" style="color: var(--primary);"></i> <span data-fa-t="summary_heading">Crop &amp; Season Summary</span></h2>
+                </div>
+                <div class="fa-accounting-note">
+                    <i class="fas fa-circle-info"></i>
+                    <span id="faAccountingNoteText">Unsold crop and unpaid family work are not counted.</span>
+                </div>
+                <div id="faSummaryCards" class="fa-summary-cards"></div>
+            </section>
+
+            <!-- PANEL 2: ADD HARVEST -->
+            <section id="panel-harvest" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-wheat-awn" style="color: var(--primary);"></i> <span data-fa-t="harvest_heading">Record Harvest</span></h2>
+                </div>
+                <form id="faHarvestForm" class="fa-form-grid" novalidate>
+                    <div class="fa-field">
+                        <label for="hCrop" data-fa-t="lbl_crop">Crop</label>
+                        <input type="text" id="hCrop" class="fa-input" list="faCropSuggestions" required placeholder="e.g. Paddy">
+                    </div>
+                    <div class="fa-field">
+                        <label for="hSeason" data-fa-t="lbl_season">Season</label>
+                        <select id="hSeason" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="hPlot" data-fa-t="lbl_plot_optional">Plot (optional)</label>
+                        <select id="hPlot" class="fa-select"></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="hDate" data-fa-t="lbl_date">Date</label>
+                        <input type="date" id="hDate" class="fa-input" required>
+                    </div>
+                    <div class="fa-field">
+                        <label for="hQty" data-fa-t="lbl_quantity">Quantity</label>
+                        <input type="number" id="hQty" class="fa-input" step="0.001" min="0.001" inputmode="decimal" required placeholder="10">
+                        <div class="fa-inline-hint" id="hKgHint">1 quintal = 100 kg | 1 tonne = 1,000 kg</div>
+                    </div>
+                    <div class="fa-field">
+                        <label for="hUnit" data-fa-t="lbl_unit">Unit</label>
+                        <select id="hUnit" class="fa-select" required></select>
+                    </div>
+                    <button type="submit" id="hSubmitBtn" class="fa-submit-btn">
+                        <i class="fas fa-floppy-disk"></i>
+                        <span data-fa-t="btn_save_harvest">Save Harvest</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- PANEL 3: ADD SALE -->
+            <section id="panel-sale" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-hand-holding-dollar" style="color: var(--primary);"></i> <span data-fa-t="sale_heading">Record Sale</span></h2>
+                </div>
+                <div id="faSaleStockChips" class="fa-stock-chips"></div>
+                <form id="faSaleForm" class="fa-form-grid" novalidate>
+                    <div class="fa-field">
+                        <label for="sCrop" data-fa-t="lbl_crop">Crop</label>
+                        <input type="text" id="sCrop" class="fa-input" list="faCropSuggestions" required placeholder="e.g. Paddy">
+                    </div>
+                    <div class="fa-field">
+                        <label for="sSeason" data-fa-t="lbl_season">Season</label>
+                        <select id="sSeason" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="sDate" data-fa-t="lbl_date">Date</label>
+                        <input type="date" id="sDate" class="fa-input" required>
+                    </div>
+                    <div class="fa-field">
+                        <label for="sBuyer" data-fa-t="lbl_buyer_optional">Buyer Name (optional)</label>
+                        <input type="text" id="sBuyer" class="fa-input" placeholder="e.g. Tumkur APMC Trader">
+                    </div>
+                    <div class="fa-field">
+                        <label for="sQty" data-fa-t="lbl_quantity">Quantity</label>
+                        <input type="number" id="sQty" class="fa-input" step="0.001" min="0.001" inputmode="decimal" required placeholder="12">
+                    </div>
+                    <div class="fa-field">
+                        <label for="sUnit" data-fa-t="lbl_unit">Unit</label>
+                        <select id="sUnit" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field is-full">
+                        <label for="sPrice" data-fa-t="lbl_price_per_unit">Price per selected unit (₹)</label>
+                        <input type="number" id="sPrice" class="fa-input" step="0.01" min="0.01" inputmode="decimal" required placeholder="2000">
+                    </div>
+                    <div class="fa-preview-box">
+                        <span id="sStockAvailLabel">Available stock for selected crop/season: —</span>
+                        <span id="sAmountPreview">Sale amount: ₹0.00</span>
+                    </div>
+                    <button type="submit" id="sSubmitBtn" class="fa-submit-btn">
+                        <i class="fas fa-floppy-disk"></i>
+                        <span data-fa-t="btn_save_sale">Save Sale</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- PANEL 4: ADD PAYMENT -->
+            <section id="panel-payment" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-money-bill-wave" style="color: var(--primary);"></i> <span data-fa-t="payment_heading">Record Buyer Payment</span></h2>
+                </div>
+                <form id="faPaymentForm" class="fa-form-grid" novalidate>
+                    <div class="fa-field is-full">
+                        <label for="pSaleId" data-fa-t="lbl_which_sale">Which Sale (Pending Balance)</label>
+                        <select id="pSaleId" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="pAmount" data-fa-t="lbl_amount_inr">Amount Received (₹)</label>
+                        <input type="number" id="pAmount" class="fa-input" step="0.01" min="0.01" inputmode="decimal" required placeholder="15000">
+                        <button type="button" id="pFillPendingBtn" class="fa-btn-secondary" style="margin-top: 0.35rem; min-height: 40px; font-size: 0.85rem;">
+                            <i class="fas fa-wand-magic-sparkles"></i> <span data-fa-t="btn_fill_pending">Fill Pending Amount</span>
+                        </button>
+                    </div>
+                    <div class="fa-field">
+                        <label for="pDate" data-fa-t="lbl_date">Date</label>
+                        <input type="date" id="pDate" class="fa-input" required>
+                    </div>
+                    <div class="fa-field">
+                        <label for="pMethod" data-fa-t="lbl_payment_method">Payment Method</label>
+                        <select id="pMethod" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="pNote" data-fa-t="lbl_note_optional">Note (optional)</label>
+                        <input type="text" id="pNote" class="fa-input" placeholder="e.g. UPI receipt #1234">
+                    </div>
+                    <button type="submit" id="pSubmitBtn" class="fa-submit-btn">
+                        <i class="fas fa-floppy-disk"></i>
+                        <span data-fa-t="btn_save_payment">Save Payment</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- PANEL 5: ADD EXPENSE -->
+            <section id="panel-expense" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-receipt" style="color: var(--primary);"></i> <span data-fa-t="expense_heading">Record Paid Expense</span></h2>
+                </div>
+                <form id="faExpenseForm" class="fa-form-grid" novalidate>
+                    <div class="fa-field">
+                        <label for="eCategory" data-fa-t="lbl_expense_category">Category (Already Paid)</label>
+                        <select id="eCategory" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="eAmount" data-fa-t="lbl_amount_inr">Amount Paid (₹)</label>
+                        <input type="number" id="eAmount" class="fa-input" step="0.01" min="0.01" inputmode="decimal" required placeholder="5000">
+                    </div>
+                    <div class="fa-field">
+                        <label for="eCrop" data-fa-t="lbl_crop">Crop</label>
+                        <input type="text" id="eCrop" class="fa-input" list="faCropSuggestions" required placeholder="e.g. Paddy">
+                    </div>
+                    <div class="fa-field">
+                        <label for="eSeason" data-fa-t="lbl_season">Season</label>
+                        <select id="eSeason" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="eDate" data-fa-t="lbl_date">Date</label>
+                        <input type="date" id="eDate" class="fa-input" required>
+                    </div>
+                    <div class="fa-field">
+                        <label for="eNote" data-fa-t="lbl_note_optional">Note (optional)</label>
+                        <input type="text" id="eNote" class="fa-input" placeholder="e.g. Urea 3 bags">
+                    </div>
+                    <button type="submit" id="eSubmitBtn" class="fa-submit-btn">
+                        <i class="fas fa-floppy-disk"></i>
+                        <span data-fa-t="btn_save_expense">Save Expense</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- PANEL 6: ADD OWN USE / LOSS -->
+            <section id="panel-stock_use" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-box-open" style="color: var(--primary);"></i> <span data-fa-t="stock_use_heading">Record Own Use or Loss</span></h2>
+                </div>
+                <div id="faUseStockChips" class="fa-stock-chips"></div>
+                <form id="faUseForm" class="fa-form-grid" novalidate>
+                    <div class="fa-field is-full">
+                        <label data-fa-t="lbl_use_type">Type</label>
+                        <div class="fa-use-type-group">
+                            <button type="button" class="fa-toggle-choice active" data-use-type="own_use">
+                                <i class="fas fa-house-user"></i>
+                                <span data-fa-t="use_own_use">Own Use (Home / Seed)</span>
+                            </button>
+                            <button type="button" class="fa-toggle-choice" data-use-type="loss">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <span data-fa-t="use_loss">Crop Loss / Spoilage</span>
+                            </button>
+                        </div>
+                        <input type="hidden" id="uType" value="own_use">
+                    </div>
+                    <div class="fa-field">
+                        <label for="uCrop" data-fa-t="lbl_crop">Crop</label>
+                        <input type="text" id="uCrop" class="fa-input" list="faCropSuggestions" required placeholder="e.g. Paddy">
+                    </div>
+                    <div class="fa-field">
+                        <label for="uSeason" data-fa-t="lbl_season">Season</label>
+                        <select id="uSeason" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="uQty" data-fa-t="lbl_quantity">Quantity</label>
+                        <input type="number" id="uQty" class="fa-input" step="0.001" min="0.001" inputmode="decimal" required placeholder="1">
+                    </div>
+                    <div class="fa-field">
+                        <label for="uUnit" data-fa-t="lbl_unit">Unit</label>
+                        <select id="uUnit" class="fa-select" required></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="uDate" data-fa-t="lbl_date">Date</label>
+                        <input type="date" id="uDate" class="fa-input" required>
+                    </div>
+                    <div class="fa-field">
+                        <label for="uReason" data-fa-t="lbl_reason">Reason</label>
+                        <input type="text" id="uReason" class="fa-input" required minlength="2" placeholder="e.g. Home consumption / Moisture spoilage">
+                    </div>
+                    <div class="fa-preview-box">
+                        <span id="uStockAvailLabel">Available stock for selected crop/season: —</span>
+                        <span id="uKgPreview">0.000 kg</span>
+                    </div>
+                    <button type="submit" id="uSubmitBtn" class="fa-submit-btn">
+                        <i class="fas fa-floppy-disk"></i>
+                        <span data-fa-t="btn_save_stock_use">Save Own Use / Loss</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- PANEL 7: RECORDS LIST WITH CANCEL -->
+            <section id="panel-records" class="fa-panel">
+                <div class="fa-panel-head">
+                    <h2 class="fa-panel-title"><i class="fas fa-list-ul" style="color: var(--primary);"></i> <span data-fa-t="records_heading">Records History</span></h2>
+                </div>
+                <div class="fa-filter-bar">
+                    <div class="fa-field">
+                        <label for="fType" data-fa-t="lbl_filter_type">Entry Type</label>
+                        <select id="fType" class="fa-select"></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="fStatus" data-fa-t="lbl_filter_status">Status</label>
+                        <select id="fStatus" class="fa-select"></select>
+                    </div>
+                    <div class="fa-field">
+                        <label for="fCrop" data-fa-t="lbl_filter_crop">Crop Filter</label>
+                        <input type="text" id="fCrop" class="fa-input" placeholder="All crops">
+                    </div>
+                </div>
+                <div id="faRecordsList" class="fa-records-list"></div>
+            </section>
+        </div>
+    </main>
+
+    <!-- In-App Notification Center Modal -->
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
+
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
+    <script src="assets/js/fcm-client.js?v=20261212-notif2"></script>
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v2"></script>
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
+    <script src="assets/js/farmAccounts.js?v=20261213-fa1"></script>
+</body>
+
+</html>

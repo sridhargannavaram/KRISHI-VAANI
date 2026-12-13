@@ -1,7 +1,7 @@
 
 // Base API URL
 // Automatically detects if running locally, via file:///, or deployed on web
-var API_BASE_URL = window.API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:')
+var API_BASE_URL = window.API_BASE_URL || ((window.location.protocol === 'file:' || ['5500', '5501', '5173', '3000'].includes(window.location.port))
     ? 'http://localhost:4000/api'
     : '/api');
 window.API_BASE_URL = API_BASE_URL;
@@ -100,6 +100,10 @@ const I18N_DICT = {
         nav_crop_alerts: "Crop Alerts",
         nav_alert_guard: "AlertGuard",
         nav_agri_news: "Agri-News",
+        nav_farm_accounts: "Farm Accounts",
+        dash_fa_title: "Farm Accounts Ledger",
+        dash_fa_desc: "Record harvests, sales, buyer payments, paid expenses, and crop-wise cash balance.",
+        dash_fa_cta: "Open Farm Accounts",
         mkt_reported_daily: "Daily mandi prices from across India",
         mkt_highlight_1_title: "High Tomato & Onion Arrivals",
         mkt_highlight_1_desc: "Active trading in southern and western mandis.",
@@ -368,6 +372,10 @@ const I18N_DICT = {
         nav_crop_alerts: "ಬೆಳೆ ಎಚ್ಚರಿಕೆಗಳು",
         nav_alert_guard: "ಅಲರ್ಟ್‌ಗಾರ್ಡ್",
         nav_agri_news: "ಕೃಷಿ ಸುದ್ದಿ",
+        nav_farm_accounts: "ಕೃಷಿ ಲೆಕ್ಕಪತ್ರ",
+        dash_fa_title: "ಕೃಷಿ ಲೆಕ್ಕಪತ್ರ ಪುಸ್ತಕ",
+        dash_fa_desc: "ಬೆಳೆ ಕೊಯ್ಲು, ಮಾರಾಟ, ಪಾವತಿಗಳು, ವೆಚ್ಚಗಳು ಮತ್ತು ಬೆಳೆವಾರು ನಗದು ಲೆಕ್ಕವನ್ನು ದಾಖಲಿಸಿ.",
+        dash_fa_cta: "ಕೃಷಿ ಲೆಕ್ಕಪತ್ರ ತೆರೆಯಿರಿ",
         mkt_reported_daily: "ಭಾರತದಾದ್ಯಂತ ದೈನಂದಿನ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು",
         mkt_highlight_1_title: "ಟೊಮೇಟೊ ಮತ್ತು ಈರುಳ್ಳಿ ಹೆಚ್ಚಿನ ಆಗಮನ",
         mkt_highlight_1_desc: "ದಕ್ಷಿಣ ಮತ್ತು ಪಶ್ಚಿಮ ಮಂಡಿಗಳಲ್ಲಿ ಸಕ್ರಿಯ ವ್ಯಾಪಾರ.",
@@ -608,6 +616,10 @@ const I18N_DICT = {
         nav_crop_alerts: "பயிர் எச்சரிக்கைகள்",
         nav_alert_guard: "அலர்ட்கார்ட்",
         nav_agri_news: "வேளாண் செய்திகள்",
+        nav_farm_accounts: "பண்ணை கணக்குகள்",
+        dash_fa_title: "பண்ணை கணக்குப் பதிவேடு",
+        dash_fa_desc: "அறுவடை, விற்பனை, வரவு, செலவுகள் மற்றும் பயிர் வாரியான பண இருப்பைப் பதிவு செய்யுங்கள்.",
+        dash_fa_cta: "பண்ணை கணக்கைத் திற",
         nav_menu: "மெனு",
         nav_profile: "சுயவிவரம்",
         nav_appearance: "தோற்றம்",
@@ -829,6 +841,10 @@ const I18N_DICT = {
         nav_crop_alerts: "పంట హెచ్చరికలు",
         nav_alert_guard: "అలర్ట్‌గార్డ్",
         nav_agri_news: "వ్యవసాయ వార్తలు",
+        nav_farm_accounts: "పంట ఖాతాలు",
+        dash_fa_title: "పంట ఖాతాల పుస్తకం",
+        dash_fa_desc: "దిగుబడి, అమ్మకాలు, అందిన డబ్బు, ఖర్చులు మరియు పంట వారీ నగదు నిల్వను నమోదు చేయండి.",
+        dash_fa_cta: "పంట ఖాతాలు తెరవండి",
         mkt_reported_daily: "భారతదేశం నలుమూలల నుండి రోజువారీ మార్కెట్ ధరలు",
         mkt_highlight_1_title: "టమోటా & ఉల్లిపాయల అధిక రాక",
         mkt_highlight_1_desc: "దక్షిణ మరియు పశ్చిమ మార్కెట్లలో చురుకైన వ్యాపారం.",
@@ -1069,6 +1085,10 @@ const I18N_DICT = {
         nav_crop_alerts: "വിള മുന്നറിയിപ്പുകൾ",
         nav_alert_guard: "അലർട്ട്ഗാർഡ്",
         nav_agri_news: "കാർഷിക വാർത്തകൾ",
+        nav_farm_accounts: "കാർഷിക കണക്കുകൾ",
+        dash_fa_title: "കാർഷിക കണക്ക് രജിസ്റ്റർ",
+        dash_fa_desc: "വിളവെടുപ്പ്, വിൽപ്പന, ലഭിച്ച തുക, ചെലവുകൾ, വിള തിരിച്ചുള്ള നീക്കിയിരിപ്പ് എന്നിവ രേഖപ്പെടുത്തുക.",
+        dash_fa_cta: "കാർഷിക കണക്ക് തുറക്കുക",
         nav_menu: "മെനു",
         nav_profile: "പ്രൊഫൈൽ",
         nav_appearance: "രൂപഭാവം",
@@ -1290,6 +1310,10 @@ const I18N_DICT = {
         nav_crop_alerts: "फसल अलर्ट",
         nav_alert_guard: "अलर्टगार्ड",
         nav_agri_news: "कृषि समाचार",
+        nav_farm_accounts: "कृषि खाते",
+        dash_fa_title: "कृषि खाता बही",
+        dash_fa_desc: "फसल कटाई, बिक्री, भुगतान, खर्च और फसल-वार नकद शेष का हिसाब रखें।",
+        dash_fa_cta: "कृषि खाते खोलें",
         mkt_reported_daily: "पूरे भारत से दैनिक मंडी भाव",
         mkt_highlight_1_title: "टमाटर और प्याज की भारी आवक",
         mkt_highlight_1_desc: "दक्षिणी और पश्चिमी मंडियों में सक्रिय व्यापार।",
@@ -1478,6 +1502,10 @@ const I18N_DICT = {
         nav_crop_alerts: "पीक सूचना",
         nav_alert_guard: "अलर्ट गार्ड",
         nav_agri_news: "कृषी बातम्या",
+        nav_farm_accounts: "शेतकरी खाते",
+        dash_fa_title: "शेतकरी हिशोब वही",
+        dash_fa_desc: "कापणी, विक्री, मिळालेले पैसे, खर्च आणि पीकनिहाय शिल्लक रक्कम नोंदवा.",
+        dash_fa_cta: "शेतकरी खाते उघडा",
         mkt_reported_daily: "संपूर्ण भारतातील दैनंदिन बाजारभाव",
         nav_menu: "मेनू",
         nav_profile: "प्रोफाइल",
@@ -1826,7 +1854,8 @@ function applyAllTranslations(lang) {
         { href: 'marketplace.html', key: 'nav_marketplace' },
         { href: 'crop-alerts.html', key: 'nav_crop_alerts' },
         { href: 'alert-guard.html', key: 'nav_alert_guard' },
-        { href: 'news.html', key: 'nav_agri_news' }
+        { href: 'news.html', key: 'nav_agri_news' },
+        { href: 'farm-accounts.html', key: 'nav_farm_accounts' }
     ];
 
     document.querySelectorAll('.header-nav-center .nav-tab, .mobile-nav-drawer .mobile-drawer-link').forEach(link => {

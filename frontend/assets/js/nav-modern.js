@@ -5,6 +5,7 @@
         { href: 'dashboard.html', icon: '/assets/icons/dashboard.png', key: 'nav_dashboard', fallback: 'Dashboard' },
         { href: 'marketplace.html', icon: '/assets/icons/market.png', key: 'nav_marketplace', fallback: 'Marketplace' },
         { href: 'crop-alerts.html', icon: '/assets/icons/shield.png', key: 'nav_crop_alerts', fallback: 'Crop Alerts' },
+        { href: 'farm-accounts.html', icon: '/assets/icons/tractor.png', key: 'nav_farm_accounts', fallback: 'Farm Accounts' },
         { href: 'news.html', icon: '/assets/icons/news.png', key: 'nav_agri_news', fallback: 'Agri-News' }
     ];
 

@@ -2858,6 +2858,9 @@
                     <a href="news.html" class="nav-tab ">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
                     </a>
+                    <a href="farm-accounts.html" class="nav-tab ">
+                        <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -2945,6 +2948,9 @@
             </a>
             <a href="news.html" class="mobile-drawer-link ">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
+            </a>
+            <a href="farm-accounts.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
             </a>
         </div>
 
@@ -3192,6 +3198,20 @@
                     <div id="savedFarmNotesList" style="margin-top: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; max-height: 220px; overflow-y: auto;"></div>
                 </details>
             </div>
+        </div>
+
+        <!-- Farm Accounts Quick Launch Card -->
+        <div class="dashboard-preview-card" id="farmAccountsDashboardCard" style="border-left: 4px solid var(--primary); margin-bottom: 1.5rem;">
+            <div class="section-header" style="margin-bottom: 0.5rem;">
+                <div class="section-title">
+                    <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm" style="margin-right: 4px;">
+                    <span data-i18n="dash_fa_title">Farm Accounts Ledger</span>
+                </div>
+                <a href="farm-accounts.html" class="btn-primary" id="btnOpenFarmAccounts" style="padding: 0.6rem 1.1rem; font-size: 0.9rem; font-weight: 700; text-decoration: none; border-radius: 10px; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 44px;">
+                    <span data-i18n="dash_fa_cta">Open Farm Accounts</span> <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+            <p style="margin: 0; color: var(--text-secondary); font-size: 0.9rem;" data-i18n="dash_fa_desc">Record harvests, sales, buyer payments, paid expenses, and crop-wise cash balance.</p>
         </div>
 
         <!-- Nearby Markets / Mandi Prices (Compact & Production-Level with Real Commodity Images) -->
