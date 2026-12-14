@@ -272,11 +272,15 @@ async function run() {
         const beforeReload = await page.evaluate(() => ({
             aiPills: document.querySelectorAll('#chatBody .chat-source-pill.is-ai').length,
             fbNotes: document.querySelectorAll('#chatBody .chat-fallback-note').length,
-            retryBtns: document.querySelectorAll('#chatBody .chat-retry-btn').length
+            retryBtns: document.querySelectorAll('#chatBody .chat-retry-btn').length,
+            hasPhotoBtn: document.getElementById('chatPhotoBtn') !== null,
+            hasPhotoInput: document.getElementById('chatPhotoInput') !== null
         }));
         assert.strictEqual(beforeReload.aiPills, 1, 'Expected 1 Live AI pill before reload');
         assert.strictEqual(beforeReload.fbNotes, 1, 'Expected 1 Fallback notice before reload');
         assert.ok(beforeReload.retryBtns >= 1, 'Expected Retry button on fallback bubble');
+        assert.strictEqual(beforeReload.hasPhotoBtn, false, 'Chatbot image upload button must be completely removed');
+        assert.strictEqual(beforeReload.hasPhotoInput, false, 'Chatbot image file input must be completely removed');
 
         // Reload page and confirm attribution persists cleanly!
         await page.reload({ waitUntil: 'domcontentloaded' });

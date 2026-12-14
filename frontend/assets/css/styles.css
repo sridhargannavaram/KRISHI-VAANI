@@ -2728,43 +2728,6 @@ body > nav.glass {
   background: rgba(34, 197, 94, 0.18);
 }
 
-.chat-photo-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background: #f8fafc;
-  color: #475569;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-
-.chat-photo-btn:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-[data-theme='dark'] .chat-photo-btn {
-  background: #1B2B33;
-  border-color: #2E404B;
-  color: #cbd5e1;
-}
-
-.chat-photo-preview {
-  display: block;
-  width: 120px;
-  max-width: 100%;
-  height: 86px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin-bottom: 0.35rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-}
-
 .chat-feedback-group {
   margin-left: auto;
   display: inline-flex;

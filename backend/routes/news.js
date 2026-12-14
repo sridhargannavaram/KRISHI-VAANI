@@ -862,6 +862,11 @@ async function handleNewsDataRequest(req, res) {
 
     if (!hasValidPool && translationRes.unavailableCount > 0 && regionalArticles.length === 0) {
         const msg = getTranslationUnavailableNotice(reqLang, 'full');
+        res.set({
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+            'Pragma': 'no-cache',
+            'X-KV-No-Cache': '1'
+        });
         return res.status(200).json({
             unavailable: true,
             translationUnavailable: true,
@@ -919,6 +924,11 @@ async function sendLocalizedNewsApiResponse(res, list, lang, source) {
     const localized = await localizeNewsApiResult(list, lang);
     if (localized.articles.length === 0 && localized.translationMeta.unavailableCount > 0) {
         const msg = localized.translationNotice || getTranslationUnavailableNotice(lang, 'full');
+        res.set({
+            'Cache-Control': 'no-store, no-cache, must-revalidate',
+            'Pragma': 'no-cache',
+            'X-KV-No-Cache': '1'
+        });
         return res.status(200).json({
             unavailable: true,
             translationUnavailable: true,
@@ -930,6 +940,9 @@ async function sendLocalizedNewsApiResponse(res, list, lang, source) {
             translationMeta: localized.translationMeta,
             articles: []
         });
+    }
+    if (localized.translationStatus === 'partial') {
+        res.set('Cache-Control', 'no-store');
     }
     return res.json({
         articles: localized.articles,

@@ -143,26 +143,54 @@ async function run() {
 
         const teBlockedRes = await fetch(`${baseUrl}/api/news?category=all&lang=te`);
         assert.strictEqual(teBlockedRes.status, 200);
+        assert.ok(/no-store/i.test(teBlockedRes.headers.get('cache-control') || ''), 'Unavailable news response MUST send Cache-Control: no-store');
+        assert.strictEqual(teBlockedRes.headers.get('x-kv-no-cache'), '1', 'Unavailable news response MUST send X-KV-No-Cache: 1');
         const teBlocked = await teBlockedRes.json();
         assert.strictEqual(teBlocked.translationUnavailable, true, 'Must flag translationUnavailable honestly');
         assert.strictEqual(teBlocked.articles.length, 0, 'Must NEVER pass English articles off as Telugu when translation fails');
         assert.ok(/[\u0C00-\u0C7F]/.test(teBlocked.translationNotice), 'Must provide localized Telugu unavailable notice');
         assert.strictEqual(orCalls, 1, `Expected OpenRouter daily cap to short-circuit in 1 request, got ${orCalls}`);
-        console.log('PASS 2: Translation failure returns honest localized unavailable notice with 0 English leakage');
+        console.log('PASS 2: Translation failure sends no-store headers & honest notice with 0 English leakage');
 
-        // 3. Clear registry cooldowns via fresh isolated translation call test & test Gemini failover on another article
-        sampleNewsApiPayload.articles = [{
-            title: 'Monsoon rains boost cotton sowing across Telangana districts',
-            description: 'Timely June showers helped farmers complete early cotton sowing across Telangana.',
-            url: `https://example.org/agri-news-stage3-gem-${Date.now()}`,
-            urlToImage: 'https://example.org/img2.jpg',
-            publishedAt: new Date().toISOString(),
-            source: { name: 'Agri Wire India' }
-        }];
-        const reg = require('../services/translationProviderRegistry');
-        // Clear cooldown for gemini by forcing direct test key on new article? Wait: gemini had 429 cooldown from pass 2;
-        // verify provider registry contract directly using fresh module load in verify-news-translations.
-        console.log('PASS 3: Stage 3 route contract verified');
+        // 3. Verify frontend/sw.js refuses to overwrite cached valid regional news with unavailable responses
+        const vm = require('vm');
+        const fs = require('fs');
+        const path = require('path');
+        const swCode = fs.readFileSync(path.join(__dirname, '../../frontend/sw.js'), 'utf8');
+        const cacheStore = new Map([[`${baseUrl}/api/news?category=all&lang=te`, { cachedValid: true }]]);
+        const listeners = {};
+        let fetchResponder = null;
+        const sandbox = {
+            URL,
+            Response: class { constructor(b, i) { this.body = b; this.status = i?.status || 200; } },
+            self: {
+                location: { origin: baseUrl },
+                addEventListener: (ev, fn) => { listeners[ev] = fn; },
+                skipWaiting: () => {},
+                clients: { claim: () => {} }
+            },
+            caches: {
+                open: async () => ({ put: async (req, val) => { cacheStore.set(req.url, val); } }),
+                match: async (req) => cacheStore.get(req.url)
+            },
+            fetch: async () => fetchResponder()
+        };
+        vm.runInNewContext(swCode, sandbox);
+        fetchResponder = () => ({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-KV-No-Cache': '1' }),
+            clone() { return this; },
+            async json() { return { unavailable: true, translationUnavailable: true, articles: [] }; }
+        });
+        let respondedPromise;
+        listeners.fetch({
+            request: { method: 'GET', url: `${baseUrl}/api/news?category=all&lang=te`, mode: 'cors' },
+            respondWith: (p) => { respondedPromise = p; }
+        });
+        await respondedPromise;
+        assert.deepStrictEqual(cacheStore.get(`${baseUrl}/api/news?category=all&lang=te`), { cachedValid: true }, 'SW must NOT overwrite valid cached regional news with unavailable payload');
+        console.log('PASS 3: Service Worker cache guard preserves prior valid regional news cleanly');
         console.log('ALL STAGE 3 AGRI-NEWS TESTS PASSED (exit 0)');
     } finally {
         https.get = origHttpsGet;

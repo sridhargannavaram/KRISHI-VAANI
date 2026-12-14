@@ -35,13 +35,21 @@ async function run() {
     await runMigration(testUrl);
 
     const phone = `+91006${Date.now().toString().slice(-7)}2`;
+    const phoneB = `+91006${Date.now().toString().slice(-7)}3`;
     const farmer = (await db.query(
         `INSERT INTO farmers (name, phone, password, city, state, district, preferred_language)
          VALUES ($1, $2, 'fake_hash', 'Mysuru', 'Karnataka', 'Mysuru', 'en')
          RETURNING id, name, phone, city, state, district`,
-        [`SecTest_${RUN_ID}`, phone]
+        [`SecTestA_${RUN_ID}`, phone]
+    )).rows[0];
+    const farmerB = (await db.query(
+        `INSERT INTO farmers (name, phone, password, city, state, district, preferred_language)
+         VALUES ($1, $2, 'fake_hash', 'Mandya', 'Karnataka', 'Mandya', 'en')
+         RETURNING id, name, phone, city, state, district`,
+        [`SecTestB_${RUN_ID}`, phoneB]
     )).rows[0];
     const token = jwt.sign({ id: farmer.id, name: farmer.name, phone: farmer.phone }, process.env.JWT_SECRET, { expiresIn: '2h' });
+    const tokenB = jwt.sign({ id: farmerB.id, name: farmerB.name, phone: farmerB.phone }, process.env.JWT_SECRET, { expiresIn: '2h' });
 
     const origNodeEnv = process.env.NODE_ENV;
     const origCronSecret = process.env.CRON_SECRET;
@@ -52,14 +60,29 @@ async function run() {
     let browser = null;
 
     try {
-        // 1. Notifications /test-mandi-alert must enforce 403 in production
+        // 1. Notifications: /test-weather-alert remains 403 in prod, while /test-mandi-alert (Option B) preserves farmer feature safely
         process.env.NODE_ENV = 'production';
+        const prodWeather = await fetch(`${baseUrl}/api/notifications/test-weather-alert`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ templateKey: 'WEATHER_RAIN' })
+        });
+        assert.strictEqual(prodWeather.status, 403, '/test-weather-alert must return 403 when NODE_ENV=production');
+
+        const unauthMandi = await fetch(`${baseUrl}/api/notifications/test-mandi-alert`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ crop: 'Tomato' })
+        });
+        assert.strictEqual(unauthMandi.status, 401, '/test-mandi-alert must enforce requireFarmerAuth');
+
         const prodMandi = await fetch(`${baseUrl}/api/notifications/test-mandi-alert`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-            body: JSON.stringify({ crop: 'Tomato' })
+            body: JSON.stringify({ crop: 'Tomato', mandi: 'Mysuru APMC', price: 2400, change: 12 })
         });
-        assert.strictEqual(prodMandi.status, 403, '/test-mandi-alert must return 403 when NODE_ENV=production');
+        assert.strictEqual(prodMandi.status, 200, 'Option B: authenticated /test-mandi-alert must work in production');
+        assert.ok(prodMandi.headers.get('ratelimit-limit'), '/test-mandi-alert must apply farmerActionLimiter');
 
         // 2. weather /check-alerts must reject ?secret= query parameter
         process.env.CRON_SECRET = 'stage2_test_cron_secret_123456';
@@ -71,11 +94,22 @@ async function run() {
         });
         assert.strictEqual(wrongHeaderAttempt.status, 401, 'Wrong x-cron-secret must return 401');
 
-        // 3. cropAlerts /analyze & /check-instant expose express-rate-limit headers
-        const analyzeRes = await fetch(`${baseUrl}/api/crop-alerts/analyze?crop=rice&lat=12.9716&lon=77.5946`);
-        assert.ok(analyzeRes.headers.get('ratelimit-limit'), '/api/crop-alerts/analyze must apply rateLimit headers');
-        const instantRes = await fetch(`${baseUrl}/api/crop-alerts/check-instant?crop=tomato&lat=12.9716&lon=77.5946`);
-        assert.ok(instantRes.headers.get('ratelimit-limit'), '/api/crop-alerts/check-instant must apply rateLimit headers');
+        // 3. cropAlerts /analyze & /check-instant run optionalFarmerAuth BEFORE analyzeLimiter (per-farmer buckets)
+        const fA1 = await fetch(`${baseUrl}/api/crop-alerts/analyze?crop=rice&lat=12.9716&lon=77.5946`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const fA2 = await fetch(`${baseUrl}/api/crop-alerts/check-instant?crop=tomato&lat=12.9716&lon=77.5946`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        const fB1 = await fetch(`${baseUrl}/api/crop-alerts/analyze?crop=rice&lat=12.9716&lon=77.5946`, {
+            headers: { Authorization: `Bearer ${tokenB}` }
+        });
+        assert.ok(fA1.headers.get('ratelimit-limit'), '/api/crop-alerts/analyze must apply rateLimit headers');
+        const remA1 = Number(fA1.headers.get('ratelimit-remaining'));
+        const remA2 = Number(fA2.headers.get('ratelimit-remaining'));
+        const remB1 = Number(fB1.headers.get('ratelimit-remaining'));
+        assert.strictEqual(remA2, remA1 - 1, 'Farmer A remaining count should decrement per request');
+        assert.strictEqual(remB1, Number(fB1.headers.get('ratelimit-limit')) - 1, 'Farmer B on same IP must have an independent bucket from Farmer A');
 
         // Verify source code checks (admin limit clamping + constant-time cron check)
         const weatherSrc = fs.readFileSync(path.join(__dirname, '../routes/weather.js'), 'utf8');
@@ -194,7 +228,7 @@ async function run() {
         else process.env.CRON_SECRET = origCronSecret;
         if (browser) await browser.close().catch(() => {});
         await new Promise((r) => server.close(r));
-        await db.query('DELETE FROM farmers WHERE id = $1', [farmer.id]).catch(() => {});
+        await db.query('DELETE FROM farmers WHERE id IN ($1, $2)', [farmer.id, farmerB.id]).catch(() => {});
         await db.pool.end().catch(() => {});
     }
 }

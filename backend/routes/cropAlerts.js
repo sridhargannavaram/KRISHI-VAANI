@@ -130,10 +130,10 @@ const analyzeCropAlertsHandler = async (req, res) => {
     }
 };
 
-router.post('/analyze', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
-router.post('/check-instant', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
-router.get('/check-instant', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
-router.get('/analyze', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
+router.post('/analyze', optionalFarmerAuth, analyzeLimiter, analyzeCropAlertsHandler);
+router.post('/check-instant', optionalFarmerAuth, analyzeLimiter, analyzeCropAlertsHandler);
+router.get('/check-instant', optionalFarmerAuth, analyzeLimiter, analyzeCropAlertsHandler);
+router.get('/analyze', optionalFarmerAuth, analyzeLimiter, analyzeCropAlertsHandler);
 
 const { sanitizeText, escapeForXml, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
 

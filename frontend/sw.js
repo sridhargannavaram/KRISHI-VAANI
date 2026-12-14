@@ -78,10 +78,25 @@ self.addEventListener('fetch', (event) => {
         // Network-first with stale cache fallback for read-only weather/news/summary
         event.respondWith(
             fetch(req)
-                .then((res) => {
+                .then(async (res) => {
                     if (res && res.ok) {
-                        const copy = res.clone();
-                        caches.open(KV_API_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+                        const cc = res.headers.get('Cache-Control') || '';
+                        const noCache = res.headers.get('X-KV-No-Cache') === '1' || /no-store/i.test(cc);
+                        if (!noCache) {
+                            let shouldCache = true;
+                            if (url.pathname.startsWith('/api/news')) {
+                                try {
+                                    const body = await res.clone().json();
+                                    if (!body || body.unavailable || body.translationUnavailable || body.source === 'unavailable') {
+                                        shouldCache = false;
+                                    }
+                                } catch (_) {}
+                            }
+                            if (shouldCache) {
+                                const copy = res.clone();
+                                caches.open(KV_API_CACHE).then((cache) => cache.put(req, copy)).catch(() => {});
+                            }
+                        }
                     }
                     return res;
                 })
