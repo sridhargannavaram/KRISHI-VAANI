@@ -39,6 +39,8 @@
             rateLimitError: 'Too many questions asked. Please wait a moment and tap Retry.',
             emptyReplyError: 'No clear reply was received. Please tap Retry or rephrase your question.',
             fallbackNotice: 'AI is busy right now — showing safe offline farming advice.',
+            aiSourceBadge: 'Live AI',
+            cachedSourceBadge: 'AI (Cached)',
             retryBtn: 'Retry',
             play: 'Listen',
             loadingAudio: 'Loading...',
@@ -92,6 +94,8 @@
             rateLimitError: 'ಹೆಚ್ಚು ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯ ಕಾದು ಮರುಪ್ರಯತ್ನಿಸಿ.',
             emptyReplyError: 'ಸ್ಪಷ್ಟ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪ್ರಶ್ನೆಯನ್ನು ಬದಲಿಸಿ.',
             fallbackNotice: 'AI ಪ್ರಸ್ತುತ ಬ್ಯುಸಿಯಾಗಿದೆ — ಸುರಕ್ಷಿತ ಪ್ರಾಥಮಿಕ ಕೃಷಿ ಸಲಹೆ ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+            aiSourceBadge: 'ಲೈವ್ AI',
+            cachedSourceBadge: 'AI (ಸಂಗ್ರಹಿತ)',
             retryBtn: 'ಮರುಪ್ರಯತ್ನಿಸಿ',
             play: 'ಕೇಳಿ',
             loadingAudio: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -145,6 +149,8 @@
             rateLimitError: 'ప్రస్తుతం చాలా ప్రశ్నలు పంపారు. దయచేసి కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
             emptyReplyError: 'స్పష్టమైన సమాధానం రాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి లేదా ప్రశ్నను మార్చి అడగండి.',
             fallbackNotice: 'AI ప్రస్తుతం బిజీగా ఉంది — సురక్షిత ప్రాథమిక వ్యవసాయ సలహా చూపుతోంది.',
+            aiSourceBadge: 'లైవ్ AI',
+            cachedSourceBadge: 'AI (సేవ్ చేసినది)',
             retryBtn: 'మళ్లీ ప్రయత్నించండి',
             play: 'వినండి',
             loadingAudio: 'లోడ్ అవుతోంది...',
@@ -198,6 +204,8 @@
             rateLimitError: 'अभी बहुत अधिक प्रश्न पूछे गए हैं। कृपया थोड़ा रुककर पुनः प्रयास करें।',
             emptyReplyError: 'स्पष्ट उत्तर नहीं मिला। कृपया पुनः प्रयास करें या अपना प्रश्न बदलकर पूछें।',
             fallbackNotice: 'AI अभी व्यस्त है — सुरक्षित प्राथमिक कृषि सलाह दिखाई जा रही है।',
+            aiSourceBadge: 'लाइव AI',
+            cachedSourceBadge: 'AI (सहेजा गया)',
             retryBtn: 'पुनः प्रयास करें',
             play: 'सुनें',
             loadingAudio: 'लोड हो रहा है...',
@@ -251,6 +259,8 @@
             rateLimitError: 'அதிக கேள்விகள் கேட்கப்பட்டுள்ளன. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
             emptyReplyError: 'தெளிவான பதில் கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்.',
             fallbackNotice: 'AI தற்போது பிஸியாக உள்ளது — பாதுகாப்பான அடிப்படை ஆலோசனை காட்டப்படுகிறது.',
+            aiSourceBadge: 'நேரடி AI',
+            cachedSourceBadge: 'AI (சேமிக்கப்பட்டது)',
             retryBtn: 'மீண்டும் முயற்சி',
             play: 'கேள்',
             loadingAudio: 'ஏற்றுகிறது...',
@@ -304,6 +314,8 @@
             rateLimitError: 'നിരവധി ചോദ്യങ്ങൾ ചോദിച്ചു. അല്പസമയത്തിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.',
             emptyReplyError: 'വ്യക്തമായ മറുപടി ലഭിച്ചില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
             fallbackNotice: 'AI ഇപ്പോൾ തിരക്കിലാണ് — സുരക്ഷിതമായ പ്രാഥമിക കാർഷിക ഉപദേശം കാണിക്കുന്നു.',
+            aiSourceBadge: 'ലൈവ് AI',
+            cachedSourceBadge: 'AI (സേവ് ചെയ്തത്)',
             retryBtn: 'വീണ്ടും ശ്രമിക്കുക',
             play: 'കേൾക്കുക',
             loadingAudio: 'ലോഡ് ചെയ്യുന്നു...',
@@ -357,6 +369,8 @@
             rateLimitError: 'खूप प्रश्न विचारले आहेत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
             emptyReplyError: 'स्पष्ट उत्तर मिळाले नाही. कृपया पुन्हा प्रयत्न करा.',
             fallbackNotice: 'AI सध्या व्यस्त आहे — सुरक्षित प्राथमिक शेती सल्ला दाखवत आहे.',
+            aiSourceBadge: 'लाइव्ह AI',
+            cachedSourceBadge: 'AI (जतन केलेले)',
             retryBtn: 'पुन्हा प्रयत्न करा',
             play: 'ऐका',
             loadingAudio: 'लोड होत आहे...',
@@ -1142,6 +1156,19 @@
         setVoiceStatus('');
     }
 
+    function buildBotHeaderHtml(source, isDegraded) {
+        if (isDegraded || source === 'fallback') {
+            return `<div class="chat-fallback-note"><i class="fas fa-circle-info"></i> <span>${esc(uiText('fallbackNotice'))}</span></div>`;
+        }
+        if (source === 'ai') {
+            return `<div class="chat-source-pill is-ai"><i class="fas fa-sparkles"></i> <span>${esc(uiText('aiSourceBadge'))}</span></div>`;
+        }
+        if (source === 'cache' || source === 'db_cache') {
+            return `<div class="chat-source-pill is-cached"><i class="fas fa-bolt"></i> <span>${esc(uiText('cachedSourceBadge'))}</span></div>`;
+        }
+        return '';
+    }
+
     function restoreSavedChatBubbles() {
         if (chatHistory.length === 0) return;
         const chatBody = document.getElementById('chatBody');
@@ -1155,12 +1182,15 @@
                 uBubble.textContent = turn.content;
                 chatBody.appendChild(uBubble);
             } else if (turn.role === 'assistant') {
+                const isDegradedTurn = Boolean(turn.degraded || turn.source === 'fallback');
+                const headerHtml = buildBotHeaderHtml(turn.source || 'history', isDegradedTurn);
                 const bBubble = document.createElement('div');
                 bBubble.className = 'chat-bubble bot';
-                bBubble.innerHTML = `<div class="chat-bot-text">${formatBotMessage(turn.content)}</div>`;
+                bBubble.innerHTML = `${headerHtml}<div class="chat-bot-text">${formatBotMessage(turn.content)}</div>`;
                 chatBody.appendChild(bBubble);
                 attachVoicePlaybackBar(bBubble, turn.content, turn.lang || getLang(), {
                     showFeedback: true,
+                    showRetry: isDegradedTurn,
                     question: lastUserQuestion,
                     source: turn.source || 'history',
                     historyIndex: idx,
@@ -1445,16 +1475,25 @@
 
             if (data.activeCrop) setActiveChatCrop(data.activeCrop);
             const replyLang = CHAT_UI_I18N[data.language] ? data.language : activeLang;
+            const isDegradedFallback = Boolean(data.degraded || data.source === 'fallback');
+            const historyTurn = {
+                role: 'assistant',
+                content: advice,
+                lang: replyLang,
+                source: data.source || 'ai',
+                degraded: isDegradedFallback,
+                fallbackReason: data.fallbackReason || null
+            };
 
             let histIdx = -1;
             if (existingBotTurnIndex >= 0 && chatHistory[existingBotTurnIndex]?.role === 'assistant') {
-                chatHistory[existingBotTurnIndex] = { role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' };
+                chatHistory[existingBotTurnIndex] = historyTurn;
                 histIdx = existingBotTurnIndex;
             } else if (userIdxInHistory >= 0 && chatHistory[userIdxInHistory + 1]?.role === 'assistant') {
-                chatHistory[userIdxInHistory + 1] = { role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' };
+                chatHistory[userIdxInHistory + 1] = historyTurn;
                 histIdx = userIdxInHistory + 1;
             } else {
-                chatHistory.push({ role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' });
+                chatHistory.push(historyTurn);
                 if (chatHistory.length > HISTORY_MAX) chatHistory.splice(0, chatHistory.length - HISTORY_MAX);
                 histIdx = chatHistory.length - 1;
             }
@@ -1462,10 +1501,7 @@
 
             const botBubble = document.createElement('div');
             botBubble.className = 'chat-bubble bot';
-            const isDegradedFallback = Boolean(data.degraded || data.source === 'fallback');
-            const noticeHtml = isDegradedFallback
-                ? `<div class="chat-fallback-note"><i class="fas fa-circle-info"></i> <span>${esc(uiText('fallbackNotice'))}</span></div>`
-                : '';
+            const noticeHtml = buildBotHeaderHtml(data.source || 'ai', isDegradedFallback);
             botBubble.innerHTML = `${noticeHtml}<div class="chat-bot-text">${formatBotMessage(advice)}</div>`;
 
             if (typingBubble.parentNode === chatBody) {

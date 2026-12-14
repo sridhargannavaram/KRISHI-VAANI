@@ -6,6 +6,7 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const { getAgronomicRecommendations, AGRONOMIC_CROP_DATABASE } = require('../services/agronomicEngine');
 const { searchAgriculturalVideos } = require('../services/youtubeService');
+const { callWithProviders } = require('../services/llmProviderService');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
@@ -214,9 +215,6 @@ function isCleanRegionalOutput(text, lang) {
 }
 
 async function callAI(prompt, lang, preferredModel = null) {
-    const apiKey = process.env.OPENROUTER_API_KEY;
-    if (!apiKey) return null;
-
     const langName = lang === 'kn' ? 'Kannada' : lang === 'ta' ? 'Tamil' : lang === 'te' ? 'Telugu' : lang === 'ml' ? 'Malayalam' : lang === 'hi' ? 'Hindi' : 'English';
     const langInstruction = lang && lang !== 'en'
         ? `CRITICAL: Respond 100% in ${langName} (${lang}) native script. Never output English sentences, translator apologies, or foreign scripts.`
@@ -224,51 +222,38 @@ async function callAI(prompt, lang, preferredModel = null) {
 
     const fullPrompt = langInstruction ? `${langInstruction}\n\n${prompt}` : prompt;
 
-    // Live OpenRouter free multilingual instruction-following models (avoid slow VL/reasoning loops)
-    const defaultModels = [
-        'google/gemma-4-31b-it:free',
-        'google/gemma-4-26b-a4b-it:free',
-        'openrouter/free'
-    ];
-
-    const modelsToTry = preferredModel 
-        ? [preferredModel, ...defaultModels.filter(m => m !== preferredModel)]
-        : defaultModels;
-
-    const startTime = Date.now();
-    for (const model of modelsToTry) {
-        if ((Date.now() - startTime) > 14000) break;
-        try {
-            const response = await axios.post(OPENROUTER_URL, {
-                model,
-                messages: [{ role: 'user', content: fullPrompt }],
-                max_tokens: 1400,
-                temperature: 0.3,
-                reasoning: { max_tokens: 0 }
-            }, {
-                headers: {
-                    'Authorization': `Bearer ${apiKey}`,
-                    'Content-Type': 'application/json',
-                    'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
-                    'X-Title': 'Krishi Vaani'
-                },
-                timeout: 7000
-            });
-
-            const content = response.data?.choices?.[0]?.message?.content;
-            if (content && content.trim()) {
-                const cleaned = stripReasoningText(content);
-                if (isCleanRegionalOutput(cleaned, lang)) {
-                    return cleaned;
-                }
-                console.warn(`AI model ${model} rejected by language/quality guard for lang=${lang}`);
+    const result = await callWithProviders({
+        messages: [{ role: 'user', content: fullPrompt }],
+        maxTokens: 1400,
+        temperature: 0.3,
+        preferredModel,
+        budgetMs: 14000,
+        perModelTimeoutMs: 7500,
+        validateResponse: (content) => {
+            const cleaned = stripReasoningText(content);
+            if (isCleanRegionalOutput(cleaned, lang)) {
+                return { valid: true, value: cleaned };
             }
-        } catch (err) {
-            console.warn(`AI model ${model} failed:`, err.response?.status || err.message);
-            // Try next model
+            console.warn(`AI output rejected by language/quality guard for lang=${lang}`);
+            return { valid: false, reason: 'quality_guard' };
         }
+    });
+
+    if (result.ok) {
+        return {
+            text: result.validated,
+            provider: result.provider,
+            model: result.model,
+            fallbackReason: null
+        };
     }
-    return null;
+
+    return {
+        text: null,
+        provider: 'offline-agronomy',
+        model: null,
+        fallbackReason: result.fallbackReason || 'ai_unavailable'
+    };
 }
 
 // Helper 1: Fetch 5-day weather forecast from OpenWeather API (with 15m in-memory cache)
@@ -489,7 +474,15 @@ router.post('/', aiLimiter, requireFarmerAuth, async (req, res) => {
 
         const cachedAdvice = getFromAiCache(cacheKey);
         if (cachedAdvice) {
-            return res.json({ advice: cachedAdvice, _cached: true });
+            const cachedText = typeof cachedAdvice === 'string' ? cachedAdvice : cachedAdvice.advice;
+            return res.json({
+                advice: cachedText,
+                source: 'cache',
+                degraded: false,
+                provider: (typeof cachedAdvice === 'object' && cachedAdvice.provider) || 'cache',
+                model: (typeof cachedAdvice === 'object' && cachedAdvice.model) || null,
+                _cached: true
+            });
         }
 
         const langMap = { 'en': 'English', 'kn': 'Kannada', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam', 'hi': 'Hindi' };
@@ -640,14 +633,19 @@ STRICT QUALITY RULES:
 2. NO RAW MARKDOWN SYMBOLS (#, ##, **, *, ---) and NO EMOJIS.
 3. Start directly with "${rh.crop}: ${cropName}". Complete every section cleanly through "${rh.market}".`;
 
-        let adviceText = await callAI(prompt, language);
-        
+        const aiRes = await callAI(prompt, language);
+        let adviceText = aiRes?.text || null;
+        const usedAi = Boolean(adviceText);
+        const adviceProvider = usedAi ? aiRes.provider : 'offline-agronomy';
+        const adviceModel = usedAi ? aiRes.model : null;
+        const adviceFallbackReason = usedAi ? null : (aiRes?.fallbackReason || 'ai_unavailable');
+
         if (!adviceText) {
             adviceText = generateOfflineFallback(weatherData, cropInfo, language, locName);
         }
 
-        if (adviceText) {
-            setInAiCache(cacheKey, adviceText);
+        if (usedAi && adviceText) {
+            setInAiCache(cacheKey, { advice: adviceText, provider: adviceProvider, model: adviceModel });
         }
 
         if (req.farmerId) {
@@ -657,7 +655,14 @@ STRICT QUALITY RULES:
             }).catch(() => {});
         }
 
-        res.json({ advice: adviceText });
+        res.json({
+            advice: adviceText,
+            source: usedAi ? 'ai' : 'fallback',
+            degraded: !usedAi,
+            provider: adviceProvider,
+            model: adviceModel,
+            fallbackReason: adviceFallbackReason
+        });
     } catch (error) {
         console.error('AI Advisory Error:', error);
         res.status(500).json({ error: 'Failed to generate AI advice.' });
@@ -979,7 +984,6 @@ Schema:
   ]
 }`;
 
-                const apiKey = process.env.OPENROUTER_API_KEY;
                 const logSeasonalAiFailure = ({ model, statusCode, durationMs, emptyContent }) => {
                     console.warn('[seasonal-ai-failure]', JSON.stringify({
                         model: String(model || 'unknown'),
@@ -988,81 +992,44 @@ Schema:
                         emptyContent: Boolean(emptyContent)
                     }));
                 };
-                let aiOutcome = { status: 'no_key', raw: null };
 
-                if (apiKey) {
-                    const aiController = new AbortController();
-                    const AI_CUTOFF_MS = 15000;
+                const aiController = new AbortController();
+                const AI_CUTOFF_MS = 15000;
+                let cutoffTimer = null;
+                let timedOut = false;
 
-                    const fetchAiPromise = (async () => {
-                        const modelsToTry = [
-                            'google/gemma-4-31b-it:free',
-                            'google/gemma-4-26b-a4b-it:free',
-                            'openrouter/free'
-                        ];
-                        for (const m of modelsToTry) {
-                            if (aiController.signal.aborted) break;
-                            const modelStartMs = Date.now();
-                            try {
-                                const aiRes = await axios.post(OPENROUTER_URL, {
-                                    model: m,
-                                    messages: [{ role: 'user', content: prompt }],
-                                    response_format: { type: 'json_object' },
-                                    max_tokens: 1200
-                                }, {
-                                    headers: {
-                                        'Authorization': `Bearer ${apiKey}`,
-                                        'Content-Type': 'application/json',
-                                        'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
-                                        'X-Title': 'Krishi Vaani'
-                                    },
-                                    timeout: AI_CUTOFF_MS,
-                                    signal: aiController.signal
-                                });
-                                const durationMs = Date.now() - modelStartMs;
-                                const rawContent = aiRes.data?.choices?.[0]?.message?.content;
-                                const content = (typeof rawContent === 'string' && rawContent.trim()) ? rawContent : null;
-                                if (content) {
-                                    return {
-                                        status: 'ok',
-                                        raw: content,
-                                        model: m,
-                                        statusCode: aiRes.status || 200,
-                                        durationMs
-                                    };
-                                }
-                                logSeasonalAiFailure({
-                                    model: m,
-                                    statusCode: aiRes.status || 200,
-                                    durationMs,
-                                    emptyContent: true
-                                });
-                            } catch (err) {
-                                const durationMs = Date.now() - modelStartMs;
-                                const statusCode = err?.response?.status ?? (aiController.signal.aborted ? 408 : (err?.code || 'ERR'));
-                                logSeasonalAiFailure({
-                                    model: m,
-                                    statusCode,
-                                    durationMs,
-                                    emptyContent: true
-                                });
-                                if (aiController.signal.aborted) break;
-                            }
+                const timeoutPromise = new Promise((resolve) => {
+                    cutoffTimer = setTimeout(() => {
+                        timedOut = true;
+                        try { aiController.abort(); } catch (_) {}
+                        resolve({ ok: false, fallbackReason: 'timeout' });
+                    }, AI_CUTOFF_MS);
+                });
+
+                const llmPromise = callWithProviders({
+                    messages: [{ role: 'user', content: prompt }],
+                    maxTokens: 1200,
+                    temperature: 0.3,
+                    jsonMode: true,
+                    budgetMs: AI_CUTOFF_MS - 400,
+                    perModelTimeoutMs: AI_CUTOFF_MS - 500,
+                    externalSignal: aiController.signal,
+                    validateResponse: (rawContent) => {
+                        const validated = validateAndCleanStructuredResponse(rawContent, fallbackData);
+                        if (validated.usedFallback) {
+                            return { valid: false, reason: 'invalid_json' };
                         }
-                        return { status: 'failed', raw: null };
-                    })();
+                        return { valid: true, value: validated };
+                    },
+                    onAttemptFailure: ({ model, statusCode, durationMs, emptyContent }) => {
+                        logSeasonalAiFailure({ model, statusCode, durationMs, emptyContent });
+                    }
+                });
 
-                    let cutoffTimer = null;
-                    const timeoutPromise = new Promise((resolve) => {
-                        cutoffTimer = setTimeout(() => {
-                            try { aiController.abort(); } catch (_) {}
-                            resolve({ status: 'timeout', raw: null });
-                        }, AI_CUTOFF_MS);
-                    });
+                const llmOutcome = await Promise.race([llmPromise, timeoutPromise]);
+                clearTimeout(cutoffTimer);
 
-                    aiOutcome = await Promise.race([fetchAiPromise, timeoutPromise]);
-                    clearTimeout(cutoffTimer);
-                } else {
+                if (llmOutcome.fallbackReason === 'not_configured') {
                     logSeasonalAiFailure({
                         model: 'none',
                         statusCode: 'NO_API_KEY',
@@ -1071,42 +1038,27 @@ Schema:
                     });
                 }
 
-                if (aiOutcome.status !== 'ok' || !aiOutcome.raw) {
+                if (!llmOutcome.ok || !llmOutcome.validated) {
                     return res.json({
                         success: true,
                         summary: fallbackData.summary,
                         crops: fallbackData.crops,
                         recommendation: fallbackData.summary,
                         source: 'non_ai_fallback',
-                        aiTimedOut: aiOutcome.status === 'timeout',
+                        provider: 'offline-agronomy',
+                        aiTimedOut: timedOut || llmOutcome.fallbackReason === 'timeout',
                         aiFailed: true
                     });
                 }
 
-                // Extract, validate, and clean structured JSON
-                const validated = validateAndCleanStructuredResponse(aiOutcome.raw, fallbackData);
-
-                if (validated.usedFallback) {
-                    logSeasonalAiFailure({
-                        model: aiOutcome.model || 'unknown',
-                        statusCode: aiOutcome.statusCode || 200,
-                        durationMs: aiOutcome.durationMs,
-                        emptyContent: false
-                    });
-                    return res.json({
-                        success: true,
-                        summary: fallbackData.summary,
-                        crops: fallbackData.crops,
-                        recommendation: fallbackData.summary,
-                        source: 'non_ai_fallback',
-                        aiFailed: true
-                    });
-                }
+                const validated = llmOutcome.validated;
 
                 const aiPayload = {
                     summary: validated.summary,
                     crops: validated.crops,
-                    source: 'ai'
+                    source: 'ai',
+                    provider: llmOutcome.provider || 'openrouter',
+                    model: llmOutcome.model || null
                 };
 
                 // Cache ONLY genuine successful AI answers in memory & PostgreSQL seasonal_cache
@@ -1118,7 +1070,9 @@ Schema:
                     summary: aiPayload.summary,
                     crops: aiPayload.crops,
                     recommendation: aiPayload.summary,
-                    source: 'ai'
+                    source: 'ai',
+                    provider: aiPayload.provider,
+                    model: aiPayload.model
                 });
             } catch (innerErr) {
                 console.error('Seasonal AI Execution Error:', innerErr);
@@ -1371,9 +1325,16 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
         if (!hasHistory && !isPriceQuery) {
             const cachedAnswer = chatResponseCache.get(chatCacheKey);
             if (cachedAnswer && (Date.now() - cachedAnswer.timestamp) < CHAT_CACHE_TTL) {
+                const cachedPayload = typeof cachedAnswer.data === 'string'
+                    ? { advice: cachedAnswer.data, provider: 'cache', model: null }
+                    : cachedAnswer.data;
                 return res.json({
-                    advice: cachedAnswer.data,
+                    advice: cachedPayload.advice,
                     source: 'cache',
+                    degraded: false,
+                    fallbackReason: null,
+                    provider: cachedPayload.provider || 'cache',
+                    model: cachedPayload.model || null,
                     language: clientLang,
                     activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
                 });
@@ -1386,10 +1347,19 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                 );
                 if (dbChat.rows[0]?.payload?.advice) {
                     const cachedSafeAdvice = applyChemicalSafetyGuard(dbChat.rows[0].payload.advice, clientLang, cleanMsg);
-                    chatResponseCache.set(chatCacheKey, { data: cachedSafeAdvice, timestamp: Date.now() });
+                    const cachedEntry = {
+                        advice: cachedSafeAdvice,
+                        provider: dbChat.rows[0].payload.provider || 'db_cache',
+                        model: dbChat.rows[0].payload.model || null
+                    };
+                    chatResponseCache.set(chatCacheKey, { data: cachedEntry, timestamp: Date.now() });
                     return res.json({
                         advice: cachedSafeAdvice,
                         source: 'db_cache',
+                        degraded: false,
+                        fallbackReason: null,
+                        provider: cachedEntry.provider,
+                        model: cachedEntry.model,
                         language: clientLang,
                         activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
                     });
@@ -1426,90 +1396,31 @@ STRICT RULES:
             let chatResult = null;
             let usedLiveAi = false;
             let fallbackReason = null;
-            const apiKey = process.env.OPENROUTER_API_KEY;
-            const nowMs = Date.now();
-            if (!global.__kvModel429Until) global.__kvModel429Until = {};
+            let aiProvider = 'offline-agronomy';
+            let aiModel = null;
 
-            if (apiKey && nowMs >= (global.__kvChatCooldownUntil || 0)) {
-                const defaultChatModels = [
-                    'google/gemma-4-31b-it:free',
-                    'google/gemma-4-26b-a4b-it:free',
-                    'openrouter/free'
-                ];
-                const envPrimary = (process.env.OPENROUTER_PRIMARY_MODEL || '').trim();
-                const envFallback = (process.env.OPENROUTER_FALLBACK_MODEL || '').trim();
-                const chatModels = [...new Set([envPrimary, ...defaultChatModels, envFallback].filter(Boolean))];
+            const llmRes = await callWithProviders({
+                messages,
+                maxTokens: 700,
+                temperature: 0.3,
+                budgetMs: 16500,
+                validateResponse: (content) => {
+                    const cleanedChat = stripReasoningText(content);
+                    if (isCleanRegionalOutput(cleanedChat, clientLang)) {
+                        return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg) };
+                    }
+                    console.warn(`Chat output rejected by language/quality guard for lang=${clientLang}`);
+                    return { valid: false, reason: 'quality_guard' };
+                }
+            });
 
-                const chatStart = Date.now();
-                let attempted = 0;
-                let rateLimitedCount = 0;
-                for (const model of chatModels) {
-                    const elapsed = Date.now() - chatStart;
-                    if (elapsed > 15500) {
-                        fallbackReason = fallbackReason || 'timeout';
-                        break;
-                    }
-                    if (global.__kvModel429Until[model] && Date.now() < global.__kvModel429Until[model]) {
-                        rateLimitedCount++;
-                        fallbackReason = fallbackReason || 'rate_limit';
-                        continue;
-                    }
-                    attempted++;
-                    const remainingBudget = Math.max(2500, 17500 - elapsed);
-                    const perModelTimeout = Math.min(remainingBudget, model.includes('nemotron-3-ultra') ? 13500 : 5000);
-                    const ac = new AbortController();
-                    const tid = setTimeout(() => ac.abort(), perModelTimeout);
-                    try {
-                        const response = await axios.post(OPENROUTER_URL, {
-                            model,
-                            messages,
-                            max_tokens: 700,
-                            temperature: 0.3,
-                            reasoning: { max_tokens: 0 }
-                        }, {
-                            headers: {
-                                'Authorization': `Bearer ${apiKey}`,
-                                'Content-Type': 'application/json',
-                                'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
-                                'X-Title': 'Krishi Vaani Agent'
-                            },
-                            signal: ac.signal,
-                            timeout: perModelTimeout
-                        });
-                        clearTimeout(tid);
-                        const content = response.data?.choices?.[0]?.message?.content;
-                        if (content && content.trim()) {
-                            const cleanedChat = stripReasoningText(content);
-                            if (isCleanRegionalOutput(cleanedChat, clientLang)) {
-                                chatResult = applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg);
-                                usedLiveAi = true;
-                                break;
-                            }
-                            fallbackReason = fallbackReason || 'quality_guard';
-                            console.warn(`Chat model ${model} rejected by language/quality guard for lang=${clientLang}`);
-                        } else {
-                            fallbackReason = fallbackReason || 'empty_response';
-                        }
-                    } catch (err) {
-                        clearTimeout(tid);
-                        const st = err.response?.status;
-                        if (st === 429) {
-                            rateLimitedCount++;
-                            fallbackReason = 'rate_limit';
-                            global.__kvModel429Until[model] = Date.now() + 60 * 1000;
-                        } else if (err.name === 'AbortError' || err.code === 'ECONNABORTED') {
-                            fallbackReason = fallbackReason || 'timeout';
-                        } else {
-                            fallbackReason = fallbackReason || 'provider_error';
-                        }
-                        console.warn(`Chat model ${model} failed:`, st || err.code || err.message);
-                    }
-                }
-                if (!chatResult && attempted > 0 && rateLimitedCount === attempted) {
-                    global.__kvChatCooldownUntil = Date.now() + 20 * 1000;
-                }
+            if (llmRes.ok && llmRes.validated) {
+                chatResult = llmRes.validated;
+                usedLiveAi = true;
+                aiProvider = llmRes.provider || 'openrouter';
+                aiModel = llmRes.model || null;
             } else {
-                fallbackReason = apiKey ? 'rate_limit' : 'not_configured';
+                fallbackReason = llmRes.fallbackReason || 'ai_unavailable';
             }
 
             if (!chatResult) {
@@ -1519,15 +1430,20 @@ STRICT RULES:
                     cleanMsg
                 );
                 usedLiveAi = false;
+                aiProvider = 'offline-agronomy';
+                aiModel = null;
             }
 
             if (usedLiveAi && !hasHistory && !isPriceQuery && chatResult && chatResult.length > 25) {
-                chatResponseCache.set(chatCacheKey, { data: chatResult, timestamp: Date.now() });
+                chatResponseCache.set(chatCacheKey, {
+                    data: { advice: chatResult, provider: aiProvider, model: aiModel },
+                    timestamp: Date.now()
+                });
                 query(
                     `INSERT INTO seasonal_cache (key, payload, expires_at)
                      VALUES ($1, $2::jsonb, NOW() + INTERVAL '1 hour')
                      ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
-                    [chatCacheKey, JSON.stringify({ advice: chatResult })]
+                    [chatCacheKey, JSON.stringify({ advice: chatResult, provider: aiProvider, model: aiModel })]
                 ).catch(() => {});
             }
 
@@ -1536,6 +1452,8 @@ STRICT RULES:
                 source: usedLiveAi ? 'ai' : 'fallback',
                 degraded: !usedLiveAi,
                 fallbackReason: usedLiveAi ? null : (fallbackReason || 'ai_unavailable'),
+                provider: aiProvider,
+                model: aiModel,
                 language: clientLang,
                 activeCrop: activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null
             };
