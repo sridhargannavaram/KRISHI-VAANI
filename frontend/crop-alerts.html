@@ -20,7 +20,6 @@
     <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.js"></script>
     <style>
         .page-header {
             text-align: center;
@@ -1485,9 +1484,16 @@
             });
         }
 
-        function renderForecastVisualizations(items) {
+        async function renderForecastVisualizations(items) {
             destroyExistingCharts();
             if (!Array.isArray(items) || items.length === 0) return;
+            if (typeof Chart === 'undefined' && typeof window.kvLoadChartJs === 'function') {
+                try {
+                    await window.kvLoadChartJs();
+                } catch (err) {
+                    console.warn('Chart.js lazy load failed:', err);
+                }
+            }
             if (typeof Chart === 'undefined') {
                 console.warn('Chart.js is not loaded.');
                 return;

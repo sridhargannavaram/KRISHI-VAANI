@@ -635,17 +635,22 @@ async function listRecords(pool, farmerId, filters = {}) {
   const [harvestsRes, salesRes, paymentsRes, expensesRes, usesRes] = await Promise.all([
     want('harvest')
       ? pool.query(
-          `SELECT h.*, fp.name AS plot_name,
-                  COALESCE(SUM(a.allocated_kg) FILTER (WHERE a.status = 'active'), 0)::numeric(14,3) AS used_kg,
-                  (h.quantity_kg - COALESCE(SUM(a.allocated_kg) FILTER (WHERE a.status = 'active'), 0))::numeric(14,3) AS stock_left_kg
+          `WITH alloc_agg AS (
+             SELECT harvest_id, SUM(allocated_kg)::numeric(14,3) AS used_kg
+             FROM farm_accounts_stock_allocations
+             WHERE farmer_id = $1 AND status = 'active'
+             GROUP BY harvest_id
+           )
+           SELECT h.*, fp.name AS plot_name,
+                  COALESCE(a.used_kg, 0)::numeric(14,3) AS used_kg,
+                  (h.quantity_kg - COALESCE(a.used_kg, 0))::numeric(14,3) AS stock_left_kg
            FROM farm_accounts_harvests h
            LEFT JOIN farm_plots fp ON fp.id = h.plot_id AND fp.farmer_id = h.farmer_id
-           LEFT JOIN farm_accounts_stock_allocations a ON a.harvest_id = h.id
+           LEFT JOIN alloc_agg a ON a.harvest_id = h.id
            WHERE h.farmer_id = $1
              AND ($2 = 'all' OR h.status = $2)
              AND ($3::text IS NULL OR h.crop_key = $3)
              AND ($4::text IS NULL OR h.season = $4)
-           GROUP BY h.id, fp.name
            ORDER BY h.harvest_date DESC, h.created_at DESC
            LIMIT 300`,
           [farmerId, statusFilter, cropKeyFilter, seasonFilter]
@@ -653,21 +658,32 @@ async function listRecords(pool, farmerId, filters = {}) {
       : Promise.resolve({ rows: [] }),
     want('sale')
       ? pool.query(
-          `SELECT s.*,
-                  COALESCE((SELECT SUM(p.amount_inr) FROM farm_accounts_payments p WHERE p.sale_id = s.id AND p.status = 'active'), 0)::numeric(14,2) AS paid_inr,
-                  (s.sale_amount_inr - COALESCE((SELECT SUM(p.amount_inr) FROM farm_accounts_payments p WHERE p.sale_id = s.id AND p.status = 'active'), 0))::numeric(14,2) AS pending_inr,
-                  COALESCE((
-                    SELECT json_agg(json_build_object(
+          `WITH pay_agg AS (
+             SELECT sale_id, SUM(amount_inr)::numeric(14,2) AS paid_inr
+             FROM farm_accounts_payments
+             WHERE farmer_id = $1 AND status = 'active'
+             GROUP BY sale_id
+           ),
+           alloc_agg AS (
+             SELECT a.sale_id,
+                    json_agg(json_build_object(
                       'harvest_id', a.harvest_id,
                       'harvest_date', h.harvest_date,
                       'allocated_kg', a.allocated_kg,
                       'status', a.status
-                    ) ORDER BY h.harvest_date ASC, h.created_at ASC)
-                    FROM farm_accounts_stock_allocations a
-                    JOIN farm_accounts_harvests h ON h.id = a.harvest_id
-                    WHERE a.sale_id = s.id
-                  ), '[]'::json) AS allocations
+                    ) ORDER BY h.harvest_date ASC, h.created_at ASC) AS allocations
+             FROM farm_accounts_stock_allocations a
+             JOIN farm_accounts_harvests h ON h.id = a.harvest_id
+             WHERE a.farmer_id = $1 AND a.sale_id IS NOT NULL
+             GROUP BY a.sale_id
+           )
+           SELECT s.*,
+                  COALESCE(p.paid_inr, 0)::numeric(14,2) AS paid_inr,
+                  (s.sale_amount_inr - COALESCE(p.paid_inr, 0))::numeric(14,2) AS pending_inr,
+                  COALESCE(al.allocations, '[]'::json) AS allocations
            FROM farm_accounts_sales s
+           LEFT JOIN pay_agg p ON p.sale_id = s.id
+           LEFT JOIN alloc_agg al ON al.sale_id = s.id
            WHERE s.farmer_id = $1
              AND ($2 = 'all' OR s.status = $2)
              AND ($3::text IS NULL OR s.crop_key = $3)
@@ -706,19 +722,23 @@ async function listRecords(pool, farmerId, filters = {}) {
       : Promise.resolve({ rows: [] }),
     want('stock_use')
       ? pool.query(
-          `SELECT u.*,
-                  COALESCE((
-                    SELECT json_agg(json_build_object(
+          `WITH alloc_agg AS (
+             SELECT a.stock_use_id,
+                    json_agg(json_build_object(
                       'harvest_id', a.harvest_id,
                       'harvest_date', h.harvest_date,
                       'allocated_kg', a.allocated_kg,
                       'status', a.status
-                    ) ORDER BY h.harvest_date ASC, h.created_at ASC)
-                    FROM farm_accounts_stock_allocations a
-                    JOIN farm_accounts_harvests h ON h.id = a.harvest_id
-                    WHERE a.stock_use_id = u.id
-                  ), '[]'::json) AS allocations
+                    ) ORDER BY h.harvest_date ASC, h.created_at ASC) AS allocations
+             FROM farm_accounts_stock_allocations a
+             JOIN farm_accounts_harvests h ON h.id = a.harvest_id
+             WHERE a.farmer_id = $1 AND a.stock_use_id IS NOT NULL
+             GROUP BY a.stock_use_id
+           )
+           SELECT u.*,
+                  COALESCE(al.allocations, '[]'::json) AS allocations
            FROM farm_accounts_stock_uses u
+           LEFT JOIN alloc_agg al ON al.stock_use_id = u.id
            WHERE u.farmer_id = $1
              AND ($2 = 'all' OR u.status = $2)
              AND ($3::text IS NULL OR u.crop_key = $3)

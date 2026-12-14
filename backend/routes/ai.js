@@ -842,9 +842,30 @@ async function setSeasonalDbCache(key, payload) {
 }
 
 // Automatic seasonal crop recommendation endpoint with structured JSON output and DB caching
+const SEASONAL_MEM_CACHE_TTL_MS = 15 * 60 * 1000;
+const seasonalMemCache = new Map();
+
+function getSeasonalMemCache(key) {
+    const item = seasonalMemCache.get(key);
+    if (!item) return null;
+    if (Date.now() - item.ts > SEASONAL_MEM_CACHE_TTL_MS) {
+        seasonalMemCache.delete(key);
+        return null;
+    }
+    return item.payload;
+}
+
+function setSeasonalMemCache(key, payload) {
+    seasonalMemCache.set(key, { payload, ts: Date.now() });
+    if (seasonalMemCache.size > 200) {
+        const oldest = seasonalMemCache.keys().next().value;
+        if (oldest) seasonalMemCache.delete(oldest);
+    }
+}
+
 router.post('/seasonal', async (req, res) => {
     try {
-        const { weatherData, location, state, district, language } = req.body || {};
+        const { weatherData, location, state, district, language, season } = req.body || {};
         const safeDistrict = sanitizePromptField(district);
         const safeState = sanitizePromptField(state);
         const safeLocation = sanitizePromptField(location);
@@ -852,11 +873,31 @@ router.post('/seasonal', async (req, res) => {
         const monthNum = new Date().getMonth();
         const currentMonth = new Date().toLocaleString('default', { month: 'long' });
 
-        const seasonalCacheKey = `seasonal_${(safeDistrict || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_')}_${(safeState || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_')}_${monthNum}_${lang}`;
+        let seasonName = sanitizePromptField(season);
+        if (!seasonName) {
+            seasonName = 'Kharif';
+            if (monthNum >= 9 || monthNum <= 1) seasonName = 'Rabi';
+            else if (monthNum >= 2 && monthNum <= 4) seasonName = 'Zaid';
+        }
 
-        // 1. Check database 12-hour cache FIRST. Cache hits bypass rate limiter completely.
-        const cachedPayload = await getSeasonalDbCache(seasonalCacheKey);
+        const tempRaw = weatherData?.main?.temp ?? weatherData?.temp;
+        const humRaw = weatherData?.main?.humidity ?? weatherData?.humidity;
+        const temp = tempRaw != null && !isNaN(Number(tempRaw)) ? Math.round(Number(tempRaw)) : 28;
+        const humidity = humRaw != null && !isNaN(Number(humRaw)) ? Math.round(Number(humRaw)) : 65;
+        const tempBucket = Math.round(temp / 5) * 5;
+        const humBucket = Math.round(humidity / 15) * 15;
+        const wxCond = String(weatherData?.weather?.[0]?.main || weatherData?.weatherMain || weatherData?.condition || 'normal')
+            .toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 24) || 'normal';
+
+        const districtKey = (safeDistrict || safeLocation || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        const stateKey = (safeState || 'all').toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        const seasonKey = seasonName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        const seasonalCacheKey = `seasonal_${districtKey}_${stateKey}_${seasonKey}_${lang}_t${tempBucket}_h${humBucket}_${wxCond}`;
+
+        // 1. Check fast in-memory cache first, then database 12-hour cache. Cache hits bypass rate limiter completely.
+        const cachedPayload = getSeasonalMemCache(seasonalCacheKey) || await getSeasonalDbCache(seasonalCacheKey);
         if (cachedPayload && cachedPayload.crops && cachedPayload.crops.length >= 6) {
+            setSeasonalMemCache(seasonalCacheKey, cachedPayload);
             const clientKey = req.ip.includes(':') ? '::/56' : req.ip;
             const info = await aiLimiter.getKey(clientKey).catch(() => null);
             const hits = info ? info.totalHits : 0;
@@ -872,23 +913,16 @@ router.post('/seasonal', async (req, res) => {
             });
         }
 
-        // 2. Cache miss: evaluate via aiLimiter (counts towards rate limit only on fresh miss)
+        // 2. Cache miss: evaluate via aiLimiter with strict 3-second AI cutoff
         aiLimiter(req, res, async () => {
+            const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
             try {
-                const temp = weatherData?.main?.temp ? Math.round(weatherData.main.temp) : 28;
-                const humidity = weatherData?.main?.humidity || 65;
                 const locDisplay = safeLocation || [safeDistrict, safeState, 'India'].filter(Boolean).join(', ') || 'India';
-
-                let seasonName = 'Kharif';
-                if (monthNum >= 9 || monthNum <= 1) seasonName = 'Rabi';
-                else if (monthNum >= 2 && monthNum <= 4) seasonName = 'Zaid';
-
-                const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
 
                 const prompt = `You are an expert agricultural scientist for Indian farming.
 Current Month: ${currentMonth} (Agricultural Season: ${seasonName})
 Farmer Location: ${locDisplay}
-Current Weather: ${temp}°C, Humidity: ${humidity}%
+Current Weather: ${temp}°C, Humidity: ${humidity}%, Condition: ${wxCond}
 
 Return ONLY a JSON object recommending 6 to 8 seasonal crops for ${locDisplay} in ${currentMonth}.
 Do NOT output reasoning. Output ONLY JSON.
@@ -908,63 +942,93 @@ Schema:
   ]
 }`;
 
-                let rawModelReply = null;
                 const apiKey = process.env.OPENROUTER_API_KEY;
+                let aiOutcome = { status: 'no_key', raw: null };
 
                 if (apiKey) {
-                    // Multilingual OpenRouter free models prioritized by quality
-                    const modelsToTry = [
-                        'google/gemma-4-31b-it:free',
-                        'google/gemma-4-26b-a4b-it:free',
-                        'openrouter/free'
-                    ];
+                    const aiController = new AbortController();
+                    const AI_CUTOFF_MS = 3000;
 
-                    for (const m of modelsToTry) {
-                        try {
-                            const aiRes = await axios.post(OPENROUTER_URL, {
-                                model: m,
-                                messages: [{ role: 'user', content: prompt }],
-                                response_format: { type: 'json_object' },
-                                max_tokens: 1200
-                            }, {
-                                headers: {
-                                    'Authorization': `Bearer ${apiKey}`,
-                                    'Content-Type': 'application/json',
-                                    'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
-                                    'X-Title': 'Krishi Vaani'
-                                },
-                                timeout: 14000
-                            });
-                            rawModelReply = aiRes.data.choices[0]?.message?.content || null;
-                            if (rawModelReply) break;
-                        } catch (err) {
-                            // Try next model on failure
+                    const fetchAiPromise = (async () => {
+                        const modelsToTry = [
+                            'google/gemma-4-31b-it:free',
+                            'google/gemma-4-26b-a4b-it:free',
+                            'openrouter/free'
+                        ];
+                        for (const m of modelsToTry) {
+                            if (aiController.signal.aborted) break;
+                            try {
+                                const aiRes = await axios.post(OPENROUTER_URL, {
+                                    model: m,
+                                    messages: [{ role: 'user', content: prompt }],
+                                    response_format: { type: 'json_object' },
+                                    max_tokens: 1200
+                                }, {
+                                    headers: {
+                                        'Authorization': `Bearer ${apiKey}`,
+                                        'Content-Type': 'application/json',
+                                        'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
+                                        'X-Title': 'Krishi Vaani'
+                                    },
+                                    timeout: AI_CUTOFF_MS,
+                                    signal: aiController.signal
+                                });
+                                const content = aiRes.data.choices[0]?.message?.content || null;
+                                if (content) return { status: 'ok', raw: content };
+                            } catch (err) {
+                                if (aiController.signal.aborted) break;
+                            }
                         }
-                    }
+                        return { status: 'failed', raw: null };
+                    })();
+
+                    let cutoffTimer = null;
+                    const timeoutPromise = new Promise((resolve) => {
+                        cutoffTimer = setTimeout(() => {
+                            try { aiController.abort(); } catch (_) {}
+                            resolve({ status: 'timeout', raw: null });
+                        }, AI_CUTOFF_MS);
+                    });
+
+                    aiOutcome = await Promise.race([fetchAiPromise, timeoutPromise]);
+                    clearTimeout(cutoffTimer);
+                }
+
+                if (aiOutcome.status !== 'ok' || !aiOutcome.raw) {
+                    return res.json({
+                        success: true,
+                        summary: fallbackData.summary,
+                        crops: fallbackData.crops,
+                        recommendation: fallbackData.summary,
+                        source: 'non_ai_fallback',
+                        aiTimedOut: aiOutcome.status === 'timeout'
+                    });
                 }
 
                 // Extract, validate, and clean structured JSON
-                const validated = validateAndCleanStructuredResponse(rawModelReply, fallbackData);
+                const validated = validateAndCleanStructuredResponse(aiOutcome.raw, fallbackData);
 
                 const resultPayload = {
                     success: true,
                     summary: validated.summary,
                     crops: validated.crops,
-                    recommendation: validated.summary
+                    recommendation: validated.summary,
+                    source: validated.usedFallback ? 'non_ai_fallback' : 'ai'
                 };
 
-                // Store validated result in PostgreSQL seasonal_cache for 12 hours
+                // Cache validated response in memory & PostgreSQL seasonal_cache
+                setSeasonalMemCache(seasonalCacheKey, validated);
                 await setSeasonalDbCache(seasonalCacheKey, validated);
 
                 res.json(resultPayload);
             } catch (innerErr) {
                 console.error('Seasonal AI Execution Error:', innerErr);
-                const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
                 res.json({
                     success: true,
                     summary: fallbackData.summary,
                     crops: fallbackData.crops,
-                    recommendation: fallbackData.summary
+                    recommendation: fallbackData.summary,
+                    source: 'non_ai_fallback'
                 });
             }
         });
@@ -1793,17 +1857,17 @@ async function synthesizeNeuralSpeech({ text, lang = 'en', rate = '-5%' }) {
     const safeRate = typeof rate === 'string' && /^[+-]?\d{1,2}%$/.test(rate.trim()) ? rate.trim() : '-5%';
 
     const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    const TTS_TIMEOUT_MS = 3000;
 
-    return new Promise((resolve, reject) => {
+    return new Promise(async (resolve, reject) => {
         let settled = false;
         const chunks = [];
         const timer = setTimeout(() => {
             if (settled) return;
             settled = true;
             try { tts.close(); } catch (_) {}
-            reject(new Error('Neural TTS synthesis timed out'));
-        }, 14000);
+            reject(new Error('Neural TTS synthesis timed out after 3000ms'));
+        }, TTS_TIMEOUT_MS);
 
         const finishWithError = (err) => {
             if (settled) return;
@@ -1814,6 +1878,8 @@ async function synthesizeNeuralSpeech({ text, lang = 'en', rate = '-5%' }) {
         };
 
         try {
+            await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+            if (settled) return;
             const { audioStream } = tts.toStream(text, { rate: safeRate });
             audioStream.on('data', (chunk) => chunks.push(chunk));
             audioStream.on('error', finishWithError);

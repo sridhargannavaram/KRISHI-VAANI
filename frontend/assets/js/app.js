@@ -3253,5 +3253,85 @@ window.normalizeCategory = normalizeCategory;
     }
 })();
 
+// On-demand lazy loaders for heavy map & chart libraries (Leaflet / Chart.js)
+(function () {
+    if (window.kvLoadLeaflet && window.kvLoadChartJs) return;
+
+    const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    const CHART_JS_URL = 'assets/js/chart.umd.js';
+
+    let leafletPromise = null;
+    let chartPromise = null;
+
+    function loadStylesheetOnce(href) {
+        return new Promise((resolve) => {
+            const existing = document.querySelector(`link[rel="stylesheet"][href="${href}"]`);
+            if (existing) {
+                resolve();
+                return;
+            }
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            link.onload = () => resolve();
+            link.onerror = () => resolve();
+            document.head.appendChild(link);
+        });
+    }
+
+    function loadScriptOnce(src, globalReadyCheck) {
+        if (globalReadyCheck()) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const existing = document.querySelector(`script[src="${src}"]`);
+            if (existing) {
+                if (globalReadyCheck()) {
+                    resolve();
+                    return;
+                }
+                existing.addEventListener('load', () => resolve(), { once: true });
+                existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+                return;
+            }
+            const script = document.createElement('script');
+            script.src = src;
+            script.async = true;
+            script.onload = () => resolve();
+            script.onerror = () => reject(new Error(`Failed to load ${src}`));
+            document.head.appendChild(script);
+        });
+    }
+
+    window.kvLoadLeaflet = function () {
+        if (typeof window.L !== 'undefined' && typeof window.L.map === 'function') {
+            return Promise.resolve(window.L);
+        }
+        if (leafletPromise) return leafletPromise;
+        leafletPromise = Promise.all([
+            loadStylesheetOnce(LEAFLET_CSS_URL),
+            loadScriptOnce(LEAFLET_JS_URL, () => typeof window.L !== 'undefined' && typeof window.L.map === 'function')
+        ]).then(() => window.L).catch((err) => {
+            leafletPromise = null;
+            throw err;
+        });
+        return leafletPromise;
+    };
+
+    window.kvLoadChartJs = function () {
+        if (typeof window.Chart !== 'undefined') {
+            return Promise.resolve(window.Chart);
+        }
+        if (chartPromise) return chartPromise;
+        chartPromise = loadScriptOnce(CHART_JS_URL, () => typeof window.Chart !== 'undefined')
+            .then(() => window.Chart)
+            .catch((err) => {
+                chartPromise = null;
+                throw err;
+            });
+        return chartPromise;
+    };
+})();
+
+
 
 

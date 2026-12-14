@@ -17,7 +17,7 @@ const pool = new Pool({
   ssl: {
     rejectUnauthorized: false
   },
-  max: 3, // Supabase transaction pooler optimized (1 to 3 connections per serverless instance)
+  max: 6, // Supports parallel Farm Accounts reads cleanly while keeping pool small for Supabase pooler
   idleTimeoutMillis: 5000, // Short idle timeout to quickly release pooled connections
   connectionTimeoutMillis: 5000,
 });

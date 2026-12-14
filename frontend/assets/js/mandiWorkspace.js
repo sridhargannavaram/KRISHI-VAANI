@@ -1457,6 +1457,14 @@
         }
 
         if (typeof Chart === 'undefined') {
+            if (typeof window.kvLoadChartJs === 'function') {
+                window.kvLoadChartJs().then(() => {
+                    if (typeof Chart !== 'undefined') initOrUpdateStateComparisonChart();
+                }).catch((err) => {
+                    console.warn('Chart.js lazy load error for state comparison chart:', err);
+                });
+                return;
+            }
             console.warn('Chart.js not yet loaded for state comparison chart, retrying...');
             setTimeout(initOrUpdateStateComparisonChart, 80);
             return;

@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         .weather-hero {
             display: flex;
@@ -3341,7 +3340,6 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script>
         function escapeHtml(str) {
@@ -3806,34 +3804,86 @@
             }
         });
 
-        // ========== INTERACTIVE MAP ==========
-        const map = L.map('map').setView([currentLat, currentLon], 11);
-        if (typeof getMapTileLayer === 'function') {
-            getMapTileLayer(map).then(layer => {
-                if (layer) layer.addTo(map);
-            }).catch(err => {
-                console.warn('Map tile layer loading error:', err);
-                if (typeof showMapUnavailableOverlay === 'function') {
-                    showMapUnavailableOverlay(map);
+        // ========== INTERACTIVE MAP (Lazy-loaded on demand) ==========
+        let map = null;
+        let currentMarker = null;
+        let dashboardMapInitPromise = null;
+
+        async function initDashboardMap() {
+            if (map) return map;
+            if (dashboardMapInitPromise) return dashboardMapInitPromise;
+            dashboardMapInitPromise = (async () => {
+                if (typeof window.kvLoadLeaflet === 'function') {
+                    await window.kvLoadLeaflet();
                 }
+                if (typeof L === 'undefined') return null;
+                const mapEl = document.getElementById('map');
+                if (!mapEl) return null;
+
+                map = L.map('map').setView([currentLat, currentLon], 11);
+                if (typeof getMapTileLayer === 'function') {
+                    getMapTileLayer(map).then(layer => {
+                        if (layer && map) layer.addTo(map);
+                    }).catch(err => {
+                        console.warn('Map tile layer loading error:', err);
+                        if (typeof showMapUnavailableOverlay === 'function') {
+                            showMapUnavailableOverlay(map);
+                        }
+                    });
+                }
+
+                currentMarker = L.marker([currentLat, currentLon], { draggable: true }).addTo(map)
+                    .bindPopup(`<b>${escapeHtml(farmer.name || 'Farmer')}'s Farm</b><br>${escapeHtml(currentCity)}`).openPopup();
+
+                currentMarker.on('dragend', async (e) => {
+                    const pos = e.target.getLatLng();
+                    await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
+                });
+
+                setTimeout(() => { if (map) map.invalidateSize(); }, 400);
+                window.addEventListener('resize', () => { if (map) map.invalidateSize(); });
+
+                map.on('click', async (e) => {
+                    const { lat, lng } = e.latlng;
+                    await applyLocationChange({ lat, lon: lng, source: 'MANUAL' });
+                });
+                return map;
+            })().catch((err) => {
+                dashboardMapInitPromise = null;
+                console.warn('Dashboard map lazy load error:', err);
+                return null;
             });
+            return dashboardMapInitPromise;
         }
+        window.initDashboardMap = initDashboardMap;
 
-        let currentMarker = L.marker([currentLat, currentLon], { draggable: true }).addTo(map)
-            .bindPopup(`<b>${farmer.name || 'Farmer'}'s Farm</b><br>${currentCity}`).openPopup();
+        (function setupDashboardMapLazyLoader() {
+            const wrap = document.getElementById('dashMapContainer');
+            const mapEl = document.getElementById('map');
+            if (!wrap || !mapEl) return;
 
-        currentMarker.on('dragend', async (e) => {
-            const pos = e.target.getLatLng();
-            await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
-        });
+            mapEl.innerHTML = '<div style="height:100%;min-height:220px;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:0.88rem;gap:0.5rem;cursor:pointer;"><i class="fas fa-map-location-dot" style="color:var(--primary);"></i><span>Loading interactive farm map when in view...</span></div>';
 
-        setTimeout(() => map.invalidateSize(), 400);
-        window.addEventListener('resize', () => map.invalidateSize());
+            const triggerLoad = () => { initDashboardMap(); };
+            wrap.addEventListener('click', triggerLoad, { once: true });
+            document.getElementById('mapSearch')?.addEventListener('focus', triggerLoad, { once: true });
+            document.getElementById('mapSearchBtn')?.addEventListener('click', triggerLoad, { once: true });
 
-        map.on('click', async (e) => {
-            const { lat, lng } = e.latlng;
-            await applyLocationChange({ lat, lon: lng, source: 'MANUAL' });
-        });
+            if ('IntersectionObserver' in window) {
+                const observer = new IntersectionObserver((entries) => {
+                    for (const entry of entries) {
+                        if (entry.isIntersecting) {
+                            observer.disconnect();
+                            initDashboardMap();
+                            break;
+                        }
+                    }
+                }, { rootMargin: '40px', threshold: 0.01 });
+                observer.observe(wrap);
+            } else {
+                setTimeout(triggerLoad, 1500);
+            }
+        })();
 
         async function detectFarmerGpsLocation(promptUser = false) {
             const refreshBtn = document.getElementById('btnRefreshGpsLocation');
@@ -3965,21 +4015,23 @@
             currentAccuracy = loc.accuracy || 0;
             const source = loc.source || 'MANUAL';
 
-            // 1. Update Marker (Draggable) and View
-            if (currentMarker) {
-                currentMarker.setLatLng([lat, lng]);
-                if (currentMarker.dragging) {
-                    currentMarker.dragging.enable();
+            // 1. Update Marker (Draggable) and View if map already initialized
+            if (map && typeof L !== 'undefined') {
+                if (currentMarker) {
+                    currentMarker.setLatLng([lat, lng]);
+                    if (currentMarker.dragging) {
+                        currentMarker.dragging.enable();
+                    }
+                } else {
+                    currentMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                    currentMarker.on('dragend', async (e) => {
+                        const pos = e.target.getLatLng();
+                        await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
+                    });
                 }
-            } else {
-                currentMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                currentMarker.on('dragend', async (e) => {
-                    const pos = e.target.getLatLng();
-                    await applyLocationChange({ lat: pos.lat, lon: pos.lng, source: 'MANUAL' });
-                });
+                currentMarker.bindPopup(`<b>${escapeHtml(farmer.name || 'Farmer')}'s Farm</b><br>${escapeHtml(currentCity)}${currentState ? ', ' + escapeHtml(currentState) : ''}`).openPopup();
+                map.setView([lat, lng], 12);
             }
-            currentMarker.bindPopup(`<b>${escapeHtml(farmer.name || 'Farmer')}'s Farm</b><br>${escapeHtml(currentCity)}${currentState ? ', ' + escapeHtml(currentState) : ''}`).openPopup();
-            map.setView([lat, lng], 12);
 
             // 2. Update Header & Badges
             updateLocationUI(currentCity, currentState, currentDistrict, lat, lng, currentAccuracy, source);
@@ -4032,7 +4084,7 @@
                 farmer = previousState.farmer;
 
                 if (currentMarker) currentMarker.setLatLng([currentLat, currentLon]);
-                map.setView([currentLat, currentLon], 12);
+                if (map) map.setView([currentLat, currentLon], 12);
                 updateLocationUI(currentCity, currentState, currentDistrict, currentLat, currentLon, currentAccuracy, farmer.locationSource || 'MANUAL');
 
                 alert('Could not update location on server: ' + (err.message || 'Network error') + '. Reverting to previous location.');
@@ -7393,8 +7445,12 @@ async function openFarmerSettingsModal(e) {
             if (!wrap) return;
             const collapsed = wrap.classList.toggle('dash-map-collapsed');
             if (btn) btn.innerText = collapsed ? 'Show Map' : 'Hide Map';
-            if (!collapsed && typeof map !== 'undefined' && map && map.invalidateSize) {
-                setTimeout(() => map.invalidateSize(), 120);
+            if (!collapsed) {
+                if (!map) {
+                    initDashboardMap();
+                } else if (map.invalidateSize) {
+                    setTimeout(() => map.invalidateSize(), 120);
+                }
             }
         };
 

@@ -24,8 +24,6 @@
     <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
     <link rel="stylesheet" href="assets/css/mandiWorkspace.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     
     <style>
         .mkt-type-pill-bar {
@@ -3552,10 +3550,18 @@
             }
         }
 
-        function renderNearbyMandiMapMarkers(markets) {
-            if (typeof L === 'undefined') return;
+        async function renderNearbyMandiMapMarkers(markets) {
             const mapEl = document.getElementById('nearbyMandiMap');
             if (!mapEl) return;
+            if (typeof L === 'undefined' && typeof window.kvLoadLeaflet === 'function') {
+                try {
+                    await window.kvLoadLeaflet();
+                } catch (err) {
+                    console.warn('Leaflet lazy load error:', err);
+                    return;
+                }
+            }
+            if (typeof L === 'undefined' || !document.getElementById('nearbyMandiMap')) return;
             const centerLat = (farmerLocation && farmerLocation.lat) ? Number(farmerLocation.lat) : 12.9716;
             const centerLon = (farmerLocation && farmerLocation.lon) ? Number(farmerLocation.lon) : 77.5946;
 
@@ -3687,7 +3693,22 @@
 
             if (!document.getElementById('detailMandiMapWrap')) return;
 
-            if (!hasCoords || typeof L === 'undefined') {
+            if (!hasCoords) {
+                wrap.innerHTML = `<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Exact map coordinates unavailable for ${escapeHtml(r.market || 'this mandi')}.</div>`;
+                return;
+            }
+
+            if (typeof L === 'undefined' && typeof window.kvLoadLeaflet === 'function') {
+                try {
+                    await window.kvLoadLeaflet();
+                } catch (err) {
+                    console.warn('Leaflet lazy load error in modal:', err);
+                }
+            }
+
+            if (!document.getElementById('detailMandiMapWrap')) return;
+
+            if (typeof L === 'undefined') {
                 wrap.innerHTML = `<div style="padding: 1rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">Exact map coordinates unavailable for ${escapeHtml(r.market || 'this mandi')}.</div>`;
                 return;
             }
@@ -4580,8 +4601,6 @@
     <!-- Reusable Professional Footer -->
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
-    <!-- Chart.js (Consistent Project Charting Engine) -->
-    <script src="assets/js/chart.umd.js"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
     <script src="assets/js/mandiWorkspace.js?v=20261202-alerts-v10"></script>
     <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>

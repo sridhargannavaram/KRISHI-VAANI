@@ -81,17 +81,33 @@ function requireAdminOrCron(req, res, next) {
   }
 }
 
-// In-memory cache for mandi queries with TTL
+// In-memory cache for public market price queries with strict 5-minute TTL
 const mandiCache = new Map();
-const MANDI_CACHE_TTL = 10 * 60 * 1000; // 10 minutes
+const MANDI_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const PUBLIC_MARKET_PRICE_PATHS = new Set([
+  '/',
+  '/states', '/filters/states',
+  '/districts', '/filters/districts',
+  '/markets', '/filters/markets',
+  '/commodities', '/filters/commodities',
+  '/varieties',
+  '/history',
+  '/compare',
+  '/state-comparison',
+  '/nearby',
+  '/summary'
+]);
+
 onSyncComplete(() => mandiCache.clear());
 
 function getFromMandiCache(key) {
   const cached = mandiCache.get(key);
-  if (cached && (Date.now() - cached.timestamp) < MANDI_CACHE_TTL) {
+  if (!cached) return null;
+  const ttlMs = cached.ttl || MANDI_CACHE_TTL;
+  if ((Date.now() - cached.timestamp) < ttlMs) {
     return cached.data;
   }
-  if (cached) mandiCache.delete(key);
+  mandiCache.delete(key);
   return null;
 }
 
@@ -100,8 +116,52 @@ function setInMandiCache(key, data, customTtl) {
     const oldestKey = mandiCache.keys().next().value;
     if (oldestKey) mandiCache.delete(oldestKey);
   }
-  mandiCache.set(key, { data, timestamp: Date.now(), ttl: customTtl || MANDI_CACHE_TTL });
+  const ttlMs = Math.min(customTtl || MANDI_CACHE_TTL, MANDI_CACHE_TTL);
+  mandiCache.set(key, { data, timestamp: Date.now(), ttl: ttlMs });
 }
+
+function isPublicMarketPriceRequest(req) {
+  if (req.method !== 'GET') return false;
+  if (!PUBLIC_MARKET_PRICE_PATHS.has(req.path)) return false;
+  if (req.headers.authorization || req.headers.cookie) return false;
+  return true;
+}
+
+function buildPublicMandiCacheKey(req) {
+  const entries = Object.keys(req.query || {})
+    .sort()
+    .map((k) => `${k}=${String(req.query[k]).trim().toLowerCase()}`);
+  return `pub_${req.path}?${entries.join('&')}`;
+}
+
+router.use((req, res, next) => {
+  if (!isPublicMarketPriceRequest(req)) {
+    res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate');
+    res.setHeader('Vary', 'Authorization');
+    res.setHeader('X-Mandi-Cache', 'BYPASS');
+    return next();
+  }
+
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=60');
+  const cacheKey = buildPublicMandiCacheKey(req);
+  const cached = getFromMandiCache(cacheKey);
+  if (cached) {
+    res.setHeader('X-Mandi-Cache', 'HIT');
+    return res.json(cached);
+  }
+
+  const origJson = res.json.bind(res);
+  res.json = (body) => {
+    if (res.statusCode >= 200 && res.statusCode < 300 && body && !body.error) {
+      setInMandiCache(cacheKey, body, MANDI_CACHE_TTL);
+      if (!res.headersSent) {
+        res.setHeader('X-Mandi-Cache', 'MISS');
+      }
+    }
+    return origJson(body);
+  };
+  next();
+});
 
 // -------------------------------------------------------------
 // 1. GET /api/market-prices (Search, Filter, Paginate)
@@ -365,7 +425,7 @@ const getMarketsHandler = async (req, res) => {
 
     const data = await query(sql, params);
     const result = { markets: data.rows };
-    setInMandiCache(cacheKey, result, 30 * 60 * 1000);
+    setInMandiCache(cacheKey, result, MANDI_CACHE_TTL);
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch markets.' });
@@ -412,7 +472,7 @@ const getCommoditiesHandler = async (req, res) => {
     `;
     const data = await query(sql, params);
     const result = { commodities: data.rows };
-    setInMandiCache(cacheKey, result, 30 * 60 * 1000);
+    setInMandiCache(cacheKey, result, MANDI_CACHE_TTL);
     res.json(result);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch commodities.' });
@@ -635,7 +695,7 @@ router.get('/state-comparison', async (req, res) => {
       states: statesList
     };
 
-    setInMandiCache(cacheKey, result, 10 * 60 * 1000);
+    setInMandiCache(cacheKey, result, MANDI_CACHE_TTL);
     res.json(result);
   } catch (error) {
     console.error('State comparison query error:', error.message);
@@ -709,7 +769,7 @@ router.get('/nearby', async (req, res) => {
         };
       })
     };
-    setInMandiCache(cacheKey, result, 10 * 60 * 1000); // 10 mins
+    setInMandiCache(cacheKey, result, MANDI_CACHE_TTL); // 5 mins
     res.json(result);
   } catch (error) {
     console.error('Nearby Mandi API Error:', error.message);

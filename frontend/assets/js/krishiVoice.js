@@ -64,6 +64,86 @@
         return score;
     }
 
+    const NO_VOICE_MESSAGES = {
+        en: 'Voice is not available in your browser for English.',
+        hi: 'आपके ब्राउज़र में हिंदी के लिए आवाज़ उपलब्ध नहीं है।',
+        kn: 'ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕನ್ನಡಕ್ಕೆ ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ.',
+        te: 'మీ బ్రౌజర్‌లో తెలుగు కోసం వాయిస్ అందుబాటులో లేదు.',
+        ta: 'உங்கள் உலாவியில் தமிழில் குரல் வசதி இல்லை.',
+        ml: 'നിങ്ങളുടെ ബ്രൗസറിൽ മലയാളത്തിൽ ശബ്ദം ലഭ്യമല്ല.',
+        mr: 'तुमच्या ब्राउझरमध्ये मराठीसाठी आवाज उपलब्ध नाही.'
+    };
+
+    function showNoVoiceNotice(lang) {
+        const msg = NO_VOICE_MESSAGES[lang] || NO_VOICE_MESSAGES.en;
+        try {
+            window.dispatchEvent(new CustomEvent('krishi:voiceUnavailable', {
+                detail: { lang, message: msg }
+            }));
+        } catch (_) {}
+
+        if (typeof document === 'undefined' || !document.body) return;
+        let toast = document.getElementById('kvVoiceNoticeToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'kvVoiceNoticeToast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            toast.style.cssText = [
+                'position:fixed',
+                'bottom:84px',
+                'left:50%',
+                'transform:translateX(-50%)',
+                'z-index:10050',
+                'background:#1e293b',
+                'color:#ffffff',
+                'padding:10px 16px',
+                'border-radius:10px',
+                'font-size:0.9rem',
+                'font-weight:600',
+                'box-shadow:0 8px 24px rgba(0,0,0,0.28)',
+                'max-width:90vw',
+                'text-align:center',
+                'cursor:pointer',
+                'transition:opacity 0.2s ease'
+            ].join(';');
+            toast.addEventListener('click', () => {
+                toast.style.display = 'none';
+            });
+            document.body.appendChild(toast);
+        }
+        toast.textContent = msg;
+        toast.style.display = 'block';
+        toast.style.opacity = '1';
+        clearTimeout(toast._hideTimer);
+        toast._hideTimer = setTimeout(() => {
+            if (toast) toast.style.display = 'none';
+        }, 4500);
+    }
+
+    function waitForBrowserVoices() {
+        if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') {
+            return Promise.resolve([]);
+        }
+        const initial = window.speechSynthesis.getVoices() || [];
+        if (initial.length > 0) return Promise.resolve(initial);
+        return new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                try {
+                    window.speechSynthesis.removeEventListener('voiceschanged', finish);
+                } catch (_) {}
+                resolve(window.speechSynthesis.getVoices() || []);
+            };
+            try {
+                window.speechSynthesis.addEventListener('voiceschanged', finish);
+            } catch (_) {}
+            setTimeout(finish, 180);
+        });
+    }
+
     function pickBestBrowserVoice(lang) {
         if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') {
             return null;
@@ -73,14 +153,6 @@
         let bestScore = -1;
         for (const v of voices) {
             const s = scoreVoice(v, lang);
-            if (s > bestScore) {
-                bestScore = s;
-                best = v;
-            }
-        }
-        if (best || lang === 'en') return best;
-        for (const v of voices) {
-            const s = scoreVoice(v, 'en');
             if (s > bestScore) {
                 bestScore = s;
                 best = v;
@@ -227,15 +299,25 @@
         return state.paused ? resume() : pause();
     }
 
-    function speakWithWebSpeechFallback(text, lang, token, stopHtml) {
+    async function speakWithWebSpeechFallback(text, lang, token, stopHtml) {
         if (token !== state.token) return false;
+        const safeLang = LANG_LOCALE_MAP[lang] ? lang : 'en';
         if (!('speechSynthesis' in window)) {
             stop();
+            showNoVoiceNotice(safeLang);
             return false;
         }
 
-        const safeLang = LANG_LOCALE_MAP[lang] ? lang : 'en';
+        await waitForBrowserVoices();
+        if (token !== state.token) return false;
+
         const voice = pickBestBrowserVoice(safeLang);
+        if (!voice) {
+            stop();
+            showNoVoiceNotice(safeLang);
+            return false;
+        }
+
         const chunks = splitIntoNaturalChunks(text);
         let idx = 0;
 
@@ -312,11 +394,13 @@
 
         restoreActiveButton('loading', stopHtml, loadingHtml);
 
+        let timedOut = false;
         const controller = new AbortController();
         state.abortController = controller;
         const timeoutId = setTimeout(() => {
+            timedOut = true;
             try { controller.abort(); } catch (_) {}
-        }, 15000);
+        }, 3000);
 
         try {
             const response = await fetch(`${getApiBase()}/ai-advisory/tts`, {
@@ -369,7 +453,7 @@
             await audio.play();
         } catch (err) {
             clearTimeout(timeoutId);
-            if (token !== state.token || state.paused || (err && err.name === 'AbortError')) return;
+            if (token !== state.token || state.paused || (err && err.name === 'AbortError' && !timedOut)) return;
             cleanupAudioResources();
             speakWithWebSpeechFallback(cleanText, lang, token, stopHtml);
         }
