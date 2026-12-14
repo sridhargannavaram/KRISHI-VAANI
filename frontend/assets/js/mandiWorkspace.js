@@ -3467,6 +3467,12 @@
                 feedback.style.background = '#dcfce7';
                 feedback.style.color = '#15803d';
                 feedback.innerHTML = `<i class="fas fa-check-circle"></i> Test price spike alert triggered for <strong>${escapeHtml(firstCrop)}</strong> (${escapeHtml(mandi)} @ ₹${Number(price).toLocaleString()}/Qtl).`;
+            } else if (!res.ok && feedback) {
+                const errData = await res.json().catch(() => ({}));
+                feedback.style.display = 'block';
+                feedback.style.background = '#fef3c7';
+                feedback.style.color = '#92400e';
+                feedback.innerHTML = `<i class="fas fa-circle-info"></i> ${escapeHtml(errData.error || 'Test alerts are unavailable right now.')}`;
             }
             const hRes = await fetch(`${API_BASE}/notifications/history?limit=8`, { headers: { 'Authorization': `Bearer ${token}` } });
             if (hRes.ok) {

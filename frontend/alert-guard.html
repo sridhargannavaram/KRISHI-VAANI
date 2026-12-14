@@ -497,7 +497,7 @@
                 .replace(/'/g, '&#039;');
         };
 
-        const farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+        let farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
 
         // Crop profiles with ideal thresholds (Professional FontAwesome Icons)
         const cropProfiles = {

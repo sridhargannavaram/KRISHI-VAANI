@@ -29,7 +29,11 @@ async function apiFetch(url, options = {}) {
     }
     opts.headers = headers;
 
-    const response = await fetch(url, opts);
+    const baseApiUrl = (typeof window !== 'undefined' && window.API_BASE_URL) ? window.API_BASE_URL : API_BASE_URL;
+    const resolvedUrl = (typeof url === 'string' && url.startsWith('/api'))
+        ? (url === '/api' ? baseApiUrl : `${baseApiUrl}${url.slice(4)}`)
+        : url;
+    const response = await fetch(resolvedUrl, opts);
 
     try {
         const urlStr = typeof url === 'string' ? url : (url && url.url ? url.url : '');

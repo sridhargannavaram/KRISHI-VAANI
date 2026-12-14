@@ -5,9 +5,6 @@
 (function (window, document) {
     'use strict';
 
-    // Photo upload diagnosis is disabled by default unless explicitly enabled by config
-    const ENABLE_PHOTO_DIAGNOSIS = Boolean(window.KV_ENABLE_PHOTO_DIAGNOSIS);
-
     const SPEECH_LOCALE = {
         en: 'en-IN',
         kn: 'kn-IN',
@@ -39,6 +36,8 @@
             rateLimitError: 'Too many questions asked. Please wait a moment and tap Retry.',
             emptyReplyError: 'No clear reply was received. Please tap Retry or rephrase your question.',
             fallbackNotice: 'AI is busy right now — showing safe offline farming advice.',
+            aiSourceBadge: 'Live AI',
+            cachedSourceBadge: 'AI (Cached)',
             retryBtn: 'Retry',
             play: 'Listen',
             loadingAudio: 'Loading...',
@@ -57,10 +56,6 @@
             autoSpeakOn: 'Auto-read',
             autoSpeakTitle: 'Automatically read replies aloud',
             clearChatTitle: 'Clear chat history',
-            photoBtnTitle: 'Upload leaf photo for diagnosis',
-            photoInvalidType: 'Please select a JPG, PNG, or WEBP crop photo.',
-            photoTooLarge: 'Photo exceeds 5 MB limit. Please choose a smaller image.',
-            photoUserLabel: 'Leaf photo scan',
             helpfulYes: 'Helpful',
             helpfulNo: 'Needs improvement',
             chipPest: '{crop} Pests',
@@ -92,6 +87,8 @@
             rateLimitError: 'ಹೆಚ್ಚು ಪ್ರಶ್ನೆಗಳನ್ನು ಕೇಳಲಾಗಿದೆ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯ ಕಾದು ಮರುಪ್ರಯತ್ನಿಸಿ.',
             emptyReplyError: 'ಸ್ಪಷ್ಟ ಉತ್ತರ ಸಿಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಪ್ರಶ್ನೆಯನ್ನು ಬದಲಿಸಿ.',
             fallbackNotice: 'AI ಪ್ರಸ್ತುತ ಬ್ಯುಸಿಯಾಗಿದೆ — ಸುರಕ್ಷಿತ ಪ್ರಾಥಮಿಕ ಕೃಷಿ ಸಲಹೆ ತೋರಿಸಲಾಗುತ್ತಿದೆ.',
+            aiSourceBadge: 'ಲೈವ್ AI',
+            cachedSourceBadge: 'AI (ಸಂಗ್ರಹಿತ)',
             retryBtn: 'ಮರುಪ್ರಯತ್ನಿಸಿ',
             play: 'ಕೇಳಿ',
             loadingAudio: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ...',
@@ -110,10 +107,6 @@
             autoSpeakOn: 'ಸ್ವಯಂ ಧ್ವನಿ',
             autoSpeakTitle: 'ಉತ್ತರಗಳನ್ನು ತಾನಾಗಿಯೇ ಓದು',
             clearChatTitle: 'ಚಾಟ್ ಅಳಿಸಿ',
-            photoBtnTitle: 'ರೋಗ ಪರೀಕ್ಷೆಗೆ ಎಲೆಯ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ',
-            photoInvalidType: 'ದಯವಿಟ್ಟು JPG, PNG ಅಥವಾ WEBP ಬೆಳೆ ಫೋಟೋ ಆಯ್ಕೆಮಾಡಿ.',
-            photoTooLarge: 'ಫೋಟೋ ಗಾತ್ರ 5 MB ಗಿಂತ ಹೆಚ್ಚಾಗಿದೆ.',
-            photoUserLabel: 'ಎಲೆ ಫೋಟೋ ಪರೀಕ್ಷೆ',
             helpfulYes: 'ಉಪಯುಕ್ತ',
             helpfulNo: 'ಸುಧಾರಣೆ ಅಗತ್ಯ',
             chipPest: '{crop} ಕೀಟ',
@@ -145,6 +138,8 @@
             rateLimitError: 'ప్రస్తుతం చాలా ప్రశ్నలు పంపారు. దయచేసి కొద్దిసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
             emptyReplyError: 'స్పష్టమైన సమాధానం రాలేదు. దయచేసి మళ్లీ ప్రయత్నించండి లేదా ప్రశ్నను మార్చి అడగండి.',
             fallbackNotice: 'AI ప్రస్తుతం బిజీగా ఉంది — సురక్షిత ప్రాథమిక వ్యవసాయ సలహా చూపుతోంది.',
+            aiSourceBadge: 'లైవ్ AI',
+            cachedSourceBadge: 'AI (సేవ్ చేసినది)',
             retryBtn: 'మళ్లీ ప్రయత్నించండి',
             play: 'వినండి',
             loadingAudio: 'లోడ్ అవుతోంది...',
@@ -163,10 +158,6 @@
             autoSpeakOn: 'ఆటో-వాయిస్',
             autoSpeakTitle: 'సమాధానాలను వెంటనే వినిపించు',
             clearChatTitle: 'చాట్ క్లియర్ చేయండి',
-            photoBtnTitle: 'ఆకు ఫోటోతో తెగులు పరీక్షించండి',
-            photoInvalidType: 'దయచేసి JPG, PNG లేదా WEBP పంట ఫోటో ఎంచుకోండి.',
-            photoTooLarge: 'ఫోటో పరిమాణం 5 MB కంటే ఎక్కువగా ఉంది.',
-            photoUserLabel: 'ఆకు ఫోటో పరీక్ష',
             helpfulYes: 'ఉపయోగకరం',
             helpfulNo: 'మెరుగుపరచాలి',
             chipPest: '{crop} తెగుళ్లు',
@@ -198,6 +189,8 @@
             rateLimitError: 'अभी बहुत अधिक प्रश्न पूछे गए हैं। कृपया थोड़ा रुककर पुनः प्रयास करें।',
             emptyReplyError: 'स्पष्ट उत्तर नहीं मिला। कृपया पुनः प्रयास करें या अपना प्रश्न बदलकर पूछें।',
             fallbackNotice: 'AI अभी व्यस्त है — सुरक्षित प्राथमिक कृषि सलाह दिखाई जा रही है।',
+            aiSourceBadge: 'लाइव AI',
+            cachedSourceBadge: 'AI (सहेजा गया)',
             retryBtn: 'पुनः प्रयास करें',
             play: 'सुनें',
             loadingAudio: 'लोड हो रहा है...',
@@ -216,10 +209,6 @@
             autoSpeakOn: 'स्वतः बोलें',
             autoSpeakTitle: 'उत्तर अपने आप सुनाएं',
             clearChatTitle: 'चैट साफ़ करें',
-            photoBtnTitle: 'फसल की पत्ती की फोटो जांचें',
-            photoInvalidType: 'कृपया JPG, PNG या WEBP फसल फोटो चुनें।',
-            photoTooLarge: 'फोटो 5 MB सीमा से बड़ी है।',
-            photoUserLabel: 'पत्ती फोटो जांच',
             helpfulYes: 'मददगार',
             helpfulNo: 'सुधार चाहिए',
             chipPest: '{crop} कीट नियंत्रण',
@@ -251,6 +240,8 @@
             rateLimitError: 'அதிக கேள்விகள் கேட்கப்பட்டுள்ளன. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
             emptyReplyError: 'தெளிவான பதில் கிடைக்கவில்லை. மீண்டும் முயற்சிக்கவும்.',
             fallbackNotice: 'AI தற்போது பிஸியாக உள்ளது — பாதுகாப்பான அடிப்படை ஆலோசனை காட்டப்படுகிறது.',
+            aiSourceBadge: 'நேரடி AI',
+            cachedSourceBadge: 'AI (சேமிக்கப்பட்டது)',
             retryBtn: 'மீண்டும் முயற்சி',
             play: 'கேள்',
             loadingAudio: 'ஏற்றுகிறது...',
@@ -269,10 +260,6 @@
             autoSpeakOn: 'தானியங்கி குரல்',
             autoSpeakTitle: 'பதில்களைத் தானாகப் படித்துக் காட்டு',
             clearChatTitle: 'அரட்டை வரலாற்றை அழி',
-            photoBtnTitle: 'நோய் கண்டறிய இலை புகைப்படம் பதிவேற்றவும்',
-            photoInvalidType: 'JPG, PNG அல்லது WEBP பயிர் புகைப்படத்தைத் தேர்ந்தெடுக்கவும்.',
-            photoTooLarge: 'புகைப்படம் 5 MB வரம்பை விட அதிகமாக உள்ளது.',
-            photoUserLabel: 'இலை புகைப்பட ஆய்வு',
             helpfulYes: 'பயனுள்ளது',
             helpfulNo: 'மேம்படுத்த வேண்டும்',
             chipPest: '{crop} பூச்சிகள்',
@@ -304,6 +291,8 @@
             rateLimitError: 'നിരവധി ചോദ്യങ്ങൾ ചോദിച്ചു. അല്പസമയത്തിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.',
             emptyReplyError: 'വ്യക്തമായ മറുപടി ലഭിച്ചില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.',
             fallbackNotice: 'AI ഇപ്പോൾ തിരക്കിലാണ് — സുരക്ഷിതമായ പ്രാഥമിക കാർഷിക ഉപദേശം കാണിക്കുന്നു.',
+            aiSourceBadge: 'ലൈവ് AI',
+            cachedSourceBadge: 'AI (സേവ് ചെയ്തത്)',
             retryBtn: 'വീണ്ടും ശ്രമിക്കുക',
             play: 'കേൾക്കുക',
             loadingAudio: 'ലോഡ് ചെയ്യുന്നു...',
@@ -322,10 +311,6 @@
             autoSpeakOn: 'സ്വയം വായന',
             autoSpeakTitle: 'മറുപടികൾ സ്വയം വായിക്കുക',
             clearChatTitle: 'ചാറ്റ് ചരിത്രം മായ്ക്കുക',
-            photoBtnTitle: 'രോഗനിർണ്ണയത്തിനായി ഇലയുടെ ഫോട്ടോ അപ്‌ലോഡ് ചെയ്യുക',
-            photoInvalidType: 'ദയവായി JPG, PNG അല്ലെങ്കിൽ WEBP ചിത്രം തിരഞ്ഞെടുക്കുക.',
-            photoTooLarge: 'ഫോട്ടോ 5 MB പരിധിയിൽ കൂടുതലാണ്.',
-            photoUserLabel: 'ഇല ഫോട്ടോ പരിശോധന',
             helpfulYes: 'സഹായകം',
             helpfulNo: 'മെച്ചപ്പെടുത്തണം',
             chipPest: '{crop} കീടങ്ങൾ',
@@ -357,6 +342,8 @@
             rateLimitError: 'खूप प्रश्न विचारले आहेत. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
             emptyReplyError: 'स्पष्ट उत्तर मिळाले नाही. कृपया पुन्हा प्रयत्न करा.',
             fallbackNotice: 'AI सध्या व्यस्त आहे — सुरक्षित प्राथमिक शेती सल्ला दाखवत आहे.',
+            aiSourceBadge: 'लाइव्ह AI',
+            cachedSourceBadge: 'AI (जतन केलेले)',
             retryBtn: 'पुन्हा प्रयत्न करा',
             play: 'ऐका',
             loadingAudio: 'लोड होत आहे...',
@@ -375,10 +362,6 @@
             autoSpeakOn: 'स्वयं-वाचन',
             autoSpeakTitle: 'उत्तरे आपोआप वाचून दाखवा',
             clearChatTitle: 'चॅट इतिहास साफ करा',
-            photoBtnTitle: 'रोग तपासणीसाठी पानाचा फोटो अपलोड करा',
-            photoInvalidType: 'कृपया JPG, PNG किंवा WEBP पीक फोटो निवडा.',
-            photoTooLarge: 'फोटो 5 MB मर्यादेपेक्षा मोठा आहे.',
-            photoUserLabel: 'पान फोटो तपासणी',
             helpfulYes: 'उपयुक्त',
             helpfulNo: 'सुधारणा आवश्यक',
             chipPest: '{crop} कीड नियंत्रण',
@@ -1098,17 +1081,6 @@
         if (clearBtn) {
             clearBtn.title = uiText('clearChatTitle');
         }
-        const photoBtn = document.getElementById('chatPhotoBtn');
-        if (photoBtn) {
-            if (!ENABLE_PHOTO_DIAGNOSIS) {
-                photoBtn.hidden = true;
-                photoBtn.style.display = 'none';
-            } else {
-                photoBtn.hidden = false;
-                photoBtn.style.display = 'inline-flex';
-                photoBtn.title = uiText('photoBtnTitle');
-            }
-        }
         const inputEl = document.getElementById('chatInput');
         if (inputEl && !document.getElementById('chatGreetingBubble')?.dataset?.userMessaged) {
             inputEl.placeholder = uiText('placeholder');
@@ -1142,6 +1114,19 @@
         setVoiceStatus('');
     }
 
+    function buildBotHeaderHtml(source, isDegraded) {
+        if (isDegraded || source === 'fallback') {
+            return `<div class="chat-fallback-note"><i class="fas fa-circle-info"></i> <span>${esc(uiText('fallbackNotice'))}</span></div>`;
+        }
+        if (source === 'ai') {
+            return `<div class="chat-source-pill is-ai"><i class="fas fa-sparkles"></i> <span>${esc(uiText('aiSourceBadge'))}</span></div>`;
+        }
+        if (source === 'cache' || source === 'db_cache') {
+            return `<div class="chat-source-pill is-cached"><i class="fas fa-bolt"></i> <span>${esc(uiText('cachedSourceBadge'))}</span></div>`;
+        }
+        return '';
+    }
+
     function restoreSavedChatBubbles() {
         if (chatHistory.length === 0) return;
         const chatBody = document.getElementById('chatBody');
@@ -1155,12 +1140,15 @@
                 uBubble.textContent = turn.content;
                 chatBody.appendChild(uBubble);
             } else if (turn.role === 'assistant') {
+                const isDegradedTurn = Boolean(turn.degraded || turn.source === 'fallback');
+                const headerHtml = buildBotHeaderHtml(turn.source || 'history', isDegradedTurn);
                 const bBubble = document.createElement('div');
                 bBubble.className = 'chat-bubble bot';
-                bBubble.innerHTML = `<div class="chat-bot-text">${formatBotMessage(turn.content)}</div>`;
+                bBubble.innerHTML = `${headerHtml}<div class="chat-bot-text">${formatBotMessage(turn.content)}</div>`;
                 chatBody.appendChild(bBubble);
                 attachVoicePlaybackBar(bBubble, turn.content, turn.lang || getLang(), {
                     showFeedback: true,
+                    showRetry: isDegradedTurn,
                     question: lastUserQuestion,
                     source: turn.source || 'history',
                     historyIndex: idx,
@@ -1175,135 +1163,6 @@
             }
         });
         chatBody.scrollTop = chatBody.scrollHeight;
-    }
-
-    // Preserved photo handler (disabled by default via ENABLE_PHOTO_DIAGNOSIS)
-    async function handleChatPhotoFile(file) {
-        if (!ENABLE_PHOTO_DIAGNOSIS || !file || chatPending) return;
-        const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
-        if (!validTypes.includes(file.type)) {
-            setVoiceStatus(uiText('photoInvalidType'), true, false);
-            return;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-            setVoiceStatus(uiText('photoTooLarge'), true, false);
-            return;
-        }
-        const token = getAuthToken();
-        if (!token) {
-            setVoiceStatus(uiText('signInRequired'), true, false);
-            return;
-        }
-
-        const chatInputEl = document.getElementById('chatInput');
-        const notes = chatInputEl ? chatInputEl.value.trim() : '';
-        const activeLang = getLang();
-        const prevUserTurns = chatHistory.filter(h => h.role === 'user').map(h => h.content).join(' ');
-        const cropGuess = getPrimaryCropLabel('en') || 'Crop';
-
-        chatPending = true;
-        const sendBtn = document.getElementById('sendChat');
-        const micBtn = document.getElementById('chatMicBtn');
-        const photoBtn = document.getElementById('chatPhotoBtn');
-        if (sendBtn) sendBtn.disabled = true;
-        if (micBtn) micBtn.disabled = true;
-        if (photoBtn) photoBtn.disabled = true;
-        if (chatInputEl) chatInputEl.disabled = true;
-        setVoiceStatus('');
-
-        const chatBody = document.getElementById('chatBody');
-        const previewUrl = URL.createObjectURL(file);
-        const userBubble = document.createElement('div');
-        userBubble.className = 'chat-bubble user';
-        userBubble.innerHTML = `<img src="${previewUrl}" alt="Leaf photo" class="chat-photo-preview"><div>${esc(notes || uiText('photoUserLabel'))}</div>`;
-        chatBody.appendChild(userBubble);
-
-        const userTurnMsg = notes ? `${uiText('photoUserLabel')}: ${notes}` : uiText('photoUserLabel');
-        chatHistory.push({ role: 'user', content: userTurnMsg, lang: activeLang });
-        if (chatHistory.length > HISTORY_MAX) chatHistory.splice(0, chatHistory.length - HISTORY_MAX);
-        persistChatHistory();
-        if (chatInputEl) chatInputEl.value = '';
-        chatBody.scrollTop = chatBody.scrollHeight;
-
-        const typingBubble = document.createElement('div');
-        typingBubble.className = 'chat-bubble bot';
-        typingBubble.innerHTML = '<i class="fas fa-microscope fa-fade"></i>';
-        chatBody.appendChild(typingBubble);
-        chatBody.scrollTop = chatBody.scrollHeight;
-
-        const controller = new AbortController();
-        const tid = setTimeout(() => controller.abort(), 28000);
-
-        try {
-            const fd = new FormData();
-            fd.append('image', file);
-            fd.append('crop', cropGuess);
-            fd.append('plantPart', 'Leaf');
-            fd.append('notes', notes);
-            fd.append('lang', activeLang);
-
-            const res = await fetch(`${getApiBase()}/crop-alerts/photo-diagnosis`, {
-                method: 'POST',
-                headers: { Authorization: `Bearer ${token}` },
-                body: fd,
-                signal: controller.signal
-            });
-            clearTimeout(tid);
-            typingBubble.remove();
-
-            const data = await res.json().catch(() => ({}));
-            const botBubble = document.createElement('div');
-            botBubble.className = 'chat-bubble bot';
-
-            if (!res.ok || !data.success || !data.diagnosis) {
-                botBubble.classList.add('chat-error-bubble');
-                botBubble.innerHTML = `<div class="chat-error-text"><i class="fas fa-triangle-exclamation"></i> ${esc(data.error || uiText('serverError'))}</div>`;
-                chatBody.appendChild(botBubble);
-            } else {
-                const d = data.diagnosis;
-                const lines = [
-                    `**${d.conditionTitle || 'Leaf Assessment'}** (${d.confidenceLevel || 'Moderate'})`,
-                    ...(Array.isArray(d.visualSigns) && d.visualSigns.length ? [`• ${d.visualSigns.join(', ')}`] : []),
-                    ...(Array.isArray(d.safeActions) ? d.safeActions.map(a => `• ${a}`) : []),
-                    ...(d.consultKvkNote ? [`• ${d.consultKvkNote}`] : [])
-                ];
-                const replyText = lines.join('\n');
-                chatHistory.push({ role: 'assistant', content: replyText, lang: activeLang, source: 'photo_diagnosis' });
-                if (chatHistory.length > HISTORY_MAX) chatHistory.splice(0, chatHistory.length - HISTORY_MAX);
-                persistChatHistory();
-                const histIdx = chatHistory.length - 1;
-
-                botBubble.innerHTML = `<div class="chat-bot-text">${formatBotMessage(replyText)}</div>`;
-                chatBody.appendChild(botBubble);
-                const controls = attachVoicePlaybackBar(botBubble, replyText, activeLang, {
-                    showFeedback: true,
-                    question: userTurnMsg,
-                    source: 'photo_diagnosis',
-                    historyIndex: histIdx
-                });
-                if (autoSpeakEnabled && controls?.playBtn) {
-                    controls.playBtn.click();
-                }
-                loadYoutubeRecommendationsAsync(botBubble, `${d.conditionTitle || cropGuess} pest disease`, activeLang, `${cropGuess} ${prevUserTurns}`.slice(0, 120), histIdx);
-            }
-            chatBody.scrollTop = chatBody.scrollHeight;
-        } catch (err) {
-            clearTimeout(tid);
-            typingBubble.remove();
-            const errBubble = document.createElement('div');
-            errBubble.className = 'chat-bubble bot chat-error-bubble';
-            errBubble.innerHTML = `<div class="chat-error-text"><i class="fas fa-wifi"></i> ${esc(err.name === 'AbortError' ? uiText('timeoutError') : uiText('networkError'))}</div>`;
-            chatBody.appendChild(errBubble);
-        } finally {
-            chatPending = false;
-            if (sendBtn) sendBtn.disabled = false;
-            if (micBtn) micBtn.disabled = false;
-            if (photoBtn) photoBtn.disabled = false;
-            if (chatInputEl) {
-                chatInputEl.disabled = false;
-                chatInputEl.focus();
-            }
-        }
     }
 
     function appendErrorBubbleWithRetry(chatBody, msgText, originalQuestion, existingBotTurnIndex, viaVoice, insertBeforeNode) {
@@ -1357,10 +1216,8 @@
         chatPending = true;
         const sendBtn = document.getElementById('sendChat');
         const micBtn = document.getElementById('chatMicBtn');
-        const photoBtn = document.getElementById('chatPhotoBtn');
         if (sendBtn) sendBtn.disabled = true;
         if (micBtn) micBtn.disabled = true;
-        if (photoBtn) photoBtn.disabled = true;
         if (chatInputEl) chatInputEl.disabled = true;
         setVoiceStatus('');
 
@@ -1445,16 +1302,25 @@
 
             if (data.activeCrop) setActiveChatCrop(data.activeCrop);
             const replyLang = CHAT_UI_I18N[data.language] ? data.language : activeLang;
+            const isDegradedFallback = Boolean(data.degraded || data.source === 'fallback');
+            const historyTurn = {
+                role: 'assistant',
+                content: advice,
+                lang: replyLang,
+                source: data.source || 'ai',
+                degraded: isDegradedFallback,
+                fallbackReason: data.fallbackReason || null
+            };
 
             let histIdx = -1;
             if (existingBotTurnIndex >= 0 && chatHistory[existingBotTurnIndex]?.role === 'assistant') {
-                chatHistory[existingBotTurnIndex] = { role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' };
+                chatHistory[existingBotTurnIndex] = historyTurn;
                 histIdx = existingBotTurnIndex;
             } else if (userIdxInHistory >= 0 && chatHistory[userIdxInHistory + 1]?.role === 'assistant') {
-                chatHistory[userIdxInHistory + 1] = { role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' };
+                chatHistory[userIdxInHistory + 1] = historyTurn;
                 histIdx = userIdxInHistory + 1;
             } else {
-                chatHistory.push({ role: 'assistant', content: advice, lang: replyLang, source: data.source || 'ai' });
+                chatHistory.push(historyTurn);
                 if (chatHistory.length > HISTORY_MAX) chatHistory.splice(0, chatHistory.length - HISTORY_MAX);
                 histIdx = chatHistory.length - 1;
             }
@@ -1462,10 +1328,7 @@
 
             const botBubble = document.createElement('div');
             botBubble.className = 'chat-bubble bot';
-            const isDegradedFallback = Boolean(data.degraded || data.source === 'fallback');
-            const noticeHtml = isDegradedFallback
-                ? `<div class="chat-fallback-note"><i class="fas fa-circle-info"></i> <span>${esc(uiText('fallbackNotice'))}</span></div>`
-                : '';
+            const noticeHtml = buildBotHeaderHtml(data.source || 'ai', isDegradedFallback);
             botBubble.innerHTML = `${noticeHtml}<div class="chat-bot-text">${formatBotMessage(advice)}</div>`;
 
             if (typingBubble.parentNode === chatBody) {
@@ -1502,7 +1365,6 @@
             chatPending = false;
             if (sendBtn) sendBtn.disabled = false;
             if (micBtn) micBtn.disabled = false;
-            if (photoBtn) photoBtn.disabled = false;
             if (chatInputEl) {
                 chatInputEl.disabled = false;
                 chatInputEl.focus();
@@ -1617,35 +1479,9 @@
         }
 
         const existingPhotoBtn = document.getElementById('chatPhotoBtn');
-        if (ENABLE_PHOTO_DIAGNOSIS) {
-            if (footer && !existingPhotoBtn) {
-                const pBtn = document.createElement('button');
-                pBtn.type = 'button';
-                pBtn.id = 'chatPhotoBtn';
-                pBtn.className = 'chat-photo-btn';
-                pBtn.title = uiText('photoBtnTitle');
-                pBtn.setAttribute('aria-label', uiText('photoBtnTitle'));
-                pBtn.innerHTML = '<i class="fas fa-camera"></i>';
-
-                const pInput = document.createElement('input');
-                pInput.type = 'file';
-                pInput.id = 'chatPhotoInput';
-                pInput.accept = 'image/jpeg,image/png,image/webp';
-                pInput.style.display = 'none';
-
-                const sendBtnEl = document.getElementById('sendChat');
-                if (sendBtnEl) {
-                    footer.insertBefore(pBtn, sendBtnEl);
-                    footer.insertBefore(pInput, sendBtnEl);
-                } else {
-                    footer.appendChild(pBtn);
-                    footer.appendChild(pInput);
-                }
-            }
-        } else if (existingPhotoBtn) {
-            existingPhotoBtn.hidden = true;
-            existingPhotoBtn.style.display = 'none';
-        }
+        if (existingPhotoBtn) existingPhotoBtn.remove();
+        const existingPhotoInput = document.getElementById('chatPhotoInput');
+        if (existingPhotoInput) existingPhotoInput.remove();
 
         if (footer && !document.getElementById('chatMicBtn')) {
             const micBtn = document.createElement('button');
@@ -1741,16 +1577,6 @@
         document.getElementById('closeChat')?.addEventListener('click', closeChatbotPanel);
         document.getElementById('chatAutoSpeakBtn')?.addEventListener('click', toggleAutoSpeak);
         document.getElementById('chatClearBtn')?.addEventListener('click', clearChatbotHistory);
-        if (ENABLE_PHOTO_DIAGNOSIS) {
-            document.getElementById('chatPhotoBtn')?.addEventListener('click', () => {
-                document.getElementById('chatPhotoInput')?.click();
-            });
-            document.getElementById('chatPhotoInput')?.addEventListener('change', (e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) handleChatPhotoFile(f);
-            });
-        }
         document.getElementById('chatMicBtn')?.addEventListener('click', toggleChatVoiceInput);
         document.getElementById('sendChat')?.addEventListener('click', () => handleChatSubmit());
         document.getElementById('chatInput')?.addEventListener('keypress', (e) => {

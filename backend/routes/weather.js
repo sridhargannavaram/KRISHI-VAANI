@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const Farmer = require('../models/Farmer');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
@@ -121,10 +122,19 @@ const { runAlertGuardCheck } = require('../scheduler/alertGuard');
 function verifyCronSecret(req, res, next) {
   const authHeader = req.headers['authorization'];
   const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-  const providedSecret = bearerToken || req.headers['x-cron-secret'] || req.query.secret;
+  const providedSecret = bearerToken || req.headers['x-cron-secret'];
 
   const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || providedSecret !== cronSecret) {
+  if (!cronSecret || !providedSecret) {
+    return res.status(401).json({
+      success: false,
+      error: 'Unauthorized: Valid CRON_SECRET is required to execute check-alerts.'
+    });
+  }
+
+  const a = Buffer.from(String(providedSecret), 'utf8');
+  const b = Buffer.from(String(cronSecret), 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(401).json({
       success: false,
       error: 'Unauthorized: Valid CRON_SECRET is required to execute check-alerts.'

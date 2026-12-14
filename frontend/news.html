@@ -179,6 +179,54 @@
             border-color: var(--primary);
         }
 
+        .news-status-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-bottom: 0.6rem;
+        }
+        .news-meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.16rem 0.52rem;
+            border-radius: 999px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            line-height: 1.35;
+        }
+        .news-pill-origin-native {
+            background: rgba(22, 163, 74, 0.12);
+            color: #15803d;
+            border: 1px solid rgba(22, 163, 74, 0.25);
+        }
+        .news-pill-origin-translated {
+            background: rgba(37, 99, 235, 0.12);
+            color: #1d4ed8;
+            border: 1px solid rgba(37, 99, 235, 0.25);
+        }
+        .news-pill-availability-headline {
+            background: rgba(217, 119, 6, 0.12);
+            color: #b45309;
+            border: 1px solid rgba(217, 119, 6, 0.25);
+        }
+        .news-pill-availability-summary {
+            background: rgba(100, 116, 139, 0.12);
+            color: #475569;
+            border: 1px solid rgba(100, 116, 139, 0.25);
+        }
+        .news-pill-availability-full {
+            background: rgba(5, 150, 105, 0.12);
+            color: #047857;
+            border: 1px solid rgba(5, 150, 105, 0.28);
+        }
+        [data-theme='dark'] .news-pill-origin-native { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+        [data-theme='dark'] .news-pill-origin-translated { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        [data-theme='dark'] .news-pill-availability-headline { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+        [data-theme='dark'] .news-pill-availability-summary { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+        [data-theme='dark'] .news-pill-availability-full { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
         .news-card-actions {
             display: flex;
             align-items: center;
@@ -534,6 +582,8 @@
             <button class="category-tab" data-cat="saved" id="savedNewsTabBtn"><i class="fas fa-bookmark" style="color: var(--primary);"></i> Saved (<span id="savedNewsCount">0</span>)</button>
         </div>
 
+        <div id="newsTranslationNotice" style="display: none; margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 10px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.9rem; font-weight: 500;"></div>
+
         <div class="news-grid" id="newsBox">
             <p><i class="fas fa-spinner fa-spin"></i> Loading farmer news...</p>
         </div>
@@ -582,7 +632,13 @@
                     urlToImage: article.urlToImage,
                     category: article.category,
                     publishedAt: article.publishedAt,
-                    source: article.source
+                    source: article.source,
+                    translationStatus: article.translationStatus || null,
+                    contentAvailability: article.contentAvailability || null,
+                    originalLanguage: article.originalLanguage || null,
+                    translationProvider: article.translationProvider || null,
+                    translationModel: article.translationModel || null,
+                    translatedAt: article.translatedAt || null
                 });
                 if (list.length > 40) list.pop();
                 if (btnEl) {
@@ -671,6 +727,63 @@
             });
         }
 
+        const NEWS_BADGE_LABELS = {
+            en: {
+                native: 'Native article',
+                translated: 'Translated article',
+                headline_only: 'Headline only',
+                summary_only: 'Summary available',
+                full_article: 'Full article available'
+            },
+            te: {
+                native: 'మూల తెలుగు వార్త',
+                translated: 'అనువదించిన వార్త',
+                headline_only: 'శీర్షిక మాత్రమే',
+                summary_only: 'సారాంశం అందుబాటులో ఉంది',
+                full_article: 'పూర్తి కథనం అందుబాటులో ఉంది'
+            },
+            kn: {
+                native: 'ಕನ್ನಡ ಮೂಲ ಸುದ್ದಿ',
+                translated: 'ಅನುವಾದಿಸಿದ ಸುದ್ದಿ',
+                headline_only: 'ಶೀರ್ಷಿಕೆ ಮಾತ್ರ',
+                summary_only: 'ಸಾರಾಂಶ ಲಭ್ಯವಿದೆ',
+                full_article: 'ಪೂರ್ಣ ಲೇಖನ ಲಭ್ಯವಿದೆ'
+            },
+            hi: {
+                native: 'मूल भाषा समाचार',
+                translated: 'अनूदित समाचार',
+                headline_only: 'केवल शीर्षक',
+                summary_only: 'सारांश उपलब्ध है',
+                full_article: 'पूर्ण लेख उपलब्ध है'
+            },
+            ta: {
+                native: 'தாய்மொழிச் செய்தி',
+                translated: 'மொழிபெயர்க்கப்பட்ட செய்தி',
+                headline_only: 'தலைப்பு மட்டும்',
+                summary_only: 'சுருக்கம் கிடைக்கிறது',
+                full_article: 'முழு கட்டுரை கிடைக்கிறது'
+            },
+            ml: {
+                native: 'മാതൃഭാഷാ വാർത്ത',
+                translated: 'വിവർത്തനം ചെയ്ത വാർത്ത',
+                headline_only: 'തലക്കെട്ട് മാത്രം',
+                summary_only: 'സംഗ്രഹം ലഭ്യമാണ്',
+                full_article: 'പൂർണ്ണ ലേഖനം ലഭ്യമാണ്'
+            },
+            mr: {
+                native: 'मूळ भाषेतील बातमी',
+                translated: 'अनुवादित बातमी',
+                headline_only: 'फक्त मथळा',
+                summary_only: 'सारांश उपलब्ध आहे',
+                full_article: 'संपूर्ण लेख उपलब्ध आहे'
+            }
+        };
+
+        function getNewsBadgeLabel(key, lang) {
+            const safeLang = NEWS_BADGE_LABELS[lang] ? lang : 'en';
+            return NEWS_BADGE_LABELS[safeLang][key] || NEWS_BADGE_LABELS.en[key] || '';
+        }
+
         function renderNewsArticles(articles) {
             const newsBox = document.getElementById('newsBox');
             const readMoreText = typeof t === 'function' ? t('news_read_more') : 'Read Full Article';
@@ -684,6 +797,7 @@
                 return;
             }
 
+            const activeLang = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en')).toLowerCase();
             let html = '';
             latestFetchedArticles.forEach((article, idx) => {
                 const cat = article.category || guessCategory((article.title || '') + ' ' + (article.description || ''));
@@ -696,6 +810,27 @@
                     else if (cat === 'schemes') catLabel = t('news_cat_schemes');
                     else if (cat === 'technology') catLabel = t('news_cat_tech');
                 }
+
+                // Strictly use explicit backend metadata; never infer availability from text length or emit contradictory labels
+                let originPillHtml = '';
+                if (article.translationStatus === 'native') {
+                    originPillHtml = `<span class="news-meta-pill news-pill-origin-native" data-origin-status="native"><i class="fas fa-check-circle"></i> ${escapeHtml(getNewsBadgeLabel('native', activeLang))}</span>`;
+                } else if (article.translationStatus === 'translated') {
+                    const modelNote = article.translationModel ? ` (${article.translationModel})` : '';
+                    originPillHtml = `<span class="news-meta-pill news-pill-origin-translated" data-origin-status="translated" title="${escapeHtml(modelNote.trim())}"><i class="fas fa-language"></i> ${escapeHtml(getNewsBadgeLabel('translated', activeLang))}</span>`;
+                }
+
+                let availabilityPillHtml = '';
+                if (article.contentAvailability === 'full_article') {
+                    availabilityPillHtml = `<span class="news-meta-pill news-pill-availability-full" data-content-availability="full_article"><i class="fas fa-file-lines"></i> ${escapeHtml(getNewsBadgeLabel('full_article', activeLang))}</span>`;
+                } else if (article.contentAvailability === 'summary_only') {
+                    availabilityPillHtml = `<span class="news-meta-pill news-pill-availability-summary" data-content-availability="summary_only"><i class="fas fa-align-left"></i> ${escapeHtml(getNewsBadgeLabel('summary_only', activeLang))}</span>`;
+                } else if (article.contentAvailability === 'headline_only') {
+                    availabilityPillHtml = `<span class="news-meta-pill news-pill-availability-headline" data-content-availability="headline_only"><i class="fas fa-heading"></i> ${escapeHtml(getNewsBadgeLabel('headline_only', activeLang))}</span>`;
+                }
+                const statusPillsHtml = (originPillHtml || availabilityPillHtml)
+                    ? `<div class="news-status-pills">${originPillHtml}${availabilityPillHtml}</div>`
+                    : '';
 
                 const timeAgo = article.publishedAt ? getTimeAgo(article.publishedAt) : '';
                 const dateFormatted = article.publishedAt ? formatPubDate(article.publishedAt) : '';
@@ -720,6 +855,7 @@
                     <div class="glass news-card">
                         ${imgSection}
                         <div class="news-content">
+                            ${statusPillsHtml}
                             <div class="news-title">${escapeHtml(article.title)}</div>
                             <div class="news-desc">${escapeHtml(article.description || 'Read more for agricultural details.')}</div>
                             <div class="news-meta">
@@ -742,6 +878,11 @@
 
         async function fetchNews(category = 'all', searchQuery = '') {
             updateSavedNewsBadge();
+            const noticeEl = document.getElementById('newsTranslationNotice');
+            if (noticeEl) {
+                noticeEl.style.display = 'none';
+                noticeEl.textContent = '';
+            }
             if (category === 'saved') {
                 let savedList = getSavedNewsList();
                 if (searchQuery) {
@@ -777,8 +918,15 @@
                 }
                 if (!res.ok || data.unavailable || data.source === 'unavailable') {
                     latestFetchedArticles = [];
-                    newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-newspaper" style="font-size: 1.8rem; color: #f59e0b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: var(--text-primary);">${escapeHtml(unavailableText)}</p></div>`;
+                    const displayErr = data.translationUnavailable
+                        ? (data.translationNotice || data.error || unavailableText)
+                        : unavailableText;
+                    newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-newspaper" style="font-size: 1.8rem; color: #f59e0b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: var(--text-primary);">${escapeHtml(displayErr)}</p></div>`;
                     return;
+                }
+                if (noticeEl && data.translationNotice) {
+                    noticeEl.textContent = data.translationNotice;
+                    noticeEl.style.display = 'block';
                 }
                 renderNewsArticles(data.articles || []);
             } catch(e) {
@@ -879,7 +1027,6 @@
 
     <!-- In-App Notification Center Modal -->
     <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
-    </div>
 
     <!-- Firebase Cloud Messaging Client -->
     <script src="assets/js/fcm-client.js?v=20261212-notif2"></script>

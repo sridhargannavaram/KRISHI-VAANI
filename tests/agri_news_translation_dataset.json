@@ -1,0 +1,722 @@
+{
+  "datasetVersion": "1.0",
+  "description": "30 real Indian agricultural news articles sourced from Postgres seasonal_cache for repeatable te/kn/hi translation verification.",
+  "countsByTargetLanguage": {
+    "te": 10,
+    "kn": 10,
+    "hi": 10
+  },
+  "articles": [
+    {
+      "id": "kv_news_sample_01",
+      "category": "technology",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-11T15:00:44.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/incentivise-seed-drill-machines-to-boost-use-of-hybrid-rice-says-icrier-report/article71804432.ece",
+      "originalTitle": "Incentivise seed drill machines to boost use of hybrid rice, says Icrier report",
+      "originalDescription": "ICRIER urges incentives for hybrid rice seeds and seed drilling to raise yields, profits, and reduce emissions while protecting India’s rice production.",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "ICRIER"
+        ],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "rice",
+          "seed drill"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_02",
+      "category": "schemes",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-11T14:32:46.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/indias-wheat-planting-lags-rapeseed-acreage-hits-record-high/article71804683.ece",
+      "originalTitle": "India's wheat planting lags, rapeseed acreage hits record high",
+      "originalDescription": "The Ministry of Agriculture and Farmers' ‌Welfare updates its provisional crop sowing figures as it gathers more information from ​state governments",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "wheat",
+          "rapeseed"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_03",
+      "category": "schemes",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-11T14:05:15.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/lentils-buck-pulses-sowing-trend-with-27-rise-in-rabi-acreage/article71804031.ece",
+      "originalTitle": "Lentils buck pulses sowing trend with 27% rise in rabi acreage",
+      "originalDescription": "Lentils acreage rises 27% this rabi amid broader pulses trends, with MSP uplift and steady procurement shaping farmers’ choices.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "27%"
+        ],
+        "schemesAndAcronyms": [
+          "MSP"
+        ],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "lentils",
+          "pulses",
+          "procurement"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_04",
+      "category": "crops",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-11T12:33:04.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/food-brand-khetki-launches-sustainable-agri-and-training-hub-for-turmeric-growers-in-maharashtra/article71804020.ece",
+      "originalTitle": "Clean food brand Khetki launches sustainable agri and training hub for turmeric growers in Maharashtra",
+      "originalDescription": "Focused on Rajapuri turmeric, the SAATHI centre aims to engage approximately 5,000 farmers across the district, promote cleaner cultivation practices",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "5,000"
+        ],
+        "schemesAndAcronyms": [
+          "SAATHI"
+        ],
+        "locations": [
+          "Maharashtra"
+        ],
+        "cropsAndAgriTerms": [
+          "turmeric"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_05",
+      "category": "schemes",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-11T10:23:58.000Z",
+      "url": "https://timesofindia.indiatimes.com/life-style/people/a-chhattisgarh-farmer-planted-a-traditional-aromatic-rice-variety-on-three-acres-and-sold-his-crop-for-rs-2-16-lakh-rs-48600-more-than-ordinary-paddy-would-fetch-around-50-village-farmers-now-plan-to-follow-him/articleshow/136622310.cms",
+      "originalTitle": "A Chhattisgarh farmer planted a traditional aromatic rice variety on three acres and sold his crop for Rs 2.16 lakh, Rs 48,600 more than ordinary paddy would fetch; around 50 village farmers now plan to follow him",
+      "originalDescription": "Khagendra Panigrahi's experiment with Jawaphool rice on three acres led to significant profits compared to ordinary paddy. He sold his harvest for Rs 4,000 per quintal, compared to the government's procurement rate of Rs 3,100. This decision resulted in an ad…",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "2.16",
+          "48,600",
+          "50",
+          "4,000",
+          "3,100"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Chhattisgarh"
+        ],
+        "cropsAndAgriTerms": [
+          "rice",
+          "paddy",
+          "procurement"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_06",
+      "category": "technology",
+      "source": "CNA",
+      "publishedAt": "2026-12-11T08:39:53.000Z",
+      "url": "https://www.channelnewsasia.com/asia/india-startups-ai-farmers-unpredictable-weather-6710031",
+      "originalTitle": "Indian startups turn to AI to help farmers tackle unpredictable weather",
+      "originalDescription": "The challenge is making these technologies affordable and accessible to those who need them most.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "AI"
+        ],
+        "locations": [],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_07",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-11T05:41:37.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/gurgaon/gurgaon-farmer-loses-three-milch-animals-to-a-snapped-power-wire-wiping-out-30-litres-of-daily-milk-supply-six-years-later-consumer-commission-holds-uhbvn-liable-and-orders-rs-2-5-lakh-compensation-with-9-interest/articleshow/136644048.cms",
+      "originalTitle": "Gurgaon farmer loses three milch animals to a snapped power wire, wiping out 30 litres of daily milk supply; six years later, consumer commission holds UHBVN liable and orders Rs 2.5 lakh compensation with 9% interest",
+      "originalDescription": "A dairy farmer lost his two buffaloes and a calf due to a snapped electricity wire. This incident occurred while he was returning home after grazing his animals. The consumer commission ruled that UHBVN was negligent in maintaining the electrical infrastructu…",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "30",
+          "2.5",
+          "9%"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Gurgaon"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_08",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-10T15:26:12.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/gurgaon/sugarcane-farmers-burn-haryana-gazette-notification-reiterate-demand-for-rs-600-per-quintal/articleshow/136629134.cms",
+      "originalTitle": "Sugarcane farmers burn Haryana Gazette notification, reiterate demand for Rs 600 per quintal",
+      "originalDescription": "Farmers are continuing their protest near the Haryana chief minister’s residence in Kurukshetra against low sugarcane prices. They burnt copies of the government's notification that fixed the price at Rs 430 per quintal. Farmers are demanding Rs 600 per quint…",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "600",
+          "430"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Haryana",
+          "Kurukshetra"
+        ],
+        "cropsAndAgriTerms": [
+          "sugarcane"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_09",
+      "category": "crops",
+      "source": "Brics24.news",
+      "publishedAt": "2026-12-10T14:15:24.000Z",
+      "url": "https://brics24.news/india-soil-health-entrepreneurs-1000-vidisha-one-lakh-target/",
+      "originalTitle": "Soil Health Entrepreneurs: 1,000 start in Vidisha - BRICS24",
+      "originalDescription": "Soil Health Entrepreneurs: India starts with 1,000 village soil testers in Madhya Pradesh and targets one lakh. What they do, where, and who runs it.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "1,000",
+          "24"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Vidisha",
+          "Madhya Pradesh"
+        ],
+        "cropsAndAgriTerms": [
+          "soil"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_10",
+      "category": "crops",
+      "source": "Business Standard",
+      "publishedAt": "2026-12-10T13:26:22.000Z",
+      "url": "https://www.business-standard.com/industry/agriculture/gadkari-opposes-blanket-ban-on-gm-crops-backs-use-of-genetic-technology-126121001144_1.html",
+      "originalTitle": "Gadkari opposes blanket ban on GM crops, backs use of genetic technology",
+      "originalDescription": "Union Minister Nitin Gadkari advocated selective, science-backed adoption of genetically modified crops in India, saying advances in genetic science could boost crop productivity",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "GM"
+        ],
+        "locations": [],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_11",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-10T06:58:35.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/bhubaneswar/crri-ropes-in-5-odisha-startups-to-take-biofertilisers-to-25000-farmers-annually/articleshow/136614019.cms",
+      "originalTitle": "CRRI ropes in 5 Odisha startups to take biofertilisers to 25,000 farmers annually",
+      "originalDescription": "ICAR-Central Rice Research Institute (CRRI), Cuttack, on Wednesday signed agreements with five Odisha-based startups to take indigenous biofertiliser technology from laboratories to farmers’ fields, targeting 25,000 farmers annually.",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "5",
+          "25,000"
+        ],
+        "schemesAndAcronyms": [
+          "ICAR",
+          "CRRI"
+        ],
+        "locations": [
+          "Odisha",
+          "Cuttack"
+        ],
+        "cropsAndAgriTerms": [
+          "rice",
+          "biofertiliser"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_12",
+      "category": "schemes",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-10T03:30:08.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/lucknow/uttar-pradesh-uthle-nalkoop-free-boring-scheme/articleshow/136609780.cms",
+      "originalTitle": "Uttar Pradesh Uthle Nalkoo​p Free Boring Scheme",
+      "originalDescription": "In an effort to bolster irrigation capabilities, the Uttar Pradesh government is set to roll out the Uthle Nalkoop Free Boring Scheme. This initiative is designed for small and marginal farmers who need dependable water sources for farming. Financial aid will…",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Uttar Pradesh"
+        ],
+        "cropsAndAgriTerms": [
+          "irrigation",
+          "boring"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_13",
+      "category": "schemes",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T19:50:18.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/chandigarh/preserve-soil-fertility-for-future-generations-haryana-cm/articleshow/136604468.cms",
+      "originalTitle": "Preserve soil fertility for future generations: Haryana CM",
+      "originalDescription": "Haryana CM Nayab Singh Saini urges reduced chemical use, promotes natural farming; cites training centres, subsidies, and targets to expand organic acreage by 2031.",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "2031"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Haryana"
+        ],
+        "cropsAndAgriTerms": [
+          "soil",
+          "organic"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_14",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T18:19:15.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/aurangabad/sown-rabi-seeds-fail-to-grow-amid-water-crisis/articleshow/136602748.cms",
+      "originalTitle": "Sown rabi seeds fail to grow amid water crisis",
+      "originalDescription": "Maharashtra rabi sowing hits 40% of normal area by Dec 7; Marathwada worst hit as water crisis stops germination and dries irrigation sources.",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "40%",
+          "7"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Maharashtra",
+          "Marathwada"
+        ],
+        "cropsAndAgriTerms": [
+          "irrigation"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_15",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T17:48:29.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/kanpur/asdc-visits-icar-atari-kanpur-to-plan-centres-of-excellence-training/articleshow/136601708.cms",
+      "originalTitle": "ASDC visits ICAR ATARI Kanpur to plan centres of excellence training",
+      "originalDescription": "ASDC visited ICAR ATARI Kanpur to plan Centres of Excellence training in Chitrakoot and Bijnor under PMKVY, with KVKs implementing farmer skill certification.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "ICAR",
+          "PMKVY",
+          "ATARI"
+        ],
+        "locations": [
+          "Kanpur",
+          "Chitrakoot",
+          "Bijnor"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_16",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T16:34:14.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/coimbatore/tnau-hosts-international-training-course-on-farming-systems-analysis/articleshow/136599596.cms",
+      "originalTitle": "TNAU hosts international training course on farming systems analysis",
+      "originalDescription": "COIMBATORE: Tamil Nadu Agricultural University (TNAU), Coimbatore, is hosting a five-day international training course on “Farming Systems Analysis” from",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "TNAU"
+        ],
+        "locations": [
+          "Coimbatore",
+          "Tamil Nadu"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_17",
+      "category": "technology",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T10:00:04.000Z",
+      "url": "https://timesofindia.indiatimes.com/education/prepare-for-the-next-era-of-indian-agriculture-with-online-certificate-programme-in-agritech-from-cep-iit-delhi/articleshow/136588055.cms",
+      "originalTitle": "Prepare for the next era of Indian agriculture with Online Certificate Programme in Agritech from CEP, IIT Delhi",
+      "originalDescription": "Agriculture in India employs almost 50% of the population but struggles with low economic output. To enhance growth, innovations such as AI, drones, and improved digital frameworks are essential. The CEP, IIT Delhi's Online Certificate Programme in Agritech i…",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "50%"
+        ],
+        "schemesAndAcronyms": [
+          "AI"
+        ],
+        "locations": [
+          "Delhi"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_18",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T04:32:57.000Z",
+      "url": "https://timesofindia.indiatimes.com/life-style/people/meet-dayanidhi-jena-the-odisha-farmer-who-says-taro-cultivation-on-just-1-5-acres-fetches-him-over-rs-4-lakh-as-a-network-of-more-than-250-farmers-across-seven-villages-connects-their-produce-to-distant-markets/articleshow/136557199.cms",
+      "originalTitle": "Meet Dayanidhi Jena, the Odisha farmer who says taro cultivation on just 1.5 acres fetches him over Rs 4 lakh, as a network of more than 250 farmers across seven villages connects their produce to distant markets",
+      "originalDescription": "In Odisha's Nayagarh district, farmers have found success cultivating taro, which is significantly uplifting their income. Dayanidhi Jena, one such farmer, has turned a modest 1.5-acre farm into a profitable source, raking in more than ₹4 lakh. With 250 farme…",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "1.5",
+          "4",
+          "250"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Odisha",
+          "Nayagarh"
+        ],
+        "cropsAndAgriTerms": [
+          "taro"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_19",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-08T19:17:35.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/lucknow/scientific-research-should-translate-into-practical-solutions-for-farmers/articleshow/136572854.cms",
+      "originalTitle": "‘Scientific research should translate into practical solutions for farmers’",
+      "originalDescription": "Amity University Lucknow convocation: 2,028 students awarded degrees as ICAR Prof Satya Nand Susheel urges research solutions for farmers; 90 medals given.",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "2,028",
+          "90"
+        ],
+        "schemesAndAcronyms": [
+          "ICAR"
+        ],
+        "locations": [
+          "Lucknow"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_20",
+      "category": "crops",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-08T15:25:36.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/most-indian-kharif-crops-prices-rule-above-msps-at-mandis-in-november-due-to-lower-output/article71792126.ece",
+      "originalTitle": "Most Indian kharif crops’ prices rule above MSPs at mandis in November due to lower output",
+      "originalDescription": "Rice prices, currently on the higher side for the past several weeks, may not come down as average paddy (common) variety gets sold at over Rs 3,000/quintal.",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "3,000"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "rice",
+          "paddy"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_21",
+      "category": "technology",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-08T14:19:04.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/indias-agtech-sector-needs-to-move-beyond-farmer-reach-to-deliver-impact/article71791917.ece",
+      "originalTitle": "India’s agtech sector needs to move beyond farmer reach to deliver impact",
+      "originalDescription": "Aggregation through farmer collectives, involvement of large agribusiness companies as anchor enterprise and strengthening of digital public infrastructure are critical to scale up agritech businesses",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [],
+        "locations": [],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_22",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-08T01:10:07.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/hyderabad/telangana-faces-heightened-bird-flu-outbreak-risk-as-climate-shifts-icar-study/articleshow/136540038.cms",
+      "originalTitle": "Telangana faces heightened bird flu outbreak risk as climate shifts: ICAR study",
+      "originalDescription": "ICAR study warns climate change may raise bird flu (HPAI) risk in parts of Telangana, with wetlands and temperature shifts driving need for surveillance.",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [],
+        "schemesAndAcronyms": [
+          "ICAR"
+        ],
+        "locations": [
+          "Telangana"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_23",
+      "category": "weather",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-07T19:31:30.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/pune/were-running-out-of-money-onion-farmers-face-high-charges-as-they-turn-to-private-water-tankers-to-save-farms/articleshow/136541074.cms",
+      "originalTitle": "‘We’re running out of money’: Onion farmers face high charges as they turn to private water tankers to save farms",
+      "originalDescription": "Pune onion farmers face drought-hit wells, forcing costly private water tankers (Rs 1,500–2,000 per 12,000L), raising cultivation costs 30–40%.",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "1,500",
+          "2,000",
+          "12,000",
+          "30",
+          "40%"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Pune"
+        ],
+        "cropsAndAgriTerms": [
+          "drought",
+          "onion"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_24",
+      "category": "crops",
+      "source": "BusinessLine",
+      "publishedAt": "2026-12-07T16:27:44.000Z",
+      "url": "https://www.thehindubusinessline.com/economy/agri-business/indias-wheat-planting-trails-10-even-as-rabi-sowing-deficit-narrows-to-7/article71787750.ece",
+      "originalTitle": "India’s wheat planting trails 10% even as rabi sowing deficit narrows to 7%",
+      "originalDescription": "India’s rabi sowing lags 7% overall with wheat down 10%, while mustard and oilseeds rise as maize turns positive.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "10%",
+          "7%"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "wheat",
+          "mustard",
+          "oilseeds",
+          "maize"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_25",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-07T15:16:43.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/varanasi/farmer-earns-rs-6-13-lakh-profit-in-3-months-from-iivrs-water-spinach-variety/articleshow/136534288.cms",
+      "originalTitle": "Farmer earns Rs 6.13 lakh profit in 3 months from IIVR’s water spinach variety",
+      "originalDescription": "Maharashtra farmer earns ₹6.13 lakh net profit in 3.5 months on 1 acre growing IIVR’s water spinach ‘Kashi Manu’ and selling IQF frozen cubes for export.",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "6.13",
+          "3",
+          "3.5",
+          "1"
+        ],
+        "schemesAndAcronyms": [
+          "IIVR"
+        ],
+        "locations": [
+          "Maharashtra"
+        ],
+        "cropsAndAgriTerms": [
+          "water spinach"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_26",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-10T06:38:17.000Z",
+      "url": "https://timesofindia.indiatimes.com/life-style/people/meet-nidhi-pant-a-mumbai-chemical-technology-graduate-who-set-out-to-solve-a-problem-farmers-faced-after-harvest-she-co-founded-s4s-technologies-developed-solar-dryers-that-preserve-produce-for-up-to-a-year-and-built-a-business-aggregating-produce-from-5-lakh-farmers/articleshow/136568644.cms",
+      "originalTitle": "Meet Nidhi Pant, who helps 5 lakh farmers reduce food waste",
+      "originalDescription": "Hailing from Mumbai, Nidhi Pant co-created S4S Technologies with a mission to combat food waste in agriculture. Her innovation includes solar-powered equipment that assists farmers in processing their harvests, thus preventing spoilage and maximizing their in…",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "5",
+          "4"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Mumbai"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_27",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-09T19:16:23.000Z",
+      "url": "https://timesofindia.indiatimes.com/women/life-love-self/from-a-small-shop-to-10-acres-of-farmland-how-tamil-nadus-pappammal-built-an-agricultural-legacy-that-earned-her-the-padma-shri-at-105/articleshow/136592151.cms",
+      "originalTitle": "From a small shop to 10 acres of farmland: How Tamil Nadu's Pappammal built an agricultural legacy that earned her the Padma Shri at 105",
+      "originalDescription": "M. Pappammal, from Thekkampatti, built her agricultural legacy through hard work and savings from her small business. She purchased 10 acres of farmland, cultivated various crops, and practiced organic farming. Pappammal received the Padma Shri in 2021, recog…",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "10",
+          "105",
+          "2021"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [
+          "Tamil Nadu"
+        ],
+        "cropsAndAgriTerms": [
+          "organic"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_28",
+      "category": "crops",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-08T21:00:00.000Z",
+      "url": "https://timesofindia.indiatimes.com/life-style/people/she-left-school-before-class-10-and-taught-herself-to-use-a-smartphone-how-maharashtras-savita-dakle-built-a-network-of-over-a-million-women-farmers/articleshow/136551960.cms",
+      "originalTitle": "Savita Dakle Left School Before Class 10, Taught Herself Smartphones And United 1 Million Women Farmers",
+      "originalDescription": "Savita Dakle's transformative journey started with her struggles as a newly married farmer. She pioneered community gatherings for women, addressing agricultural issues and best practices. By leveraging mobile technology, Savita took these conversations onlin…",
+      "originalLanguage": "en",
+      "targetLanguage": "te",
+      "expectedFacts": {
+        "numbers": [
+          "10",
+          "1"
+        ],
+        "schemesAndAcronyms": [],
+        "locations": [],
+        "cropsAndAgriTerms": []
+      }
+    },
+    {
+      "id": "kv_news_sample_29",
+      "category": "schemes",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-08T19:22:17.000Z",
+      "url": "https://timesofindia.indiatimes.com/india/farmers-shun-government-procurement-as-market-prices-outpace-msp-by-up-to-30/articleshow/136572887.cms",
+      "originalTitle": "Farmers shun government procurement as market prices outpace MSP by up to 30%",
+      "originalDescription": "In the current kharif season, the PM-AASHA scheme has seen very low procurement of oilseeds and pulses. Government procurement agencies have completed only a fraction of the targeted quantity so far. Mandis report prices for key crops are significantly above …",
+      "originalLanguage": "en",
+      "targetLanguage": "kn",
+      "expectedFacts": {
+        "numbers": [
+          "30%"
+        ],
+        "schemesAndAcronyms": [
+          "MSP",
+          "PM-AASHA"
+        ],
+        "locations": [],
+        "cropsAndAgriTerms": [
+          "pulses",
+          "oilseeds",
+          "procurement"
+        ]
+      }
+    },
+    {
+      "id": "kv_news_sample_30",
+      "category": "schemes",
+      "source": "The Times of India",
+      "publishedAt": "2026-12-04T19:10:14.000Z",
+      "url": "https://timesofindia.indiatimes.com/city/chandigarh/kaithal-sugar-mill-begins-36th-crushing-season-minister-pitches-modern-farming-techniques/articleshow/136464468.cms",
+      "originalTitle": "Kaithal sugar mill begins 36th crushing season, minister pitches modern farming techniques",
+      "originalDescription": "Kaithal Cooperative Sugar Mill starts 36th crushing season; Haryana minister highlights top cane price, timely payments, MSP for 24 crops and Rs 10,000/acre subsidy.",
+      "originalLanguage": "en",
+      "targetLanguage": "hi",
+      "expectedFacts": {
+        "numbers": [
+          "36",
+          "24",
+          "10,000"
+        ],
+        "schemesAndAcronyms": [
+          "MSP"
+        ],
+        "locations": [
+          "Haryana"
+        ],
+        "cropsAndAgriTerms": []
+      }
+    }
+  ]
+}
