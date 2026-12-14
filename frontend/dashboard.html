@@ -2761,8 +2761,12 @@
                     <span class="brand-name">KRISHI VAANI</span>
                 </a>
 
-                <!-- Right: Standardized Header Controls [ Notification | Language | Profile ] -->
+                <!-- Right: Standardized Header Controls [ Chat | Notification | Language | Profile ] -->
                 <div class="header-nav-right">
+                    <button type="button" class="nav-chat-fab" id="chatFab" aria-label="Open Krishi AI Assistant" aria-controls="chatbot-widget" aria-expanded="false" title="Krishi AI">
+                        <i class="fas fa-comment-dots"></i>
+                        <span class="nav-chat-fab-label" data-i18n="dash_chat_header">Krishi AI</span>
+                    </button>
                     <!-- 1. Notification Bell Button -->
                     <div class="nav-notification-container" style="position: relative;">
                         <button type="button" class="nav-notification-btn" id="notificationBellBtn" onclick="krishiFCM.openNotificationCenter()" title="Live Alerts & Notifications" aria-label="Notifications">
@@ -3324,8 +3328,7 @@
 
 
 
-    <!-- AI Chatbot Bubble -->
-    <button class="fab" id="chatFab"><i class="fas fa-comment-dots"></i></button>
+    <!-- AI Chatbot Panel -->
     <div id="chatbot-widget" class="glass">
         <div class="chat-header">
             <span><i class="fas fa-robot"></i> Krishi AI</span>
@@ -6986,8 +6989,15 @@
         // AI Chatbot (supports dynamic language)
         const chatFab = document.getElementById('chatFab');
         const chatbotWidget = document.getElementById('chatbot-widget');
-        chatFab.addEventListener('click', () => chatbotWidget.classList.add('active'));
-        document.getElementById('closeChat')?.addEventListener('click', () => chatbotWidget.classList.remove('active'));
+        function setChatbotOpenState(isOpen) {
+            if (chatbotWidget) chatbotWidget.classList.toggle('active', Boolean(isOpen));
+            if (chatFab) {
+                chatFab.classList.toggle('chat-open-hidden', Boolean(isOpen));
+                chatFab.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            }
+        }
+        chatFab?.addEventListener('click', () => setChatbotOpenState(true));
+        document.getElementById('closeChat')?.addEventListener('click', () => setChatbotOpenState(false));
 
         let chatPending = false; // Prevent duplicate sends
         const chatHistory = [];  // Rolling conversation history for context-aware follow-ups
