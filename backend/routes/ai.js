@@ -958,6 +958,14 @@ Schema:
 }`;
 
                 const apiKey = process.env.OPENROUTER_API_KEY;
+                const logSeasonalAiFailure = ({ model, statusCode, durationMs, emptyContent }) => {
+                    console.warn('[seasonal-ai-failure]', JSON.stringify({
+                        model: String(model || 'unknown'),
+                        statusCode: statusCode ?? null,
+                        durationMs: Number.isFinite(durationMs) ? durationMs : null,
+                        emptyContent: Boolean(emptyContent)
+                    }));
+                };
                 let aiOutcome = { status: 'no_key', raw: null };
 
                 if (apiKey) {
@@ -972,6 +980,7 @@ Schema:
                         ];
                         for (const m of modelsToTry) {
                             if (aiController.signal.aborted) break;
+                            const modelStartMs = Date.now();
                             try {
                                 const aiRes = await axios.post(OPENROUTER_URL, {
                                     model: m,
@@ -988,9 +997,33 @@ Schema:
                                     timeout: AI_CUTOFF_MS,
                                     signal: aiController.signal
                                 });
-                                const content = aiRes.data.choices[0]?.message?.content || null;
-                                if (content) return { status: 'ok', raw: content };
+                                const durationMs = Date.now() - modelStartMs;
+                                const rawContent = aiRes.data?.choices?.[0]?.message?.content;
+                                const content = (typeof rawContent === 'string' && rawContent.trim()) ? rawContent : null;
+                                if (content) {
+                                    return {
+                                        status: 'ok',
+                                        raw: content,
+                                        model: m,
+                                        statusCode: aiRes.status || 200,
+                                        durationMs
+                                    };
+                                }
+                                logSeasonalAiFailure({
+                                    model: m,
+                                    statusCode: aiRes.status || 200,
+                                    durationMs,
+                                    emptyContent: true
+                                });
                             } catch (err) {
+                                const durationMs = Date.now() - modelStartMs;
+                                const statusCode = err?.response?.status ?? (aiController.signal.aborted ? 408 : (err?.code || 'ERR'));
+                                logSeasonalAiFailure({
+                                    model: m,
+                                    statusCode,
+                                    durationMs,
+                                    emptyContent: true
+                                });
                                 if (aiController.signal.aborted) break;
                             }
                         }
@@ -1007,6 +1040,13 @@ Schema:
 
                     aiOutcome = await Promise.race([fetchAiPromise, timeoutPromise]);
                     clearTimeout(cutoffTimer);
+                } else {
+                    logSeasonalAiFailure({
+                        model: 'none',
+                        statusCode: 'NO_API_KEY',
+                        durationMs: 0,
+                        emptyContent: true
+                    });
                 }
 
                 if (aiOutcome.status !== 'ok' || !aiOutcome.raw) {
@@ -1025,6 +1065,12 @@ Schema:
                 const validated = validateAndCleanStructuredResponse(aiOutcome.raw, fallbackData);
 
                 if (validated.usedFallback) {
+                    logSeasonalAiFailure({
+                        model: aiOutcome.model || 'unknown',
+                        statusCode: aiOutcome.statusCode || 200,
+                        durationMs: aiOutcome.durationMs,
+                        emptyContent: false
+                    });
                     return res.json({
                         success: true,
                         summary: fallbackData.summary,
