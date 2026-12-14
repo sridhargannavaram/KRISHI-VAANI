@@ -18,6 +18,15 @@ const sendAlertLimiter = rateLimit({
     legacyHeaders: false
 });
 
+const analyzeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 45,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { error: 'Too many crop risk analysis requests. Please wait a few minutes and try again.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
 // Canonical CROP_PROFILES imported from services/cropRiskService.js
 
 // Reusable alert analyzer handler supporting POST and GET
@@ -121,10 +130,10 @@ const analyzeCropAlertsHandler = async (req, res) => {
     }
 };
 
-router.post('/analyze', optionalFarmerAuth, analyzeCropAlertsHandler);
-router.post('/check-instant', optionalFarmerAuth, analyzeCropAlertsHandler);
-router.get('/check-instant', optionalFarmerAuth, analyzeCropAlertsHandler);
-router.get('/analyze', optionalFarmerAuth, analyzeCropAlertsHandler);
+router.post('/analyze', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
+router.post('/check-instant', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
+router.get('/check-instant', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
+router.get('/analyze', analyzeLimiter, optionalFarmerAuth, analyzeCropAlertsHandler);
 
 const { sanitizeText, escapeForXml, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
 

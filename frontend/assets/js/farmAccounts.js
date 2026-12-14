@@ -836,7 +836,8 @@
     }
 
     async function apiRequest(path, options = {}) {
-        const resp = await fetch(`/api/farm-accounts${path}`, {
+        const apiRoot = (typeof window !== 'undefined' && window.API_BASE_URL) ? window.API_BASE_URL : '/api';
+        const resp = await fetch(`${apiRoot}/farm-accounts${path}`, {
             ...options,
             headers: {
                 ...authHeaders(),

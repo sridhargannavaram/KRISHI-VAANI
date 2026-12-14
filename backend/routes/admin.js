@@ -397,7 +397,7 @@ router.post(['/users/:id/toggle-status', '/farmers/:id/toggle-status'], async (r
  */
 router.get('/market-prices', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 200);
     const records = await query('SELECT * FROM market_prices ORDER BY arrival_date DESC, modal_price DESC LIMIT $1', [limit]);
     const syncLogs = await query('SELECT * FROM market_sync_logs ORDER BY started_at DESC LIMIT 10');
 
@@ -465,7 +465,7 @@ router.get('/commodity-images', async (req, res) => {
  */
 router.get('/alerts', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 50;
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
     const alerts = await query(`
       SELECT 
         n.id,
@@ -510,7 +510,7 @@ router.get('/alerts', async (req, res) => {
  */
 router.get('/seller-listings', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 200);
     const listings = await query(`
       SELECT l.*, f.name AS farmer_name 
       FROM marketplace_listings l
@@ -536,7 +536,7 @@ router.get('/seller-listings', async (req, res) => {
  */
 router.get('/buyer-requirements', async (req, res) => {
   try {
-    const limit = parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 200);
     const listings = await query(`
       SELECT l.*, f.name AS requester_name 
       FROM marketplace_listings l

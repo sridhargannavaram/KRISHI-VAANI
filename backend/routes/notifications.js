@@ -254,6 +254,9 @@ router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async
 // 8b. POST /api/notifications/test-mandi-alert (Trigger Verified Mandi Alert for Farmer)
 // -------------------------------------------------------------
 router.post('/test-mandi-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(403).json({ error: 'Test mandi alert endpoints are disabled in production.' });
+    }
     try {
         const { crop = 'Tomato', mandi = 'APMC Market', price = 2500, change = 15 } = req.body;
         const result = await notificationService.triggerMandiPriceAlert(req.farmerId, {
