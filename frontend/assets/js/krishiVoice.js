@@ -39,10 +39,10 @@
             .replace(/[•|]/g, ', ')
             .replace(/\s+/g, ' ')
             .trim();
-        if (cleaned.length <= 600) return cleaned;
-        const slice = cleaned.slice(0, 600);
-        const lastStop = Math.max(slice.lastIndexOf('.'), slice.lastIndexOf('।'), slice.lastIndexOf(','));
-        return (lastStop > 320 ? slice.slice(0, lastStop + 1) : slice).trim();
+        if (cleaned.length <= 900) return cleaned;
+        const slice = cleaned.slice(0, 900);
+        const lastStop = Math.max(slice.lastIndexOf('.'), slice.lastIndexOf('।'), slice.lastIndexOf(','), slice.lastIndexOf('\n'));
+        return (lastStop > 450 ? slice.slice(0, lastStop + 1) : slice).trim();
     }
 
     function scoreVoice(voice, targetLang) {
@@ -159,6 +159,16 @@
             }
         }
         return best;
+    }
+
+    function warmBrowserVoices() {
+        if ('speechSynthesis' in window && typeof window.speechSynthesis.getVoices === 'function') {
+            try { window.speechSynthesis.getVoices(); } catch (_) {}
+        }
+    }
+    if ('speechSynthesis' in window) {
+        warmBrowserVoices();
+        try { window.speechSynthesis.addEventListener('voiceschanged', warmBrowserVoices); } catch (_) {}
     }
 
     function splitIntoNaturalChunks(text) {
@@ -299,12 +309,28 @@
         return state.paused ? resume() : pause();
     }
 
-    async function speakWithWebSpeechFallback(text, lang, token, stopHtml) {
+    async function speakWithWebSpeechFallback(text, lang, token, stopHtml, suppressToast) {
         if (token !== state.token) return false;
         const safeLang = LANG_LOCALE_MAP[lang] ? lang : 'en';
-        if (!('speechSynthesis' in window)) {
+        const notifyUnavailable = () => {
+            const cb = state.onStateChange;
             stop();
-            showNoVoiceNotice(safeLang);
+            if (!suppressToast) {
+                showNoVoiceNotice(safeLang);
+            } else {
+                try {
+                    window.dispatchEvent(new CustomEvent('krishi:voiceUnavailable', {
+                        detail: { lang: safeLang, message: NO_VOICE_MESSAGES[safeLang] || NO_VOICE_MESSAGES.en }
+                    }));
+                } catch (_) {}
+            }
+            if (typeof cb === 'function') {
+                try { cb('unavailable'); } catch (_) {}
+            }
+        };
+
+        if (!('speechSynthesis' in window)) {
+            notifyUnavailable();
             return false;
         }
 
@@ -313,8 +339,7 @@
 
         const voice = pickBestBrowserVoice(safeLang);
         if (!voice) {
-            stop();
-            showNoVoiceNotice(safeLang);
+            notifyUnavailable();
             return false;
         }
 
@@ -342,8 +367,13 @@
                 idx += 1;
                 speakNext();
             };
-            utter.onerror = () => {
-                if (token === state.token) stop();
+            utter.onerror = (evt) => {
+                if (token !== state.token) return;
+                if (evt && (evt.error === 'language-unavailable' || evt.error === 'voice-unavailable' || evt.error === 'synthesis-unavailable')) {
+                    notifyUnavailable();
+                } else {
+                    stop();
+                }
             };
             window.speechSynthesis.speak(utter);
         };
@@ -380,6 +410,7 @@
         const token = ++state.token;
         const lang = LANG_LOCALE_MAP[opts.lang] ? opts.lang : 'en';
         const isIconOnly = Boolean(opts.iconOnly);
+        const suppressToast = Boolean(opts.suppressToast);
         const stopHtml = opts.stopHtml || (isIconOnly ? '<i class="fas fa-stop"></i>' : '<i class="fas fa-stop"></i> Stop');
         const loadingHtml = opts.loadingHtml || (isIconOnly ? '<i class="fas fa-spinner fa-spin"></i>' : '<i class="fas fa-spinner fa-spin"></i> Loading...');
 
@@ -446,7 +477,7 @@
             audio.onerror = () => {
                 if (token !== state.token) return;
                 cleanupAudioResources();
-                speakWithWebSpeechFallback(cleanText, lang, token, stopHtml);
+                speakWithWebSpeechFallback(cleanText, lang, token, stopHtml, suppressToast);
             };
 
             restoreActiveButton('playing', stopHtml);
@@ -455,7 +486,7 @@
             clearTimeout(timeoutId);
             if (token !== state.token || state.paused || (err && err.name === 'AbortError' && !timedOut)) return;
             cleanupAudioResources();
-            speakWithWebSpeechFallback(cleanText, lang, token, stopHtml);
+            speakWithWebSpeechFallback(cleanText, lang, token, stopHtml, suppressToast);
         }
     }
 
@@ -497,6 +528,9 @@
                 paused: state.paused,
                 activeContainer: state.activeContainer
             };
+        },
+        hasBrowserVoice: function (lang) {
+            return Boolean(pickBestBrowserVoice(LANG_LOCALE_MAP[lang] ? lang : 'en'));
         }
     };
 })(window);

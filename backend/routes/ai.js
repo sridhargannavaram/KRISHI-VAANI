@@ -1,18 +1,21 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 const axios = require('axios');
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const { getAgronomicRecommendations, AGRONOMIC_CROP_DATABASE } = require('../services/agronomicEngine');
+const { searchAgriculturalVideos } = require('../services/youtubeService');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 
-// 20 requests per hour per IP limiter
+// AI rate limiter (per-farmer when authenticated, per-IP fallback)
 const aiLimiter = rateLimit({
     windowMs: 60 * 60 * 1000, // 1 hour
-    max: 20,
-    message: { success: false, error: 'Too many AI requests from this network. Limit is 20 requests per hour.' },
+    max: process.env.NODE_ENV === 'production' ? 30 : 120,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { success: false, error: 'Too many AI requests. Please wait a bit before asking again.' },
     standardHeaders: true,
     legacyHeaders: false
 });
@@ -20,7 +23,26 @@ const aiLimiter = rateLimit({
 const ttsLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 60,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
     message: { success: false, error: 'Too many audio playback requests. Please wait a moment and try again.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+const youtubeLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 40,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { success: false, error: 'Too many video recommendation lookups. Please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false
+});
+
+const feedbackLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour
+    max: 60,
+    keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
+    message: { success: false, error: 'Too many feedback submissions. Please try again later.' },
     standardHeaders: true,
     legacyHeaders: false
 });
@@ -1122,14 +1144,23 @@ Schema:
 });
 
 // Helper: Compact weather summary to eliminate prompt token bloat
-function formatWeatherCompact(weatherData) {
-    if (!weatherData || typeof weatherData !== 'object') return 'Weather: Normal seasonal conditions';
-    const temp = weatherData.main?.temp != null ? `${Math.round(weatherData.main.temp)}°C` : (weatherData.temp ? `${weatherData.temp}°C` : '');
-    const humidity = weatherData.main?.humidity != null ? `${weatherData.main.humidity}%` : (weatherData.humidity ? `${weatherData.humidity}%` : '');
-    const desc = weatherData.weather?.[0]?.description || weatherData.weatherDesc || weatherData.weatherMain || '';
-    const wind = weatherData.wind?.speed != null ? `${Math.round(weatherData.wind.speed * 3.6)} km/h` : (weatherData.windSpeedKmH ? `${weatherData.windSpeedKmH} km/h` : '');
-    const parts = [temp ? `Temp: ${temp}` : '', humidity ? `Humidity: ${humidity}` : '', desc ? `Sky: ${desc}` : '', wind ? `Wind: ${wind}` : ''].filter(Boolean);
-    return parts.length > 0 ? parts.join(', ') : 'Weather: Normal seasonal conditions';
+function formatWeatherCompact(weatherData, lang = 'en') {
+    const labels = {
+        en: { normal: 'Normal seasonal conditions', temp: 'Temp', hum: 'Humidity', wind: 'Wind' },
+        kn: { normal: 'ಸಾಮಾನ್ಯ ಹವಾಮಾನ', temp: 'ತಾಪಮಾನ', hum: 'ತೇವಾಂಶ', wind: 'ಗಾಳಿ' },
+        te: { normal: 'సాధారణ వాతావరణం', temp: 'ఉష్ణోగ్రత', hum: 'తేమ', wind: 'గాలి' },
+        hi: { normal: 'सामान्य मौसमी स्थिति', temp: 'तापमान', hum: 'नमी', wind: 'हवा' },
+        ta: { normal: 'இயல்பான வானிலை', temp: 'வெப்பநிலை', hum: 'ஈரப்பதம்', wind: 'காற்று' },
+        ml: { normal: 'സാധാരണ കാലാവസ്ഥ', temp: 'താപനില', hum: 'ഈർപ്പം', wind: 'കാറ്റ്' },
+        mr: { normal: 'सामान्य हवामान', temp: 'तापमान', hum: 'आर्द्रता', wind: 'वारा' }
+    };
+    const l = labels[lang] || labels.en;
+    if (!weatherData || typeof weatherData !== 'object') return l.normal;
+    const temp = weatherData.main?.temp != null ? `${Math.round(weatherData.main.temp)}°C` : (weatherData.temp != null ? `${weatherData.temp}°C` : '');
+    const humidity = weatherData.main?.humidity != null ? `${weatherData.main.humidity}%` : (weatherData.humidity != null ? `${weatherData.humidity}%` : '');
+    const wind = weatherData.wind?.speed != null ? `${Math.round(weatherData.wind.speed * 3.6)} km/h` : (weatherData.windSpeedKmH != null ? `${weatherData.windSpeedKmH} km/h` : '');
+    const parts = [temp ? `${l.temp}: ${temp}` : '', humidity ? `${l.hum}: ${humidity}` : '', wind ? `${l.wind}: ${wind}` : ''].filter(Boolean);
+    return parts.length > 0 ? parts.join(', ') : l.normal;
 }
 
 // Helper: Detect crop in user message
@@ -1148,17 +1179,33 @@ function detectCropInText(text) {
         }
     }
     const synonyms = {
-        'tomato': 'tomato', 'tamatar': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'టమోటా': 'tomato', 'தக்காளி': 'tomato',
-        'chilli': 'chilli', 'chili': 'chilli', 'mirchi': 'chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'chilli', 'మిరప': 'chilli', 'மிளகாய்': 'chilli',
-        'onion': 'onion', 'pyaz': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ఉల్లిపాయ': 'onion', 'வெங்காயம்': 'onion',
-        'potato': 'potato', 'aloo': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'బంగాళాదుంప': 'potato', 'உருளைக்கிழங்கு': 'potato',
-        'wheat': 'wheat', 'gehu': 'wheat', 'ಗೋಧಿ': 'wheat', 'గోధుమ': 'wheat', 'கோதுமை': 'wheat',
-        'paddy': 'paddy', 'rice': 'paddy', 'dhan': 'paddy', 'ಭತ್ತ': 'paddy', 'వరి': 'paddy', 'நெல்': 'paddy',
-        'ragi': 'ragi', 'finger millet': 'ragi', 'ರಾಗಿ': 'ragi', 'రాగులు': 'ragi', 'கேழ்வரகு': 'ragi',
-        'cotton': 'cotton', 'kapas': 'cotton', 'ಹತ್ತಿ': 'cotton', 'పత్తి': 'cotton', 'பருத்தி': 'cotton',
-        'maize': 'maize', 'corn': 'maize', 'makka': 'maize', 'ಮೆಕ್ಕೆಜೋಳ': 'maize', 'మొక్కజొన్న': 'maize', 'மக்காச்சோளம்': 'maize',
-        'sugarcane': 'sugarcane', 'ganna': 'sugarcane', 'ಕಬ್ಬು': 'sugarcane', 'చెరకు': 'sugarcane', 'கரும்பு': 'sugarcane',
-        'groundnut': 'groundnut', 'peanut': 'groundnut', 'ಕಡಲೆಕಾಯಿ': 'groundnut', 'వేరుశనగ': 'groundnut', 'வேர்க்கடலை': 'groundnut'
+        'tomato': 'tomato', 'tamatar': 'tomato', 'टमाटर': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'ಟೊಮೇಟೊ': 'tomato', 'ಟೊಮ್ಯಾಟೊ': 'tomato', 'ಟೊಮೊಟೊ': 'tomato', 'టమోటా': 'tomato', 'టమాట': 'tomato', 'టొమాటో': 'tomato', 'தக்காளி': 'tomato', 'തക്കാളി': 'tomato', 'टोमॅटो': 'tomato',
+        'chilli': 'chilli', 'chili': 'chilli', 'mirchi': 'chilli', 'मिर्च': 'chilli', 'मिर्ची': 'chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'chilli', 'ಮೆಣಸು': 'chilli', 'మిరప': 'chilli', 'మిర్చి': 'chilli', 'మిరపకాయ': 'chilli', 'மிளகாய்': 'chilli', 'മുളക്': 'chilli', 'मिरची': 'chilli',
+        'onion': 'onion', 'pyaz': 'onion', 'प्याज': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ಉಳ್ಳಾಗಡ್ಡಿ': 'onion', 'ఉల్లిపాయ': 'onion', 'ఉల్లిగడ్డ': 'onion', 'ఉల్లి': 'onion', 'வெங்காயம்': 'onion', 'ഉള്ളി': 'onion', 'कांदा': 'onion',
+        'potato': 'potato', 'aloo': 'potato', 'आलू': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'ಆಲೂಗೆಡ್ಡೆ': 'potato', 'ಬಟಾಟೆ': 'potato', 'బంగాళదుంప': 'potato', 'బంగాళాదుంప': 'potato', 'ఆలుగడ్డ': 'potato', 'உருளைக்கிழங்கு': 'potato', 'ഉരുളക്കിഴങ്ങ്': 'potato', 'बटाटा': 'potato',
+        'wheat': 'wheat', 'gehu': 'wheat', 'गेहूं': 'wheat', 'गेहूँ': 'wheat', 'ಗೋಧಿ': 'wheat', 'గోధుమ': 'wheat', 'గోధుమలు': 'wheat', 'கோதுமை': 'wheat', 'ഗോതമ്പ്': 'wheat', 'गहू': 'wheat',
+        'paddy': 'paddy', 'rice': 'paddy', 'dhan': 'paddy', 'धान': 'paddy', 'चावल': 'paddy', 'ಭತ್ತ': 'paddy', 'ಬತ್ತ': 'paddy', 'ಅಕ್ಕಿ': 'paddy', 'వరి': 'paddy', 'వడ్లు': 'paddy', 'బియ్యం': 'paddy', 'நெல்': 'paddy', 'നെല്ല്': 'paddy', 'भात': 'paddy',
+        'ragi': 'ragi', 'finger millet': 'ragi', 'रागी': 'ragi', 'ರಾಗಿ': 'ragi', 'రాగులు': 'ragi', 'రాగి': 'ragi', 'கேழ்வரகு': 'ragi', 'റാഗി': 'ragi', 'नाचणी': 'ragi',
+        'cotton': 'cotton', 'kapas': 'cotton', 'कपास': 'cotton', 'ಹತ್ತಿ': 'cotton', 'పత్తి': 'cotton', 'ప్రత్తి': 'cotton', 'பருத்தி': 'cotton', 'പരുത്തി': 'cotton', 'कापूस': 'cotton',
+        'maize': 'maize', 'corn': 'maize', 'makka': 'maize', 'मक्का': 'maize', 'ಮೆಕ್ಕೆಜೋಳ': 'maize', 'ಜೋಳ': 'maize', 'మొక్కజొన్న': 'maize', 'మొక్కజొన్నలు': 'maize', 'மக்காச்சோளம்': 'maize', 'ചോളം': 'maize', 'मका': 'maize',
+        'sugarcane': 'sugarcane', 'ganna': 'sugarcane', 'गन्ना': 'sugarcane', 'ಕಬ್ಬು': 'sugarcane', 'చెరకు': 'sugarcane', 'கரும்பு': 'sugarcane', 'കരിമ്പ്': 'sugarcane', 'ऊस': 'sugarcane',
+        'groundnut': 'groundnut', 'peanut': 'groundnut', 'मूंगफली': 'groundnut', 'ಕಡಲೆಕಾಯಿ': 'groundnut', 'ಶೇಂಗಾ': 'groundnut', 'వేరుశనగ': 'groundnut', 'వేరుశెనగ': 'groundnut', 'நிலக்கடலை': 'groundnut', 'വേர்க்கடலை': 'groundnut', 'നിലക്കടല': 'groundnut', 'भुईमूग': 'groundnut',
+        'banana': 'banana', 'केला': 'banana', 'ಬಾಳೆ': 'banana', 'ಬಾಳೆಹಣ್ಣು': 'banana', 'అరటి': 'banana', 'வாழை': 'banana', 'വാഴ': 'banana', 'केळी': 'banana',
+        'turmeric': 'turmeric', 'haldi': 'turmeric', 'हल्दी': 'turmeric', 'ಅರಿಶಿನ': 'turmeric', 'ಪಸುಪು': 'turmeric', 'పసుపు': 'turmeric', 'மஞ்சள்': 'turmeric', 'മഞ്ഞൾ': 'turmeric', 'हळद': 'turmeric',
+        'soybean': 'soybean', 'soyabean': 'soybean', 'सोयाबीन': 'soybean', 'ಸೋಯಾಬೀನ್': 'soybean', 'సోయాబీన్': 'soybean', 'సోయా': 'soybean', 'सॉयाबीन': 'soybean',
+        'brinjal': 'brinjal', 'eggplant': 'brinjal', 'baingan': 'brinjal', 'बैंगन': 'brinjal', 'ಬದನೆಕಾಯಿ': 'brinjal', 'ಬದನೆ': 'brinjal', 'వంకాయ': 'brinjal', 'கத்திரிக்காய்': 'brinjal', 'വഴുതന': 'brinjal', 'वांगी': 'brinjal',
+        'okra': 'okra', 'bhindi': 'okra', 'भिंडी': 'okra', 'ಬೆಂಡೆಕಾಯಿ': 'okra', 'ಬೆಂಡೆ': 'okra', 'బెండకాయ': 'okra', 'வெண்டைக்காய்': 'okra', 'വെണ്ടയ്ക്ക': 'okra', 'भेंडी': 'okra',
+        'mango': 'mango', 'aam': 'mango', 'आम': 'mango', 'ಮಾವು': 'mango', 'మామిడి': 'mango', 'மாம்பழம்': 'mango', 'മാങ്ങ': 'mango', 'आंबा': 'mango',
+        'coconut': 'coconut', 'nariyal': 'coconut', 'नारियल': 'coconut', 'ತೆಂಗು': 'coconut', 'ತೆಂಗಿನಕಾಯಿ': 'coconut', 'కొబ్బరి': 'coconut', 'தென்னை': 'coconut', 'തെങ്ങ്': 'coconut', 'नारळ': 'coconut'
+    };
+    const fallbackCropNames = {
+        banana: { en: 'Banana', kn: 'ಬಾಳೆ', te: 'అరటి', hi: 'केला', ta: 'வாழை', ml: 'വാഴ', mr: 'केळी' },
+        turmeric: { en: 'Turmeric', kn: 'ಅರಿಶಿನ', te: 'పసుపు', hi: 'हल्दी', ta: 'மஞ்சள்', ml: 'മഞ്ഞൾ', mr: 'हळद' },
+        soybean: { en: 'Soybean', kn: 'ಸೋಯಾಬೀನ್', te: 'సోయాబీన్', hi: 'सोयाबीन', ta: 'சோயாபீன்', ml: 'സോയാബീൻ', mr: 'सोयाबीन' },
+        brinjal: { en: 'Brinjal', kn: 'ಬದನೆಕಾಯಿ', te: 'వంకాయ', hi: 'बैंगन', ta: 'கத்திரிக்காய்', ml: 'വഴുതന', mr: 'वांगी' },
+        okra: { en: 'Okra', kn: 'ಬೆಂಡೆಕಾಯಿ', te: 'బెండకాయ', hi: 'भिंडी', ta: 'வெண்டைக்காய்', ml: 'വെണ്ടയ്ക്ക', mr: 'भेंडी' },
+        mango: { en: 'Mango', kn: 'ಮಾವು', te: 'మామిడి', hi: 'आम', ta: 'மாம்பழம்', ml: 'മാങ്ങ', mr: 'आंबा' },
+        coconut: { en: 'Coconut', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' }
     };
     for (const [syn, targetId] of Object.entries(synonyms)) {
         if (lower.includes(syn)) {
@@ -1166,7 +1213,91 @@ function detectCropInText(text) {
                 const found = AGRONOMIC_CROP_DATABASE.find(c => c.id === targetId || c.slug === targetId);
                 if (found) return found;
             }
-            return { id: targetId, names: { en: syn } };
+            return { id: targetId, names: fallbackCropNames[targetId] || { en: targetId.charAt(0).toUpperCase() + targetId.slice(1) } };
+        }
+    }
+    return null;
+}
+
+const GREETING_ONLY_RE = /^(hi|hello|hey|namaste|namaskara|namaskaram|good morning|good afternoon|good evening|vanakkam|ನಮಸ್ಕಾರ|ಹಲೋ|నమస్కారం|హలో|नमस्ते|प्रणाम|हेलो|வணக்கம்|നമസ്കാരം|नमस्कार)[!.,\s?]*$/i;
+const CHAT_AGRI_DOMAIN_RE = /(crop|farm|soil|seed|pest|disease|insect|fungus|blight|curl|borer|aphid|thrips|whitefly|mite|spray|pesticide|fungicide|insecticide|herbicide|chemical|fertilizer|urea|dap|npk|potash|compost|manure|harvest|weather|rain|monsoon|yield|tractor|drip|mulch|weed|nursery|sapling|mandi|price|rate|market|bhav|leaf|leaves|stem|root|fruit|flower|nitrogen|phosphorus|potassium|drainage|irrigation|organic|neem|krishi|kisan|ಕೃಷಿ|ಬೆಳೆ|ಮಣ್ಣು|ರೋಗ|ಕೀಟ|ಗೊಬ್ಬರ|ಬೀಜ|ನೀರು|ನೀರಾವರಿ|ಎಲೆ|ಹಣ್ಣು|ಮಾರುಕಟ್ಟೆ|ಬೆಲೆ|ವ್ಯವಸಾಯ|ಔಷಧ|ಸಿಂಪಡಣೆ|వ్యవసాయం|పంట|నేల|తెగులు|తెగుళ్ల|పురుగు|ఎరువు|విత్తనం|నీటిపారుదల|ఆకు|కాయ|ధర|మార్కెట్|పిచికారీ|పురుగుమందు|खेती|फसल|मिट्टी|रोग|कीट|खाद|उर्वरक|बीज|सिंचाई|पत्ती|फल|मंडी|भाव|दवा|कीटनाशक|छिड़काव|पशुपालन|शेत|पीक|खत|பயிர்|மண்|விதை|பூச்சி|நோய்|உரம்|விலை|விള|മണ്ണ്|കീടം|വളം|വില)/i;
+const CLEAR_NON_AGRI_RE = /(joke|rocket|space|astronaut|cricket|football|movie|film|actor|actress|song|lyrics|poem|story|python|javascript|java\b|html|css|coding|program|capital of|president|prime minister|homework|math equation|stock market|bitcoin|crypto)/i;
+
+const KVK_CONFIRM_NOTES = {
+    te: 'రసాయన మందుల పేరు మరియు ఖచ్చితమైన మోతాదు కోసం తప్పనిసరిగా మీ స్థానిక వ్యవసాయ అధికారి (Agriculture Officer) లేదా కృషి విజ్ఞాన కేంద్రం (KVK) తో నిర్ధారించుకోండి.',
+    kn: 'ರಾಸಾಯನಿಕ ಔಷಧದ ಹೆಸರು ಮತ್ತು ನಿಖರ ಪ್ರಮಾಣಕ್ಕಾಗಿ ದಯವಿಟ್ಟು ನಿಮ್ಮ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ ಕೃಷಿ ವಿಜ್ಞಾನ ಕೇಂದ್ರ (KVK) ದೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.',
+    hi: 'किसी भी रासायनिक कीटनाशक का नाम व सटीक मात्रा जानने के लिए कृपया अपने स्थानीय कृषि अधिकारी या कृषि विज्ञान केंद्र (KVK) से अवश्य पुष्टि करें।',
+    ta: 'ரசாயன மருந்தின் பெயர் மற்றும் சரியான அளவிற்கு உள்ளூர் வேளாண் அதிகாரி அல்லது KVK-வில் கட்டாயம் உறுதிப்படுத்தவும்.',
+    ml: 'രാസകീടനാശിനിയുടെ പേരും കൃത്യമായ അളവും പ്രാദേശിക കൃഷി ഓഫീസറുമായോ KVK യുമായോ ഉറപ്പുവരുത്തുക.',
+    mr: 'कोणत्याही रासायनिक कीटकनाशकाचे नाव व अचूक प्रमाणासाठी कृपया जवळच्या कृषी अधिकारी किंवा कृषी विज्ञान केंद्र (KVK) कडून खात्री करा.',
+    en: 'Always confirm the exact chemical name and dosage with your local Agriculture Officer or Krishi Vigyan Kendra (KVK) before spraying.'
+};
+
+const REDACTED_DOSE_LABEL = {
+    te: '[మోతాదు: స్థానిక వ్యవసాయ అధికారి / KVK తో నిర్ధారించండి]',
+    kn: '[ಪ್ರಮಾಣ: ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ / KVK ದಿಂದ ಖಚಿತಪಡಿಸಿ]',
+    hi: '[मात्रा: स्थानीय कृषि अधिकारी / KVK से पुष्टि करें]',
+    ta: '[அளவு: வேளாண் அதிகாரி / KVK மூலம் உறுதிப்படுத்தவும்]',
+    ml: '[അളവ്: കൃഷി ഓഫീസർ / KVK വഴി ഉറപ്പാക്കുക]',
+    mr: '[प्रमाण: कृषी अधिकारी / KVK कडून तपासा]',
+    en: '[exact dose: confirm with Agriculture Officer or KVK]'
+};
+
+const SPRAY_OR_CHEMICAL_RE = /(spray|pesticide|fungicide|insecticide|herbicide|chemical|dose|dosage|సింప|పిచికారీ|పురుగుమందు|మందు|మోతాదు|రసాయన|ಸಿಂಪಡ|ಔಷಧ|ಕೀಟನಾಶಕ|ಪ್ರಮಾಣ|ರಾಸಾಯನಿಕ|छिड़क|कीटनाशक|दवा|मात्रा|रसायन|रासायनिक|फवारणी|तेल|தெளி|மருந்து|തളി)/i;
+const SPECIFIC_DOSE_RE = /\b\d+(?:[.,]\d+)?(?:\s*[-–to]+\s*\d+(?:[.,]\d+)?)?\s*(?:ml|g|gm|gms|kg|l|litre|liter|cc|ppm|మి\.లీ|మీ\.లీ|గ్రా|గ్రాములు|కిలో|లీటర్|ಮಿ\.ಲೀ|ಗ್ರಾಂ|ಕೆಜಿ|ಲೀಟರ್|मिली|ग्राम|लीटर|किग्रा)\b(?:\s*(?:per|\/|ಪ್ರತಿ|ప్రతి|प्रति)\s*(?:litre|liter|l|acre|ha|tank|లీటర్|ఎకరం|ಲೀಟರ್|ಎಕರೆ|लीटर|एकड़|पंप))?/gi;
+const KVK_MENTION_RE = /(kvk|agriculture\s*officer|extension\s*officer|వ్యవసాయ\s*అధికారి|కృషి\s*విజ్ఞాన|కేవీకే|ಕೃಷಿ\s*ಅಧಿಕಾರಿ|ಕೃಷಿ\s*ವಿಜ್ಞಾನ|कृषि\s*अधिकारी|कृषि\s*विज्ञान|வேளாண்\s*அதிகாரி|കൃഷി\s*ഓഫീസർ|कृषी\s*अधिकारी)/i;
+
+function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '') {
+    if (!adviceText || typeof adviceText !== 'string') return adviceText;
+    let safeText = adviceText;
+    const isChemicalQuery = SPRAY_OR_CHEMICAL_RE.test(safeText) || SPRAY_OR_CHEMICAL_RE.test(userQuestion);
+    if (!isChemicalQuery) return safeText;
+
+    const doseTag = REDACTED_DOSE_LABEL[lang] || REDACTED_DOSE_LABEL.en;
+    safeText = safeText.replace(SPECIFIC_DOSE_RE, doseTag);
+
+    if (!KVK_MENTION_RE.test(safeText)) {
+        const note = KVK_CONFIRM_NOTES[lang] || KVK_CONFIRM_NOTES.en;
+        safeText = `${safeText.trim()}\n• ${note}`;
+    }
+    return safeText;
+}
+
+function getLocalizedChatGreeting(lang) {
+    const msgs = {
+        kn: 'ನಮಸ್ಕಾರ! ನಾನು ಕೃಷಿ AI. ನಿಮ್ಮ ಬೆಳೆ, ಕೀಟ ನಿಯಂತ್ರಣ, ಮಣ್ಣು, ಗೊಬ್ಬರ, ಹವಾಮಾನ ಅಥವಾ ಮಂಡಿ ಬೆಲೆ ಬಗ್ಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ.',
+        te: 'నమస్కారం! నేను కృషి AI. మీ పంట, తెగుళ్ల నివారణ, నేల, ఎరువులు, వాతావరణం లేదా మార్కెట్ ధరల గురించి అడగండి.',
+        hi: 'नमस्ते! मैं कृषि AI हूँ। कृपया अपनी फसल, कीट-रोग नियंत्रण, मिट्टी, खाद, मौसम या मंडी भाव के बारे में पूछें।',
+        ta: 'வணக்கம்! நான் கிருஷி AI. உங்கள் பயிர், பூச்சி-நோய் கட்டுப்பாடு, மண், உரம், வானிலை அல்லது சந்தை விலை பற்றி கேளுங்கள்.',
+        ml: 'നമസ്കാരം! ഞാൻ കൃഷി AI ആണ്. നിങ്ങളുടെ വിള, കീട-രോഗ നിയന്ത്രണം, മണ്ണ്, വളം, കാലാവസ്ഥ അല്ലെങ്കിൽ മണ്ഡി വില എന്നിവയെക്കുറിച്ച് ചോദിക്കൂ.',
+        mr: 'नमस्कार! मी कृषी AI आहे. तुमच्या पिकाबद्दल, कीड नियंत्रण, माती, खते, हवामान किंवा बाजारभावाबद्दल काहीही विचारा.',
+        en: 'Hello! I am Krishi AI. Ask me about your crops, pest or disease control, soil nutrition, irrigation, weather, or mandi prices.'
+    };
+    return msgs[lang] || msgs.en;
+}
+
+function getLocalizedNonAgriRedirect(lang) {
+    const msgs = {
+        kn: 'ನಾನು ಕೃಷಿ AI ಸಹಾಯಕ. ನಾನು ಕೇವಲ ಕೃಷಿ, ಬೆಳೆಗಳು, ಕೀಟ-ರೋಗ ನಿರ್ವಹಣೆ, ಮಣ್ಣು, ನೀರಾವರಿ, ಹವಾಮಾನ ಮತ್ತು ಮಂಡಿ ಬೆಲೆಗಳ ಕುರಿತು ಮಾತ್ರ ಸಹಾಯ ಮಾಡಬಲ್ಲೆ. ದಯವಿಟ್ಟು ನಿಮ್ಮ ಬೆಳೆ ಅಥವಾ ಕೃಷಿ ಸಂಬಂಧಿತ ಪ್ರಶ್ನೆಯನ್ನು ಕೇಳಿ.',
+        te: 'నేను కృషి AI వ్యవసాయ సహాయకుడిని. నేను కేవలం పంటలు, తెగుళ్ల నివారణ, నేల, ఎరువులు, నీటిపారుదల, వాతావరణం మరియు మార్కెట్ ధరలపై మాత్రమే సహాయం చేయగలను. దయచేసి మీ వ్యవసాయ సంబంధిత ప్రశ్నను అడగండి.',
+        hi: 'मैं कृषि AI सहायक हूँ। मैं केवल खेती, फसलों, कीट-रोग नियंत्रण, मिट्टी, सिंचाई, मौसम और मंडी भाव से जुड़े सवालों में मदद कर सकता हूँ। कृपया अपनी खेती से जुड़ा प्रश्न पूछें।',
+        ta: 'நான் கிருஷி AI வேளாண் உதவியாளர். நான் பயிர்கள், பூச்சி-நோய் மேலாண்மை, மண், நீர்ப்பாசனம், வானிலை மற்றும் சந்தை விலைகள் குறித்து மட்டுமே உதவ முடியும். தயவுசெய்து உங்கள் விவசாயக் கேள்வியைக் கேளுங்கள்.',
+        ml: 'ഞാൻ കൃഷി AI സഹായിയാണ്. വിളകൾ, കീട-രോഗ നിയന്ത്രണം, മണ്ണ്, ജലസേചനം, കാലാവസ്ഥ, വിപണി വില എന്നിവയുമായി ബന്ധപ്പെട്ട ചോദ്യങ്ങളിൽ മാത്രമേ എനിക്ക് സഹായിക്കാനാകൂ. ദയവായി കൃഷിയുമായി ബന്ധപ്പെട്ട ചോദ്യം ചോദിക്കുക.',
+        mr: 'मी कृषी AI सहाय्यक आहे. मी फक्त शेती, पिके, कीड-रोग नियंत्रण, माती, सिंचन, हवामान आणि बाजारभाव याबद्दलच मदत करू शकतो. कृपया शेतीविषयक प्रश्न विचारा.',
+        en: 'I am Krishi AI, your agricultural advisor. I can only assist with farming, crops, pests, diseases, soil, irrigation, weather, and mandi prices. Please ask a farming-related question.'
+    };
+    return msgs[lang] || msgs.en;
+}
+
+function resolveChatCropWithHistory(cleanMsg, history) {
+    const directCrop = detectCropInText(cleanMsg);
+    if (directCrop) return directCrop;
+    if (!Array.isArray(history)) return null;
+    for (let i = history.length - 1; i >= 0; i--) {
+        const turn = history[i];
+        if (turn && typeof turn.content === 'string') {
+            const found = detectCropInText(turn.content);
+            if (found) return found;
         }
     }
     return null;
@@ -1176,108 +1307,151 @@ function detectCropInText(text) {
 router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
     try {
         const { message, language, weatherData, location, history } = req.body;
-        
-        if (!message || !message.trim()) {
+
+        if (!message || typeof message !== 'string' || !message.trim()) {
             return res.status(400).json({ error: 'Message is required.' });
         }
 
         const cleanMsg = message.trim();
-        const clientLang = language || 'en';
         const langMap = { 'en': 'English', 'kn': 'Kannada', 'ta': 'Tamil', 'te': 'Telugu', 'ml': 'Malayalam', 'hi': 'Hindi', 'mr': 'Marathi' };
+        const rawReqLang = typeof language === 'string' ? language.trim().toLowerCase() : '';
+        const profileLang = typeof req.farmer?.preferred_language === 'string' ? req.farmer.preferred_language.trim().toLowerCase() : '';
+        const clientLang = langMap[rawReqLang] ? rawReqLang : (langMap[profileLang] ? profileLang : 'en');
         const targetLang = langMap[clientLang] || 'English';
-        const locName = location || 'India';
+        const locName = (typeof location === 'string' && location.trim()) ? location.trim() : 'India';
 
-        // 1. In-flight request deduplication (prevents rapid double-submits)
-        const inFlightKey = `${req.farmerId || req.ip}_${cleanMsg}`;
-        if (inFlightChatRequests.has(inFlightKey)) {
-            const existingResult = await inFlightChatRequests.get(inFlightKey);
+        const validHistory = Array.isArray(history)
+            ? history
+                .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim())
+                .slice(-6)
+                .map(h => ({ role: h.role, content: h.content.trim().slice(0, 400) }))
+            : [];
+        const hasHistory = validHistory.length > 0;
+
+        if (GREETING_ONLY_RE.test(cleanMsg)) {
+            return res.json({ advice: getLocalizedChatGreeting(clientLang), source: 'greeting', language: clientLang });
+        }
+
+        const directCrop = detectCropInText(cleanMsg);
+        const contextCrop = resolveChatCropWithHistory(cleanMsg, validHistory);
+        const hasAgriContext = Boolean(contextCrop) || CHAT_AGRI_DOMAIN_RE.test(cleanMsg) || validHistory.some(h => CHAT_AGRI_DOMAIN_RE.test(h.content));
+
+        if (!directCrop && !CHAT_AGRI_DOMAIN_RE.test(cleanMsg) && CLEAR_NON_AGRI_RE.test(cleanMsg) && !hasHistory) {
+            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', language: clientLang });
+        }
+        if (!hasAgriContext && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', language: clientLang });
+        }
+
+        const histSig = hasHistory ? validHistory.map(h => h.content.slice(0, 40)).join('|') : '';
+        const inFlightHash = crypto.createHash('sha256').update(`${req.farmerId || req.ip}|${clientLang}|${cleanMsg}|${histSig}`).digest('hex').slice(0, 20);
+        if (inFlightChatRequests.has(inFlightHash)) {
+            const existingResult = await inFlightChatRequests.get(inFlightHash);
             return res.json(existingResult);
         }
 
-        // 2. Safe Cache lookup for identical general agricultural queries (1 hour TTL)
-        const chatCacheKey = `chat_${clientLang}_${cleanMsg.toLowerCase().replace(/[^a-z0-9]/gi, '_').slice(0, 80)}`;
-        const cachedAnswer = chatResponseCache.get(chatCacheKey);
-        if (cachedAnswer && (Date.now() - cachedAnswer.timestamp) < CHAT_CACHE_TTL) {
-            return res.json({ advice: cachedAnswer.data, source: 'cache' });
+        const isPriceQuery = /(mandi|price|rate|cost|bhav|market|ಬೆಲೆ|ದರ|ಧಾರಣೆ|भाव|दर|ధర|விலை)/i.test(cleanMsg);
+
+        // Safe UTF-8 SHA-256 cache lookup ONLY for single-turn, non-price queries
+        const msgDigest = crypto.createHash('sha256').update(`${clientLang}|${locName}|${cleanMsg.toLowerCase()}`).digest('hex').slice(0, 24);
+        const chatCacheKey = `chat_${clientLang}_${msgDigest}`;
+        if (!hasHistory && !isPriceQuery) {
+            const cachedAnswer = chatResponseCache.get(chatCacheKey);
+            if (cachedAnswer && (Date.now() - cachedAnswer.timestamp) < CHAT_CACHE_TTL) {
+                return res.json({
+                    advice: cachedAnswer.data,
+                    source: 'cache',
+                    language: clientLang,
+                    activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
+                });
+            }
+
+            try {
+                const dbChat = await query(
+                    'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+                    [chatCacheKey]
+                );
+                if (dbChat.rows[0]?.payload?.advice) {
+                    const cachedSafeAdvice = applyChemicalSafetyGuard(dbChat.rows[0].payload.advice, clientLang, cleanMsg);
+                    chatResponseCache.set(chatCacheKey, { data: cachedSafeAdvice, timestamp: Date.now() });
+                    return res.json({
+                        advice: cachedSafeAdvice,
+                        source: 'db_cache',
+                        language: clientLang,
+                        activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
+                    });
+                }
+            } catch (_) {}
         }
 
-        // Persistent DB cache fallback across serverless cold starts
-        try {
-            const dbChat = await query(
-                'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
-                [chatCacheKey]
-            );
-            if (dbChat.rows[0]?.payload?.advice) {
-                chatResponseCache.set(chatCacheKey, { data: dbChat.rows[0].payload.advice, timestamp: Date.now() });
-                return res.json({ advice: dbChat.rows[0].payload.advice, source: 'db_cache' });
-            }
-        } catch (_) {}
-
-        // Create in-flight execution promise
         const executeChat = async () => {
-            // Detect crop and check if mandi price was queried
-            const matchedCrop = detectCropInText(cleanMsg);
-            const isPriceQuery = /(mandi|price|rate|cost|bhav|market|ಬೆಲೆ|ದರ|ಧಾರಣೆ|भाव|दर|ధర|விலை)/i.test(cleanMsg);
+            const activeCrop = directCrop || contextCrop;
             let mandiSnippet = '';
             let mandiData = null;
 
-            if (isPriceQuery && matchedCrop) {
-                mandiData = await fetchMandiCropContext(matchedCrop.id || matchedCrop.names?.en, '', '');
+            if (isPriceQuery && activeCrop) {
+                mandiData = await fetchMandiCropContext(activeCrop.id || activeCrop.names?.en, '', '');
                 if (mandiData && mandiData.available) {
                     mandiSnippet = `Verified Mandi Market Data: ${mandiData.commodityMatched} - Modal Price: ${mandiData.avgModalPrice} (Range: ${mandiData.priceRange}). Sample Arrivals: ${mandiData.sampleMandiPrices}.`;
                 }
             }
 
-            const compactWeather = formatWeatherCompact(weatherData);
+            const compactWeather = formatWeatherCompact(weatherData, 'en');
 
-            // Grounded, compact system prompt
-            const systemPrompt = `You are Krishi AI, an expert, friendly Indian agricultural scientist and extension officer.
-Goal: Provide accurate, direct, practical farming guidance for Indian farmers.
-Location: ${locName}
+            const systemPrompt = `You are Krishi AI, an expert, empathetic Indian agricultural scientist and Krishi Vigyan Kendra (KVK) extension advisor.
+Farmer Location: ${locName}
 Observed Weather: ${compactWeather}
-${mandiSnippet ? mandiSnippet + '\n' : ''}
-RULES:
-1. Language: Answer entirely in ${targetLang} using native script.
-2. Grounded & Factual: Never fabricate weather conditions, crop diseases, prices, or agricultural facts.
-3. Precautions: Never give untested chemical pesticide or fertilizer doses. Advise contacting local KVK or Agriculture Officer for exact chemical dosages.
-4. Format: Direct, concise, structured (2-4 clear bullet points).
-5. Clarification: If the user query is ambiguous, give practical general guidance and ask targeted clarification.`;
+${activeCrop ? `Conversation Crop Context: ${activeCrop.names?.en || activeCrop.id}\n` : ''}${mandiSnippet ? mandiSnippet + '\n' : ''}
+STRICT RULES:
+1. Language Purity: Reply 100% in ${targetLang} native script ONLY. Write ALL crop names, pests, and explanations in ${targetLang} without mixing English prose or Hindi/Devanagari characters inside Kannada/Telugu; keep only short acronyms (NPK, pH, EC, IPM, DAP, Bt, KVK) as needed.
+2. Relevance & Context: Directly answer the farmer's exact crop and problem using conversation history when present. Stay strictly within agriculture; politely redirect off-topic queries back to farming.
+3. Accuracy & Chemical Safety: Distinguish general preventive/IPM guidance from uncertain field diagnosis. NEVER invent or recommend chemical pesticide brand names, active-ingredient names you are unsure of, dosages (ml, g, kg per litre or acre), or rigid spray schedules. Whenever sprays or chemicals are discussed, explicitly tell the farmer to confirm with a local Agriculture Officer or KVK before spraying.
+4. Clarification & Format: Give 3 concise, practical bullet points (prevention, organic/IPM action, monitoring). If crop stage, weather, or symptom details are missing, end with 1 short clarifying question.`;
 
-            // Prepare messages with conversation history (last 4-6 turns)
-            const messages = [{ role: 'system', content: systemPrompt }];
-            if (Array.isArray(history)) {
-                const validHistory = history
-                    .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string')
-                    .slice(-6)
-                    .map(h => ({
-                        role: h.role,
-                        content: h.content.trim().slice(0, 300)
-                    }));
-                messages.push(...validHistory);
-            }
-            messages.push({ role: 'user', content: cleanMsg });
+            const messages = [{ role: 'system', content: systemPrompt }, ...validHistory, { role: 'user', content: cleanMsg }];
 
             let chatResult = null;
-            let aiError = null;
+            let usedLiveAi = false;
+            let fallbackReason = null;
             const apiKey = process.env.OPENROUTER_API_KEY;
+            const nowMs = Date.now();
+            if (!global.__kvModel429Until) global.__kvModel429Until = {};
 
-            if (apiKey) {
-                // Live multilingual free models cascade
-                const chatModels = [
+            if (apiKey && nowMs >= (global.__kvChatCooldownUntil || 0)) {
+                const defaultChatModels = [
                     'google/gemma-4-31b-it:free',
                     'google/gemma-4-26b-a4b-it:free',
                     'openrouter/free'
                 ];
+                const envPrimary = (process.env.OPENROUTER_PRIMARY_MODEL || '').trim();
+                const envFallback = (process.env.OPENROUTER_FALLBACK_MODEL || '').trim();
+                const chatModels = [...new Set([envPrimary, ...defaultChatModels, envFallback].filter(Boolean))];
 
                 const chatStart = Date.now();
+                let attempted = 0;
+                let rateLimitedCount = 0;
                 for (const model of chatModels) {
-                    if ((Date.now() - chatStart) > 12000) break;
+                    const elapsed = Date.now() - chatStart;
+                    if (elapsed > 15500) {
+                        fallbackReason = fallbackReason || 'timeout';
+                        break;
+                    }
+                    if (global.__kvModel429Until[model] && Date.now() < global.__kvModel429Until[model]) {
+                        rateLimitedCount++;
+                        fallbackReason = fallbackReason || 'rate_limit';
+                        continue;
+                    }
+                    attempted++;
+                    const remainingBudget = Math.max(2500, 17500 - elapsed);
+                    const perModelTimeout = Math.min(remainingBudget, model.includes('nemotron-3-ultra') ? 13500 : 5000);
+                    const ac = new AbortController();
+                    const tid = setTimeout(() => ac.abort(), perModelTimeout);
                     try {
                         const response = await axios.post(OPENROUTER_URL, {
                             model,
                             messages,
-                            max_tokens: 800,
-                            temperature: 0.35,
+                            max_tokens: 700,
+                            temperature: 0.3,
                             reasoning: { max_tokens: 0 }
                         }, {
                             headers: {
@@ -1286,62 +1460,162 @@ RULES:
                                 'HTTP-Referer': 'https://krishi-vaani-iota.vercel.app',
                                 'X-Title': 'Krishi Vaani Agent'
                             },
-                            timeout: 6500
+                            signal: ac.signal,
+                            timeout: perModelTimeout
                         });
+                        clearTimeout(tid);
                         const content = response.data?.choices?.[0]?.message?.content;
                         if (content && content.trim()) {
                             const cleanedChat = stripReasoningText(content);
                             if (isCleanRegionalOutput(cleanedChat, clientLang)) {
-                                chatResult = cleanedChat;
+                                chatResult = applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg);
+                                usedLiveAi = true;
                                 break;
                             }
+                            fallbackReason = fallbackReason || 'quality_guard';
                             console.warn(`Chat model ${model} rejected by language/quality guard for lang=${clientLang}`);
+                        } else {
+                            fallbackReason = fallbackReason || 'empty_response';
                         }
                     } catch (err) {
-                        aiError = err.response?.status || err.message;
-                        console.warn(`Chat model ${model} failed:`, aiError);
+                        clearTimeout(tid);
+                        const st = err.response?.status;
+                        if (st === 429) {
+                            rateLimitedCount++;
+                            fallbackReason = 'rate_limit';
+                            global.__kvModel429Until[model] = Date.now() + 60 * 1000;
+                        } else if (err.name === 'AbortError' || err.code === 'ECONNABORTED') {
+                            fallbackReason = fallbackReason || 'timeout';
+                        } else {
+                            fallbackReason = fallbackReason || 'provider_error';
+                        }
+                        console.warn(`Chat model ${model} failed:`, st || err.code || err.message);
                     }
                 }
-            }
-
-            // Intelligent agronomic grounded fallback when LLM is unavailable
-            if (!chatResult) {
-                chatResult = getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, matchedCrop);
-            }
-
-            // Cache non-empty responses for common general questions
-            if (chatResult && chatResult.length > 20 && !cleanMsg.includes('?')) {
-                chatResponseCache.set(chatCacheKey, { data: chatResult, timestamp: Date.now() });
-                if (!aiError) {
-                    query(
-                        `INSERT INTO seasonal_cache (key, payload, expires_at)
-                         VALUES ($1, $2::jsonb, NOW() + INTERVAL '1 hour')
-                         ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
-                        [chatCacheKey, JSON.stringify({ advice: chatResult })]
-                    ).catch(() => {});
+                if (!chatResult && attempted > 0 && rateLimitedCount === attempted) {
+                    global.__kvChatCooldownUntil = Date.now() + 20 * 1000;
                 }
+            } else {
+                fallbackReason = apiKey ? 'rate_limit' : 'not_configured';
             }
 
-            return { advice: chatResult, source: chatResult && !aiError ? 'ai' : 'fallback' };
+            if (!chatResult) {
+                chatResult = applyChemicalSafetyGuard(
+                    getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, activeCrop, validHistory),
+                    clientLang,
+                    cleanMsg
+                );
+                usedLiveAi = false;
+            }
+
+            if (usedLiveAi && !hasHistory && !isPriceQuery && chatResult && chatResult.length > 25) {
+                chatResponseCache.set(chatCacheKey, { data: chatResult, timestamp: Date.now() });
+                query(
+                    `INSERT INTO seasonal_cache (key, payload, expires_at)
+                     VALUES ($1, $2::jsonb, NOW() + INTERVAL '1 hour')
+                     ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+                    [chatCacheKey, JSON.stringify({ advice: chatResult })]
+                ).catch(() => {});
+            }
+
+            return {
+                advice: chatResult,
+                source: usedLiveAi ? 'ai' : 'fallback',
+                degraded: !usedLiveAi,
+                fallbackReason: usedLiveAi ? null : (fallbackReason || 'ai_unavailable'),
+                language: clientLang,
+                activeCrop: activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null
+            };
         };
 
         const executionPromise = executeChat();
-        inFlightChatRequests.set(inFlightKey, executionPromise);
-        
-        const finalResult = await executionPromise;
-        inFlightChatRequests.delete(inFlightKey);
-
-        res.json(finalResult);
+        inFlightChatRequests.set(inFlightHash, executionPromise);
+        try {
+            const finalResult = await executionPromise;
+            res.json(finalResult);
+        } finally {
+            inFlightChatRequests.delete(inFlightHash);
+        }
     } catch (error) {
         console.error('Chat API Error:', error.response?.data || error.message);
         res.status(500).json({ error: 'AI service is temporarily unavailable. Please try again shortly.' });
     }
 });
 
+// Dedicated YouTube Agricultural Video Recommendations endpoint (non-blocking companion for /chat)
+router.post('/youtube-recommendations', youtubeLimiter, requireFarmerAuth, async (req, res) => {
+    try {
+        const question = String(req.body?.question || '').trim();
+        if (!question) {
+            return res.status(400).json({ success: false, error: 'Question text is required.' });
+        }
+
+        let lang = typeof req.body?.language === 'string' && req.body.language.trim()
+            ? req.body.language.trim().toLowerCase()
+            : '';
+        if (!lang && req.farmer?.preferred_language) {
+            lang = String(req.farmer.preferred_language).trim().toLowerCase();
+        }
+        if (!lang) lang = 'en';
+
+        const cropHint = typeof req.body?.cropHint === 'string' ? req.body.cropHint.trim() : '';
+        const matchedCrop = detectCropInText(question) || (cropHint ? detectCropInText(cropHint) : null);
+        const result = await searchAgriculturalVideos({
+            question,
+            language: lang,
+            matchedCrop
+        });
+
+        res.json({
+            success: true,
+            ...result
+        });
+    } catch (err) {
+        console.error('YouTube recommendations endpoint error:', err.message);
+        res.json({
+            success: true,
+            available: false,
+            reason: 'api_error',
+            videos: []
+        });
+    }
+});
+
+// Farmer feedback endpoint for chatbot reply quality monitoring (logs to user_activity_logs)
+router.post('/feedback', feedbackLimiter, requireFarmerAuth, async (req, res) => {
+    try {
+        const rating = req.body?.rating === 'up' || req.body?.rating === 'down' ? req.body.rating : null;
+        if (!rating) {
+            return res.status(400).json({ success: false, error: 'Valid rating (up or down) is required.' });
+        }
+        const language = String(req.body?.language || 'en').trim().toLowerCase().slice(0, 10);
+        const source = String(req.body?.source || 'unknown').trim().slice(0, 30);
+        const question = String(req.body?.question || '').trim().slice(0, 180);
+        const replySnippet = String(req.body?.reply || req.body?.replySnippet || '').trim().slice(0, 180);
+
+        await Farmer.logActivity(req.farmerId, 'CHAT_FEEDBACK', {
+            rating,
+            language,
+            source,
+            question,
+            replySnippet
+        });
+
+        res.json({ success: true });
+    } catch (err) {
+        console.error('Chat feedback error:', err.message);
+        res.status(500).json({ success: false, error: 'Could not save feedback.' });
+    }
+});
+
 // Intelligent, grounded agronomic fallback generator
-function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop) {
-    const crop = matchedCrop || detectCropInText(message);
-    const compactWeather = formatWeatherCompact(weatherData);
+function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop, history = []) {
+    const directMsgCrop = detectCropInText(message);
+    const crop = directMsgCrop || matchedCrop;
+    const compactWeather = formatWeatherCompact(weatherData, lang);
+    const histText = Array.isArray(history) ? history.map(h => h?.content || '').join(' ') : '';
+    // When user explicitly introduces a new crop in this message, do NOT bleed old crop's pest/topic history into it
+    const topicText = directMsgCrop ? (message || '') : `${message || ''} ${histText}`;
 
     // 1. Mandi Price query fallback
     if (mandiData && mandiData.available) {
@@ -1354,41 +1628,147 @@ function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData,
         if (lang === 'hi') {
             return `कृषि AI मंडी भाव:\n• फसल: ${mandiData.commodityMatched}\n• औसत भाव: ${mandiData.avgModalPrice}\n• भाव दायरा: ${mandiData.priceRange}\n• मंडियां: ${mandiData.sampleMandiPrices}\n(बाजार आवक के अनुसार दरों में उतार-चढ़ाव संभव है)।`;
         }
+        if (lang === 'ta') {
+            return `கிருஷி AI சந்தை தகவல்:\n• பயிர்: ${mandiData.commodityMatched}\n• சராசரி விலை: ${mandiData.avgModalPrice}\n• விலை வரம்பு: ${mandiData.priceRange}\n• சந்தைகள்: ${mandiData.sampleMandiPrices}\n(தினசரி வரத்துக்கேற்ப விலைகள் மாறலாம்).`;
+        }
+        if (lang === 'ml') {
+            return `കൃഷി AI വിപണി വിവരം:\n• വിള: ${mandiData.commodityMatched}\n• ശരാശരി വില: ${mandiData.avgModalPrice}\n• വില പരിധി: ${mandiData.priceRange}\n• വിപണികൾ: ${mandiData.sampleMandiPrices}\n(ദിവസേനയുള്ള വരവ് അനുസരിച്ച് വിലയിൽ മാറ്റം വരാം).`;
+        }
+        if (lang === 'mr') {
+            return `कृषी AI बाजारभाव माहिती:\n• पीक: ${mandiData.commodityMatched}\n• सरासरी भाव: ${mandiData.avgModalPrice}\n• दर श्रेणी: ${mandiData.priceRange}\n• बाजारपेठा: ${mandiData.sampleMandiPrices}\n(बाजारातील आवकनुसार दरात बदल होऊ शकतो).`;
+        }
         return `Krishi AI Market Advisory:\n• Commodity: ${mandiData.commodityMatched}\n• Average Modal Price: ${mandiData.avgModalPrice}\n• Price Range: ${mandiData.priceRange}\n• Recent Markets: ${mandiData.sampleMandiPrices}\n(Rates may fluctuate based on daily arrivals).`;
     }
 
-    // 2. Specific crop agronomic guidance from verified AGRONOMIC_CROP_DATABASE
+    const mrCropMap = { tomato: 'टोमॅटो', potato: 'बटाटा', onion: 'कांदा', chilli: 'मिरची', paddy: 'भात', wheat: 'गहू', cotton: 'कापूस', maize: 'मका', ragi: 'नाचणी', groundnut: 'भुईमूग', sugarcane: 'ऊस', banana: 'केळी', turmeric: 'हळद', soybean: 'सोयाबीन', brinjal: 'वांगी', okra: 'भेंडी', mango: 'आंबा', coconut: 'नारळ' };
+    const cropIdLower = crop ? String(crop.id || crop.slug || '').toLowerCase() : '';
+    const rawCropLabel = crop ? ((crop.names && crop.names[lang]) || (lang === 'mr' ? mrCropMap[cropIdLower] : '') || crop.names?.en || crop.id) : '';
+    const cropLabel = lang !== 'en' ? rawCropLabel.replace(/\s*\([A-Za-z\s]+\)\s*$/, '').trim() : rawCropLabel;
+    const isNeemOrOrganicSpray = /(neem|organic|bio|ಬೇವಿನ|ಸಾವಯವ|ವೇಪ|వేప|సేంద్రీయ|నీమ్|नीम|जैविक|ಪಿಚಿಕಾರಿ|పిచికారీ|छिड़काव|कडुलिंब|வேம்பு|വേപ്പെണ്ണ)/i.test(message || '');
+    const isPestOrDisease = /(pest|insect|worm|borer|aphid|thrips|whitefly|mite|disease|fungus|blight|curl|wilt|rot|spot|yellow|ಕೀಟ|ಹುಳು|ರೋಗ|ಮಚ್ಚೆ|ಬೂದು|ಮುದುರು|ಹಳದಿ|తెగుల|తెగుళ్ల|పురుగు|దోమ|నల్లి|ఆకుముడత|పసుపు|కుళ్ళు|कीट|कीड़े|रोग|फफूंद|झुलसा|मरोड़|पीलापन|कीड|करपा|पर्णगुच्छ|चुरडा|मुरडा|अळी|सुरवंट|பூச்சி|நோய்|சுருட்டு|வாடல்|மஞ்சள்|கட்டுப்படுத்து|കീടം|രോഗം|ചുരുളൽ|നിയന്ത്രിക്ക)/i.test(topicText);
+    const isNutrientOrWater = /(fertilizer|urea|dap|npk|potash|nitrogen|nutrient|deficiency|irrigat|drainage|water|ಗೊಬ್ಬರ|ಪೋಷಕಾಂಶ|ನೀರಾವರಿ|ನೀರು|ఎరువు|పోషక|నీటిపారుదల|నీరు|खाद|उर्वरक|सिंचाई|जल|निकासी|खत|सिंचन|उपाय|உரம்|நீர்ப்பாசனம்|വളം|ജലസേചനം)/i.test(topicText);
+
+    // 1b. Specific Neem Oil / Organic IPM Spray follow-up guidance
+    if (isNeemOrOrganicSpray) {
+        const subject = cropLabel || { kn: 'ಬೆಳೆ', te: 'పంట', hi: 'फसल', mr: 'पीक', ta: 'பயிர்', ml: 'വിള', en: 'crop' }[lang] || 'crop';
+        if (lang === 'kn') {
+            return `• ಜೈವಿಕ ಕ್ರಿಯೆ: ಬೇವಿನ ಎಣ್ಣೆ ರಸ ಹೀರುವ ಕೀಟಗಳ ಆಹಾರ ಸೇವನೆ ಮತ್ತು ಸಂತಾನೋತ್ಪತ್ತಿಯನ್ನು ತಡೆಯುವುದರಿಂದ ${subject} ಬೆಳೆಗೆ ಆರಂಭಿಕ ಹಂತದಲ್ಲಿ ಉಪಯುಕ್ತವಾಗಿದೆ.\n• ಸಿಂಪಡಣೆ ಸಮಯ: ಎಲೆಗಳ ಕೆಳಭಾಗವೂ ತೇವವಾಗುವಂತೆ ತಂಪಾದ ಬೆಳಗ್ಗೆ ಅಥವಾ ಸಂಜೆ ಗಾಳಿ ಕಡಿಮೆ ಇರುವಾಗ ಸಿಂಪಡಿಸಿ.\n• ಸುರಕ್ಷಿತ ಪ್ರಮಾಣ: ಹವಾಮಾನ (${compactWeather}) ಗಮನಿಸಿ, ನಿಖರ ದ್ರಾವಣ ಪ್ರಮಾಣಕ್ಕಾಗಿ ಬಾಟಲಿ ಲೇಬಲ್ ಅಥವಾ ಸ್ಥಳೀಯ KVK ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.`;
+        }
+        if (lang === 'te') {
+            return `• వేప నూనె పనితీరు: వేప నూనె రసం పీల్చే పురుగుల ఆహారపు అలవాటు మరియు పెరుగుదలను తగ్గించి ${subject} పంటను ప్రారంభ దశలో రక్షిస్తుంది.\n• పిచికారీ విధానం: తేనెటీగలకు హాని కలగకుండా చల్లని ఉదయం లేదా సాయంత్రం ఆకుల అడుగుభాగాన తడిసేలా స్ప్రే చేయండి.\n• ఖచ్చితమైన మోతాదు: వాతావరణం (${compactWeather}) దృష్ట్యా, లీటరు నీటికి సరైన మోతాదు కోసం ఉత్పత్తి లేబుల్ లేదా స్థానిక KVK సలహా తీసుకోండి.`;
+        }
+        if (lang === 'hi') {
+            return `• जैविक लाभ: नीम तेल रस चूसने वाले कीटों को दूर रखता है और शुरुआती अवस्था में ${subject} की फसल को सुरक्षित रखता है।\n• छिड़काव समय: सुबह जल्दी या शाम के ठंडे समय में शांत हवा में पत्तियों के निचले हिस्से पर अच्छी तरह छिड़काव करें।\n• सुरक्षित मात्रा: मौसम (${compactWeather}) को देखते हुए सटीक मात्रा के लिए लेबल या नजदीकी KVK से सलाह लें।`;
+        }
+        if (lang === 'mr') {
+            return `• सेंद्रिय उपाय: निंबोळी तेल रस शोषणाऱ्या किडींपासून ${subject} पिकाचे सुरुवातीच्या टप्प्यात संरक्षण करते.\n• फवारणीची वेळ: सकाळी लवकर किंवा सायंकाळी थंड हवामानात पानांच्या खालच्या बाजूने फवारणी करा.\n• सुरक्षित प्रमाण: हवामान (${compactWeather}) पाहून अचूक प्रमाणासाठी लेबल किंवा जवळच्या KVK अधिकाऱ्यांचा सल्ला घ्या.`;
+        }
+        if (lang === 'ta') {
+            return `• இயற்கை பாதுகாப்பு: வேப்ப எண்ணெய் சாறு உறிஞ்சும் பூச்சிகளைத் தடுத்து ${subject} பயிரை ஆரம்ப நிலையில் பாதுகாக்கிறது.\n• தெளிக்கும் நேரம்: காலை அல்லது மாலை குளிர்ந்த நேரத்தில் இலைகளின் அடிப்பகுதியில் நன்கு படும்படி தெளிக்கவும்.\n• சரியான அளவு: வானிலை (${compactWeather}) கருத்தில் கொண்டு சரியான அளவுக்கு உள்ளூர் KVK அதிகாரியை அணுகவும்.`;
+        }
+        if (lang === 'ml') {
+            return `• ജൈവ സംരക്ഷണം: വേപ്പെണ്ണ നീരൂറ്റിക്കുടിക്കുന്ന കീടങ്ങളിൽ നിന്ന് ${subject} വിളയെ പ്രാരംഭ ഘട്ടത്തിൽ സംരക്ഷിക്കുന്നു.\n• തളിക്കേണ്ട സമയം: രാവിലെ അല്ലെങ്കിൽ വൈകുന്നേരം തണുത്ത സമയത്ത് ഇലകളുടെ അടിവശത്ത് നന്നായി തളിക്കുക.\n• കൃത്യമായ അളവ്: കാലാവസ്ഥ (${compactWeather}) പരിഗണിച്ച് കൃത്യമായ അളവിനായി പ്രാദേശിക KVK ഓഫീസറുമായി ബന്ധപ്പെടുക.`;
+        }
+        return `• Organic Action: Neem-based sprays act as a natural antifeedant and repellent against early sucking pests and young larvae on ${subject}.\n• Spray Timing & Coverage: Apply during cool early morning or late evening hours in calm wind, coating leaf undersides thoroughly.\n• Verified Dosage: Considering (${compactWeather}), confirm exact concentration from the registered product label or your local KVK advisor.`;
+    }
+
+    // 2. Topic-specific Pest/Disease/IPM fallback
+    if (isPestOrDisease) {
+        const subject = cropLabel || { kn: 'ಬೆಳೆ', te: 'పంట', hi: 'फसल', mr: 'पीक', ta: 'பயிர்', ml: 'വിള', en: 'crop' }[lang] || 'crop';
+        if (lang === 'kn') {
+            return `• ಕ್ಷೇತ್ರ ತಪಾಸಣೆ ಮತ್ತು ನೈರ್ಮಲ್ಯ: ${subject} ಬೆಳೆಯಲ್ಲಿ ಎಲೆಗಳ ಕೆಳಭಾಗ ಮತ್ತು ಹಣ್ಣುಗಳನ್ನು ಪ್ರತಿದಿನ ಪರಿಶೀಲಿಸಿ; ಕೀಟ ಬಾಧಿತ ಎಲೆಗಳು ಮತ್ತು ಕಳೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ತೆಗೆದುಹಾಕಿ.\n• ಸಮಗ್ರ ಕೀಟ ನಿರ್ವಹಣೆ (IPM): ಹಳದಿ/ನೀಲಿ ಅಂಟು ಬಲೆಗಳು ಮತ್ತು ಫೆರೋಮೋನ್ ಬಲೆಗಳನ್ನು ಅಳವಡಿಸಿ; ಆರಂಭಿಕ ಹಂತದಲ್ಲಿ ಬೇವಿನ ಎಣ್ಣೆ ಆಧಾರಿತ ಜೈವಿಕ ಕ್ರಮ ಬಳಸಿ.\n• ಸುರಕ್ಷಿತ ಸಲಹೆ: ಪ್ರಸ್ತುತ ಹವಾಮಾನ (${compactWeather}) ಗಮನಿಸಿ, ನಿಖರ ರಾಸಾಯನಿಕ ಸಿಂಪಡಣೆ ಮತ್ತು ಪ್ರಮಾಣಕ್ಕಾಗಿ ಹತ್ತಿರದ KVK ಅಥವಾ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.`;
+        }
+        if (lang === 'te') {
+            return `• పొలం పరిశీలన & శుభ్రత: ${subject} మొక్కల ఆకుల అడుగుభాగం మరియు కాయలను రోజూ గమనించండి; తెగులు సోకిన ఆకులు మరియు కలుపు మొక్కలను తీసివేయండి.\n• సమగ్ర సస్యరక్షణ (IPM): పసుపు/నీలి జిగురు అట్టలు మరియు లింగాకర్షక బుట్టలు ఏర్పాటు చేసి, ప్రారంభ దశలో వేప నూనె ఆధారిత నియంత్రణ పాటించండి.\n• నిపుణుల సూచన: ప్రస్తుత వాతావరణం (${compactWeather}) దృష్ట్యా, సరైన రసాయన మందులు మరియు మోతాదు కోసం స్థానిక KVK లేదా వ్యవసాయ అధికారిని సంప్రదించండి.`;
+        }
+        if (lang === 'hi') {
+            return `• खेत निरीक्षण और स्वच्छता: ${subject} के पौधों की पत्तियों के निचले हिस्से और फलों की नियमित जांच करें; प्रभावित पत्तियों और खरपतवार को हटाकर नष्ट करें।\n• समेकित कीट प्रबंधन (IPM): पीले/नीले चिपचिपे जाल और फेरोमोन ट्रैप लगाएं; शुरुआती संक्रमण में नीम आधारित जैविक उपाय अपनाएं।\n• सुरक्षित परामर्श: वर्तमान मौसम (${compactWeather}) को देखते हुए सटीक दवा और मात्रा के लिए नजदीकी KVK या कृषि अधिकारी से सलाह लें।`;
+        }
+        if (lang === 'mr') {
+            return `• शेत तपासणी आणि स्वच्छता: ${subject} पिकाच्या पानांच्या खालची बाजू रोज तपासा; रोगग्रस्त पाने व तण वेळीच काढा.\n• एकात्मिक कीड नियंत्रण (IPM): पिवळे/निळे चिकट सापळे आणि फेरोमोन ट्रॅप लावा; सुरुवातीला निंबोळी अर्काचा वापर करा.\n• तज्ज्ञांचा सल्ला: हवामान (${compactWeather}) लक्षात घेऊन अचूक औषध व प्रमाणासाठी जवळच्या KVK किंवा कृषी अधिकाऱ्यांशी संपर्क साधा.`;
+        }
+        if (lang === 'ta') {
+            return `• வயல் ஆய்வு & சுத்தம்: ${subject} பயிரின் இலைகளின் அடிப்பகுதியை தினமும் சரிபார்க்கவும்; பாதிக்கப்பட்ட இலைகளை அகற்றவும்.\n• ஒருங்கிணைந்த பூச்சி மேலாண்மை (IPM): மஞ்சள்/நீல ஒட்டும் பொறிகள் மற்றும் இனக்கவர்ச்சிப் பொறிகளைப் பயன்படுத்தவும்; ஆரம்பத்தில் வேப்ப எண்ணெய் தெளிக்கவும்.\n• ஆலோசனை: வானிலை (${compactWeather}) அடிப்படையில் சரியான மருந்து அளவுகளுக்கு உள்ளூர் KVK அதிகாரியைத் தொடர்பு கொள்ளவும்.`;
+        }
+        if (lang === 'ml') {
+            return `• കൃഷിയിട പരിശോധന: ${subject} വിളയുടെ ഇലകളുടെ അടിവശം ദിവസവും പരിശോധിക്കുക; രോഗം ബാധിച്ച ഇലകൾ നീക്കം ചെയ്യുക.\n• സംയോജിത കീടനിയന്ത്രണം (IPM): മഞ്ഞ/നീല കെണികളും ഫെറോമോൺ കെണികളും സ്ഥാപിക്കുക; പ്രാരംഭ ഘട്ടത്തിൽ വേപ്പെണ്ണ ഉപയോഗിക്കുക.\n• സുരക്ഷാ നിർദ്ദേശം: കാലാവസ്ഥ (${compactWeather}) പരിഗണിച്ച് കൃത്യമായ അളവിനായി പ്രാദേശിക KVK ഓഫീസറുമായി ബന്ധപ്പെടുക.`;
+        }
+        return `• Field Scouting & Sanitation: Inspect undersides of leaves, stems, and fruits of ${subject} daily; remove and destroy heavily infested leaves and weeds.\n• Integrated Pest Management (IPM): Install yellow/blue sticky traps and pheromone traps early, and apply neem-based preventive sprays in calm weather.\n• Local Guidance: With (${compactWeather}), consult your local KVK or Agriculture Officer for region-verified pesticide selection and exact dosage.`;
+    }
+
+    // 3. Nutrient / Drainage / Irrigation topic fallback
+    if (isNutrientOrWater) {
+        const subject = cropLabel || { kn: 'ಬೆಳೆ', te: 'పంట', hi: 'फसल', mr: 'पीक', ta: 'பயிர்', ml: 'വിള', en: 'crop' }[lang] || 'crop';
+        if (lang === 'kn') {
+            return `• ನೀರು ಮತ್ತು ಬಸಿದುಹೋಗುವ ವ್ಯವಸ್ಥೆ: ${subject} ಬೇರುಗಳ ಸುತ್ತ ನೀರು ನಿಲ್ಲದಂತೆ ನೋಡಿಕೊಳ್ಳಿ; ಮಣ್ಣಿನ ತೇವಾಂಶ ಆಧರಿಸಿ ಹನಿ ಅಥವಾ ಕಾಲುವೆ ನೀರಾವರಿ ನೀಡಿ.\n• ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆ: ಮಣ್ಣಿನ ಆರೋಗ್ಯ ಕಾರ್ಡ್ (pH ಮತ್ತು NPK) ಆಧಾರದಲ್ಲಿ ಸಾವಯವ ಗೊಬ್ಬರ ಹಾಗೂ ಸಮತೋಲಿತ ಗೊಬ್ಬರ ಬಳಸಿ.\n• ತಜ್ಞರ ಸಲಹೆ: (${compactWeather}) ಹವಾಮಾನದ ಪ್ರಕಾರ ಹೆಚ್ಚುವರಿ ಡೋಸ್‌ಗಾಗಿ ಹತ್ತಿರದ KVK ಸಂಪರ್ಕಿಸಿ.`;
+        }
+        if (lang === 'te') {
+            return `• నీరు & మురుగు కాలువ యాజమాన్యం: ${subject} వేర్ల వద్ద నీరు నిలవకుండా జాగ్రత్త పడండి; నేల తేమను బట్టి తగిన సమయంలో నీరు పెట్టండి.\n• పోషక యాజమాన్యం: భూసార పరీక్ష (pH మరియు NPK) ప్రకారం సేంద్రీయ ఎరువులు మరియు సమతుల్య పోషకాలు అందించండి.\n• నిపుణుల సూచన: (${compactWeather}) పరిస్థితులను బట్టి ఖచ్చితమైన ఎరువుల మోతాదుకు స్థానిక KVK అధికారిని సంప్రదించండి.`;
+        }
+        if (lang === 'hi') {
+            return `• सिंचाई और जल निकासी: ${subject} की जड़ों के पास पानी जमा न होने दें; मिट्टी की नमी जांचकर ही सिंचाई करें।\n• पोषक तत्व प्रबंधन: मृदा स्वास्थ्य कार्ड (pH और NPK) के अनुसार सड़ी गोबर खाद और संतुलित उर्वरक उपयोग करें।\n• विशेषज्ञ सलाह: मौसम (${compactWeather}) अनुसार सटीक खुराक के लिए स्थानीय KVK से संपर्क करें।`;
+        }
+        if (lang === 'mr') {
+            return `• पाणी आणि निचरा व्यवस्थापन: ${subject} मुळांजवळ पाणी साचू देऊ नका; जमिनीतील ओलावा पाहूनच सिंचन करा.\n• खत व्यवस्थापन: मृदा आरोग्य पत्रिकेनुसार (pH, NPK) शेणखत आणि संतुलित खते द्या.\n• तज्ज्ञ सल्ला: हवामान (${compactWeather}) पाहून अचूक मात्रेसाठी जवळच्या KVK शी संपर्क साधा.`;
+        }
+        if (lang === 'ta') {
+            return `• நீர் மற்றும் வடிகால் மேலாண்மை: ${subject} வேர்ப்பகுதியில் நீர் தேங்காமல் பார்த்துக் கொள்ளவும்; மண்ணின் ஈரப்பதத்திற்கு ஏற்ப பாசனம் செய்யவும்.\n• ஊட்டச்சத்து மேலாண்மை: மண் வள அட்டை (pH, NPK) அடிப்படையில் இயற்கை மற்றும் சமச்சீர் உரங்களைப் பயன்படுத்தவும்.\n• ஆலோசனை: வானிலை (${compactWeather}) அடிப்படையில் துல்லியமான அளவுகளுக்கு KVK அதிகாரியை அணுகவும்.`;
+        }
+        if (lang === 'ml') {
+            return `• ജലസേചനവും നീർവാർച്ചയും: ${subject} ചെടിയുടെ വേരുകളിൽ വെള്ളം കെട്ടിനിൽക്കാതെ ശ്രദ്ധിക്കുക; മണ്ണിലെ ഈർപ്പം നോക്കി നനയ്ക്കുക.\n• വളപ്രയോഗം: മണ്ണ് പരിശോധന (pH, NPK) അനുസരിച്ച് ജൈവവളവും സമീകൃത വളങ്ങളും നൽകുക.\n• വിദഗ്ധ ഉപദേശം: കാലാവസ്ഥ (${compactWeather}) പരിഗണിച്ച് കൃത്യമായ അളവിനായി KVK യുമായി ബന്ധപ്പെടുക.`;
+        }
+        return `• Irrigation & Drainage: Ensure proper drainage around ${subject} roots to prevent waterlogging; adjust irrigation to soil moisture.\n• Balanced Nutrition: Follow a Soil Health Card test (pH, EC, NPK) and combine organic compost with split fertilizer applications.\n• Local Verification: Based on (${compactWeather}), confirm exact fertilizer schedules with your nearest KVK or Agriculture Officer.`;
+    }
+
+    // 4. Specific crop agronomic guidance from verified AGRONOMIC_CROP_DATABASE
     if (crop) {
         const cropName = (crop.names && crop.names[lang]) ? crop.names[lang] : (crop.names?.en || crop.id);
         const sowing = (crop.sowing && crop.sowing[lang]) ? crop.sowing[lang] : (crop.sowing?.en || 'Seasonal window');
         const soil = (crop.soil && crop.soil[lang]) ? crop.soil[lang] : (crop.soil?.en || 'Well-drained fertile soil');
         const tip = (crop.aiTip && crop.aiTip[lang]) ? crop.aiTip[lang] : (crop.aiTip?.en || 'Ensure timely weed and water management.');
-        const spacing = crop.spacing ? `• Spacing: ${crop.spacing}` : '';
 
         if (lang === 'kn') {
-            return `ಕೃಷಿ AI ಕೃಷಿ ಸಲಹೆ (${cropName}):\n• ಬಿತ್ತನೆ ಸಮಯ: ${sowing}\n• ಮಣ್ಣು: ${soil}\n• ಹವಾಮಾನ ಸ್ಥಿತಿ: ${compactWeather}\n• ವೈಜ್ಞಾನಿಕ ಶಿಫಾರಸು: ${tip}\n• ಸುರಕ್ಷತೆ: ಕೀಟನಾಶಕಗಳ ನಿಖರ ಪ್ರಮಾಣಕ್ಕೆ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.`;
+            return `ಕೃಷಿ AI ಕೃಷಿ ಸಲಹೆ (${cropName}):\n• ಬಿತ್ತನೆ ಸಮಯ: ${sowing}\n• ಮಣ್ಣು: ${soil}\n• ಹವಾಮಾನ ಸ್ಥಿತಿ: ${compactWeather}\n• ವೈಜ್ಞಾನಿಕ ಶಿಫಾರಸು: ${tip}\n• ಸುರಕ್ಷತೆ: ನಿಖರ ಪ್ರಮಾಣಕ್ಕೆ ಸ್ಥಳೀಯ KVK ಅಥವಾ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.`;
         }
         if (lang === 'te') {
-            return `కృషి AI వ్యవసాయ సలహా (${cropName}):\n• విత్తే సమయం: ${sowing}\n• నేల: ${soil}\n• వాతావరణం: ${compactWeather}\n• శాస్త్రీయ సూచన: ${tip}\n• జాగ్రత్త: రసాయన మందుల మోతాదు కోసం స్థానిక కేవీకే లేదా వ్యవసాయ అధికారిని సంప్రదించండి.`;
+            return `కృషి AI వ్యవసాయ సలహా (${cropName}):\n• విత్తే సమయం: ${sowing}\n• నేల: ${soil}\n• వాతావరణం: ${compactWeather}\n• శాస్త్రీయ సూచన: ${tip}\n• జాగ్రత్త: రసాయన మోతాదు కోసం స్థానిక KVK లేదా వ్యవసాయ అధికారిని సంప్రదించండి.`;
         }
         if (lang === 'hi') {
-            return `कृषि AI फसल सलाह (${cropName}):\n• बुवाई का समय: ${sowing}\n• मिट्टी: ${soil}\n• स्थानीय मौसम: ${compactWeather}\n• वैज्ञानिक सलाह: ${tip}\n• सावधानी: रासायनिक दवाओं के सटीक छिड़काव के लिए स्थानीय कृषि विज्ञान केंद्र (KVK) से संपर्क करें।`;
+            return `कृषि AI फसल सलाह (${cropLabel || cropName}):\n• बुवाई का समय: ${sowing}\n• मिट्टी: ${soil}\n• स्थानीय मौसम: ${compactWeather}\n• वैज्ञानिक सलाह: ${tip}\n• सावधानी: रासायनिक दवाओं की सटीक मात्रा के लिए स्थानीय KVK से संपर्क करें।`;
         }
-        return `Krishi AI Advisory for ${cropName}:\n• Sowing Window: ${sowing}\n• Soil Requirements: ${soil}\n• Local Weather: ${compactWeather}\n• Agronomic Tip: ${tip}\n• Safe Farming: Consult local KVK or Agriculture Officer for exact chemical dosages.`;
+        if (lang === 'ta') {
+            return `கிருஷி AI பயிர் ஆலோசனை (${cropLabel || cropName}):\n• விதைப்பு பருவம்: ${sowing}\n• மண்: ${soil}\n• வானிலை: ${compactWeather}\n• வேளாண் குறிப்பு: ${tip}\n• பாதுகாப்பு: சரியான மருந்து அளவுகளுக்கு உள்ளூர் KVK அதிகாரியை அணுகவும்.`;
+        }
+        if (lang === 'ml') {
+            return `കൃഷി AI വിള ഉപദേശം (${cropLabel || cropName}):\n• വിതയ്ക്കുന്ന സമയം: ${sowing}\n• മണ്ണ്: ${soil}\n• കാലാവസ്ഥ: ${compactWeather}\n• കാർഷിക നിർദ്ദേശം: ${tip}\n• സുരക്ഷ: കൃത്യമായ അളവിനായി പ്രാദേശിക KVK യുമായി ബന്ധപ്പെടുക.`;
+        }
+        if (lang === 'mr') {
+            return `कृषी AI पीक सल्ला (${cropLabel || cropName}):\n• पेरणी हंगाम: ${sowing}\n• जमीन: ${soil}\n• हवामान: ${compactWeather}\n• महत्त्वाचा सल्ला: ${tip}\n• सुरक्षितता: अचूक औषध प्रमाणासाठी जवळच्या KVK शी संपर्क साधा.`;
+        }
+        return `Krishi AI Advisory for ${cropName}:\n• Sowing Window: ${sowing}\n• Soil Requirements: ${soil}\n• Local Weather: ${compactWeather}\n• Agronomic Tip: ${tip}\n• Safe Farming: Consult your local KVK or Agriculture Officer for exact chemical dosages.`;
     }
 
     // 3. Weather-focused query fallback
-    if (/(rain|weather|temperature|spray|irrigation|ಮಳೆ|ಹವಾಮಾನ|వర్షం|వాతావరణం|बारिश|मौसम)/i.test(message)) {
+    if (/(rain|weather|temperature|spray|irrigation|ಮಳೆ|ಹವಾಮಾನ|వర్షం|వాతావరణం|बारिश|मौसम|पाऊस|हवामान|மழை|வானிலை|മഴ|കാലാവസ്ഥ)/i.test(message)) {
         if (lang === 'kn') {
-            return `ಕೃಷಿ AI ಹವಾಮಾನ ಸಲಹೆ:\n• ಪ್ರಸ್ತುತ ವಾತಾವರಣ: ${compactWeather}\n• ನೀರಾವರಿ: ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಗಮನಿಸಿ ನೀರು ನಿರ್ವಹಣೆ ಮಾಡಿ.\n• ಸಿಂಪಡಣೆ: ಗಾಳಿಯ ವೇಗ ೧೫ ಕಿಮೀ/ಗಂಟೆಗಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ.`;
+            return `ಕೃಷಿ AI ಹವಾಮಾನ ಸಲಹೆ:\n• ಪ್ರಸ್ತುತ ವಾತಾವರಣ: ${compactWeather}\n• ನೀರಾವರಿ: ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಗಮನಿಸಿ ನೀರು ನಿರ್ವಹಣೆ ಮಾಡಿ.\n• ಸಿಂಪಡಣೆ: ಗಾಳಿಯ ವೇಗ ೧೫ ಕಿಮೀ/ಗಂಟೆಗಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ; ಔಷಧ ಮತ್ತು ಪ್ರಮಾಣವನ್ನು ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿ.`;
         }
         if (lang === 'te') {
-            return `కృషి AI వాతావరణ సలహా:\n• ప్రస్తుత వాతావరణం: ${compactWeather}\n• నీటిపారుదల: వర్ష సూచనను గమనించి నీరు పెట్టండి.\n• స్ప్రేయింగ్: గాలి వేగం ఎక్కువగా ఉంటే పురుగుమందుల పిచికారీని వాయిదా వేయండి.`;
+            return `కృషి AI వాతావరణ సలహా:\n• ప్రస్తుత వాతావరణం: ${compactWeather}\n• నీటిపారుదల: వర్ష సూచనను గమనించి నీరు పెట్టండి.\n• స్ప్రేయింగ్: గాలి వేగం ఎక్కువగా ఉంటే పిచికారీ వాయిదా వేయండి; మందుల పేరు మరియు మోతాదు కోసం స్థానిక వ్యవసాయ అధికారి లేదా KVK తో నిర్ధారించుకోండి.`;
         }
         if (lang === 'hi') {
-            return `कृषि AI मौसम सलाह:\n• वर्तमान मौसम: ${compactWeather}\n• सिंचाई: बारिश के पूर्वानुमान को ध्यान में रखकर सिंचाई करें।\n• छिड़काव: तेज हवा चलने पर कीटनाशक छिड़काव स्थगित रखें।`;
+            return `कृषि AI मौसम सलाह:\n• वर्तमान मौसम: ${compactWeather}\n• सिंचाई: बारिश के पूर्वानुमान को ध्यान में रखकर सिंचाई करें।\n• छिड़काव: तेज हवा चलने पर छिड़काव टालें; दवा और मात्रा की पुष्टि स्थानीय कृषि अधिकारी या KVK से करें।`;
         }
-        return `Krishi AI Weather Advisory:\n• Current Weather: ${compactWeather}\n• Irrigation: Plan watering based on rain forecast.\n• Spraying: Avoid chemical spraying if wind exceeds 15 km/h or rain is imminent.`;
+        if (lang === 'ta') {
+            return `கிருஷி AI வானிலை ஆலோசனை:\n• தற்போதைய வானிலை: ${compactWeather}\n• நீர்ப்பாசனம்: மழை முன்னறிவிப்பை பார்த்து பாசனம் செய்யவும்.\n• தெளிப்பு: பலத்த காற்று வீசினால் பூச்சிக்கொல்லி தெளிப்பைத் தவிர்க்கவும்.`;
+        }
+        if (lang === 'ml') {
+            return `കൃഷി AI കാലാവസ്ഥ ഉപദേശം:\n• നിലവിലെ കാലാവസ്ഥ: ${compactWeather}\n• ജലസേചനം: മഴ പ്രവചനം ശ്രദ്ധിച്ച് നനയ്ക്കുക.\n• സ്പ്രേയിംഗ്: ശക്തമായ കാറ്റുണ്ടെങ്കിൽ മരുന്ന് തളിക്കുന്നത് മാറ്റിവയ്ക്കുക.`;
+        }
+        if (lang === 'mr') {
+            return `कृषी AI हवामान सल्ला:\n• सध्याचे हवामान: ${compactWeather}\n• सिंचन: पावसाचा अंदाज पाहूनच पाणी द्या.\n• फवारणी: वेगवान वारा असल्यास कीटकनाशक फवारणी पुढे ढकला.`;
+        }
+        return `Krishi AI Weather Advisory:\n• Current Weather: ${compactWeather}\n• Irrigation: Plan watering based on rain forecast.\n• Spraying: Avoid chemical spraying if wind exceeds 15 km/h or rain is imminent; confirm any chemical and dose with your local Agriculture Officer or KVK.`;
     }
 
     // 4. General fallback

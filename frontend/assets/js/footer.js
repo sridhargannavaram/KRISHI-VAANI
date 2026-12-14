@@ -457,6 +457,46 @@
         }
         footerEl.innerHTML = buildFooterHtml();
         wireFooterEvents();
+        ensureChatbotModuleLoaded();
+    }
+
+    // Option A multi-page chatbot loader: loads voice + chatbot modules cleanly on all app pages
+    // without modifying protected news.html or sw.js.
+    function ensureChatbotModuleLoaded() {
+        const path = (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
+        if (/\/(login|register|signup|index|admin-login|admin-dashboard)\.html$/.test(path) || path === '/') {
+            return;
+        }
+        if (window.__kvChatbotLoaderRequested) return;
+        window.__kvChatbotLoaderRequested = true;
+
+        const loadScriptOnce = (srcMatch, fullSrc, cb) => {
+            if (document.querySelector(`script[src*="${srcMatch}"]`)) {
+                if (typeof cb === 'function') cb();
+                return;
+            }
+            const s = document.createElement('script');
+            s.src = fullSrc;
+            s.async = false;
+            if (typeof cb === 'function') s.onload = cb;
+            document.body.appendChild(s);
+        };
+
+        const bootChatbot = () => {
+            if (window.KrishiChatbotAssistant) {
+                if (typeof window.KrishiChatbotAssistant.init === 'function') {
+                    window.KrishiChatbotAssistant.init();
+                }
+                return;
+            }
+            loadScriptOnce('chatbotAssistant.js', 'assets/js/chatbotAssistant.js?v=20261214-chat2');
+        };
+
+        if (window.KrishiVoice) {
+            bootChatbot();
+        } else {
+            loadScriptOnce('krishiVoice.js', 'assets/js/krishiVoice.js?v=20261214-voice2', bootChatbot);
+        }
     }
 
     function updateFooterLanguage(newLang) {

@@ -1552,6 +1552,13 @@ function getAppLanguage() {
     if (saved && SUPPORTED_LANGUAGES.includes(saved)) {
         return saved;
     }
+    try {
+        const storedFarmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+        const profileLang = String(storedFarmer.preferred_language || storedFarmer.preferredLanguage || '').toLowerCase();
+        if (profileLang && SUPPORTED_LANGUAGES.includes(profileLang)) {
+            return profileLang;
+        }
+    } catch (_) {}
     return 'en';
 }
 

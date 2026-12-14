@@ -3526,12 +3526,15 @@
             if (mapSearch) mapSearch.placeholder = t('dash_map_search');
 
             // 3. Chatbot Initial Message
-            const chatBotFirst = document.querySelector('#chatBody .chat-bubble.bot');
+            const chatBotFirst = document.querySelector('#chatBody #chatGreetingBubble .chat-bot-text, #chatBody .chat-bubble.bot');
             if (chatBotFirst && (!chatBotFirst.dataset.userMessaged || chatBotFirst.dataset.userMessaged === 'false')) {
                 chatBotFirst.innerText = t('dash_chat_greeting');
             }
             const chatInput = document.getElementById('chatInput');
             if (chatInput) chatInput.placeholder = t('dash_chat_placeholder');
+            if (window.KrishiChatbotAssistant && typeof window.KrishiChatbotAssistant.refreshGreeting === 'function') {
+                window.KrishiChatbotAssistant.refreshGreeting();
+            }
 
             // 4. Weather stats labels
             const statLabels = {
@@ -6986,117 +6989,16 @@
 
         // (Canonical AI Crop Advisor handlers are bound earlier on #getCropAdviceBtn & #cropInput)
 
-        // AI Chatbot (supports dynamic language)
-        const chatFab = document.getElementById('chatFab');
-        const chatbotWidget = document.getElementById('chatbot-widget');
-        function setChatbotOpenState(isOpen) {
-            if (chatbotWidget) chatbotWidget.classList.toggle('active', Boolean(isOpen));
-            if (chatFab) {
-                chatFab.classList.toggle('chat-open-hidden', Boolean(isOpen));
-                chatFab.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-            }
-        }
-        chatFab?.addEventListener('click', () => setChatbotOpenState(true));
-        document.getElementById('closeChat')?.addEventListener('click', () => setChatbotOpenState(false));
-
-        let chatPending = false; // Prevent duplicate sends
-        const chatHistory = [];  // Rolling conversation history for context-aware follow-ups
-
-        function formatBotMessage(text) {
-            if (!text) return '';
-            // Convert markdown bold **text** to <strong>
-            let html = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            // Convert newlines to <br>
-            html = html.replace(/\n/g, '<br>');
-            return html;
-        }
-
-        async function handleChat() {
-            if (chatPending) return; // Block duplicate sends while request is in-flight
-            const chatInputEl = document.getElementById('chatInput');
-            const msg = chatInputEl.value.trim();
-            if (!msg) return;
-
-            chatPending = true;
-            const sendBtn = document.getElementById('sendChat');
-            if (sendBtn) sendBtn.disabled = true;
-            chatInputEl.disabled = true;
-
-            const chatBody = document.getElementById('chatBody');
-            // Escape user message to prevent XSS
-            chatBody.innerHTML += `<div class="chat-bubble user">${escapeHtml(msg)}</div>`;
-            chatHistory.push({ role: 'user', content: msg });
-            if (chatHistory.length > 8) chatHistory.splice(0, chatHistory.length - 8);
-            chatInputEl.value = '';
-            chatBody.scrollTop = chatBody.scrollHeight;
-
-            const typingId = 'typing-' + Date.now();
-            chatBody.innerHTML += `<div id="${typingId}" class="chat-bubble bot"><i class="fas fa-ellipsis-h fa-fade"></i></div>`;
-            chatBody.scrollTop = chatBody.scrollHeight;
-
-            const abortController = new AbortController();
-            const timeoutId = setTimeout(() => abortController.abort(), 12000); // 12s client timeout
-
-            try {
-                // Build location string from verified app state
-                const locParts = [currentCity, currentDistrict, currentState].filter(Boolean);
-                const locString = locParts.length > 0 ? `${locParts.join(', ')}, India` : 'India';
-
-                const res = await fetch(`${API_BASE_URL}/ai-advisory/chat`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    signal: abortController.signal,
-                    body: JSON.stringify({
-                        weatherData: lastWeatherData,
-                        message: msg,
-                        language: currentLang,
-                        location: locString,
-                        history: chatHistory.slice(-6)
-                    })
-                });
-                clearTimeout(timeoutId);
-
-                const typingEl = document.getElementById(typingId);
-                if (typingEl) typingEl.remove();
-
-                if (!res.ok) {
-                    const errData = await res.json().catch(() => ({}));
-                    const errMsg = errData.error || `Server error (${res.status}). Please try again.`;
-                    chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-triangle-exclamation"></i> ${escapeHtml(errMsg)}</div>`;
-                } else {
-                    const data = await res.json();
-                    const advice = data.advice;
-                    if (advice && advice.trim()) {
-                        chatHistory.push({ role: 'assistant', content: advice.trim() });
-                        chatBody.innerHTML += `<div class="chat-bubble bot">${formatBotMessage(advice)}</div>`;
-                    } else {
-                        chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #f59e0b;"><i class="fas fa-info-circle"></i> No response received. Please try rephrasing your question.</div>`;
-                    }
-                }
-                chatBody.scrollTop = chatBody.scrollHeight;
-            } catch (e) {
-                clearTimeout(timeoutId);
-                const typingEl = document.getElementById(typingId);
-                if (typingEl) typingEl.remove();
-                if (e.name === 'AbortError') {
-                    chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-clock"></i> Request timed out. Please try again.</div>`;
-                } else {
-                    chatBody.innerHTML += `<div class="chat-bubble bot" style="color: #ef4444;"><i class="fas fa-wifi"></i> Network error. Please check your connection and try again.</div>`;
-                }
-                chatBody.scrollTop = chatBody.scrollHeight;
-            } finally {
-                chatPending = false;
-                if (sendBtn) sendBtn.disabled = false;
-                chatInputEl.disabled = false;
-                chatInputEl.focus();
-            }
-        }
-
-        document.getElementById('sendChat')?.addEventListener('click', handleChat);
-        document.getElementById('chatInput')?.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleChat(); });
+        // Chatbot Assistant is initialized by frontend/assets/js/chatbotAssistant.js with voice, retry, and history support.
+        window.getKvChatContext = function () {
+            return {
+                city: typeof currentCity === 'string' ? currentCity : '',
+                district: typeof currentDistrict === 'string' ? currentDistrict : '',
+                state: typeof currentState === 'string' ? currentState : '',
+                weatherData: typeof lastWeatherData !== 'undefined' ? lastWeatherData : null
+            };
+        };
+        window.kvChatContext = window.getKvChatContext();
 
         // Theme pill UI sync (app.js handles the actual theme logic)
         const savedTheme = localStorage.getItem('theme') || 'light';
@@ -7990,7 +7892,8 @@ async function openFarmerSettingsModal(e) {
         </div>
     </div>
     
-    <script src="assets/js/krishiVoice.js?v=20261202-voice-v2"></script>
+    <script src="assets/js/krishiVoice.js?v=20261214-voice2"></script>
+    <script src="assets/js/chatbotAssistant.js?v=20261214-chat2"></script>
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
     <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>

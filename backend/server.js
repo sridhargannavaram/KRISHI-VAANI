@@ -260,6 +260,7 @@ const cronRoutes = require('./routes/cron');
 const configRoutes = require('./routes/config');
 const advisoryRoutes = require('./routes/advisory');
 const farmAccountsRoutes = require('./routes/farmAccounts');
+const cropDoctorRoutes = require('./routes/cropDoctor');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/advisory', advisoryRoutes);
@@ -268,6 +269,7 @@ app.use('/api/weather', weatherRoutes);
 app.use('/api/ai-advisory', aiRoutes);
 app.use('/api/news', newsRoutes);
 app.use('/api/farmer', farmerRoutes);
+app.use('/api/crop-alerts', cropDoctorRoutes);
 app.use('/api/crop-alerts', cropAlertRoutes);
 app.use('/alerts', cropAlertRoutes);
 app.use('/api/alerts', cropAlertRoutes);
