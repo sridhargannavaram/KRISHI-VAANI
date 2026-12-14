@@ -1163,17 +1163,29 @@ function formatWeatherCompact(weatherData, lang = 'en') {
     return parts.length > 0 ? parts.join(', ') : l.normal;
 }
 
+function containsCropTerm(textLower, term) {
+    if (!textLower || !term) return false;
+    const t = String(term).trim().toLowerCase();
+    if (!t) return false;
+    // Require word boundaries for ASCII/Latin terms so "prices" never matches "rice" or "program" -> "gram"
+    if (/^[a-z0-9\s-]+$/i.test(t)) {
+        const escaped = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+        return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:[^a-z0-9]|$)`, 'i').test(textLower);
+    }
+    return textLower.includes(t);
+}
+
 // Helper: Detect crop in user message
 function detectCropInText(text) {
     if (!text || typeof text !== 'string') return null;
     const lower = text.toLowerCase();
     if (Array.isArray(AGRONOMIC_CROP_DATABASE)) {
         for (const crop of AGRONOMIC_CROP_DATABASE) {
-            if (crop.id && lower.includes(crop.id.toLowerCase())) return crop;
-            if (crop.slug && lower.includes(crop.slug.toLowerCase())) return crop;
+            if (crop.id && containsCropTerm(lower, crop.id)) return crop;
+            if (crop.slug && containsCropTerm(lower, crop.slug)) return crop;
             if (crop.names) {
                 for (const n of Object.values(crop.names)) {
-                    if (n && lower.includes(n.toLowerCase())) return crop;
+                    if (n && containsCropTerm(lower, n)) return crop;
                 }
             }
         }
@@ -1208,7 +1220,7 @@ function detectCropInText(text) {
         coconut: { en: 'Coconut', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' }
     };
     for (const [syn, targetId] of Object.entries(synonyms)) {
-        if (lower.includes(syn)) {
+        if (containsCropTerm(lower, syn)) {
             if (Array.isArray(AGRONOMIC_CROP_DATABASE)) {
                 const found = AGRONOMIC_CROP_DATABASE.find(c => c.id === targetId || c.slug === targetId);
                 if (found) return found;
@@ -1293,9 +1305,10 @@ function resolveChatCropWithHistory(cleanMsg, history) {
     const directCrop = detectCropInText(cleanMsg);
     if (directCrop) return directCrop;
     if (!Array.isArray(history)) return null;
+    // Scan only farmer ('user') turns so assistant greeting/boilerplate words (e.g. "mandi prices") never trigger phantom crops
     for (let i = history.length - 1; i >= 0; i--) {
         const turn = history[i];
-        if (turn && typeof turn.content === 'string') {
+        if (turn && turn.role === 'user' && typeof turn.content === 'string') {
             const found = detectCropInText(turn.content);
             if (found) return found;
         }
@@ -1610,12 +1623,34 @@ router.post('/feedback', feedbackLimiter, requireFarmerAuth, async (req, res) =>
 
 // Intelligent, grounded agronomic fallback generator
 function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop, history = []) {
-    const directMsgCrop = detectCropInText(message);
-    const crop = directMsgCrop || matchedCrop;
+    const currentMsg = String(message || '').trim();
+    if (GREETING_ONLY_RE.test(currentMsg)) {
+        return getLocalizedChatGreeting(lang);
+    }
+
+    const directMsgCrop = detectCropInText(currentMsg);
     const compactWeather = formatWeatherCompact(weatherData, lang);
-    const histText = Array.isArray(history) ? history.map(h => h?.content || '').join(' ') : '';
-    // When user explicitly introduces a new crop in this message, do NOT bleed old crop's pest/topic history into it
-    const topicText = directMsgCrop ? (message || '') : `${message || ''} ${histText}`;
+    // Only consider farmer ('user') turns for follow-up context; never let assistant greeting/boilerplates dictate intent
+    const userHistoryText = Array.isArray(history)
+        ? history.filter(h => h && h.role === 'user' && typeof h.content === 'string').map(h => h.content).join(' ')
+        : '';
+
+    const PEST_RE = /(pest|insect|worm|borer|aphid|thrips|whitefly|mite|disease|fungus|blight|curl|wilt|rot|spot|yellow|ಕೀಟ|ಹುಳು|ರೋಗ|ಮಚ್ಚೆ|ಬೂದು|ಮುದುರು|ಹಳದಿ|తెగుల|తెగుళ్ల|పురుగు|దోమ|నల్లి|ఆకుముడత|పసుపు|కుళ్ళు|कीट|कीड़े|रोग|फफूंद|झुलसा|मरोड़|पीलापन|कीड|करपा|पर्णगुच्छ|चुरडा|मुरडा|अळी|सुरवंट|பூச்சி|நோய்|சுருட்டு|வாடல்|மஞ்சள்|கட்டுப்படுத்து|കീടം|രോഗം|ചുരുളൽ|നിയന്ത്രിക്ക)/i;
+    const NUTRIENT_WATER_RE = /(fertilizer|urea|dap|npk|potash|nitrogen|nutrient|deficiency|irrigat|drainage|water|ಗೊಬ್ಬರ|ಪೋಷಕಾಂಶ|ನೀರಾವರಿ|ನೀರು|ఎరువు|పోషక|నీటిపారుదల|నీరు|खाद|उर्वरक|सिंचाई|जल|निकासी|खत|सिंचन|उपाय|உரம்|நீர்ப்பாசனம்|വളം|ജലസേചനം)/i;
+    const NEEM_ORGANIC_RE = /(neem|organic|bio|ಬೇವಿನ|ಸಾವಯವ|ವೇಪ|వేప|సేంద్రీయ|నీమ్|नीम|जैविक|ಪಿಚಿಕಾರಿ|పిచికారీ|छिड़काव|कडुलिंब|வேம்பு|വേപ്പെണ്ണ)/i;
+    const WEATHER_RE = /(rain|weather|temperature|climate|wind|humidity|forecast|monsoon|spray|ಮಳೆ|ಹವಾಮಾನ|ತಾಪಮಾನ|ಗಾಳಿ|వర్షం|వాతావరణం|ఉష్ణోగ్రత|గాలి|बारिश|मौसम|तापमान|हवा|नमी|पाऊस|हवामान|மழை|வானிலை|மழ|കാലാവസ്ഥ)/i;
+
+    const msgIsNeem = NEEM_ORGANIC_RE.test(currentMsg);
+    const msgIsPest = PEST_RE.test(currentMsg);
+    const msgIsNutrientOrWater = NUTRIENT_WATER_RE.test(currentMsg);
+    const msgIsWeather = WEATHER_RE.test(currentMsg);
+
+    // Current user message intent takes priority over prior conversation turns
+    const isCurrentExplicitWeather = msgIsWeather && !msgIsPest && !msgIsNeem && !directMsgCrop;
+    const hasCurrentExplicitTopic = msgIsNeem || msgIsPest || msgIsNutrientOrWater || msgIsWeather || Boolean(directMsgCrop);
+    const topicText = directMsgCrop ? currentMsg : (hasCurrentExplicitTopic ? currentMsg : `${currentMsg} ${userHistoryText}`.trim());
+
+    const crop = directMsgCrop || (!isCurrentExplicitWeather ? matchedCrop : null);
 
     // 1. Mandi Price query fallback
     if (mandiData && mandiData.available) {
@@ -1644,9 +1679,9 @@ function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData,
     const cropIdLower = crop ? String(crop.id || crop.slug || '').toLowerCase() : '';
     const rawCropLabel = crop ? ((crop.names && crop.names[lang]) || (lang === 'mr' ? mrCropMap[cropIdLower] : '') || crop.names?.en || crop.id) : '';
     const cropLabel = lang !== 'en' ? rawCropLabel.replace(/\s*\([A-Za-z\s]+\)\s*$/, '').trim() : rawCropLabel;
-    const isNeemOrOrganicSpray = /(neem|organic|bio|ಬೇವಿನ|ಸಾವಯವ|ವೇಪ|వేప|సేంద్రీయ|నీమ్|नीम|जैविक|ಪಿಚಿಕಾರಿ|పిచికారీ|छिड़काव|कडुलिंब|வேம்பு|വേപ്പെണ്ണ)/i.test(message || '');
-    const isPestOrDisease = /(pest|insect|worm|borer|aphid|thrips|whitefly|mite|disease|fungus|blight|curl|wilt|rot|spot|yellow|ಕೀಟ|ಹುಳು|ರೋಗ|ಮಚ್ಚೆ|ಬೂದು|ಮುದುರು|ಹಳದಿ|తెగుల|తెగుళ్ల|పురుగు|దోమ|నల్లి|ఆకుముడత|పసుపు|కుళ్ళు|कीट|कीड़े|रोग|फफूंद|झुलसा|मरोड़|पीलापन|कीड|करपा|पर्णगुच्छ|चुरडा|मुरडा|अळी|सुरवंट|பூச்சி|நோய்|சுருட்டு|வாடல்|மஞ்சள்|கட்டுப்படுத்து|കീടം|രോഗം|ചുരുളൽ|നിയന്ത്രിക്ക)/i.test(topicText);
-    const isNutrientOrWater = /(fertilizer|urea|dap|npk|potash|nitrogen|nutrient|deficiency|irrigat|drainage|water|ಗೊಬ್ಬರ|ಪೋಷಕಾಂಶ|ನೀರಾವರಿ|ನೀರು|ఎరువు|పోషక|నీటిపారుదల|నీరు|खाद|उर्वरक|सिंचाई|जल|निकासी|खत|सिंचन|उपाय|உரம்|நீர்ப்பாசனம்|വളം|ജലസേചനം)/i.test(topicText);
+    const isNeemOrOrganicSpray = !isCurrentExplicitWeather && NEEM_ORGANIC_RE.test(currentMsg);
+    const isPestOrDisease = !isCurrentExplicitWeather && PEST_RE.test(topicText);
+    const isNutrientOrWater = !isCurrentExplicitWeather && NUTRIENT_WATER_RE.test(topicText);
 
     // 1b. Specific Neem Oil / Organic IPM Spray follow-up guidance
     if (isNeemOrOrganicSpray) {
@@ -1749,7 +1784,7 @@ function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData,
     }
 
     // 3. Weather-focused query fallback
-    if (/(rain|weather|temperature|spray|irrigation|ಮಳೆ|ಹವಾಮಾನ|వర్షం|వాతావరణం|बारिश|मौसम|पाऊस|हवामान|மழை|வானிலை|മഴ|കാലാവസ്ഥ)/i.test(message)) {
+    if (isCurrentExplicitWeather || WEATHER_RE.test(currentMsg)) {
         if (lang === 'kn') {
             return `ಕೃಷಿ AI ಹವಾಮಾನ ಸಲಹೆ:\n• ಪ್ರಸ್ತುತ ವಾತಾವರಣ: ${compactWeather}\n• ನೀರಾವರಿ: ಮಳೆಯ ಮುನ್ಸೂಚನೆ ಗಮನಿಸಿ ನೀರು ನಿರ್ವಹಣೆ ಮಾಡಿ.\n• ಸಿಂಪಡಣೆ: ಗಾಳಿಯ ವೇಗ ೧೫ ಕಿಮೀ/ಗಂಟೆಗಿಂತ ಹೆಚ್ಚಿದ್ದರೆ ಸಿಂಪಡಣೆ ಮುಂದೂಡಿ; ಔಷಧ ಮತ್ತು ಪ್ರಮಾಣವನ್ನು ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿ.`;
         }
