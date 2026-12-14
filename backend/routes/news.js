@@ -1,7 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const https = require('https');
+const crypto = require('crypto');
+const axios = require('axios');
 const { query } = require('../config/db');
+const {
+    TRANSLATION_CACHE_VERSION,
+    TRANSLATION_LANG_SPECS,
+    getProviderDiagnostics,
+    cleanNewsText,
+    annotateNativeArticle,
+    translateArticlesWithMetadata,
+    getCategoryLabel,
+    getTranslationUnavailableNotice
+} = require('../services/newsTranslationService');
 
 // In-memory cache for news: { [cacheKey]: { data: [...], timestamp: number } }
 const newsCache = new Map();
@@ -33,10 +45,22 @@ const NEWSDATA_FOREIGN_OR_NOISE_PATTERNS = [
     /\bhoney trap\b/i,
     /\bmurder\b/i,
     /\bassault\b/i,
+    /\bquote of the day\b/i,
+    /\bbirthday\b/i,
     /\bus farm bill\b/i,
+    /\bhouse passes farm bill\b/i,
+    /\bsenate faces pressure\b/i,
+    /\bu\.s\.?\s*(senate|congress|house)\b/i,
+    /\btoronto\b/i,
+    /\bcanada\b/i,
+    /\bbritish farmer\b/i,
+    /टोरंटो/i,
+    /कनाडा/i,
     /अमेरिकी किसानों/i,
     /भालू ने ग्रामीण/i
 ];
+
+const NEWS_TRANSLATABLE_LANGS = TRANSLATION_LANG_SPECS;
 
 // Targeted NewsAPI queries per category
 // General news: 5-day rolling window
@@ -310,8 +334,8 @@ function processArticles(rawArticles, reqCategory, searchQuery = '') {
     const maxAgeDays = (reqCategory === 'schemes') ? 30.0 : 5.0;
 
     for (const a of rawArticles) {
-        let title = decodeHtml(a.title || '');
-        let desc = decodeHtml(a.description || '');
+        let title = cleanNewsText(a.title || '');
+        let desc = cleanNewsText(a.description || '');
         const link = a.url || '';
         const sourceName = a.source?.name || 'Agri News';
         let urlToImage = a.urlToImage || '';
@@ -503,9 +527,9 @@ function processNewsDataResults(rawResults, targetLang) {
 
     for (const r of rawResults) {
         if (r?.duplicate === true) continue;
-        let title = decodeHtml(r.title || '');
+        let title = cleanNewsText(r.title || '');
         const rawDesc = r.meta_description || (r.content && !String(r.content).includes('ONLY AVAILABLE IN') ? r.content : '') || '';
-        const desc = decodeHtml(rawDesc);
+        const desc = cleanNewsText(rawDesc);
         const link = r.url || '';
         const sourceName = decodeHtml(r.source?.name || 'Agri News');
         const urlToImage = r.media?.image_url || '';
@@ -540,13 +564,49 @@ function processNewsDataResults(rawResults, targetLang) {
 }
 
 function filterNewsDataPoolForRequest(poolArticles, category, searchQuery, maxAgeDays) {
-    const rolling = filterActiveRollingWindow(poolArticles, maxAgeDays);
+    const rolling = filterActiveRollingWindow(poolArticles, maxAgeDays).filter(a => {
+        const text = `${a.title || ''} ${a.description || ''}`;
+        return !NEWSDATA_FOREIGN_OR_NOISE_PATTERNS.some(p => p.test(text));
+    });
     if (rolling.length === 0) return { articles: [], hasValidPool: false };
     let filtered = category === 'all' ? rolling : rolling.filter(a => a.category === category);
     if (searchQuery) {
         filtered = filtered.filter(a => `${a.title || ''} ${a.description || ''} ${a.source?.name || ''}`.toLowerCase().includes(searchQuery));
     }
     return { articles: filtered, hasValidPool: true };
+}
+
+async function localizeNewsApiResult(list, lang) {
+    const safeLang = String(lang || 'en').toLowerCase();
+    const spec = TRANSLATION_LANG_SPECS[safeLang];
+    if (!spec || !Array.isArray(list) || list.length === 0) {
+        return {
+            articles: Array.isArray(list) ? list.map(a => annotateNativeArticle(a, 'en')) : [],
+            translationStatus: 'not_needed',
+            translationNotice: null,
+            translationMeta: { cacheVersion: TRANSLATION_CACHE_VERSION, nativeCount: Array.isArray(list) ? list.length : 0, translatedCount: 0, unavailableCount: 0 }
+        };
+    }
+
+    const res = await translateArticlesWithMetadata(list, safeLang);
+    const status = res.unavailableCount === 0
+        ? 'complete'
+        : (res.translatedArticles.length > 0 ? 'partial' : 'unavailable');
+    return {
+        articles: res.translatedArticles,
+        translationStatus: status,
+        translationNotice: res.unavailableCount > 0
+            ? getTranslationUnavailableNotice(safeLang, res.translatedArticles.length > 0 ? 'partial' : 'full')
+            : null,
+        translationMeta: {
+            cacheVersion: TRANSLATION_CACHE_VERSION,
+            nativeCount: res.translatedArticles.filter(a => a.translationStatus === 'native').length,
+            translatedCount: res.translatedCount,
+            unavailableCount: res.unavailableCount,
+            failedItems: res.failedItems,
+            providerDiagnostics: getProviderDiagnostics()
+        }
+    };
 }
 
 async function acquireNewsDataLease(targetLang) {
@@ -613,29 +673,32 @@ async function readStaleNewsDataPool(targetLang, memCached) {
     return null;
 }
 
-async function handleNewsDataRequest(req, res) {
-    const category = (req.query.category || 'all').toLowerCase();
-    const searchQuery = (req.query.search || req.query.q || '').trim().toLowerCase();
-    const reqLang = (req.query.lang || 'en').toLowerCase();
-    const targetLang = NEWSDATA_SUPPORTED_LANGS.has(reqLang) ? reqLang : 'en';
-    const maxAgeDays = (category === 'schemes') ? 30.0 : 5.0;
+async function translateArticlesBatch(articles, targetLang) {
+    const { translatedArticles } = await translateArticlesWithMetadata(articles, targetLang);
+    return translatedArticles;
+}
 
-    if (!process.env.NEWSDATA_API_KEY) {
-        return res.status(503).json({
-            unavailable: true,
-            source: 'unavailable',
-            error: 'News service is temporarily unconfigured.',
-            articles: []
-        });
+function mergeLocalizedNewsPools(regionalArticles = [], nationalArticles = []) {
+    const merged = [];
+    const seenUrls = new Set();
+    const seenTitles = new Set();
+    const seenTokenSets = [];
+
+    for (const item of [...regionalArticles, ...nationalArticles]) {
+        if (!item || !item.title || !item.url) continue;
+        if (isDuplicate(item.title, item.url, seenTitles, seenUrls, seenTokenSets)) continue;
+        merged.push(item);
     }
 
+    merged.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    return merged;
+}
+
+async function resolveNewsDataPool(targetLang) {
     const poolCacheKey = `newsdata_pool_v1_${targetLang}`;
     const memCached = NEWSDATA_POOL_CACHE.get(targetLang);
-    if (memCached && (Date.now() - memCached.timestamp < NEWSDATA_POOL_TTL_MS)) {
-        const { articles, hasValidPool } = filterNewsDataPoolForRequest(memCached.data, category, searchQuery, maxAgeDays);
-        if (hasValidPool) {
-            return res.json({ articles, source: 'cache' });
-        }
+    if (memCached && (Date.now() - memCached.timestamp < NEWSDATA_POOL_TTL_MS) && Array.isArray(memCached.data) && memCached.data.length > 0) {
+        return { ok: true, pool: memCached.data, source: 'cache' };
     }
 
     try {
@@ -644,18 +707,14 @@ async function handleNewsDataRequest(req, res) {
             [poolCacheKey]
         );
         if (Array.isArray(dbFresh.rows[0]?.payload) && dbFresh.rows[0].payload.length > 0) {
-            const { articles, hasValidPool } = filterNewsDataPoolForRequest(dbFresh.rows[0].payload, category, searchQuery, maxAgeDays);
-            if (hasValidPool) {
-                NEWSDATA_POOL_CACHE.set(targetLang, { data: dbFresh.rows[0].payload, timestamp: Date.now() });
-                return res.json({ articles, source: 'db_cache' });
-            }
+            NEWSDATA_POOL_CACHE.set(targetLang, { data: dbFresh.rows[0].payload, timestamp: Date.now() });
+            return { ok: true, pool: dbFresh.rows[0].payload, source: 'db_cache' };
         }
     } catch (_) {}
 
     const runRefresh = async () => {
         const lease = await acquireNewsDataLease(targetLang);
         if (!lease.acquired) {
-            // Another Vercel instance is refreshing right now: wait briefly for shared DB pool
             for (let i = 0; i < 2; i++) {
                 await new Promise(ok => setTimeout(ok, 600));
                 try {
@@ -712,26 +771,174 @@ async function handleNewsDataRequest(req, res) {
         newsDataInFlight.set(targetLang, inFlightPromise);
     }
 
-    const result = await inFlightPromise;
-    if (!result.ok) {
+    return await inFlightPromise;
+}
+
+async function handleNewsDataRequest(req, res) {
+    const category = (req.query.category || 'all').toLowerCase();
+    const searchQuery = (req.query.search || req.query.q || '').trim().toLowerCase();
+    const reqLang = (req.query.lang || 'en').toLowerCase();
+    const maxAgeDays = (category === 'schemes') ? 30.0 : 5.0;
+
+    if (!process.env.NEWSDATA_API_KEY) {
         return res.status(503).json({
             unavailable: true,
             source: 'unavailable',
+            error: 'News service is temporarily unconfigured.',
+            articles: []
+        });
+    }
+
+    // Always resolve all-India national English pool (cached across all instances)
+    const nationalRes = await resolveNewsDataPool('en');
+
+    // For en or unknown language: serve national English pool directly
+    if (!NEWS_TRANSLATABLE_LANGS[reqLang]) {
+        if (!nationalRes.ok) {
+            return res.status(503).json({
+                unavailable: true,
+                source: 'unavailable',
+                error: 'Live agricultural news is currently unavailable.',
+                articles: []
+            });
+        }
+        const { articles, hasValidPool } = filterNewsDataPoolForRequest(nationalRes.pool, category, searchQuery, maxAgeDays);
+        if (!hasValidPool && (nationalRes.source === 'stale_cache' || nationalRes.source === 'stale_db_cache')) {
+            return res.status(503).json({
+                unavailable: true,
+                source: 'unavailable',
+                error: 'Live agricultural news is currently unavailable.',
+                articles: []
+            });
+        }
+        return res.json({
+            articles: articles.map(a => annotateNativeArticle(a, 'en')),
+            language: 'en',
+            translationStatus: 'not_needed',
+            translationMeta: {
+                cacheVersion: TRANSLATION_CACHE_VERSION,
+                nativeCount: articles.length,
+                translatedCount: 0,
+                unavailableCount: 0
+            },
+            source: nationalRes.source
+        });
+    }
+
+    // For te/kn/hi: also resolve native regional news pool; for ta/ml/mr: rely on translated all-India pool
+    const regionalRes = NEWSDATA_SUPPORTED_LANGS.has(reqLang)
+        ? await resolveNewsDataPool(reqLang)
+        : { ok: true, pool: [], source: 'translated_all_india' };
+
+    if (!nationalRes.ok && !regionalRes.ok) {
+        return res.status(503).json({
+            unavailable: true,
+            source: 'unavailable',
+            language: reqLang,
             error: 'Live agricultural news is currently unavailable.',
             articles: []
         });
     }
 
-    const { articles, hasValidPool } = filterNewsDataPoolForRequest(result.pool, category, searchQuery, maxAgeDays);
-    if (!hasValidPool && (result.source === 'stale_cache' || result.source === 'stale_db_cache')) {
+    const cleanNationalPool = (nationalRes.ok && Array.isArray(nationalRes.pool))
+        ? filterNewsDataPoolForRequest(nationalRes.pool, 'all', '', 30.0).articles
+        : [];
+    const regionalArticles = (regionalRes.ok && Array.isArray(regionalRes.pool))
+        ? filterNewsDataPoolForRequest(regionalRes.pool, 'all', '', 30.0).articles.map(a => annotateNativeArticle(a, reqLang))
+        : [];
+
+    const translationRes = cleanNationalPool.length > 0
+        ? await translateArticlesWithMetadata(cleanNationalPool, reqLang)
+        : { translatedArticles: [], failedItems: [], translatedCount: 0, unavailableCount: 0 };
+
+    // Strict integrity: NEVER fall back to English text inside a non-English language feed
+    const validTranslated = translationRes.translatedArticles.filter(
+        a => a && (a.translationStatus === 'translated' || a.translationStatus === 'native')
+    );
+
+    const combinedPool = mergeLocalizedNewsPools(regionalArticles, validTranslated);
+    const { articles, hasValidPool } = filterNewsDataPoolForRequest(combinedPool, category, searchQuery, maxAgeDays);
+    const primarySource = regionalRes.ok && regionalArticles.length > 0 ? regionalRes.source : nationalRes.source;
+
+    if (!hasValidPool && translationRes.unavailableCount > 0 && regionalArticles.length === 0) {
+        const msg = getTranslationUnavailableNotice(reqLang, 'full');
+        return res.status(200).json({
+            unavailable: true,
+            translationUnavailable: true,
+            source: 'unavailable',
+            language: reqLang,
+            translationStatus: 'unavailable',
+            translationNotice: msg,
+            error: msg,
+            translationMeta: {
+                cacheVersion: TRANSLATION_CACHE_VERSION,
+                nativeCount: 0,
+                translatedCount: 0,
+                unavailableCount: translationRes.unavailableCount,
+                failedItems: translationRes.failedItems
+            },
+            articles: []
+        });
+    }
+
+    if (!hasValidPool && (primarySource === 'stale_cache' || primarySource === 'stale_db_cache')) {
         return res.status(503).json({
             unavailable: true,
             source: 'unavailable',
+            language: reqLang,
             error: 'Live agricultural news is currently unavailable.',
             articles: []
         });
     }
-    return res.json({ articles, source: result.source });
+
+    const translationStatus = translationRes.unavailableCount === 0
+        ? 'complete'
+        : (combinedPool.length > 0 ? 'partial' : 'unavailable');
+    const translationNotice = translationRes.unavailableCount > 0
+        ? getTranslationUnavailableNotice(reqLang, combinedPool.length > 0 ? 'partial' : 'full')
+        : null;
+
+    return res.json({
+        articles: articles.map(a => ({ ...a, categoryLabel: a.categoryLabel || getCategoryLabel(a.category, reqLang) })),
+        language: reqLang,
+        translationStatus,
+        translationNotice,
+        translationMeta: {
+            cacheVersion: TRANSLATION_CACHE_VERSION,
+            nativeCount: regionalArticles.length,
+            translatedCount: translationRes.translatedCount,
+            unavailableCount: translationRes.unavailableCount,
+            failedItems: translationRes.failedItems,
+            providerDiagnostics: getProviderDiagnostics()
+        },
+        source: primarySource
+    });
+}
+
+async function sendLocalizedNewsApiResponse(res, list, lang, source) {
+    const localized = await localizeNewsApiResult(list, lang);
+    if (localized.articles.length === 0 && localized.translationMeta.unavailableCount > 0) {
+        const msg = localized.translationNotice || getTranslationUnavailableNotice(lang, 'full');
+        return res.status(200).json({
+            unavailable: true,
+            translationUnavailable: true,
+            source: 'unavailable',
+            language: lang,
+            translationStatus: 'unavailable',
+            translationNotice: msg,
+            error: msg,
+            translationMeta: localized.translationMeta,
+            articles: []
+        });
+    }
+    return res.json({
+        articles: localized.articles,
+        language: lang,
+        translationStatus: localized.translationStatus,
+        translationNotice: localized.translationNotice,
+        translationMeta: localized.translationMeta,
+        source
+    });
 }
 
 // GET /api/news
@@ -763,7 +970,7 @@ router.get('/', async (req, res) => {
         if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
             const rollingArticles = filterActiveRollingWindow(cached.data, maxAgeDays);
             if (rollingArticles.length > 0) {
-                return res.json({ articles: rollingArticles, source: 'cache' });
+                return await sendLocalizedNewsApiResponse(res, rollingArticles, lang, 'cache');
             }
         }
 
@@ -777,7 +984,7 @@ router.get('/', async (req, res) => {
                 const rollingDb = filterActiveRollingWindow(dbCacheRes.rows[0].payload, maxAgeDays);
                 if (rollingDb.length > 0) {
                     newsCache.set(cacheKey, { data: rollingDb, timestamp: Date.now() });
-                    return res.json({ articles: rollingDb, source: 'db_cache' });
+                    return await sendLocalizedNewsApiResponse(res, rollingDb, lang, 'db_cache');
                 }
             }
         } catch (_) {}
@@ -790,7 +997,7 @@ router.get('/', async (req, res) => {
             if (cached && Array.isArray(cached.data) && cached.data.length > 0) {
                 const rollingStale = filterActiveRollingWindow(cached.data, maxAgeDays);
                 if (rollingStale.length > 0) {
-                    return res.json({ articles: rollingStale, source: 'stale_cache' });
+                    return await sendLocalizedNewsApiResponse(res, rollingStale, lang, 'stale_cache');
                 }
             }
 
@@ -803,7 +1010,7 @@ router.get('/', async (req, res) => {
                     const rollingStaleDb = filterActiveRollingWindow(staleDbRes.rows[0].payload, maxAgeDays);
                     if (rollingStaleDb.length > 0) {
                         newsCache.set(cacheKey, { data: rollingStaleDb, timestamp: 0 });
-                        return res.json({ articles: rollingStaleDb, source: 'stale_db_cache' });
+                        return await sendLocalizedNewsApiResponse(res, rollingStaleDb, lang, 'stale_db_cache');
                     }
                 }
             } catch (_) {}
@@ -832,10 +1039,7 @@ router.get('/', async (req, res) => {
             ).catch(() => {});
         }
 
-        res.json({
-            articles,
-            source: 'newsapi.org'
-        });
+        return await sendLocalizedNewsApiResponse(res, articles, lang, 'newsapi.org');
     } catch (error) {
         console.error('Agri-News Error:', error.message);
         res.status(500).json({
