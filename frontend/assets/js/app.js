@@ -3139,7 +3139,8 @@ async function getMapTileLayer(mapInstance = null, options = {}) {
             if (window.location.search.includes('simulate_no_key=1') || options.simulateNoKey) {
                 _cachedMapConfig = { tileUrl: null, provider: 'none' };
             } else {
-                const res = await fetch('/api/config/map');
+                const base = (typeof API_BASE_URL === 'string' && API_BASE_URL) ? API_BASE_URL.replace(/\/$/, '') : '/api';
+                const res = await fetch(`${base}/config/map`);
                 if (res.ok) {
                     _cachedMapConfig = await res.json();
                 } else {
