@@ -101,7 +101,7 @@ async function main() {
     // ---------------------------------------------------------
     // Stub axios.post for OpenRouter calls only
     let openRouterCalls = 0;
-    let simulateSlowAi = true;
+    let mockMode = 'slow_succeeds'; // 'slow_succeeds' (3.8s), 'timeout_18s', 'fail_500', 'fast_ok'
     const origAxiosPost = axios.post;
     const origKey = process.env.OPENROUTER_API_KEY;
     process.env.OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || 'test-key-for-stubbed-fetch';
@@ -110,9 +110,14 @@ async function main() {
       const urlStr = String(url || '');
       if (urlStr.includes('openrouter.ai/api/v1/chat/completions')) {
         openRouterCalls += 1;
-        if (simulateSlowAi) {
+        if (mockMode === 'fail_500') {
+          const err = new Error('Simulated OpenRouter 500');
+          err.response = { status: 500 };
+          throw err;
+        }
+        if (mockMode === 'timeout_18s') {
           return await new Promise((resolve, reject) => {
-            const t = setTimeout(() => reject(new Error('late')), 8000);
+            const t = setTimeout(() => reject(new Error('late')), 18000);
             if (config.signal) {
               config.signal.addEventListener('abort', () => {
                 clearTimeout(t);
@@ -122,6 +127,9 @@ async function main() {
               }, { once: true });
             }
           });
+        }
+        if (mockMode === 'slow_succeeds') {
+          await sleep(3800);
         }
         const mockCrops = ['Ragi', 'Paddy', 'Maize', 'Groundnut', 'Tomato', 'Turmeric'].map((name, idx) => ({
           id: `c${idx + 1}`,
@@ -137,7 +145,7 @@ async function main() {
               message: {
                 content: JSON.stringify({
                   crops: mockCrops,
-                  summary: 'Fast AI seasonal advice for test.'
+                  summary: 'AI seasonal advice for test.'
                 })
               }
             }]
@@ -148,7 +156,95 @@ async function main() {
     };
 
     const uniqueDistrict = `PerfDist_${RUN_ID}`;
-    const tSlow0 = Date.now();
+
+    // 2A. Instant non-AI skipAi mode
+    openRouterCalls = 0;
+    const instantRes = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        district: uniqueDistrict,
+        state: 'Karnataka',
+        season: 'Kharif',
+        language: 'en',
+        skipAi: true
+      })
+    })).json();
+    assert.strictEqual(instantRes.source, 'non_ai_fallback');
+    assert.strictEqual(openRouterCalls, 0);
+
+    // 2B. Slow AI (3.8s < 15s limit) succeeds -> source:'ai' and gets cached!
+    mockMode = 'slow_succeeds';
+    openRouterCalls = 0;
+    const tSlowOk0 = Date.now();
+    const slowOkBody = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        district: `${uniqueDistrict}_slowok`,
+        state: 'Karnataka',
+        season: 'Kharif',
+        language: 'en',
+        weatherData: { temp: 28, humidity: 65, condition: 'Clear' }
+      })
+    })).json();
+    const slowOkMs = Date.now() - tSlowOk0;
+    assert.strictEqual(slowOkBody.source, 'ai');
+    assert.ok(slowOkMs >= 3500 && slowOkMs < 6000, `Expected slow 3.8s AI to succeed within 15s cutoff, took ${slowOkMs}ms`);
+    assert.strictEqual(openRouterCalls, 1);
+
+    // Repeat call hits cached AI answer immediately without calling OpenRouter again
+    const slowOkRepeat = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        district: `${uniqueDistrict}_slowok`,
+        state: 'Karnataka',
+        season: 'Kharif',
+        language: 'en',
+        weatherData: { temp: 28, humidity: 65, condition: 'Clear' }
+      })
+    })).json();
+    assert.strictEqual(slowOkRepeat._cached, true);
+    assert.strictEqual(slowOkRepeat.source, 'ai');
+    assert.strictEqual(openRouterCalls, 1);
+
+    // 2C. Failed AI returns non_ai_fallback AND must NOT be cached
+    mockMode = 'fail_500';
+    openRouterCalls = 0;
+    const failBody1 = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        district: `${uniqueDistrict}_fail`,
+        state: 'Karnataka',
+        season: 'Kharif',
+        language: 'en'
+      })
+    })).json();
+    assert.strictEqual(failBody1.source, 'non_ai_fallback');
+    assert.strictEqual(failBody1.aiFailed, true);
+    const callsAfterFail1 = openRouterCalls;
+    assert.ok(callsAfterFail1 >= 1);
+
+    // Calling again after failure must still try AI (proving failure wasn't cached)
+    const failBody2 = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        district: `${uniqueDistrict}_fail`,
+        state: 'Karnataka',
+        season: 'Kharif',
+        language: 'en'
+      })
+    })).json();
+    assert.strictEqual(failBody2.source, 'non_ai_fallback');
+    assert.ok(openRouterCalls > callsAfterFail1, 'Failed AI fallback must NOT be cached');
+
+    // 2D. Slow AI exceeding 15s hits backend 15s cutoff cleanly
+    mockMode = 'timeout_18s';
+    openRouterCalls = 0;
+    const tCutoff0 = Date.now();
     const slowSeasonal = await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -160,16 +256,16 @@ async function main() {
         weatherData: { temp: 28, humidity: 65, condition: 'Clear' }
       })
     });
-    const slowMs = Date.now() - tSlow0;
+    const slowMs = Date.now() - tCutoff0;
     assert.strictEqual(slowSeasonal.status, 200);
     const slowBody = await slowSeasonal.json();
     assert.strictEqual(slowBody.source, 'non_ai_fallback');
     assert.strictEqual(slowBody.aiTimedOut, true);
     assert.ok(Array.isArray(slowBody.crops) && slowBody.crops.length >= 6);
-    assert.ok(slowMs >= 2800 && slowMs < 4200, `Expected ~3000ms non-AI cutoff, got ${slowMs}ms`);
+    assert.ok(slowMs >= 14500 && slowMs < 17000, `Expected ~15000ms AI cutoff, got ${slowMs}ms`);
 
-    // Now test fast AI + cache key sensitivity (district, season, language, weather)
-    simulateSlowAi = false;
+    // 2E. Fast AI + cache key sensitivity (district, season, language, weather)
+    mockMode = 'fast_ok';
     openRouterCalls = 0;
 
     const basePayload = {
@@ -186,6 +282,7 @@ async function main() {
       body: JSON.stringify(basePayload)
     })).json();
     assert.ok(!c1._cached, 'First seasonal response should not be from cache');
+    assert.strictEqual(c1.source, 'ai');
     assert.strictEqual(openRouterCalls, 1);
 
     const c2 = await (await origFetch(`${baseUrl}/api/ai-advisory/seasonal`, {
@@ -223,7 +320,7 @@ async function main() {
     if (origKey === undefined) delete process.env.OPENROUTER_API_KEY;
     else process.env.OPENROUTER_API_KEY = origKey;
     axios.post = origAxiosPost;
-    console.log(`TEST 2 PASS: Seasonal AI timed out cleanly at ${slowMs}ms & 4-part cache verified (calls=${openRouterCalls})`);
+    console.log(`TEST 2 PASS: Slow 3.8s AI succeeded (${slowOkMs}ms), 15s cutoff (${slowMs}ms), failures uncached, 4-part cache verified`);
 
     // Clean up seasonal DB cache rows created for this test run
     await db.query(`DELETE FROM seasonal_cache WHERE key LIKE $1`, [`%${uniqueDistrict.toLowerCase()}%`]);
@@ -420,6 +517,120 @@ async function main() {
     await mPage.waitForFunction(() => typeof window.L !== 'undefined' && typeof window.L.map === 'function', { timeout: 15000 });
     await mPage.close();
     console.log('TEST 4 PASS: Zero eager Leaflet/Chart.js requests on initial load; demand loading confirmed');
+
+    // ---------------------------------------------------------
+    // 5. Dashboard 2-stage Seasonal Advice (Immediate Non-AI -> Slow AI / Failed AI / Language Switch)
+    // ---------------------------------------------------------
+    const sPage = await browser.newPage();
+    await sPage.setViewport({ width: 1280, height: 800 });
+    let seasonalBehavior = 'slow_ai'; // 'slow_ai' | 'fail_ai' | 'lang_te'
+    let seasonalHttpCalls = [];
+    await sPage.setRequestInterception(true);
+    sPage.on('request', (req) => {
+      const url = req.url();
+      if (url.includes('/api/ai-advisory/seasonal')) {
+        let reqBody = {};
+        try { reqBody = JSON.parse(req.postData() || '{}'); } catch (_) {}
+        seasonalHttpCalls.push({ lang: reqBody.language, mode: seasonalBehavior });
+        if (seasonalBehavior === 'fail_ai') {
+          setTimeout(() => {
+            req.respond({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'Simulated AI outage' }) }).catch(() => {});
+          }, 400);
+          return;
+        }
+        const delayMs = seasonalBehavior === 'slow_ai' ? 2000 : 500;
+        const aiCrops = reqBody.language === 'te'
+          ? ['Paddy', 'Maize', 'Chilli', 'Cotton', 'Groundnut', 'Turmeric'].map((n, idx) => ({ id: `ai-te-${idx}`, name: n, category: 'cereals', sowingWindow: 'Kharif', reason: `${n} తెలుగు AI` }))
+          : ['Paddy', 'Maize', 'Ragi', 'Onion', 'Okra', 'Groundnut'].map((n, idx) => ({ id: `ai-en-${idx}`, name: n, category: 'cereals', sowingWindow: 'Oct-Nov', reason: `${n} AI recommendation` }));
+        setTimeout(() => {
+          req.respond({
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              success: true,
+              source: 'ai',
+              summary: `AI summary for ${reqBody.language || 'en'}`,
+              crops: aiCrops
+            })
+          }).catch(() => {});
+        }, delayMs);
+        return;
+      }
+      req.continue();
+    });
+
+    await sPage.goto(`${baseUrl}/login.html`, { waitUntil: 'domcontentloaded' });
+    await sPage.evaluate((t, f) => {
+      localStorage.clear();
+      localStorage.setItem('token', t);
+      localStorage.setItem('farmer', JSON.stringify(f));
+      localStorage.setItem('krishiLang', 'en');
+    }, token, farmer);
+
+    // Case 5A: Slow AI — Non-AI crops + "Getting AI advice..." appear immediately, replaced when AI arrives
+    seasonalBehavior = 'slow_ai';
+    await sPage.goto(`${baseUrl}/dashboard.html`, { waitUntil: 'domcontentloaded' });
+    await sPage.waitForFunction(() => document.querySelectorAll('#seasonalCropBox .seasonal-card').length >= 4, { timeout: 6000 });
+    const immediateState = await sPage.evaluate(() => ({
+      badgeText: document.getElementById('seasonalAiStatusBadge')?.textContent?.trim() || '',
+      firstCardText: document.querySelector('#seasonalCropBox .seasonal-card')?.textContent || '',
+      boxText: document.getElementById('seasonalCropBox')?.textContent || ''
+    }));
+    assert.ok(immediateState.badgeText.includes('Getting AI advice...'), `Expected "Getting AI advice..." immediately, got: "${immediateState.badgeText}"`);
+    assert.ok(immediateState.boxText.includes('Wheat') || immediateState.boxText.includes('Barley'), 'Immediate non-AI fallback crops must render right away');
+
+    // Wait for slow AI (2.0s) to replace non-AI advice
+    await sPage.waitForFunction(() => !document.getElementById('seasonalAiStatusBadge') && (document.getElementById('seasonalCropBox')?.textContent || '').includes('Ragi'), { timeout: 8000 });
+    const cachedEnCount = await sPage.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('krishi_seasonal_ai_v2_') && k.includes('_en_')).length);
+    assert.strictEqual(cachedEnCount, 1, 'Successful English AI seasonal advice must be cached in localStorage');
+
+    // Case 5B: Language switch (en -> te -> en after telemetry weather settles)
+    await sPage.waitForFunction(() => typeof lastWeatherData !== 'undefined' && lastWeatherData !== null, { timeout: 3000 }).catch(() => {});
+    await sPage.evaluate(() => window.fetchSeasonalCrops(false));
+    await sPage.waitForFunction(() => !document.getElementById('seasonalAiStatusBadge'), { timeout: 5000 });
+    seasonalBehavior = 'lang_te';
+    await sPage.evaluate(() => {
+      if (typeof window.setAppLanguage === 'function') window.setAppLanguage('te');
+      else window.dispatchEvent(new CustomEvent('krishi:languageChanged', { detail: { language: 'te' } }));
+    });
+    await sPage.waitForFunction(() => Boolean(document.getElementById('seasonalAiStatusBadge')), { timeout: 3000 });
+    const teImmediate = await sPage.evaluate(() => ({
+      badge: document.getElementById('seasonalAiStatusBadge')?.textContent?.trim() || '',
+      boxText: document.getElementById('seasonalCropBox')?.textContent || ''
+    }));
+    assert.ok(teImmediate.badge.includes('AI సలహా తీసుకుంటోంది'), `Expected Telugu Getting AI label, got: "${teImmediate.badge}"`);
+    assert.ok(teImmediate.boxText.includes('గోధుమలు') || teImmediate.boxText.includes('Wheat'), 'Telugu localized fallback should render immediately on switch');
+
+    await sPage.waitForFunction(() => !document.getElementById('seasonalAiStatusBadge') && Array.isArray(window.lastSeasonalServerCrops) && window.lastSeasonalServerCrops.some(c => c.id === 'ai-te-0') && document.querySelectorAll('#seasonalCropBox .seasonal-card').length >= 4, { timeout: 6000 });
+
+    // Switch back to English: must serve cached English AI with ZERO extra /seasonal HTTP call
+    const callsBeforeSwitchBack = seasonalHttpCalls.length;
+    await sPage.evaluate(() => {
+      if (typeof window.setAppLanguage === 'function') window.setAppLanguage('en');
+    });
+    await sleep(300);
+    assert.strictEqual(seasonalHttpCalls.length, callsBeforeSwitchBack, 'Switching back to cached AI language must make 0 extra API calls');
+    const enRestoredText = await sPage.evaluate(() => document.getElementById('seasonalCropBox')?.textContent || '');
+    assert.ok(enRestoredText.includes('Ragi'), 'Switching back to en must restore cached AI crops');
+
+    // Case 5C: Failed AI (HTTP 500) keeps non-AI advice, clears badge, and does NOT cache failure
+    seasonalBehavior = 'fail_ai';
+    await sPage.evaluate(() => {
+      Object.keys(localStorage).forEach((k) => { if (k.startsWith('krishi_seasonal_ai_v2_')) localStorage.removeItem(k); });
+      window.fetchSeasonalCrops(true);
+    });
+    await sPage.waitForFunction(() => Boolean(document.getElementById('seasonalAiStatusBadge')), { timeout: 3000 });
+    await sPage.waitForFunction(() => !document.getElementById('seasonalAiStatusBadge'), { timeout: 6000 });
+    const postFailState = await sPage.evaluate(() => ({
+      cardCount: document.querySelectorAll('#seasonalCropBox .seasonal-card').length,
+      boxText: document.getElementById('seasonalCropBox')?.textContent || '',
+      cachedKeys: Object.keys(localStorage).filter((k) => k.startsWith('krishi_seasonal_ai_v2_'))
+    }));
+    assert.ok(postFailState.cardCount >= 4 && (postFailState.boxText.includes('Wheat') || postFailState.boxText.includes('Barley')), 'Failed AI must keep non-AI crops visible');
+    assert.strictEqual(postFailState.cachedKeys.length, 0, 'Failed AI must NOT write anything to AI seasonal cache');
+
+    await sPage.close();
+    console.log('TEST 5 PASS: 2-stage Seasonal advice verified (immediate non-AI + "Getting AI advice...", slow AI replacement, failed AI retention & uncached, language switch)');
 
   } finally {
     global.fetch = origFetch;

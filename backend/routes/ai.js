@@ -739,7 +739,8 @@ const ALLOWED_SEASONAL_CATEGORIES = new Set(['cereals', 'pulses', 'vegetables', 
 
 // Extract and validate structured JSON response
 function validateAndCleanStructuredResponse(rawText, fallbackObj) {
-    if (!rawText || typeof rawText !== 'string') return fallbackObj;
+    const asFallback = () => ({ ...(fallbackObj || {}), usedFallback: true });
+    if (!rawText || typeof rawText !== 'string') return asFallback();
 
     let jsonStr = rawText
         .replace(/```(?:json)?/gi, '')
@@ -749,7 +750,7 @@ function validateAndCleanStructuredResponse(rawText, fallbackObj) {
     const firstBrace = jsonStr.indexOf('{');
     const lastBrace = jsonStr.lastIndexOf('}');
     if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-        return fallbackObj;
+        return asFallback();
     }
 
     jsonStr = jsonStr.slice(firstBrace, lastBrace + 1);
@@ -758,10 +759,10 @@ function validateAndCleanStructuredResponse(rawText, fallbackObj) {
     try {
         parsed = JSON.parse(jsonStr);
     } catch (e) {
-        return fallbackObj;
+        return asFallback();
     }
 
-    if (!parsed || typeof parsed !== 'object') return fallbackObj;
+    if (!parsed || typeof parsed !== 'object') return asFallback();
 
     // Validate summary: max 200 chars
     let summary = typeof parsed.summary === 'string' ? parsed.summary.trim() : '';
@@ -769,7 +770,7 @@ function validateAndCleanStructuredResponse(rawText, fallbackObj) {
     if (!summary) summary = fallbackObj.summary;
 
     // Validate crops: array of 6 to 10 crops
-    if (!Array.isArray(parsed.crops)) return fallbackObj;
+    if (!Array.isArray(parsed.crops)) return asFallback();
 
     const validCrops = [];
     parsed.crops.forEach((crop, idx) => {
@@ -800,12 +801,13 @@ function validateAndCleanStructuredResponse(rawText, fallbackObj) {
     });
 
     if (validCrops.length < 6) {
-        return fallbackObj;
+        return asFallback();
     }
 
     return {
         summary,
-        crops: validCrops.slice(0, 10)
+        crops: validCrops.slice(0, 10),
+        usedFallback: false
     };
 }
 
@@ -865,7 +867,7 @@ function setSeasonalMemCache(key, payload) {
 
 router.post('/seasonal', async (req, res) => {
     try {
-        const { weatherData, location, state, district, language, season } = req.body || {};
+        const { weatherData, location, state, district, language, season, mode, skipAi } = req.body || {};
         const safeDistrict = sanitizePromptField(district);
         const safeState = sanitizePromptField(state);
         const safeLocation = sanitizePromptField(location);
@@ -896,7 +898,7 @@ router.post('/seasonal', async (req, res) => {
 
         // 1. Check fast in-memory cache first, then database 12-hour cache. Cache hits bypass rate limiter completely.
         const cachedPayload = getSeasonalMemCache(seasonalCacheKey) || await getSeasonalDbCache(seasonalCacheKey);
-        if (cachedPayload && cachedPayload.crops && cachedPayload.crops.length >= 6) {
+        if (cachedPayload && cachedPayload.crops && cachedPayload.crops.length >= 6 && cachedPayload.source !== 'non_ai_fallback') {
             setSeasonalMemCache(seasonalCacheKey, cachedPayload);
             const clientKey = req.ip.includes(':') ? '::/56' : req.ip;
             const info = await aiLimiter.getKey(clientKey).catch(() => null);
@@ -908,12 +910,25 @@ router.post('/seasonal', async (req, res) => {
                 summary: cachedPayload.summary,
                 crops: cachedPayload.crops,
                 recommendation: cachedPayload.summary,
+                source: cachedPayload.source || 'ai',
                 _cached: true,
                 _cacheTTL: '12h'
             });
         }
 
-        // 2. Cache miss: evaluate via aiLimiter with strict 3-second AI cutoff
+        // Fast instant non-AI path when caller explicitly requests non-AI advice first
+        if (skipAi === true || mode === 'fallback') {
+            const instantFallback = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
+            return res.json({
+                success: true,
+                summary: instantFallback.summary,
+                crops: instantFallback.crops,
+                recommendation: instantFallback.summary,
+                source: 'non_ai_fallback'
+            });
+        }
+
+        // 2. Cache miss: evaluate via aiLimiter allowing up to 15 seconds for AI
         aiLimiter(req, res, async () => {
             const fallbackData = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
             try {
@@ -947,7 +962,7 @@ Schema:
 
                 if (apiKey) {
                     const aiController = new AbortController();
-                    const AI_CUTOFF_MS = 3000;
+                    const AI_CUTOFF_MS = 15000;
 
                     const fetchAiPromise = (async () => {
                         const modelsToTry = [
@@ -1001,26 +1016,42 @@ Schema:
                         crops: fallbackData.crops,
                         recommendation: fallbackData.summary,
                         source: 'non_ai_fallback',
-                        aiTimedOut: aiOutcome.status === 'timeout'
+                        aiTimedOut: aiOutcome.status === 'timeout',
+                        aiFailed: true
                     });
                 }
 
                 // Extract, validate, and clean structured JSON
                 const validated = validateAndCleanStructuredResponse(aiOutcome.raw, fallbackData);
 
-                const resultPayload = {
-                    success: true,
+                if (validated.usedFallback) {
+                    return res.json({
+                        success: true,
+                        summary: fallbackData.summary,
+                        crops: fallbackData.crops,
+                        recommendation: fallbackData.summary,
+                        source: 'non_ai_fallback',
+                        aiFailed: true
+                    });
+                }
+
+                const aiPayload = {
                     summary: validated.summary,
                     crops: validated.crops,
-                    recommendation: validated.summary,
-                    source: validated.usedFallback ? 'non_ai_fallback' : 'ai'
+                    source: 'ai'
                 };
 
-                // Cache validated response in memory & PostgreSQL seasonal_cache
-                setSeasonalMemCache(seasonalCacheKey, validated);
-                await setSeasonalDbCache(seasonalCacheKey, validated);
+                // Cache ONLY genuine successful AI answers in memory & PostgreSQL seasonal_cache
+                setSeasonalMemCache(seasonalCacheKey, aiPayload);
+                await setSeasonalDbCache(seasonalCacheKey, aiPayload);
 
-                res.json(resultPayload);
+                res.json({
+                    success: true,
+                    summary: aiPayload.summary,
+                    crops: aiPayload.crops,
+                    recommendation: aiPayload.summary,
+                    source: 'ai'
+                });
             } catch (innerErr) {
                 console.error('Seasonal AI Execution Error:', innerErr);
                 res.json({

@@ -6693,6 +6693,7 @@
                                     <i class="fas fa-leaf seasonal-leaf-icon"></i>
                                     <h3 class="seasonal-title-text">${escapeHtml(i18n.seasonal_crops_title || 'Seasonal Crops')}</h3>
                                     <span class="badge-auto-pill">AUTO</span>
+                                    ${window._seasonalAiStatus === 'loading' ? `<span id="seasonalAiStatusBadge" role="status" aria-live="polite" style="display:inline-flex;align-items:center;gap:0.35rem;font-size:0.75rem;font-weight:600;color:var(--primary,#16a34a);background:rgba(22,163,74,0.12);border:1px solid rgba(22,163,74,0.28);padding:0.16rem 0.55rem;border-radius:999px;"><i class="fas fa-spinner fa-spin" style="font-size:0.68rem;"></i> ${escapeHtml(getSeasonalAiStatusLabel(lang))}</span>` : ''}
                                 </div>
                                 <div class="seasonal-loc-line">
                                     <i class="fas fa-location-dot"></i>
@@ -6768,16 +6769,83 @@
         }
 
         
-        // Instant In-Memory Zero-Network Re-renderer on Language Switch
+        const SEASONAL_AI_LOADING_I18N = {
+            en: 'Getting AI advice...',
+            hi: 'AI सलाह ली जा रही है...',
+            kn: 'AI ಸಲಹೆ ಪಡೆಯಲಾಗುತ್ತಿದೆ...',
+            te: 'AI సలహా తీసుకుంటోంది...',
+            ta: 'AI ஆலோசனை பெறப்படுகிறது...',
+            ml: 'AI ഉപദേശം ലഭ്യമാക്കുന്നു...',
+            mr: 'AI सल्ला मिळवत आहे...'
+        };
+
+        function getSeasonalAiStatusLabel(lang) {
+            return SEASONAL_AI_LOADING_I18N[lang] || SEASONAL_AI_LOADING_I18N.en;
+        }
+
+        function getSeasonalContextInfo(targetLang) {
+            const lang = (targetLang || (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en')) || 'en').toLowerCase().trim().slice(0, 10);
+            const monthNum = new Date().getMonth();
+            let seasonName = 'Kharif';
+            if (monthNum >= 9 || monthNum <= 1) seasonName = 'Rabi';
+            else if (monthNum >= 2 && monthNum <= 4) seasonName = 'Zaid';
+
+            const distKey = String(currentDistrict || currentCity || 'default').toLowerCase().replace(/[^a-z0-9_-]/g, '_') || 'default';
+            const stateKey = String(currentState || 'default').toLowerCase().replace(/[^a-z0-9_-]/g, '_') || 'default';
+            const wx = (typeof lastWeatherData !== 'undefined' && lastWeatherData) ? lastWeatherData : null;
+            const tempRaw = wx?.main?.temp ?? wx?.temp;
+            const humRaw = wx?.main?.humidity ?? wx?.humidity;
+            const temp = tempRaw != null && !isNaN(Number(tempRaw)) ? Math.round(Number(tempRaw)) : 28;
+            const humidity = humRaw != null && !isNaN(Number(humRaw)) ? Math.round(Number(humRaw)) : 65;
+            const tempBucket = Math.round(temp / 5) * 5;
+            const humBucket = Math.round(humidity / 15) * 15;
+            const wxCond = String(wx?.weather?.[0]?.main || wx?.weatherMain || wx?.condition || 'normal')
+                .toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 24) || 'normal';
+
+            return {
+                lang,
+                seasonName,
+                aiCacheKey: `krishi_seasonal_ai_v2_${distKey}_${stateKey}_${seasonName.toLowerCase()}_${lang}_t${tempBucket}_h${humBucket}_${wxCond}`,
+                wx
+            };
+        }
+
+        function readCachedAiSeasonal(aiCacheKey) {
+            try {
+                const raw = localStorage.getItem(aiCacheKey);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && parsed.source === 'ai' && Array.isArray(parsed.crops) && parsed.crops.length >= 6) {
+                    if (parsed.ts && (Date.now() - parsed.ts) > 12 * 60 * 60 * 1000) {
+                        localStorage.removeItem(aiCacheKey);
+                        return null;
+                    }
+                    return parsed;
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function getClientSeasonalFallback() {
+            try {
+                if (typeof CLIENT_SEASONAL_FALLBACK !== 'undefined') return CLIENT_SEASONAL_FALLBACK;
+            } catch (e) {}
+            return window.CLIENT_SEASONAL_FALLBACK || [];
+        }
+
+        // Instant Re-renderer on Language Switch: renders current/non-AI immediately, then loads AI for new language if not cached
         function reRenderSeasonalCropsCurrentLanguage(targetLang) {
+            if (!window._seasonalBootstrapped) return;
             const box = document.getElementById('seasonalCropBox');
             if (!box) return;
-            let fallback = null;
-            try {
-                if (typeof CLIENT_SEASONAL_FALLBACK !== 'undefined') fallback = CLIENT_SEASONAL_FALLBACK;
-            } catch(e) {}
-            if (!fallback && window.CLIENT_SEASONAL_FALLBACK) fallback = window.CLIENT_SEASONAL_FALLBACK;
-            const crops = window.lastSeasonalServerCrops || fallback;
+            const ctx = getSeasonalContextInfo(targetLang);
+            if (window._seasonalActiveKey !== ctx.aiCacheKey) {
+                if (typeof fetchSeasonalCrops === 'function') {
+                    fetchSeasonalCrops(false, ctx.lang);
+                    return;
+                }
+            }
+            const crops = window.lastSeasonalServerCrops || getClientSeasonalFallback();
             const rawRec = window.lastSeasonalRecommendationRaw || '';
             if (crops && crops.length > 0 && typeof renderSeasonalCropsUI === 'function') {
                 box.innerHTML = renderSeasonalCropsUI(rawRec, crops);
@@ -6785,126 +6853,92 @@
         }
         window.reRenderSeasonalCropsCurrentLanguage = reRenderSeasonalCropsCurrentLanguage;
 
-        async function fetchSeasonalCrops(force = false) {
+        async function fetchSeasonalCrops(force = false, overrideLang = null) {
             const box = document.getElementById('seasonalCropBox');
             if (!box) return;
-            const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const i18n = CROP_MODAL_I18N[lang] || CROP_MODAL_I18N['en'];
 
-            const currentDist = currentDistrict || currentCity || 'default';
-            const currentMonth = new Date().getMonth();
-            const neutralCacheKey = `krishi_seasonal_neutral_${currentDist}_${currentMonth}`;
+            const ctx = getSeasonalContextInfo(overrideLang);
+            const { lang, seasonName, aiCacheKey, wx } = ctx;
 
-            // Refresh button clears cache and refetches
+            // Deduplicate concurrent/repeated calls for the same context + language when not forced
+            if (!force && window._seasonalActiveKey === aiCacheKey && (window._seasonalAiStatus === 'loading' || window._seasonalAiStatus === 'ready' || window._seasonalAiStatus === 'cached')) {
+                const currentCrops = window.lastSeasonalServerCrops || getClientSeasonalFallback();
+                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw || '', currentCrops);
+                return;
+            }
+
+            if (window._seasonalAiAbortController) {
+                try { window._seasonalAiAbortController.abort(); } catch (e) {}
+                window._seasonalAiAbortController = null;
+            }
+
             if (force) {
                 try {
-                    localStorage.removeItem(neutralCacheKey);
-                    localStorage.removeItem(`${neutralCacheKey}_rec`);
-                    localStorage.removeItem('krishi_seasonal_rec_' + lang);
-                    localStorage.removeItem('krishi_seasonal_crops_' + lang);
-                } catch(e) {}
+                    localStorage.removeItem(aiCacheKey);
+                } catch (e) {}
                 delete window.lastSeasonalRecommendationRaw;
                 delete window.lastSeasonalServerCrops;
+            } else {
+                const cachedAi = readCachedAiSeasonal(aiCacheKey);
+                if (cachedAi) {
+                    window._seasonalActiveKey = aiCacheKey;
+                    window._seasonalAiStatus = 'cached';
+                    window.lastSeasonalRecommendationRaw = cachedAi.summary || '';
+                    window.lastSeasonalServerCrops = cachedAi.crops;
+                    box.innerHTML = renderSeasonalCropsUI(cachedAi.summary || '', cachedAi.crops);
+                    return;
+                }
             }
 
-            // Instant In-Memory Re-render (0 network calls on language switch)
-            if (window.lastSeasonalServerCrops && window.lastSeasonalServerCrops.length > 0 && !force) {
-                box.innerHTML = renderSeasonalCropsUI(window.lastSeasonalRecommendationRaw, window.lastSeasonalServerCrops);
-                return;
-            }
+            // Stage 1: Show non-AI advice immediately (no skeleton wait) + "Getting AI advice..." message
+            const fallbackCrops = getClientSeasonalFallback();
+            const reqSeq = (window._seasonalFetchSeq = (window._seasonalFetchSeq || 0) + 1);
+            window._seasonalActiveKey = aiCacheKey;
+            window._seasonalAiStatus = 'loading';
+            const initialSummary = 'Seasonal crop recommendations';
+            window.lastSeasonalRecommendationRaw = initialSummary;
+            window.lastSeasonalServerCrops = fallbackCrops;
+            box.innerHTML = renderSeasonalCropsUI(initialSummary, fallbackCrops);
 
-            let cachedCrops = null;
-            let cachedRec = null;
-            try {
-                cachedCrops = JSON.parse(localStorage.getItem(neutralCacheKey));
-                cachedRec = localStorage.getItem(`${neutralCacheKey}_rec`);
-            } catch(e) {}
-
-            // Instant Neutral Cache-First Render
-            if (cachedCrops && cachedCrops.length > 0 && !force) {
-                window.lastSeasonalRecommendationRaw = cachedRec;
-                window.lastSeasonalServerCrops = cachedCrops;
-                box.innerHTML = renderSeasonalCropsUI(cachedRec, cachedCrops);
-                return;
-            }
-
-            // Item 5b: Show loading skeleton while waiting
-            const skeletonCards = Array.from({ length: 6 }).map(() => `
-                <div class="seasonal-skeleton-card">
-                    <div class="seasonal-skeleton-shimmer" style="height: 110px; border-radius: 10px; background: rgba(255,255,255,0.06);"></div>
-                    <div class="seasonal-skeleton-shimmer" style="height: 18px; width: 65%; border-radius: 4px; background: rgba(255,255,255,0.06);"></div>
-                    <div class="seasonal-skeleton-shimmer" style="height: 14px; width: 40%; border-radius: 4px; background: rgba(255,255,255,0.06);"></div>
-                    <div class="seasonal-skeleton-shimmer" style="height: 22px; width: 50%; border-radius: 12px; background: rgba(255,255,255,0.06); margin-top: auto;"></div>
-                </div>
-            `).join('');
-
-            box.innerHTML = `
-                <div class="seasonal-section-container" id="seasonalContainerLayout" aria-busy="true">
-                    <div class="seasonal-main-box">
-                        <div class="seasonal-header-row">
-                            <div class="seasonal-title-wrap">
-                                <div class="seasonal-title-line">
-                                    <i class="fas fa-leaf seasonal-leaf-icon"></i>
-                                    <h3 class="seasonal-title-text">${escapeHtml(i18n.seasonal_crops_title || 'Seasonal Crops')}</h3>
-                                </div>
-                                <div class="seasonal-subtitle-text">${escapeHtml(i18n.seasonal_crops_subtitle || 'Recommendations based on weather, season & soil conditions')}</div>
-                            </div>
-                        </div>
-                        <div class="seasonal-cards-grid" style="margin-top: 1rem;">
-                            ${skeletonCards}
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            const renderFallback = (fallbackServerData = null) => {
-                const cropsToUse = (fallbackServerData && Array.isArray(fallbackServerData.crops) && fallbackServerData.crops.length >= 6)
-                    ? fallbackServerData.crops
-                    : CLIENT_SEASONAL_FALLBACK;
-                const summaryToUse = (fallbackServerData && (fallbackServerData.summary || fallbackServerData.recommendation))
-                    ? (fallbackServerData.summary || fallbackServerData.recommendation)
-                    : 'Seasonal crop recommendations';
-                window.lastSeasonalRecommendationRaw = summaryToUse;
-                window.lastSeasonalServerCrops = cropsToUse;
-                try {
-                    localStorage.setItem(neutralCacheKey, JSON.stringify(cropsToUse));
-                    if (summaryToUse) localStorage.setItem(`${neutralCacheKey}_rec`, summaryToUse);
-                    localStorage.setItem('krishi_seasonal_rec_' + lang, summaryToUse);
-                    localStorage.setItem('krishi_seasonal_crops_' + lang, JSON.stringify(cropsToUse));
-                } catch(e) {}
-                box.innerHTML = renderSeasonalCropsUI(summaryToUse, cropsToUse);
+            // Stage 2: Load AI advice separately in background (allowing up to 15 seconds)
+            const clearAiLoadingKeepNonAi = () => {
+                if (reqSeq !== window._seasonalFetchSeq) return;
+                window._seasonalAiStatus = 'fallback';
+                const badge = document.getElementById('seasonalAiStatusBadge');
+                if (badge) badge.remove();
             };
 
             try {
                 const locParts = [currentDistrict || currentCity, currentState].filter(Boolean);
                 const locString = locParts.length > 0 ? `${locParts.join(', ')}, India` : (currentState ? `${currentState}, India` : 'Karnataka, India');
 
-                // Item 5a: Raise AbortController timeout from 6000 to 20000 ms
                 const controller = new AbortController();
-                const timeoutId = setTimeout(() => controller.abort(), 20000);
+                window._seasonalAiAbortController = controller;
+                const timeoutId = setTimeout(() => {
+                    try { controller.abort(); } catch (e) {}
+                }, 15000);
 
                 const res = await fetch(`${API_BASE_URL}/ai-advisory/seasonal`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     signal: controller.signal,
                     body: JSON.stringify({
-                        weatherData: lastWeatherData,
+                        weatherData: wx,
                         location: locString,
                         state: currentState || '',
                         district: currentDistrict || currentCity || '',
+                        season: seasonName,
                         language: lang
                     })
                 });
                 clearTimeout(timeoutId);
+                if (window._seasonalAiAbortController === controller) {
+                    window._seasonalAiAbortController = null;
+                }
+                if (reqSeq !== window._seasonalFetchSeq) return;
 
-                // Handle HTTP error responses (e.g. 429, 500)
                 if (!res.ok) {
-                    let errBody = null;
-                    try {
-                        const errText = await res.text();
-                        errBody = errText ? JSON.parse(errText) : null;
-                    } catch(e) {}
-                    renderFallback(errBody);
+                    clearAiLoadingKeepNonAi();
                     return;
                 }
 
@@ -6912,32 +6946,37 @@
                 try {
                     const text = await res.text();
                     data = text ? JSON.parse(text) : null;
-                } catch(parseErr) {
+                } catch (parseErr) {
                     data = null;
                 }
+                if (reqSeq !== window._seasonalFetchSeq) return;
 
-                if (data && Array.isArray(data.crops) && data.crops.length >= 6) {
+                // Replace non-AI advice ONLY when genuine AI advice is ready (and cache ONLY AI answers)
+                if (data && data.source === 'ai' && Array.isArray(data.crops) && data.crops.length >= 6) {
                     const recText = data.summary || data.recommendation || '';
+                    window._seasonalAiStatus = 'ready';
                     window.lastSeasonalRecommendationRaw = recText;
                     window.lastSeasonalServerCrops = data.crops;
-                    try { 
-                        localStorage.setItem(neutralCacheKey, JSON.stringify(data.crops));
-                        if (recText) localStorage.setItem(`${neutralCacheKey}_rec`, recText);
-                        if (recText) localStorage.setItem('krishi_seasonal_rec_' + lang, recText);
-                        localStorage.setItem('krishi_seasonal_crops_' + lang, JSON.stringify(data.crops));
-                    } catch(e) {}
+                    try {
+                        localStorage.setItem(aiCacheKey, JSON.stringify({
+                            summary: recText,
+                            crops: data.crops,
+                            source: 'ai',
+                            ts: Date.now()
+                        }));
+                    } catch (e) {}
                     box.innerHTML = renderSeasonalCropsUI(recText, data.crops);
-                } else if (data && data.crops && Array.isArray(data.crops) && data.crops.length > 0) {
-                    box.innerHTML = renderSeasonalCropsUI(data.summary || '', data.crops);
                 } else {
-                    renderFallback(data);
+                    clearAiLoadingKeepNonAi();
                 }
             } catch (e) {
-                // Timeout, network failure, or abort -> fallback
-                renderFallback(null);
+                if (reqSeq === window._seasonalFetchSeq) {
+                    clearAiLoadingKeepNonAi();
+                }
             }
         }
 
+        window._seasonalBootstrapped = true;
         window.fetchSeasonalCrops = fetchSeasonalCrops;
         setTimeout(() => fetchSeasonalCrops(false), 50);
         document.getElementById('refreshSeasonalBtn')?.addEventListener('click', () => fetchSeasonalCrops(true));
