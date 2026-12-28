@@ -12,9 +12,9 @@ const TRANSLATION_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
 const TRANSLATION_CACHE_DB_INTERVAL = '2 hours';
 const MAX_TRANSLATE_ITEMS_PER_POOL = 15;
 const TRANSLATION_BATCH_SIZE = 3;
-const PER_CALL_TIMEOUT_MS = 11000;
-const MAX_TRANSLATION_WALL_MS = 22000;
-const FAILED_ARTICLE_BACKOFF_MS = 120 * 1000;
+const PER_CALL_TIMEOUT_MS = 15000;
+const MAX_TRANSLATION_WALL_MS = 38000;
+const FAILED_ARTICLE_BACKOFF_MS = 20 * 1000;
 
 // Technical, agricultural & institutional acronyms permitted verbatim inside regional-script output
 const ALLOWED_LATIN_TOKENS = new Set([
@@ -237,6 +237,10 @@ function validateTranslatedField(sourceText, translatedText, targetLang, fieldKi
         }
     }
 
+    if (/[^\x00-\x7F]\s+(?![ABCDEKNP](?:\s|$))[A-Za-z]\s+[^\x00-\x7F]/.test(out)) {
+        return { valid: false, reason: 'stray_single_latin_token' };
+    }
+
     const remainingLatinChars = nonAllowlistedWords.reduce((sum, w) => sum + w.length, 0);
     const totalScriptChars = targetChars + remainingLatinChars;
     const latinRatio = totalScriptChars > 0 ? (remainingLatinChars / totalScriptChars) : 0;
@@ -359,7 +363,7 @@ async function writeValidCachedTranslation(cacheKey, record) {
     } catch (_) {}
 }
 
-async function translatePendingBatch(pendingEntries, targetLang) {
+async function translatePendingBatch(pendingEntries, targetLang, options = {}) {
     const resolved = new Map();
     const failures = new Map();
     const langSpec = TRANSLATION_LANG_SPECS[targetLang];
@@ -377,7 +381,10 @@ async function translatePendingBatch(pendingEntries, targetLang) {
         return { resolved, failures };
     }
 
-    const wallDeadlineMs = Date.now() + MAX_TRANSLATION_WALL_MS;
+    const maxWallMs = Number(options.maxWallMs) > 0 ? Number(options.maxWallMs) : MAX_TRANSLATION_WALL_MS;
+    const perCallTimeoutMs = Number(options.perCallTimeoutMs) > 0 ? Number(options.perCallTimeoutMs) : PER_CALL_TIMEOUT_MS;
+    const wallDeadlineMs = Date.now() + maxWallMs;
+
     for (let i = 0; i < pendingEntries.length; i += TRANSLATION_BATCH_SIZE) {
         if (Date.now() > wallDeadlineMs) {
             for (const rest of pendingEntries.slice(i)) {
@@ -386,16 +393,23 @@ async function translatePendingBatch(pendingEntries, targetLang) {
             break;
         }
         if (activeProviders.every(p => isProviderCoolingDown(p.id))) {
+            const firstCooling = activeProviders.find(p => isProviderCoolingDown(p.id)) || activeProviders[0];
             for (const rest of pendingEntries.slice(i)) {
-                failures.set(rest.idx, `rate_limited_cooldown:${activeProviders[0].id}`);
+                failures.set(rest.idx, `rate_limited_cooldown:${firstCooling.id}`);
             }
             break;
         }
-        if (i > 0) await new Promise(r => setTimeout(r, 250));
+        if (i > 0) await new Promise(r => setTimeout(r, 200));
         let remainingForChunk = pendingEntries.slice(i, i + TRANSLATION_BATCH_SIZE);
 
         for (const provider of activeProviders) {
             if (remainingForChunk.length === 0) break;
+            if (isProviderCoolingDown(provider.id)) {
+                for (const rem of remainingForChunk) {
+                    if (!failures.has(rem.idx)) failures.set(rem.idx, `rate_limited_cooldown:${provider.id}`);
+                }
+                continue;
+            }
             if (Date.now() > wallDeadlineMs) {
                 for (const rem of remainingForChunk) failures.set(rem.idx, 'translation_wall_timeout');
                 break;
@@ -406,7 +420,7 @@ async function translatePendingBatch(pendingEntries, targetLang) {
                 targetLang,
                 langSpec,
                 {
-                    perCallTimeoutMs: PER_CALL_TIMEOUT_MS,
+                    perCallTimeoutMs,
                     wallDeadlineMs,
                     validateCandidate: (entry, cand) => validateTranslatedArticlePayload(entry.identity, cand, targetLang)
                 }
@@ -485,7 +499,7 @@ function annotateNativeArticle(article, lang = 'en') {
     };
 }
 
-async function translateArticlesWithMetadata(articles, targetLang) {
+async function translateArticlesWithMetadata(articles, targetLang, options = {}) {
     const spec = TRANSLATION_LANG_SPECS[targetLang];
     if (!spec || !Array.isArray(articles) || articles.length === 0) {
         return {
@@ -496,7 +510,8 @@ async function translateArticlesWithMetadata(articles, targetLang) {
         };
     }
 
-    const candidates = articles.slice(0, MAX_TRANSLATE_ITEMS_PER_POOL);
+    const maxItems = Number(options.maxItems) > 0 ? Math.min(Number(options.maxItems), MAX_TRANSLATE_ITEMS_PER_POOL) : MAX_TRANSLATE_ITEMS_PER_POOL;
+    const candidates = articles.slice(0, maxItems);
     const pendingEntries = [];
     const resultsByIdx = new Map();
     const failedItems = [];
@@ -553,7 +568,7 @@ async function translateArticlesWithMetadata(articles, targetLang) {
         const batchLockKey = `${targetLang}:${pendingEntries.map(e => `${e.identity.articleId}:${e.identity.contentHash}`).join(',')}`;
         let work = inFlightTranslations.get(batchLockKey);
         if (!work) {
-            work = translatePendingBatch(pendingEntries, targetLang).finally(() => {
+            work = translatePendingBatch(pendingEntries, targetLang, options).finally(() => {
                 inFlightTranslations.delete(batchLockKey);
             });
             inFlightTranslations.set(batchLockKey, work);
@@ -617,6 +632,12 @@ function getTranslationUnavailableNotice(lang = 'en', type = 'partial') {
     return group[lang] || group.en;
 }
 
+function _clearTranslationStateForTests() {
+    memTranslationCache.clear();
+    failedArticleBackoff.clear();
+    inFlightTranslations.clear();
+}
+
 module.exports = {
     TRANSLATION_CACHE_VERSION,
     TRANSLATION_LANG_SPECS,
@@ -629,5 +650,6 @@ module.exports = {
     annotateNativeArticle,
     translateArticlesWithMetadata,
     getCategoryLabel,
-    getTranslationUnavailableNotice
+    getTranslationUnavailableNotice,
+    _clearTranslationStateForTests
 };

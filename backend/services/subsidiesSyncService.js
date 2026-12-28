@@ -1873,6 +1873,10 @@ async function translateSubsidyFieldsBatch(entries, targetLang, langSpec) {
 
     for (const provider of active) {
         if (resolved.size >= entries.length) break;
+        if (isProviderCoolingDown(provider.id)) {
+            lastReason = `rate_limited_cooldown:${provider.id}`;
+            continue;
+        }
         if (provider.id === 'gemini') {
             const apiKey = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
             for (const model of getConfiguredGeminiModels()) {
@@ -2020,7 +2024,15 @@ async function localizeSubsidies(schemes, targetLang = 'en') {
 
     if (pending.length > 0) {
         const BATCH = 3;
+        const wallDeadlineMs = Date.now() + 25000;
         for (let i = 0; i < pending.length; i += BATCH) {
+            if (Date.now() > wallDeadlineMs) {
+                for (const rest of pending.slice(i)) {
+                    results[rest.idx] = null;
+                    unavailableCount++;
+                }
+                break;
+            }
             const slice = pending.slice(i, i + BATCH);
             const batchRes = await translateSubsidyFieldsBatch(slice, safeLang, spec);
             for (const entry of slice) {

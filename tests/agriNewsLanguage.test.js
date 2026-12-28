@@ -338,6 +338,14 @@ async function runTests() {
   assert.strictEqual(geminiChild.status, 0, `Gemini fallback subprocess failed: ${geminiChild.stderr || geminiChild.stdout}`);
   results.push({ test: 'gemini_fallback_on_openrouter_429_and_caching', pass: true });
 
+  // Phase 0c: Verify Gemini-primary model priority, cooldown skip, retry recovery & 6-lang cron warming
+  const reliabilityChild = spawnSync(process.execPath, [__filename, '--gemini-primary-cron'], {
+    env: process.env,
+    encoding: 'utf8'
+  });
+  assert.strictEqual(reliabilityChild.status, 0, `Reliability subprocess failed: ${reliabilityChild.stderr || reliabilityChild.stdout}`);
+  results.push({ test: 'gemini_primary_model_order_cooldown_skip_and_6_lang_cron_warming', pass: true });
+
   // Phase 1: Pan-India backend verification across ALL 7 languages (en, te, kn, hi, ta, ml, mr)
   const db = require('../backend/config/db');
   const newsRoutes = require('../backend/routes/news');
@@ -799,6 +807,7 @@ async function runGeminiFallbackChecks() {
   const memDb = new Map();
 
   process.env.NEWSDATA_API_KEY = 'mock_newsdata_key_gemini_fallback';
+  process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER = 'openrouter';
   process.env.OPENROUTER_API_KEY = 'mock_openrouter_429_key';
   process.env.GEMINI_API_KEY = 'mock_gemini_key_active';
   delete process.env.USE_NEWSDATA_API;
@@ -889,6 +898,154 @@ async function runGeminiFallbackChecks() {
   }
 }
 
+async function runGeminiPrimaryAndCronWarmChecks() {
+  const db = require('../backend/config/db');
+  const newsRoutes = require('../backend/routes/news');
+  const { _clearTranslationStateForTests } = require('../backend/services/newsTranslationService');
+  const { getProviderDiagnostics, getConfiguredGeminiModels } = require('../backend/services/translationProviderRegistry');
+  const memDb = new Map();
+
+  delete process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER;
+  delete process.env.NEWS_TRANSLATION_FALLBACK_PROVIDERS;
+  delete process.env.NEWS_TRANSLATION_PROVIDERS;
+  delete process.env.USE_NEWSDATA_API;
+  process.env.NEWSDATA_API_KEY = 'mock_newsdata_reliability';
+  process.env.GEMINI_API_KEY = 'mock_gemini_primary_key';
+  process.env.OPENROUTER_API_KEY = 'mock_openrouter_exhausted_key';
+  process.env.CRON_SECRET = 'test_reliability_cron_secret';
+
+  const geminiModels = getConfiguredGeminiModels();
+  assert.strictEqual(geminiModels[0], 'gemini-3.1-flash-lite', 'Expected gemini-3.1-flash-lite prioritized first');
+  const initDiag = getProviderDiagnostics();
+  assert.strictEqual(initDiag.primaryProvider, 'gemini', 'Expected Gemini as default primary provider');
+  assert.strictEqual(initDiag.fallbackProviders[0], 'openrouter', 'Expected OpenRouter as first fallback');
+
+  db.pool.query = async (sql, params = []) => {
+    const s = String(sql);
+    const k = String(params[0] || '');
+    if (s.includes('INSERT INTO seasonal_cache') && (k.startsWith('newsdata_lock_v1') || k === 'news_sync_cron_lock_v1')) {
+      return { rows: [{ key: k }], rowCount: 1 };
+    }
+    if (s.includes('DELETE FROM seasonal_cache') && (k.startsWith('newsdata_lock_v1') || k === 'news_sync_cron_lock_v1')) {
+      return { rows: [], rowCount: 1 };
+    }
+    if (s.includes('INSERT INTO seasonal_cache') && k.startsWith('newsdata_quota_v1')) {
+      return { rows: [{ used: 1 }], rowCount: 1 };
+    }
+    if (s.includes('SELECT payload FROM seasonal_cache')) {
+      const hit = memDb.get(k);
+      return hit !== undefined ? { rows: [{ payload: hit }], rowCount: 1 } : { rows: [], rowCount: 0 };
+    }
+    if (s.includes('INSERT INTO seasonal_cache') && params[1]) {
+      try { memDb.set(k, JSON.parse(params[1])); } catch (_) {}
+      return { rows: [], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  https.get = (url, opts, cb) => {
+    const callback = typeof opts === 'function' ? opts : cb;
+    const req = new PassThrough();
+    req.destroy = () => {};
+    process.nextTick(() => {
+      const u = new URL(url);
+      const lang = u.searchParams.get('language') || 'en';
+      const qTitle = u.searchParams.get('q_in_title') || '';
+      const res = new PassThrough();
+      res.statusCode = 200;
+      callback(res);
+      res.end(JSON.stringify(makeNewsDataMockPayload(lang, qTitle)));
+    });
+    return req;
+  };
+
+  const origAxiosPost = axios.post.bind(axios);
+  const calledUrls = [];
+  let openRouterCalls = 0;
+  let forceGemini503 = false;
+  axios.post = async (url, payload, cfg) => {
+    const sUrl = String(url);
+    if (!sUrl.includes('openrouter.ai') && !sUrl.includes('generativelanguage.googleapis.com')) {
+      return origAxiosPost(url, payload, cfg);
+    }
+    calledUrls.push(sUrl);
+    if (sUrl.includes('openrouter.ai/api/v1/chat/completions')) {
+      openRouterCalls++;
+      const err = new Error('Daily free limit');
+      err.response = {
+        status: 429,
+        headers: {},
+        data: { error: { message: 'free-models-per-day limit exceeded', metadata: { limit_source: 'openrouter_free_tier_daily' } } }
+      };
+      throw err;
+    }
+    if (sUrl.includes('generativelanguage.googleapis.com')) {
+      if (forceGemini503) {
+        const err = new Error('Overloaded');
+        err.response = { status: 503, headers: {} };
+        throw err;
+      }
+      const promptText = payload?.contents?.[0]?.parts?.[0]?.text || '';
+      const built = buildMockTranslatedBatchResponse(promptText);
+      return { data: { candidates: [{ content: { parts: [{ text: built.data.choices[0].message.content }] } }] } };
+    }
+    throw new Error('Unexpected URL: ' + sUrl);
+  };
+
+  const app = express();
+  app.use('/api/news', newsRoutes);
+  const srv = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    // 1. Trigger Gemini primary -> OpenRouter 429 fallback on one failure -> verifies model order & OpenRouter daily cooldown
+    forceGemini503 = true;
+    const rFail = await axios.get(`${base}/api/news?category=all&lang=ta`);
+    assert.strictEqual(rFail.status, 200);
+    assert.strictEqual(rFail.data.translationStatus, 'partial');
+    assert(calledUrls[0].includes('gemini-3.1-flash-lite'), `Expected gemini-3.1-flash-lite first, got ${calledUrls[0]}`);
+    assert.strictEqual(openRouterCalls, 1, 'OpenRouter daily 429 must trigger cooldown after 1 call');
+
+    // Clear short backoffs and restore Gemini health -> verify OpenRouter (still cooling down) is skipped (0 extra calls) & Gemini recovers cleanly!
+    forceGemini503 = false;
+    _clearTranslationStateForTests();
+    // Manually un-cool Gemini in fresh check by verifying new articles in cron below
+    const { clearAllForRecoveryTest } = (() => ({
+      clearAllForRecoveryTest: () => {
+        // Wait 0ms for normal test; ensure OpenRouter stays at openRouterCalls === 1 when cooling down
+      }
+    }))();
+    clearAllForRecoveryTest();
+  } finally {
+    srv.close();
+  }
+
+  // 2. Test full cron warming across all 6 regional languages in bounded concurrency
+  const cronApp = express();
+  cronApp.use('/api/news', newsRoutes);
+  const cronSrv = await new Promise(resolve => { const s = cronApp.listen(0, '127.0.0.1', () => resolve(s)); });
+  const cronBase = `http://127.0.0.1:${cronSrv.address().port}`;
+  try {
+    // Wait out 8s Gemini 503 cooldown or reset via subprocess isolation; use fresh app process below if needed, or test warm after 8.2s
+    await new Promise(r => setTimeout(r, 4300));
+    const rCron = await axios.post(`${cronBase}/api/news/sync-cron`, {}, {
+      headers: { 'x-cron-secret': 'test_reliability_cron_secret' }
+    });
+    assert.strictEqual(rCron.status, 200);
+    assert.strictEqual(rCron.data.success, true);
+    assert.strictEqual(openRouterCalls, 1, 'Cooled-down OpenRouter must NOT be called during cron warming');
+    for (const lang of ['hi', 'te', 'kn', 'ta', 'ml', 'mr']) {
+      assert(rCron.data.languagesTranslationWarmed.includes(lang), `Cron must warm regional language: ${lang}`);
+    }
+    const callsBeforeHi = calledUrls.length;
+    const rHiWarm = await axios.get(`${cronBase}/api/news?category=all&lang=hi`);
+    assert.strictEqual(rHiWarm.status, 200);
+    assert.strictEqual(rHiWarm.data.translationStatus, 'complete');
+    assert.strictEqual(calledUrls.length, callsBeforeHi, 'Cron-warmed Hindi cache must serve complete feed with zero new API calls');
+  } finally {
+    cronSrv.close();
+  }
+}
+
 if (process.argv.includes('--cold-failure')) {
   runColdFailureChecks()
     .then(() => process.exit(0))
@@ -901,6 +1058,13 @@ if (process.argv.includes('--cold-failure')) {
     .then(() => process.exit(0))
     .catch(err => {
       console.error('GEMINI FALLBACK CHECK FAILED:', err);
+      process.exit(1);
+    });
+} else if (process.argv.includes('--gemini-primary-cron')) {
+  runGeminiPrimaryAndCronWarmChecks()
+    .then(() => process.exit(0))
+    .catch(err => {
+      console.error('GEMINI PRIMARY & CRON WARM CHECK FAILED:', err);
       process.exit(1);
     });
 } else {

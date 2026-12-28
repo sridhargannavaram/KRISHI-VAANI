@@ -1345,7 +1345,9 @@ async function releaseNewsSyncCronLock() {
 async function runDailyNewsSync({
     triggerSource = 'manual',
     warmTranslations = true,
-    maxTranslationBudgetMs = 20000
+    maxTranslationBudgetMs = 38000,
+    warmConcurrency = 1,
+    warmArticlesPerLang = 8
 } = {}) {
     if (newsSyncCronInProgress) {
         return {
@@ -1424,42 +1426,54 @@ async function runDailyNewsSync({
             }
         });
 
-        // 3. Bound translation warming strictly within budget so Vercel 60s limit is never threatened
+        // 3. Warm all 6 regional translation caches with bounded concurrency inside strict Vercel budget
         const warmedLangs = [];
         let translationWarmPartial = false;
         let translationWarmNote = null;
         if (warmTranslations && enPool.length > 0) {
-            const cleanNational = filterNewsDataPoolForRequest(enPool, 'all', '', 30.0).articles.slice(0, 3);
+            const cleanNational = filterNewsDataPoolForRequest(enPool, 'all', '', 30.0).articles.slice(0, warmArticlesPerLang);
             const warmDeadlineMs = Date.now() + Math.max(0, Number(maxTranslationBudgetMs) || 0);
+            const queue = [...regionalLangs];
+            const concurrency = Math.max(1, Math.min(Number(warmConcurrency) || 1, 3));
 
-            for (const lang of regionalLangs) {
-                const remainingMs = warmDeadlineMs - Date.now();
-                if (remainingMs <= 0) {
-                    translationWarmPartial = true;
-                    translationWarmNote = 'translation_budget_reached';
-                    break;
+            const runWorker = async (workerIdx) => {
+                if (workerIdx > 0) {
+                    await new Promise(r => setTimeout(r, 250 * workerIdx));
                 }
-                const { active } = resolveActiveProviderChain();
-                if (active.length === 0 || active.every(p => isProviderCoolingDown(p.id))) {
-                    translationWarmPartial = true;
-                    translationWarmNote = 'translation_providers_unavailable_or_cooling_down';
-                    break;
-                }
-                try {
-                    const tr = await Promise.race([
-                        translateArticlesWithMetadata(cleanNational, lang),
-                        new Promise(resolve => setTimeout(() => resolve({ timedOut: true, translatedCount: 0 }), remainingMs))
-                    ]);
-                    if (tr?.timedOut) {
+                while (queue.length > 0) {
+                    const remainingMs = warmDeadlineMs - Date.now();
+                    if (remainingMs <= 500) {
                         translationWarmPartial = true;
-                        translationWarmNote = 'translation_budget_reached';
+                        translationWarmNote = translationWarmNote || 'translation_budget_reached';
                         break;
                     }
-                    if (tr.translatedCount > 0) warmedLangs.push(lang);
-                } catch (_) {
-                    translationWarmPartial = true;
+                    const { active } = resolveActiveProviderChain();
+                    if (active.length === 0 || active.every(p => isProviderCoolingDown(p.id))) {
+                        translationWarmPartial = true;
+                        translationWarmNote = translationWarmNote || 'translation_providers_unavailable_or_cooling_down';
+                        break;
+                    }
+                    const lang = queue.shift();
+                    if (!lang) break;
+                    try {
+                        const tr = await Promise.race([
+                            translateArticlesWithMetadata(cleanNational, lang, { maxWallMs: Math.min(remainingMs, 16000) }),
+                            new Promise(resolve => setTimeout(() => resolve({ timedOut: true, translatedCount: 0 }), remainingMs))
+                        ]);
+                        if (tr?.timedOut) {
+                            translationWarmPartial = true;
+                            translationWarmNote = translationWarmNote || 'translation_budget_reached';
+                            break;
+                        }
+                        if (tr.translatedCount > 0) warmedLangs.push(lang);
+                        if (tr.unavailableCount > 0) translationWarmPartial = true;
+                    } catch (_) {
+                        translationWarmPartial = true;
+                    }
                 }
-            }
+            };
+
+            await Promise.all(Array.from({ length: concurrency }, (_, idx) => runWorker(idx)));
         }
 
         const completedAt = new Date().toISOString();

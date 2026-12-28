@@ -11,11 +11,12 @@ const DEFAULT_OPENROUTER_MODELS = [
     'nvidia/nemotron-3-ultra-550b-a55b:free'
 ];
 
-const DEFAULT_PER_CALL_TIMEOUT_MS = 11000;
-const RATE_LIMIT_COOLDOWN_MS = 60 * 1000;
-const TRANSIENT_OVERLOAD_COOLDOWN_MS = 10 * 1000;
+const DEFAULT_PER_CALL_TIMEOUT_MS = 15000;
+const RATE_LIMIT_COOLDOWN_MS = 45 * 1000;
+const TRANSIENT_OVERLOAD_COOLDOWN_MS = 4 * 1000;
+const TIMEOUT_COOLDOWN_MS = 8 * 1000;
 const AUTH_ERROR_COOLDOWN_MS = 10 * 60 * 1000;
-const NETWORK_ERROR_COOLDOWN_MS = 30 * 1000;
+const NETWORK_ERROR_COOLDOWN_MS = 15 * 1000;
 
 // In-memory provider and model health/cooldown state
 const cooldownUntilMap = new Map();
@@ -48,6 +49,8 @@ function recordProviderFailure(providerId, modelId, status, headers = {}, detail
     let ms = NETWORK_ERROR_COOLDOWN_MS;
     if (status === 401 || status === 403 || status === 404) {
         ms = AUTH_ERROR_COOLDOWN_MS;
+    } else if (!status && /abort|cancel|timeout|econnaborted|err_canceled/i.test(String(detail || ''))) {
+        ms = TIMEOUT_COOLDOWN_MS;
     } else if (status === 502 || status === 503 || status === 504) {
         const retryAfterSec = Number(headers?.['retry-after']);
         ms = (Number.isFinite(retryAfterSec) && retryAfterSec > 0)
@@ -213,7 +216,7 @@ const PROVIDER_ADAPTERS = {
                     const resp = await axios.post(OPENROUTER_URL, {
                         model,
                         messages: [{ role: 'user', content: prompt }],
-                        max_tokens: 2400,
+                        max_tokens: 3200,
                         temperature: 0.1,
                         reasoning: { max_tokens: 0 }
                     }, {
@@ -309,63 +312,74 @@ const PROVIDER_ADAPTERS = {
                     continue;
                 }
 
-                const controller = new AbortController();
-                const timer = setTimeout(() => controller.abort(), context.perCallTimeoutMs || DEFAULT_PER_CALL_TIMEOUT_MS);
-                try {
-                    const prompt = buildOpenRouterPrompt(remaining, targetLang, langSpec.name);
-                    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-                    const isGemma = /^gemma/i.test(model);
-                    const genConfig = {
-                        temperature: 0.1,
-                        maxOutputTokens: 2400
-                    };
-                    if (!isGemma) {
-                        genConfig.responseMimeType = 'application/json';
-                    }
-                    if (/^gemini-3\.5-flash-lite/i.test(model)) {
-                        genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
-                    }
-                    const resp = await axios.post(url, {
-                        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                        generationConfig: genConfig
-                    }, {
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'x-goog-api-key': apiKey
-                        },
-                        timeout: context.perCallTimeoutMs || DEFAULT_PER_CALL_TIMEOUT_MS,
-                        signal: controller.signal
-                    });
-                    clearProviderFailure('gemini', model);
-                    const parts = resp.data?.candidates?.[0]?.content?.parts || [];
-                    const rawText = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n');
-                    const candidateMap = parseJsonTranslationArray(rawText);
-
-                    const nextRemaining = [];
-                    for (const entry of remaining) {
-                        const cand = candidateMap.get(entry.idx);
-                        const validation = context.validateCandidate(entry, cand);
-                        if (validation.valid) {
-                            successes.set(entry.idx, {
-                                provider: 'gemini',
-                                model,
-                                ...validation
-                            });
-                            failureReasons.delete(entry.idx);
-                        } else {
-                            failureReasons.set(entry.idx, `validation_failed:gemini:${model}:${validation.reason}`);
-                            nextRemaining.push(entry);
+                let attempt = 0;
+                while (attempt < 2) {
+                    attempt++;
+                    const controller = new AbortController();
+                    const timeoutMs = context.perCallTimeoutMs || DEFAULT_PER_CALL_TIMEOUT_MS;
+                    const timer = setTimeout(() => controller.abort(), timeoutMs);
+                    try {
+                        const prompt = buildOpenRouterPrompt(remaining, targetLang, langSpec.name);
+                        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+                        const isGemma = /^gemma/i.test(model);
+                        const genConfig = {
+                            temperature: 0.1,
+                            maxOutputTokens: 3200
+                        };
+                        if (!isGemma) {
+                            genConfig.responseMimeType = 'application/json';
                         }
+                        if (/^gemini-3\.5-flash-lite/i.test(model)) {
+                            genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+                        }
+                        const resp = await axios.post(url, {
+                            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                            generationConfig: genConfig
+                        }, {
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'x-goog-api-key': apiKey
+                            },
+                            timeout: timeoutMs,
+                            signal: controller.signal
+                        });
+                        clearProviderFailure('gemini', model);
+                        const parts = resp.data?.candidates?.[0]?.content?.parts || [];
+                        const rawText = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n');
+                        const candidateMap = parseJsonTranslationArray(rawText);
+
+                        const nextRemaining = [];
+                        for (const entry of remaining) {
+                            const cand = candidateMap.get(entry.idx);
+                            const validation = context.validateCandidate(entry, cand);
+                            if (validation.valid) {
+                                successes.set(entry.idx, {
+                                    provider: 'gemini',
+                                    model,
+                                    ...validation
+                                });
+                                failureReasons.delete(entry.idx);
+                            } else {
+                                failureReasons.set(entry.idx, `validation_failed:gemini:${model}:${validation.reason}`);
+                                nextRemaining.push(entry);
+                            }
+                        }
+                        remaining.splice(0, remaining.length, ...nextRemaining);
+                        break;
+                    } catch (err) {
+                        const status = err.response?.status || 0;
+                        if (status === 503 && attempt === 1 && Date.now() + 3000 < context.wallDeadlineMs) {
+                            await new Promise(r => setTimeout(r, 700));
+                            continue;
+                        }
+                        recordProviderFailure('gemini', model, status, err.response?.headers, err.message);
+                        const reason = status ? `http_${status}:gemini:${model}` : `network_error:gemini:${model}`;
+                        for (const rem of remaining) failureReasons.set(rem.idx, reason);
+                        console.warn(`[Agri-News] Translation provider gemini (${model}, ${targetLang}) failed:`, status || redactSecrets(err.message));
+                        break;
+                    } finally {
+                        clearTimeout(timer);
                     }
-                    remaining.splice(0, remaining.length, ...nextRemaining);
-                } catch (err) {
-                    const status = err.response?.status || 0;
-                    recordProviderFailure('gemini', model, status, err.response?.headers, err.message);
-                    const reason = status ? `http_${status}:gemini:${model}` : `network_error:gemini:${model}`;
-                    for (const rem of remaining) failureReasons.set(rem.idx, reason);
-                    console.warn(`[Agri-News] Translation provider gemini (${model}, ${targetLang}) failed:`, status || redactSecrets(err.message));
-                } finally {
-                    clearTimeout(timer);
                 }
             }
             return { successes, failureReasons };
@@ -595,8 +609,10 @@ const PROVIDER_ADAPTERS = {
 };
 
 const DEFAULT_GEMINI_MODELS = [
-    'gemini-3.5-flash-lite',
+    'gemini-3.1-flash-lite',
     'gemini-flash-lite-latest',
+    'gemini-3.1-flash-lite-preview',
+    'gemini-3.5-flash-lite',
     'gemini-flash-latest'
 ];
 
@@ -618,11 +634,11 @@ function getRequestedProviderOrder() {
         }
         if (ordered.length > 0) return ordered;
     }
-    const primary = String(process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER || 'openrouter').trim().toLowerCase();
+    const primary = String(process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER || 'gemini').trim().toLowerCase();
     const fallbacksRaw = process.env.NEWS_TRANSLATION_FALLBACK_PROVIDERS;
     const fallbacks = fallbacksRaw !== undefined
         ? String(fallbacksRaw).split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
-        : ['gemini', 'azure_translator', 'google_translate', 'libretranslate'];
+        : ['gemini', 'openrouter', 'azure_translator', 'google_translate', 'libretranslate'];
     const seen = new Set();
     const ordered = [];
     for (const id of [primary, ...fallbacks]) {
@@ -702,7 +718,7 @@ function getProviderDiagnostics() {
     });
 
     return {
-        primaryProvider: requested[0] || 'openrouter',
+        primaryProvider: requested[0] || 'gemini',
         fallbackProviders: requested.slice(1),
         activeChain: active.map(a => a.id),
         skippedProviders: skipped,
