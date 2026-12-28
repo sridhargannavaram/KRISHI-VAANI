@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>html.kv-i18n-pending body { opacity: 0 !important; }</style>
+    <script>(function(){try{var l=localStorage.getItem('krishiLang');if(l&&l!=='en'){document.documentElement.lang=l;document.documentElement.classList.add('kv-i18n-pending');setTimeout(function(){document.documentElement.classList.remove('kv-i18n-pending');},1200);}}catch(e){}})();</script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/images/favicon-16.png">
+    <link rel="icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+    <title>Subsidies for Farmers | KRISHI VAANI</title>
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="assets/css/nav-modern.css?v=20261202-nav-a1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .subsidies-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .subsidies-header h2 {
+            font-size: 1.85rem;
+            margin-bottom: 0.45rem;
+        }
+        .subsidies-header p {
+            color: var(--text-secondary);
+            font-size: 0.96rem;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .section-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            padding: 0.3rem;
+            border-radius: 999px;
+            margin-top: 0.9rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .switch-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.45rem 1rem;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            text-decoration: none;
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        .switch-pill.active { background: var(--primary); color: #fff; }
+        .switch-pill:not(.active):hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+        .subsidy-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 1.1rem;
+        }
+        .subsidy-search-wrap {
+            position: relative;
+            flex: 1 1 260px;
+            max-width: 420px;
+        }
+        .subsidy-search-wrap i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 0.88rem;
+        }
+        .subsidy-search-wrap input, .subsidy-filter-select {
+            width: 100%;
+            padding: 0.6rem 0.95rem;
+            border-radius: 25px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+            outline: none;
+            box-shadow: var(--shadow-sm);
+        }
+        .subsidy-search-wrap input { padding-left: 2.5rem; }
+        .subsidy-filter-select { flex: 0 1 190px; cursor: pointer; }
+
+        .category-tabs {
+            display: flex;
+            gap: 0.55rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 1.3rem;
+        }
+        .category-tab {
+            padding: 0.5rem 0.95rem;
+            border-radius: 25px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.82rem;
+            font-weight: 600;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            box-shadow: var(--shadow-sm);
+        }
+        .category-tab:hover { background: var(--bg-subtle); }
+        .category-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .sync-status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            padding: 0.6rem 1rem;
+            border-radius: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-bottom: 1.15rem;
+        }
+
+        .subsidies-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+            align-items: stretch;
+        }
+        @media (min-width: 641px) {
+            .subsidies-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (min-width: 1080px) {
+            .subsidies-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+        .subsidy-card {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 1.25rem;
+            border-radius: 16px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+        .subsidy-card-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.45rem;
+        }
+        .subsidy-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+        .sub-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+        .sub-pill-cat { background: rgba(22, 163, 74, 0.12); color: #15803d; }
+        .sub-pill-scope { background: rgba(37, 99, 235, 0.12); color: #1d4ed8; }
+        .sub-status-active { background: rgba(22, 163, 74, 0.16); color: #15803d; }
+        .sub-status-extended { background: rgba(13, 148, 136, 0.16); color: #0f766e; }
+        .sub-status-ongoing { background: rgba(5, 150, 105, 0.14); color: #047857; }
+        .sub-status-seasonal, .sub-status-paused, .sub-status-verification { background: rgba(217, 119, 6, 0.16); color: #b45309; }
+        .sub-status-upcoming { background: rgba(37, 99, 235, 0.16); color: #1d4ed8; }
+        .sub-status-closed, .sub-status-expired, .sub-status-discontinued { background: rgba(220, 38, 38, 0.16); color: #b91c1c; }
+        .sub-countdown-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.22rem 0.58rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: rgba(217, 119, 6, 0.16);
+            color: #92400e;
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+        .subsidy-detail-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            padding: 0.6rem 0.85rem;
+            border-radius: 9px;
+            background: var(--bg-subtle, rgba(148,163,184,0.14));
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .subsidy-detail-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .sub-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(4px);
+            z-index: 2600;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .sub-modal-backdrop.open { display: flex; }
+        .sub-modal-box {
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: var(--bg-surface, #fff);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+            padding: 1.4rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .sub-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 0.8rem;
+        }
+        .sub-modal-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 1.05rem;
+            flex-shrink: 0;
+        }
+        .sub-history-box {
+            padding: 0.75rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle, rgba(148,163,184,0.08));
+            font-size: 0.8rem;
+        }
+
+        .subsidy-verify-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            align-items: center;
+        }
+        .sub-verify-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            line-height: 1.3;
+            max-width: 100%;
+        }
+        .sub-verify-reachable { background: rgba(14, 116, 144, 0.1); color: #0e7490; border: 1px solid rgba(14, 116, 144, 0.25); }
+        .sub-verify-pib { background: rgba(22, 163, 74, 0.12); color: #15803d; border: 1px solid rgba(22, 163, 74, 0.28); }
+        .sub-verify-changed { background: rgba(217, 119, 6, 0.14); color: #92400e; border: 1px solid rgba(217, 119, 6, 0.32); }
+        .sub-verify-unreachable { background: rgba(220, 38, 38, 0.12); color: #b91c1c; border: 1px solid rgba(220, 38, 38, 0.32); }
+        .sub-verify-ref { background: rgba(100, 116, 139, 0.12); color: #475569; border: 1px solid rgba(100, 116, 139, 0.25); }
+
+        .subsidy-title {
+            font-size: 1.06rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+            line-height: 1.35;
+        }
+        .subsidy-short-desc {
+            font-size: 0.87rem;
+            color: var(--text-secondary);
+            margin: 0;
+            line-height: 1.48;
+        }
+        .subsidy-details-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            font-size: 0.83rem;
+            line-height: 1.45;
+            background: var(--bg-subtle, rgba(148,163,184,0.08));
+            padding: 0.85rem;
+            border-radius: 10px;
+        }
+        .subsidy-detail-row strong { color: var(--text-primary); }
+        .subsidy-detail-row span { color: var(--text-secondary); }
+        .subsidy-docs-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.25rem;
+        }
+        .subsidy-doc-chip {
+            padding: 0.16rem 0.5rem;
+            border-radius: 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-color);
+            font-size: 0.74rem;
+            color: var(--text-primary);
+        }
+        .subsidy-updates-box {
+            border-left: 3px solid var(--primary);
+            padding: 0.45rem 0.7rem;
+            background: rgba(22, 163, 74, 0.06);
+            border-radius: 0 8px 8px 0;
+            font-size: 0.79rem;
+        }
+        .subsidy-updates-box a {
+            color: var(--primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .subsidy-footer-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 0.4rem;
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            padding-top: 0.55rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .subsidy-actions {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-top: auto;
+        }
+        .subsidy-portal-btn {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.6rem 0.9rem;
+            border-radius: 9px;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.84rem;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        .subsidy-portal-btn:hover { opacity: 0.92; }
+        .subsidy-voice-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        [data-theme='dark'] .subsidy-card { background: #1B2B33; border-color: #2E404B; }
+        [data-theme='dark'] .category-tab { background: #1B2B33; border-color: #2E404B; color: #F1F5F9; }
+        [data-theme='dark'] .sub-pill-cat { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+        [data-theme='dark'] .sub-pill-scope { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        [data-theme='dark'] .sub-status-active { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+        [data-theme='dark'] .sub-status-seasonal { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    </style>
+    <meta name="description" content="Verified Indian Central & State Government agricultural subsidies, eligibility, documents, benefits, deadlines, and official portals for farmers.">
+    <meta name="theme-color" content="#2E7D32">
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-top-row">
+            <div class="header-container-top">
+                <a href="dashboard.html" class="brand-logo" title="KRISHI VAANI">
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
+                    <span class="brand-name">KRISHI VAANI</span>
+                </a>
+                <div class="header-nav-right">
+                    <div class="nav-notification-container" style="position: relative;">
+                        <button type="button" class="nav-notification-btn" id="notificationBellBtn" onclick="krishiFCM.openNotificationCenter()" title="Live Alerts & Notifications" aria-label="Notifications">
+                            <i class="fas fa-bell"></i>
+                            <span id="notificationBadge" class="notification-counter-badge" style="display: none;">0</span>
+                        </button>
+                    </div>
+                    <div class="nav-lang-box" title="Select Language">
+                        <i class="fas fa-globe"></i>
+                        <select id="langSelect" class="nav-lang-select" aria-label="Select Language">
+                            <option value="en">English</option>
+                            <option value="kn">ಕನ್ನಡ</option>
+                            <option value="ta">தமிழ்</option>
+                            <option value="te">తెలుగు</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="mr">मराठी</option>
+                        </select>
+                        <i class="fas fa-chevron-down nav-lang-arrow"></i>
+                    </div>
+                    <div class="nav-profile-container">
+                        <button class="nav-profile-button" id="profileDropdownBtn" aria-haspopup="true" aria-expanded="false" title="Account Menu">
+                            <i class="fas fa-circle-user nav-profile-icon"></i>
+                            <span id="navProfileName" class="nav-profile-name">Farmer</span>
+                            <i class="fas fa-chevron-down nav-caret"></i>
+                        </button>
+                        <div class="nav-profile-popover" id="navProfileDropdown">
+                            <a href="#" onclick="openFarmerProfileModal(event)" class="popover-profile-header" title="View Profile">
+                                <div class="popover-avatar-wrap"><div class="popover-avatar" id="popoverAvatar">F</div></div>
+                                <div class="popover-user-info">
+                                    <div class="popover-user-name" id="popoverUserName">Farmer</div>
+                                    <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
+                                </div>
+                                <i class="fas fa-chevron-right popover-arrow"></i>
+                            </a>
+                            <div class="popover-divider"></div>
+                            <div class="popover-theme-row">
+                                <div class="popover-theme-label"><i class="fas fa-palette"></i><span>Appearance</span></div>
+                                <div class="popover-theme-pills">
+                                    <button type="button" class="theme-pill" data-theme-val="dark" title="Dark Mode" onclick="setAppTheme('dark')"><img src="/assets/icons/moon.png" alt="Dark" class="kv-icon kv-icon-xs"></button>
+                                    <button type="button" class="theme-pill" data-theme-val="light" title="Light Mode" onclick="setAppTheme('light')"><img src="/assets/icons/sun.png" alt="Light" class="kv-icon kv-icon-xs"></button>
+                                    <button type="button" class="theme-pill" data-theme-val="system" title="System Theme" onclick="setAppTheme('system')"><img src="/assets/icons/desktop.png" alt="System" class="kv-icon kv-icon-xs"></button>
+                                </div>
+                            </div>
+                            <a href="alert-guard.html" class="popover-item"><img src="/assets/icons/bell.png" alt="Notifications" class="kv-icon kv-icon-sm"><span>Notifications</span></a>
+                            <a href="#" onclick="openFarmerSettingsModal(event)" class="popover-item"><img src="/assets/icons/gear.png" alt="Settings" class="kv-icon kv-icon-sm"><span>Settings</span></a>
+                            <div class="popover-divider"></div>
+                            <a href="#" onclick="logout(event)" class="popover-item popover-logout"><img src="/assets/icons/logout.png" alt="Logout" class="kv-icon kv-icon-sm"><span>Logout</span></a>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-install-app" id="installPwaBtn" onclick="triggerPwaInstallPrompt()" title="Install KRISHI VAANI App"><img src="/assets/icons/download.png" alt="Install App" class="kv-icon kv-icon-sm"><span class="install-pwa-text" data-i18n="nav_install_app">Install App</span></button>
+                    <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Toggle navigation" aria-expanded="false"><i class="fas fa-bars"></i></button>
+                </div>
+            </div>
+        </div>
+        <div class="header-nav-row">
+            <div class="header-container-bottom">
+                <nav class="header-nav-primary">
+                    <a href="dashboard.html" class="nav-tab "><img src="/assets/icons/dashboard.png" alt="Dashboard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_dashboard">Dashboard</span></a>
+                    <a href="marketplace.html" class="nav-tab "><img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span></a>
+                    <a href="crop-alerts.html" class="nav-tab "><img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span></a>
+                    <a href="news.html" class="nav-tab active"><img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span></a>
+                </nav>
+            </div>
+        </div>
+        <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="closeMobileDrawer()"></div>
+        <div class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-label="Mobile Navigation Menu">
+            <div class="mobile-drawer-header">
+                <div class="mobile-drawer-brand">
+                    <div class="brand-icon-wrap"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"></div>
+                    <span style="font-weight: 700; font-size: 0.95rem; color: var(--text-primary);">KRISHI VAANI</span>
+                </div>
+                <button type="button" class="mobile-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="mobile-drawer-profile-card">
+                <a href="#" onclick="openFarmerProfileModal(event); closeMobileDrawer();" class="mobile-profile-card-link" title="View Profile">
+                    <div class="popover-avatar-wrap"><div class="popover-avatar" id="mobileDrawerAvatar">F</div></div>
+                    <div class="popover-user-info">
+                        <div class="popover-user-name nav-profile-name" id="mobileDrawerUserName">Farmer</div>
+                        <div class="popover-user-sub"><i class="fas fa-id-badge"></i> <span data-i18n="profile_my_profile">My Profile</span></div>
+                    </div>
+                    <i class="fas fa-chevron-right popover-arrow"></i>
+                </a>
+            </div>
+            <div class="mobile-drawer-nav-section">
+                <div class="mobile-drawer-section-title" data-i18n="nav_menu">Menu</div>
+                <a href="dashboard.html" class="mobile-drawer-link "><img src="/assets/icons/dashboard.png" alt="Dashboard" class="kv-icon kv-icon-sm"> <span data-i18n="nav_dashboard">Dashboard</span></a>
+                <a href="marketplace.html" class="mobile-drawer-link "><img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span></a>
+                <a href="crop-alerts.html" class="mobile-drawer-link "><img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span></a>
+                <a href="news.html" class="mobile-drawer-link active"><img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span></a>
+            </div>
+            <div class="popover-divider" style="margin-top: auto;"></div>
+            <a href="#" onclick="logout(event); closeMobileDrawer();" class="mobile-drawer-link mobile-drawer-logout" title="Logout"><img src="/assets/icons/logout.png" alt="Logout" class="kv-icon kv-icon-sm"> <span data-i18n="profile_logout">Logout</span></a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="subsidies-header">
+            <h2 id="subsidiesPageTitle"><img src="/assets/icons/seedling.png" alt="Subsidies" class="kv-icon kv-icon-md"> Subsidies for Farmers</h2>
+            <p id="subsidiesPageSubtitle">Official Central &amp; State agricultural schemes, eligibility, subsidy rates, required documents, deadlines &amp; government portal links</p>
+            <div class="section-switcher" role="navigation" aria-label="Knowledge sections">
+                <a href="news.html" class="switch-pill"><i class="fas fa-newspaper"></i> <span data-i18n="nav_agri_news">Agri-News</span></a>
+                <a href="subsidies.html" class="switch-pill active"><i class="fas fa-hand-holding-usd"></i> <span data-i18n="nav_subsidies">Subsidies for Farmers</span></a>
+            </div>
+        </div>
+
+        <div class="subsidy-controls">
+            <div class="subsidy-search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="subsidiesSearchInput" placeholder="Search PM-KISAN, tractor, power tiller, drip, solar, seeds...">
+            </div>
+            <select id="subsidiesLevelFilter" class="subsidy-filter-select" aria-label="Filter by Government Level">
+                <option value="all">Central &amp; State Govt</option>
+                <option value="central">Central Government</option>
+                <option value="state">State Government</option>
+            </select>
+            <select id="subsidiesStateFilter" class="subsidy-filter-select" aria-label="Filter by State">
+                <option value="all">All India &amp; States</option>
+                <option value="all india">Nationwide (Central)</option>
+                <option value="telangana">Telangana</option>
+                <option value="maharashtra">Maharashtra</option>
+                <option value="karnataka">Karnataka</option>
+                <option value="odisha">Odisha</option>
+                <option value="tamil nadu">Tamil Nadu</option>
+            </select>
+            <select id="subsidiesStatusFilter" class="subsidy-filter-select" aria-label="Filter by Application Status">
+                <option value="all">Active &amp; Open</option>
+                <option value="OPEN">Applications Open / Ongoing</option>
+                <option value="ACTIVE">Applications Open (Fixed Date)</option>
+                <option value="UPCOMING">Upcoming</option>
+                <option value="EXTENDED">Extended</option>
+                <option value="ONGOING">Ongoing (No Fixed Deadline)</option>
+                <option value="EXPIRED">Applications Closed (Expired)</option>
+                <option value="PAUSED">Temporarily Paused</option>
+                <option value="UNDER_VERIFICATION">Verification Required</option>
+            </select>
+        </div>
+
+        <div class="category-tabs" id="subsidyCategoryTabs">
+            <button class="category-tab active" data-cat="all">All Schemes</button>
+            <button class="category-tab" data-cat="active_applications">Active Applications</button>
+            <button class="category-tab" data-cat="upcoming">Upcoming Schemes</button>
+            <button class="category-tab" data-cat="machinery">Machinery Subsidies</button>
+            <button class="category-tab" data-cat="irrigation">Irrigation Subsidies</button>
+            <button class="category-tab" data-cat="solar_renewable">Solar Pump Subsidies</button>
+            <button class="category-tab" data-cat="financial_assistance">Financial Assistance</button>
+            <button class="category-tab" data-cat="seeds_inputs">Seeds &amp; Inputs</button>
+            <button class="category-tab" data-cat="other_benefits">Other Benefits</button>
+            <button class="category-tab" data-cat="central">Central Government Schemes</button>
+            <button class="category-tab" data-cat="state">State Government Schemes</button>
+            <button class="category-tab" data-cat="expired" id="expiredSchemesTabBtn">Expired Schemes</button>
+        </div>
+
+        <div class="sync-status-bar" id="subsidiesSyncStatusBar">
+            <span id="subsidiesLastUpdatedText"><i class="fas fa-shield-halved" style="color: var(--primary);"></i> Official government portal verification</span>
+            <span id="subsidiesCountText" style="font-weight: 600;"></span>
+        </div>
+
+        <div id="subsidiesTranslationNotice" style="display: none; margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 10px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.9rem; font-weight: 500;"></div>
+
+        <div class="subsidies-grid" id="subsidiesGrid">
+            <p><i class="fas fa-spinner fa-spin"></i> Loading official farmer subsidies...</p>
+        </div>
+    </div>
+
+    <script src="assets/js/app.js?v=20261202-i18n2"></script>
+    <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
+    <script>
+        const SUBSIDY_UI = {
+            en: {
+                title: 'Subsidies for Farmers',
+                subtitle: 'Official Central & State agricultural schemes, eligibility, subsidy rates, required documents, deadlines & government portal links',
+                searchPh: 'Search PM-KISAN, PMFBY, tractor, irrigation, seeds...',
+                eligible: 'Eligible Farmers',
+                benefits: 'Benefits & Subsidy',
+                documents: 'Required Documents',
+                applySteps: 'How to Apply',
+                deadline: 'Deadline',
+                govLevel: 'Government Level & Scope',
+                levels: { Central: 'Central Government', State: 'State Government' },
+                stateOpts: { all: 'All India & States', 'all india': 'Nationwide (Central)', telangana: 'Telangana', maharashtra: 'Maharashtra', karnataka: 'Karnataka', odisha: 'Odisha', 'tamil nadu': 'Tamil Nadu' },
+                verified: 'Source Reviewed',
+                portalChecked: 'Portal Checked',
+                schemeCountSuffix: 'schemes shown',
+                department: 'Department',
+                subsidyRate: 'Subsidy / Rate',
+                maxAssistance: 'Official Max Ceiling',
+                daysLeftPrefix: 'Ends in',
+                daysLeftSuffix: 'days',
+                deadlineVerifiedLabel: 'Verified official deadline',
+                deadlineUnverifiedLabel: 'Check official portal for state/round cut-off dates',
+                viewDetails: 'View Details',
+                closeModal: 'Close',
+                extensionHistory: 'Official Deadline Extension History',
+                statusHistory: 'Lifecycle Status History',
+                noHistory: 'No recorded changes yet.',
+                portalOnline: 'Portal reachable · Verify live window on portal',
+                portalWithPib: 'Reference + PIB update · Verify on official portal',
+                portalOnlineChanged: 'Portal page content updated — check official link',
+                portalUnreachable: 'Official portal unreachable on last check',
+                portalUnchecked: 'Official reference · Portal check pending',
+                visitPortal: 'Visit Official Portal',
+                recentUpdates: 'Recent Official PIB Updates',
+                noSchemes: 'No government schemes matched your current filter.',
+                expiredEmpty: 'No expired schemes recorded yet. Expired deadlines are automatically archived here after IST midnight.',
+                loading: 'Loading official farmer subsidies...',
+                failed: 'Unable to load government farmer subsidies right now.',
+                levelOpts: { all: 'Central & State Govt', central: 'Central Government', state: 'State Government' },
+                statusOpts: {
+                    all: 'Active & Open',
+                    OPEN: 'All Open (Active / Extended / Ongoing)',
+                    ACTIVE: 'Applications Open (Fixed Date)',
+                    UPCOMING: 'Upcoming',
+                    EXTENDED: 'Deadline Extended',
+                    ONGOING: 'Ongoing (No Fixed Deadline)',
+                    EXPIRED: 'Applications Closed (Expired)',
+                    PAUSED: 'Temporarily Paused',
+                    UNDER_VERIFICATION: 'Verification Required'
+                },
+                cats: {
+                    all: 'All Schemes',
+                    active_applications: 'Active Applications',
+                    upcoming: 'Upcoming Schemes',
+                    machinery: 'Machinery Subsidies',
+                    irrigation: 'Irrigation Subsidies',
+                    solar_renewable: 'Solar Pump Subsidies',
+                    financial_assistance: 'Financial Assistance',
+                    seeds_inputs: 'Seeds & Inputs',
+                    other_benefits: 'Other Benefits',
+                    central: 'Central Government Schemes',
+                    state: 'State Government Schemes',
+                    expired: 'Expired Schemes'
+                },
+                statuses: {
+                    UPCOMING: 'Upcoming',
+                    ACTIVE: 'Applications Open',
+                    EXTENDED: 'Deadline Extended',
+                    EXPIRED: 'Applications Closed (Expired)',
+                    ONGOING: 'Ongoing / Rolling Enrollment',
+                    PAUSED: 'Temporarily Paused',
+                    DISCONTINUED: 'Discontinued',
+                    UNDER_VERIFICATION: 'Verification Required'
+                }
+            },
+            te: {
+                title: 'రైతుల కోసం ప్రభుత్వ సబ్సిడీలు',
+                subtitle: 'కేంద్ర మరియు రాష్ట్ర ప్రభుత్వ వ్యవసాయ పథకాలు, అర్హత, సబ్సిడీ వివరాలు, పత్రాలు మరియు అధికారిక వెబ్‌సైట్ లింకులు',
+                searchPh: 'PM-KISAN, PMFBY, ట్రాక్టర్, డ్రిప్, సోలార్, విత్తనాలు వెతకండి...',
+                eligible: 'అర్హులైన రైతులు',
+                benefits: 'ప్రయోజనాలు & సబ్సిడీ',
+                documents: 'అవసరమైన పత్రాలు',
+                applySteps: 'దరఖాస్తు విధానం',
+                deadline: 'దరఖాస్తు గడువు',
+                govLevel: 'ప్రభుత్వ స్థాయి & పరిధి',
+                levels: { Central: 'కేంద్ర ప్రభుత్వం', State: 'రాష్ట్ర ప్రభుత్వం' },
+                stateOpts: { all: 'అఖిల భారతదేశం & రాష్ట్రాలు', 'all india': 'దేశవ్యాప్తంగా (కేంద్ర)', telangana: 'తెలంగాణ', maharashtra: 'మహారాష్ట్ర', karnataka: 'కర్ణాటక', odisha: 'ఒడిశా', 'tamil nadu': 'తమిళనాడు' },
+                verified: 'సమాచార సమీక్ష తేదీ',
+                portalChecked: 'పోర్టల్ తనిఖీ',
+                schemeCountSuffix: 'పథకాలు',
+                department: 'శాఖ / మంత్రిత్వ శాఖ',
+                subsidyRate: 'సబ్సిడీ శాతం / మొత్తం',
+                maxAssistance: 'అధికారిక గరిష్ట పరిమితి',
+                daysLeftPrefix: 'గడువుకు మిగిలినవి',
+                daysLeftSuffix: 'రోజులు',
+                deadlineVerifiedLabel: 'ధృవీకరించిన అధికారిక గడువు',
+                deadlineUnverifiedLabel: 'రాష్ట్ర/సీజన్ గడువు తేదీలకు అధికారిక పోర్టల్ చూడండి',
+                viewDetails: 'పూర్తి వివరాలు',
+                closeModal: 'మూసివేయండి',
+                extensionHistory: 'గడువు పొడిగింపు చరిత్ర',
+                statusHistory: 'స్థితి మార్పు చరిత్ర',
+                noHistory: 'మార్పులు నమోదు కాలేదు.',
+                portalOnline: 'పోర్టల్ అందుబాటులో ఉంది · తాజా తేదీలు పోర్టల్‌లో చూడండి',
+                portalWithPib: 'సూచన + PIB అప్‌డేట్ · పోర్టల్‌లో నిర్ధారించండి',
+                portalOnlineChanged: 'పోర్టల్ పేజీ మారింది — అధికారిక లింక్ చూడండి',
+                portalUnreachable: 'చివరి తనిఖీలో అధికారిక పోర్టల్ అందలేదు',
+                portalUnchecked: 'అధికారిక సూచన · పోర్టల్ తనిఖీ పెండింగ్',
+                visitPortal: 'అధికారిక వెబ్‌సైట్ చూడండి',
+                recentUpdates: 'తాజా అధికారిక PIB ప్రకటనలు',
+                noSchemes: 'మీ శోధనకు సరిపోయే సబ్సిడీ పథకాలు కనుగొనబడలేదు.',
+                expiredEmpty: 'గడువు ముగిసిన పథకాలు ఇంకా నమోదు కాలేదు.',
+                loading: 'ప్రభుత్వ సబ్సిడీ పథకాలు లోడ్ అవుతున్నాయి...',
+                failed: 'ప్రభుత్వ సబ్సిడీ వివరాలు ప్రస్తుతం లోడ్ కాలేదు.',
+                levelOpts: { all: 'కేంద్ర & రాష్ట్ర ప్రభుత్వాలు', central: 'కేంద్ర ప్రభుత్వం', state: 'రాష్ట్ర ప్రభుత్వం' },
+                statusOpts: {
+                    all: 'అమలులో ఉన్న పథకాలు',
+                    OPEN: 'అమలులో / నిరంతర నమోదు',
+                    ACTIVE: 'దరఖాస్తులు తెరిచి ఉన్నాయి',
+                    UPCOMING: 'త్వరలో ప్రారంభం',
+                    EXTENDED: 'గడువు పొడిగించబడింది',
+                    ONGOING: 'నిరంతర నమోదు (స్థిర గడువు లేదు)',
+                    EXPIRED: 'దరఖాస్తు గడువు ముగిసింది',
+                    PAUSED: 'తాత్కాలికంగా నిలిపివేయబడింది',
+                    UNDER_VERIFICATION: 'ధృవీకరణ అవసరం'
+                },
+                cats: {
+                    all: 'అన్ని పథకాలు',
+                    active_applications: 'అమలులో ఉన్న దరఖాస్తులు',
+                    upcoming: 'త్వరలో వచ్చే పథకాలు',
+                    machinery: 'యంత్రాల సబ్సిడీలు',
+                    irrigation: 'నీటిపారుదల సబ్సిడీలు',
+                    solar_renewable: 'సోలార్ పంపు సబ్సిడీలు',
+                    financial_assistance: 'ఆర్థిక సహాయం & బీమా',
+                    seeds_inputs: 'విత్తనాలు & ఎరువులు',
+                    other_benefits: 'ఇతర రైతు ప్రయోజనాలు',
+                    central: 'కేంద్ర ప్రభుత్వ పథకాలు',
+                    state: 'రాష్ట్ర ప్రభుత్వ పథకాలు',
+                    expired: 'గడువు ముగిసిన పథకాలు'
+                },
+                statuses: {
+                    UPCOMING: 'త్వరలో ప్రారంభం',
+                    ACTIVE: 'దరఖాస్తులు తెరిచి ఉన్నాయి',
+                    EXTENDED: 'గడువు పొడిగించబడింది',
+                    EXPIRED: 'దరఖాస్తు ముగిసింది (గడువు అయిపోయింది)',
+                    ONGOING: 'నిరంతర నమోదు',
+                    PAUSED: 'తాత్కాలిక నిలిపివేత',
+                    DISCONTINUED: 'నిలిపివేయబడింది',
+                    UNDER_VERIFICATION: 'ధృవీకరణలో ఉంది'
+                }
+            },
+            kn: {
+                title: 'ರೈತರಿಗಾಗಿ ಸರ್ಕಾರಿ ಸಬ್ಸಿಡಿಗಳು',
+                subtitle: 'ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಕೃಷಿ ಯೋಜನೆಗಳು, ಅರ್ಹತೆ, ಸಬ್ಸಿಡಿ ಮೊತ್ತ, ಅಗತ್ಯ ದಾಖಲೆಗಳು ಮತ್ತು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್‌ಗಳು',
+                searchPh: 'PM-KISAN, PMFBY, ಟ್ರ್ಯಾಕ್ಟರ್, ಹನಿ ನೀರಾವರಿ, ಸೋಲಾರ್ ಹುಡುಕಿ...',
+                eligible: 'ಅರ್ಹ ರೈತರು',
+                benefits: 'ಲಾಭ ಮತ್ತು ಸಬ್ಸಿಡಿ',
+                documents: 'ಅಗತ್ಯ ದಾಖಲೆಗಳು',
+                applySteps: 'ಅರ್ಜಿ ಸಲ್ಲಿಸುವ ವಿಧಾನ',
+                deadline: 'ಅರ್ಜಿ ಅಂತಿಮ ದಿನಾಂಕ',
+                govLevel: 'ಸರ್ಕಾರದ ಮಟ್ಟ ಮತ್ತು ವ್ಯಾಪ್ತಿ',
+                levels: { Central: 'ಕೇಂದ್ರ ಸರ್ಕಾರ', State: 'ರಾಜ್ಯ ಸರ್ಕಾರ' },
+                stateOpts: { all: 'ಸಂಪೂರ್ಣ ಭಾರತ ಮತ್ತು ರಾಜ್ಯಗಳು', 'all india': 'ರಾಷ್ಟ್ರವ್ಯಾಪಿ (ಕೇಂದ್ರ)', telangana: 'ತೆಲಂಗಾಣ', maharashtra: 'ಮಹಾರಾಷ್ಟ್ರ', karnataka: 'ಕರ್ನಾಟಕ', odisha: 'ಒಡಿಶಾ', 'tamil nadu': 'ತಮಿಳುನಾಡು' },
+                verified: 'ಮಾಹಿತಿ ಪರಿಶೀಲನೆ',
+                portalChecked: 'ಪೋರ್ಟಲ್ ಪರಿಶೀಲನೆ',
+                schemeCountSuffix: 'ಯೋಜನೆಗಳು',
+                department: 'ಇಲಾಖೆ / ಸಚಿವಾಲಯ',
+                subsidyRate: 'ಸಬ್ಸಿಡಿ ದರ / ಮೊತ್ತ',
+                maxAssistance: 'ಅಧಿಕೃತ ಗರಿಷ್ಠ ಮಿತಿ',
+                daysLeftPrefix: 'ಬಾಕಿ ದಿನಗಳು',
+                daysLeftSuffix: 'ದಿನಗಳು',
+                deadlineVerifiedLabel: 'ದೃಢೀಕೃತ ಅಧಿಕೃತ ಅಂತಿಮ ದಿನಾಂಕ',
+                deadlineUnverifiedLabel: 'ರಾಜ್ಯ/ಹಂಗಾಮಿ ಕೊನೆಯ ದಿನಾಂಕಕ್ಕೆ ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ನೋಡಿ',
+                viewDetails: 'ಪೂರ್ಣ ವಿವರಗಳು',
+                closeModal: 'ಮುಚ್ಚಿ',
+                extensionHistory: 'ದಿನಾಂಕ ವಿಸ್ತರಣೆ ಇತಿಹಾಸ',
+                statusHistory: 'ಸ್ಥಿತಿ ಬದಲಾವಣೆ ಇತಿಹಾಸ',
+                noHistory: 'ಯಾವುದೇ ಬದಲಾವಣೆ ದಾಖಲಾಗಿಲ್ಲ.',
+                portalOnline: 'ಪೋರ್ಟಲ್ ಲಭ್ಯವಿದೆ · ನೇರ ವಿವರ ಪರಿಶೀಲಿಸಿ',
+                portalWithPib: 'ಉಲ್ಲೇಖ + PIB ಪ್ರಕಟಣೆ · ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ದೃಢೀಕರಿಸಿ',
+                portalOnlineChanged: 'ಪೋರ್ಟಲ್ ಪುಟ ಬದಲಾಗಿದೆ — ಅಧಿಕೃತ ಲಿಂಕ್ ನೋಡಿ',
+                portalUnreachable: 'ಕೊನೆಯ ಪರಿಶೀಲನೆಯಲ್ಲಿ ಪೋರ್ಟಲ್ ತಲುಪಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+                portalUnchecked: 'ಅಧಿಕೃತ ಉಲ್ಲೇಖ · ಪೋರ್ಟಲ್ ಪರಿಶೀಲನೆ ಬಾಕಿ',
+                visitPortal: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ತೆರೆಯಿರಿ',
+                recentUpdates: 'ಇತ್ತೀಚಿನ ಅಧಿಕೃತ PIB ಪ್ರಕಟಣೆಗಳು',
+                noSchemes: 'ನಿಮ್ಮ ಹುಡುಕಾಟಕ್ಕೆ ಯಾವುದೇ ಯೋಜನೆಗಳು ಸಿಗಲಿಲ್ಲ.',
+                expiredEmpty: 'ಅವಧಿ ಮುಗಿದ ಯೋಜನೆಗಳು ಇನ್ನೂ ದಾಖಲಾಗಿಲ್ಲ.',
+                loading: 'ರೈತ ಸಬ್ಸಿಡಿ ವಿವರಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ...',
+                failed: 'ರೈತ ಸಬ್ಸಿಡಿ ವಿವರಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
+                levelOpts: { all: 'ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಸರ್ಕಾರ', central: 'ಕೇಂದ್ರ ಸರ್ಕಾರ', state: 'ರಾಜ್ಯ ಸರ್ಕಾರ' },
+                statusOpts: {
+                    all: 'ಸಕ್ರಿಯ ಮತ್ತು ತೆರೆದ ಸ್ಥಿತಿಗಳು',
+                    OPEN: 'ತೆರೆದ / ನಿರಂತರ ಯೋಜನೆಗಳು',
+                    ACTIVE: 'ಅರ್ಜಿ ತೆರೆದಿದೆ',
+                    UPCOMING: 'ಮುಂಬರುವ ಯೋಜನೆ',
+                    EXTENDED: 'ದಿನಾಂಕ ವಿಸ್ತರಿಸಲಾಗಿದೆ',
+                    ONGOING: 'ನಿರಂತರ ನೋಂದಣಿ',
+                    EXPIRED: 'ಅರ್ಜಿ ಅವಧಿ ಮುಗಿದಿದೆ',
+                    PAUSED: 'ತಾತ್ಕಾಲಿಕ ಸ್ಥಗಿತ',
+                    UNDER_VERIFICATION: 'ಪರಿಶೀಲನೆ ಅಗತ್ಯ'
+                },
+                cats: {
+                    all: 'ಎಲ್ಲಾ ಯೋಜನೆಗಳು',
+                    active_applications: 'ಸಕ್ರಿಯ ಅರ್ಜಿಗಳು',
+                    upcoming: 'ಮುಂಬರುವ ಯೋಜನೆಗಳು',
+                    machinery: 'ಯಂತ್ರೋಪಕರಣ ಸಬ್ಸಿಡಿ',
+                    irrigation: 'ನೀರಾವರಿ ಸಬ್ಸಿಡಿ',
+                    solar_renewable: 'ಸೋಲಾರ್ ಪಂಪ್ ಸಬ್ಸಿಡಿ',
+                    financial_assistance: 'ಆರ್ಥಿಕ ನೆರವು ಮತ್ತು ವಿಮೆ',
+                    seeds_inputs: 'ಬೀಜ ಮತ್ತು ಕೃಷಿ ಒಳಸುರಿ',
+                    other_benefits: 'ಇತರ ರೈತ ಸೌಲಭ್ಯಗಳು',
+                    central: 'ಕೇಂದ್ರ ಸರ್ಕಾರದ ಯೋಜನೆಗಳು',
+                    state: 'ರಾಜ್ಯ ಸರ್ಕಾರದ ಯೋಜನೆಗಳು',
+                    expired: 'ಅವಧಿ ಮುಗಿದ ಯೋಜನೆಗಳು'
+                },
+                statuses: {
+                    UPCOMING: 'ಮುಂಬರುವ',
+                    ACTIVE: 'ಅರ್ಜಿ ತೆರೆದಿದೆ',
+                    EXTENDED: 'ಅಂತಿಮ ದಿನಾಂಕ ವಿಸ್ತರಿಸಲಾಗಿದೆ',
+                    EXPIRED: 'ಅರ್ಜಿ ಮುಚ್ಚಲಾಗಿದೆ (ಅವಧಿ ಮುಕ್ತಾಯ)',
+                    ONGOING: 'ನಿರಂತರ ನೋಂದಣಿ',
+                    PAUSED: 'ತಾತ್ಕಾಲಿಕ ಸ್ಥಗಿತ',
+                    DISCONTINUED: 'ಸ್ಥಗಿತಗೊಂಡಿದೆ',
+                    UNDER_VERIFICATION: 'ಪರಿಶೀಲನೆ ಅಗತ್ಯ'
+                }
+            },
+            hi: {
+                title: 'किसानों के लिए सरकारी सब्सिडी',
+                subtitle: 'भारत सरकार और राज्यों की कृषि योजनाएं, पात्रता, सब्सिडी राशि, आवश्यक दस्तावेज, समयसीमा और आधिकारिक पोर्टल लिंक',
+                searchPh: 'PM-KISAN, PMFBY, ट्रैक्टर, सिंचाई, सोलर, बीज खोजें...',
+                eligible: 'पात्र किसान',
+                benefits: 'लाभ और सब्सिडी',
+                documents: 'आवश्यक दस्तावेज',
+                applySteps: 'आवेदन प्रक्रिया',
+                deadline: 'आवेदन की अंतिम तिथि',
+                govLevel: 'सरकार स्तर और क्षेत्र',
+                levels: { Central: 'केंद्र सरकार', State: 'राज्य सरकार' },
+                stateOpts: { all: 'संपूर्ण भारत और राज्य', 'all india': 'देशव्यापी (केंद्रीय)', telangana: 'तेलंगाना', maharashtra: 'महाराष्ट्र', karnataka: 'कर्नाटक', odisha: 'ओडिशा', 'tamil nadu': 'तमिलनाडु' },
+                verified: 'संदर्भ समीक्षा',
+                portalChecked: 'पोर्टल जांच',
+                schemeCountSuffix: 'योजनाएं',
+                department: 'विभाग / मंत्रालय',
+                subsidyRate: 'सब्सिडी दर / सहायता',
+                maxAssistance: 'आधिकारिक अधिकतम सीमा',
+                daysLeftPrefix: 'शेष समय',
+                daysLeftSuffix: 'दिन',
+                deadlineVerifiedLabel: 'सत्यापित आधिकारिक अंतिम तिथि',
+                deadlineUnverifiedLabel: 'राज्य/मौसम अनुसार तिथि आधिकारिक पोर्टल पर देखें',
+                viewDetails: 'पूरा विवरण देखें',
+                closeModal: 'बंद करें',
+                extensionHistory: 'अंतिम तिथि विस्तार इतिहास',
+                statusHistory: 'स्थिति परिवर्तन इतिहास',
+                noHistory: 'अभी कोई परिवर्तन दर्ज नहीं है।',
+                portalOnline: 'पोर्टल उपलब्ध है · ताज़ा तिथि पोर्टल पर जांचें',
+                portalWithPib: 'संदर्भ + PIB अपडेट · पोर्टल पर जांचें',
+                portalOnlineChanged: 'पोर्टल पृष्ठ में बदलाव — आधिकारिक लिंक देखें',
+                portalUnreachable: 'पिछली जांच में आधिकारिक पोर्टल अनुपलब्ध था',
+                portalUnchecked: 'आधिकारिक संदर्भ · पोर्टल जांच बाकी',
+                visitPortal: 'आधिकारिक पोर्टल खोलें',
+                recentUpdates: 'ताज़ा आधिकारिक PIB अपडेट',
+                noSchemes: 'इस श्रेणी में कोई सरकारी सब्सिडी नहीं मिली।',
+                expiredEmpty: 'अभी कोई समाप्त योजना दर्ज नहीं है।',
+                loading: 'सरकारी सब्सिडी योजनाएं लोड हो रही हैं...',
+                failed: 'किसान सब्सिडी विवरण अभी लोड नहीं हो सके।',
+                levelOpts: { all: 'केंद्र व राज्य सरकार', central: 'केंद्र सरकार', state: 'राज्य सरकार' },
+                statusOpts: {
+                    all: 'सक्रिय व खुली योजनाएं',
+                    OPEN: 'खुली / निरंतर योजनाएं',
+                    ACTIVE: 'आवेदन खुले हैं',
+                    UPCOMING: 'आगामी योजना',
+                    EXTENDED: 'अंतिम तिथि बढ़ाई गई',
+                    ONGOING: 'निरंतर पंजीकरण',
+                    EXPIRED: 'आवेदन बंद (समाप्त)',
+                    PAUSED: 'अस्थायी रूप से रोका गया',
+                    UNDER_VERIFICATION: 'सत्यापन आवश्यक'
+                },
+                cats: {
+                    all: 'सभी योजनाएं',
+                    active_applications: 'सक्रिय आवेदन',
+                    upcoming: 'आगामी योजनाएं',
+                    machinery: 'कृषि यंत्र सब्सिडी',
+                    irrigation: 'सिंचाई सब्सिडी',
+                    solar_renewable: 'सोलर पंप सब्सिडी',
+                    financial_assistance: 'वित्तीय सहायता व बीमा',
+                    seeds_inputs: 'बीज व कृषि आदान',
+                    other_benefits: 'अन्य किसान लाभ',
+                    central: 'केंद्र सरकार की योजनाएं',
+                    state: 'राज्य सरकार की योजनाएं',
+                    expired: 'समाप्त योजनाएं'
+                },
+                statuses: {
+                    UPCOMING: 'आगामी',
+                    ACTIVE: 'आवेदन खुले हैं',
+                    EXTENDED: 'तिथि बढ़ाई गई',
+                    EXPIRED: 'आवेदन बंद (समाप्त)',
+                    ONGOING: 'निरंतर पंजीकरण',
+                    PAUSED: 'अस्थायी विराम',
+                    DISCONTINUED: 'बंद योजना',
+                    UNDER_VERIFICATION: 'सत्यापन प्रतीक्षित'
+                }
+            },
+            ta: {
+                title: 'விவசாயிகளுக்கான அரசு மானியங்கள்',
+                subtitle: 'மத்திய மற்றும் மாநில வேளாண் திட்டங்கள், தகுதி, மானிய விவரங்கள், ஆவணங்கள் மற்றும் அதிகாரப்பூர்வ இணையதளங்கள்',
+                searchPh: 'PM-KISAN, PMFBY, டிராக்டர், பாசனம், சோலார், விதை தேடவும்...',
+                eligible: 'தகுதியான விவசாயிகள்',
+                benefits: 'நன்மைகள் & மானியம்',
+                documents: 'தேவையான ஆவணங்கள்',
+                applySteps: 'விண்ணப்பிக்கும் முறை',
+                deadline: 'விண்ணப்பக் கடைசி தேதி',
+                govLevel: 'அரசு நிலை & வரம்பு',
+                levels: { Central: 'மத்திய அரசு', State: 'மாநில அரசு' },
+                stateOpts: { all: 'இந்தியா மற்றும் மாநிலங்கள்', 'all india': 'நாடு முழுவதும் (மத்திய)', telangana: 'தெலங்கானா', maharashtra: 'மகாராஷ்டிரா', karnataka: 'கர்நாடகா', odisha: 'ஒடிசா', 'tamil nadu': 'தமிழ்நாடு' },
+                verified: 'குறிப்பு சரிபார்ப்பு',
+                portalChecked: 'தள சோதனை',
+                schemeCountSuffix: 'திட்டங்கள்',
+                department: 'துறை / அமைச்சகம்',
+                subsidyRate: 'மானிய விகிதம் / உதவி',
+                maxAssistance: 'அதிகாரப்பூர்வ உச்ச வரம்பு',
+                daysLeftPrefix: 'மீதமுள்ள நாட்கள்',
+                daysLeftSuffix: 'நாட்கள்',
+                deadlineVerifiedLabel: 'உறுதிசெய்யப்பட்ட அதிகாரப்பூர்வ கடைசி தேதி',
+                deadlineUnverifiedLabel: 'மாநில கடைசி தேதியை அதிகாரப்பூர்வ தளத்தில் பார்க்கவும்',
+                viewDetails: 'முழு விவரங்கள்',
+                closeModal: 'மூடு',
+                extensionHistory: 'கால நீட்டிப்பு வரலாறு',
+                statusHistory: 'நிலை மாற்ற வரலாறு',
+                noHistory: 'மாற்றங்கள் பதிவு செய்யப்படவில்லை.',
+                portalOnline: 'தளம் இயங்குகிறது · நேரடி தேதியை தளத்தில் சரிபார்க்கவும்',
+                portalWithPib: 'குறிப்பு + PIB அறிவிப்பு · தளத்தில் உறுதிப்படுத்தவும்',
+                portalOnlineChanged: 'தளப் பக்கம் புதுப்பிக்கப்பட்டது — இணைப்பைப் பார்க்கவும்',
+                portalUnreachable: 'கடைசி சோதனையில் தளம் அணுக முடியவில்லை',
+                portalUnchecked: 'அதிகாரப்பூர்வ குறிப்பு · தள சோதனை நிலுவையில்',
+                visitPortal: 'அதிகாரப்பூர்வ தளம் செல்ல',
+                recentUpdates: 'சமீபத்திய அதிகாரப்பூர்வ PIB அறிவிப்புகள்',
+                noSchemes: 'தேடலுக்கு ஏற்ற மானியத் திட்டங்கள் இல்லை.',
+                expiredEmpty: 'காலாவதியான திட்டங்கள் இன்னும் இல்லை.',
+                loading: 'அரசு மானியத் திட்டங்கள் ஏற்றப்படுகின்றன...',
+                failed: 'விவசாய மானிய விவரங்களை இப்போது ஏற்ற முடியவில்லை.',
+                levelOpts: { all: 'மத்திய & மாநில அரசு', central: 'மத்திய அரசு', state: 'மாநில அரசு' },
+                statusOpts: {
+                    all: 'செயலில் உள்ள திட்டங்கள்',
+                    OPEN: 'திறந்த / தொடர் திட்டங்கள்',
+                    ACTIVE: 'விண்ணப்பம் திறந்துள்ளது',
+                    UPCOMING: 'வரவிருக்கும் திட்டம்',
+                    EXTENDED: 'கால நீட்டிப்பு',
+                    ONGOING: 'தொடர் பதிவு',
+                    EXPIRED: 'விண்ணப்பம் முடிந்தது (காலாவதி)',
+                    PAUSED: 'தற்காலிக நிறுத்தம்',
+                    UNDER_VERIFICATION: 'சரிபார்ப்பு தேவை'
+                },
+                cats: {
+                    all: 'அனைத்து திட்டங்கள்',
+                    active_applications: 'செயலில் உள்ள விண்ணப்பங்கள்',
+                    upcoming: 'வரவிருக்கும் திட்டங்கள்',
+                    machinery: 'வேளாண் இயந்திர மானியம்',
+                    irrigation: 'பாசன மானியம்',
+                    solar_renewable: 'சோலார் பம்ப் மானியம்',
+                    financial_assistance: 'நிதி உதவி & காப்பீடு',
+                    seeds_inputs: 'விதை & இடுபொருள் மானியம்',
+                    other_benefits: 'பிற விவசாய நன்மைகள்',
+                    central: 'மத்திய அரசு திட்டங்கள்',
+                    state: 'மாநில அரசு திட்டங்கள்',
+                    expired: 'காலாவதியான திட்டங்கள்'
+                },
+                statuses: {
+                    UPCOMING: 'வரவிருக்கும்',
+                    ACTIVE: 'விண்ணப்பம் திறந்துள்ளது',
+                    EXTENDED: 'கால நீட்டிப்பு செய்யப்பட்டது',
+                    EXPIRED: 'விண்ணப்பம் மூடப்பட்டது (காலாவதி)',
+                    ONGOING: 'தொடர் பதிவு',
+                    PAUSED: 'தற்காலிக நிறுத்தம்',
+                    DISCONTINUED: 'நிறுத்தப்பட்டது',
+                    UNDER_VERIFICATION: 'சரிபார்ப்பு தேவை'
+                }
+            },
+            ml: {
+                title: 'കർഷകർക്കുള്ള സർക്കാർ സബ്‌സിഡികൾ',
+                subtitle: 'കേന്ദ്ര-സംസ്ഥാന കാർഷിക പദ്ധതികൾ, യോഗ്യത, സബ്‌സിഡി ആനുകൂല്യങ്ങൾ, രേഖകൾ, ഔദ്യോഗിക പോർട്ടൽ ലിങ്കുകൾ',
+                searchPh: 'PM-KISAN, PMFBY, ട്രാക്ടർ, ജലസേചനം, സോളാർ തിരയുക...',
+                eligible: 'അർഹരായ കർഷകർ',
+                benefits: 'ആനുകൂല്യവും സബ്‌സിഡിയും',
+                documents: 'ആവശ്യമായ രേഖകൾ',
+                applySteps: 'അപേക്ഷിക്കേണ്ട വിധം',
+                deadline: 'അവസാന തീയതി',
+                govLevel: 'സർക്കാർ തലവും പരിധിയും',
+                levels: { Central: 'കേന്ദ്ര സർക്കാർ', State: 'സംസ്ഥാന സർക്കാർ' },
+                stateOpts: { all: 'ഇന്ത്യയും സംസ്ഥാനങ്ങളും', 'all india': 'രാജ്യവ്യാപകം (കേന്ദ്ര)', telangana: 'തെലങ്കാന', maharashtra: 'മഹാരാഷ്ട്ര', karnataka: 'കർണാടക', odisha: 'ഒഡിഷ', 'tamil nadu': 'തമിഴ്‌നാട്' },
+                verified: 'റഫറൻസ് തീയതി',
+                portalChecked: 'പോർട്ടൽ പരിശോധന',
+                schemeCountSuffix: 'പദ്ധതികൾ',
+                department: 'വകുപ്പ് / മന്ത്രാലയം',
+                subsidyRate: 'സബ്‌സിഡി നിരക്ക് / സഹായം',
+                maxAssistance: 'ഔദ്യോഗിക പരമാവധി പരിധി',
+                daysLeftPrefix: 'ശേഷിക്കുന്നത്',
+                daysLeftSuffix: 'ദിവസങ്ങൾ',
+                deadlineVerifiedLabel: 'സ്ഥിരീകരിച്ച ഔദ്യോഗിക അവസാന തീയതി',
+                deadlineUnverifiedLabel: 'സംസ്ഥാന തീയതികൾക്കായി ഔദ്യോഗിക പോർട്ടൽ പരിശോധിക്കുക',
+                viewDetails: 'മുഴുവൻ വിവരങ്ങൾ',
+                closeModal: 'അടയ്ക്കുക',
+                extensionHistory: 'തീയതി നീട്ടിയ ചരിത്രം',
+                statusHistory: 'നില മാറ്റങ്ങളുടെ ചരിത്രം',
+                noHistory: 'മാറ്റങ്ങളൊന്നും രേഖപ്പെടുത്തിയിട്ടില്ല.',
+                portalOnline: 'പോർട്ടൽ ലഭ്യമാണ് · തത്സമയ തീയതി പോർട്ടലിൽ നോക്കുക',
+                portalWithPib: 'റഫറൻസ് + PIB അപ്‌ഡേറ്റ് · പോർട്ടലിൽ പരിശോധിക്കുക',
+                portalOnlineChanged: 'പോർട്ടൽ പേജ് മാറിയിട്ടുണ്ട് — ഔദ്യോഗിക ലിങ്ക് കാണുക',
+                portalUnreachable: 'അവസാന പരിശോധനയിൽ പോർട്ടൽ ലഭ്യമായില്ല',
+                portalUnchecked: 'ഔദ്യോഗിക റഫറൻസ് · പോർട്ടൽ പരിശോധന ബാക്കി',
+                visitPortal: 'ഔദ്യോഗിക വെബ്സൈറ്റ് സന്ദർശിക്കുക',
+                recentUpdates: 'പുതിയ ഔദ്യോഗിക PIB അറിയിപ്പുകൾ',
+                noSchemes: 'നിങ്ങളുടെ തിരയലിന് അനുയോജ്യമായ പദ്ധതികൾ കണ്ടെത്തിയില്ല.',
+                expiredEmpty: 'കാലാവധി കഴിഞ്ഞ പദ്ധതികൾ ഇതുവരെ രേഖപ്പെടുത്തിയിട്ടില്ല.',
+                loading: 'കർഷക സബ്‌സിഡി വിവരങ്ങൾ ലോഡ് ചെയ്യുന്നു...',
+                failed: 'സബ്‌സിഡി വിവരങ്ങൾ ഇപ്പോൾ ലോഡ് ചെയ്യാനായില്ല.',
+                levelOpts: { all: 'കേന്ദ്ര-സംസ്ഥാന സർക്കാർ', central: 'കേന്ദ്ര സർക്കാർ', state: 'സംസ്ഥാന സർക്കാർ' },
+                statusOpts: {
+                    all: 'സജീവമായ പദ്ധതികൾ',
+                    OPEN: 'തുറന്ന / തുടർ പദ്ധതികൾ',
+                    ACTIVE: 'അപേക്ഷകൾ തുറന്നിരിക്കുന്നു',
+                    UPCOMING: 'വരാനിരിക്കുന്നവ',
+                    EXTENDED: 'തീയതി നീട്ടി',
+                    ONGOING: 'തുടർച്ചയായ രജിസ്ട്രേഷൻ',
+                    EXPIRED: 'അപേക്ഷ അവസാനിച്ചു (കാലാവധി തീർന്നു)',
+                    PAUSED: 'താൽക്കാലികമായി നിർത്തി',
+                    UNDER_VERIFICATION: 'പരിശോധന ആവശ്യമാണ്'
+                },
+                cats: {
+                    all: 'എല്ലാ പദ്ധതികളും',
+                    active_applications: 'സജീവ അപേക്ഷകൾ',
+                    upcoming: 'വരാനിരിക്കുന്ന പദ്ധതികൾ',
+                    machinery: 'കാർഷിക യന്ത്ര സബ്‌സിഡി',
+                    irrigation: 'ജലസേചന സബ്‌സിഡി',
+                    solar_renewable: 'സോളാർ പമ്പ് സബ്‌സിഡി',
+                    financial_assistance: 'സാമ്പത്തിക സഹായവും ഇൻഷുറൻസും',
+                    seeds_inputs: 'വിത്തും കൃഷി ഉപാധികളും',
+                    other_benefits: 'മറ്റ് കർഷക ആനുകൂല്യങ്ങൾ',
+                    central: 'കേന്ദ്ര സർക്കാർ പദ്ധതികൾ',
+                    state: 'സംസ്ഥാന സർക്കാർ പദ്ധതികൾ',
+                    expired: 'കാലാവധി കഴിഞ്ഞ പദ്ധതികൾ'
+                },
+                statuses: {
+                    UPCOMING: 'വരാനിരിക്കുന്നത്',
+                    ACTIVE: 'അപേക്ഷ തുറന്നിരിക്കുന്നു',
+                    EXTENDED: 'തീയതി നീട്ടി',
+                    EXPIRED: 'അപേക്ഷ അവസാനിച്ചു',
+                    ONGOING: 'തുടർച്ചയായ രജിസ്ട്രേഷൻ',
+                    PAUSED: 'താൽക്കാലികമായി നിർത്തി',
+                    DISCONTINUED: 'നിർത്തലാക്കി',
+                    UNDER_VERIFICATION: 'പരിശോധന ആവശ്യമാണ്'
+                }
+            },
+            mr: {
+                title: 'शेतकऱ्यांसाठी सरकारी अनुदान व योजना',
+                subtitle: 'केंद्र व राज्य शासन कृषी योजना, पात्रता, अनुदान लाभ, आवश्यक कागदपत्रे, मुदत व अधिकृत सरकारी पोर्टल',
+                searchPh: 'PM-KISAN, PMFBY, ट्रॅक्टर, सिंचन, सोलर, बियाणे शोधा...',
+                eligible: 'पात्र शेतकरी',
+                benefits: 'लाभ व अनुदान',
+                documents: 'आवश्यक कागदपत्रे',
+                applySteps: 'अर्ज करण्याची पद्धत',
+                deadline: 'अर्जाची अंतिम मुदत',
+                govLevel: 'शासन स्तर व क्षेत्र',
+                levels: { Central: 'केंद्र सरकार', State: 'राज्य सरकार' },
+                stateOpts: { all: 'संपूर्ण भारत व राज्ये', 'all india': 'देशव्यापी (केंद्र)', telangana: 'तेलंगणा', maharashtra: 'महाराष्ट्र', karnataka: 'कर्नाटक', odisha: 'ओडिशा', 'tamil nadu': 'तामिळनाडू' },
+                verified: 'संदर्भ पडताळणी',
+                portalChecked: 'पोर्टल तपासणी',
+                schemeCountSuffix: 'योजना',
+                department: 'विभाग / मंत्रालय',
+                subsidyRate: 'अनुदान दर / मदत',
+                maxAssistance: 'अधिकृत कमाल मर्यादा',
+                daysLeftPrefix: 'शिल्लक दिवस',
+                daysLeftSuffix: 'दिवस',
+                deadlineVerifiedLabel: 'पडताळलेली अधिकृत अंतिम मुदत',
+                deadlineUnverifiedLabel: 'राज्यनिहाय मुदतीसाठी अधिकृत पोर्टल पहा',
+                viewDetails: 'संपूर्ण तपशील पहा',
+                closeModal: 'बंद करा',
+                extensionHistory: 'मुदतवाढ इतिहास',
+                statusHistory: 'स्थिती बदल इतिहास',
+                noHistory: 'अद्याप कोणतेही बदल नोंदवलेले नाहीत.',
+                portalOnline: 'पोर्टल सुरू आहे · अद्ययावत मुदत पोर्टलवर तपासा',
+                portalWithPib: 'संदर्भ + PIB अपडेट · पोर्टलवर खात्री करा',
+                portalOnlineChanged: 'पोर्टल पानात बदल — अधिकृत लिंक पहा',
+                portalUnreachable: 'मागील तपासणीत पोर्टल उपलब्ध झाले नाही',
+                portalUnchecked: 'अधिकृत संदर्भ · पोर्टल तपासणी बाकी',
+                visitPortal: 'अधिकृत पोर्टल पहा',
+                recentUpdates: 'ताज्या अधिकृत PIB घोषणा',
+                noSchemes: 'तुमच्या शोधाशी जुळणाऱ्या योजना आढळल्या नाहीत.',
+                expiredEmpty: 'मुदत संपलेल्या योजना अद्याप नोंदवलेल्या नाहीत.',
+                loading: 'शेतकरी अनुदान माहिती लोड होत आहे...',
+                failed: 'शेतकरी अनुदान माहिती सध्या लोड होऊ शकली नाही.',
+                levelOpts: { all: 'केंद्र व राज्य सरकार', central: 'केंद्र सरकार', state: 'राज्य सरकार' },
+                statusOpts: {
+                    all: 'सक्रिय व खुल्या योजना',
+                    OPEN: 'खुल्या / निरंतर योजना',
+                    ACTIVE: 'अर्ज सुरू आहेत',
+                    UPCOMING: 'आगामी योजना',
+                    EXTENDED: 'मुदत वाढवली आहे',
+                    ONGOING: 'निरंतर नोंदणी',
+                    EXPIRED: 'अर्ज बंद (मुदत संपली)',
+                    PAUSED: 'तात्पुरती स्थगिती',
+                    UNDER_VERIFICATION: 'पडताळणी आवश्यक'
+                },
+                cats: {
+                    all: 'सर्व योजना',
+                    active_applications: 'सक्रिय अर्ज',
+                    upcoming: 'आगामी योजना',
+                    machinery: 'कृषी यंत्र अनुदान',
+                    irrigation: 'सिंचन अनुदान',
+                    solar_renewable: 'सोलर पंप अनुदान',
+                    financial_assistance: 'आर्थिक मदत व विमा',
+                    seeds_inputs: 'बियाणे व कृषी निविष्ठा',
+                    other_benefits: 'इतर शेतकरी लाभ',
+                    central: 'केंद्र सरकारच्या योजना',
+                    state: 'राज्य सरकारच्या योजना',
+                    expired: 'मुदत संपलेल्या योजना'
+                },
+                statuses: {
+                    UPCOMING: 'आगामी',
+                    ACTIVE: 'अर्ज सुरू आहेत',
+                    EXTENDED: 'मुदत वाढवली',
+                    EXPIRED: 'अर्ज बंद (मुदत संपली)',
+                    ONGOING: 'निरंतर नोंदणी',
+                    PAUSED: 'तात्पुरती स्थगिती',
+                    DISCONTINUED: 'बंद योजना',
+                    UNDER_VERIFICATION: 'पडताळणी आवश्यक'
+                }
+            }
+        };
+
+        let currentCategory = 'all';
+        let currentSchemes = [];
+        let subsidiesAbortCtrl = null;
+        let subsidiesReqSeq = 0;
+        let searchTimer = null;
+
+        function getActiveLang() {
+            const raw = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en')).toLowerCase();
+            return SUBSIDY_UI[raw] ? raw : 'en';
+        }
+
+        function formatIstDate(isoStr, includeTime = false) {
+            if (!isoStr) return '';
+            const d = new Date(isoStr);
+            if (Number.isNaN(d.getTime())) return '';
+            return d.toLocaleString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                ...(includeTime ? { hour: '2-digit', minute: '2-digit' } : {})
+            }) + (includeTime ? ' IST' : '');
+        }
+
+        function escapeSafe(str) {
+            return typeof escapeHtml === 'function' ? escapeHtml(str) : String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+        }
+
+        function applySubsidiesUiText() {
+            const lang = getActiveLang();
+            const ui = SUBSIDY_UI[lang];
+            const langSel = document.getElementById('langSelect');
+            if (langSel && langSel.value !== lang) langSel.value = lang;
+
+            document.getElementById('subsidiesPageTitle').innerHTML = `<img src="/assets/icons/seedling.png" alt="Subsidies" class="kv-icon kv-icon-md"> ${escapeSafe(ui.title)}`;
+            document.getElementById('subsidiesPageSubtitle').textContent = ui.subtitle;
+            const searchEl = document.getElementById('subsidiesSearchInput');
+            if (searchEl) searchEl.placeholder = ui.searchPh;
+
+            document.querySelectorAll('#subsidyCategoryTabs .category-tab').forEach(btn => {
+                const cat = btn.dataset.cat;
+                if (ui.cats[cat]) btn.textContent = ui.cats[cat];
+            });
+            const levelSel = document.getElementById('subsidiesLevelFilter');
+            if (levelSel && ui.levelOpts) {
+                levelSel.querySelectorAll('option').forEach(opt => {
+                    if (ui.levelOpts[opt.value]) opt.textContent = ui.levelOpts[opt.value];
+                });
+            }
+            const stateSel = document.getElementById('subsidiesStateFilter');
+            if (stateSel && ui.stateOpts) {
+                stateSel.querySelectorAll('option').forEach(opt => {
+                    const key = String(opt.value || '').toLowerCase();
+                    if (ui.stateOpts[key]) opt.textContent = ui.stateOpts[key];
+                });
+            }
+            const statusSel = document.getElementById('subsidiesStatusFilter');
+            if (statusSel && ui.statusOpts) {
+                statusSel.querySelectorAll('option').forEach(opt => {
+                    if (ui.statusOpts[opt.value]) opt.textContent = ui.statusOpts[opt.value];
+                });
+            }
+        }
+
+        function getStatusClassMap() {
+            return {
+                UPCOMING: 'sub-status-upcoming',
+                ACTIVE: 'sub-status-active',
+                EXTENDED: 'sub-status-extended',
+                EXPIRED: 'sub-status-expired',
+                ONGOING: 'sub-status-ongoing',
+                PAUSED: 'sub-status-closed',
+                DISCONTINUED: 'sub-status-closed',
+                UNDER_VERIFICATION: 'sub-status-upcoming'
+            };
+        }
+
+        function buildCountdownBadge(s, ui) {
+            const st = String(s.applicationStatus || '').toUpperCase();
+            if (s.deadlineVerified !== true || !Number.isFinite(s.daysRemaining) || s.daysRemaining <= 0) return '';
+            if (st === 'ONGOING' || st === 'EXPIRED' || st === 'DISCONTINUED') return '';
+            return `<span class="sub-countdown-pill"><i class="far fa-hourglass-half"></i> ${escapeSafe(ui.daysLeftPrefix)} ${s.daysRemaining} ${escapeSafe(ui.daysLeftSuffix)}</span>`;
+        }
+
+        window.closeSubsidyDetailModal = function() {
+            const modal = document.getElementById('subsidyDetailModal');
+            if (modal) modal.style.display = 'none';
+        };
+
+        window.openSubsidyDetailModal = function(idx) {
+            const s = currentSchemes[idx];
+            const modal = document.getElementById('subsidyDetailModal');
+            const body = document.getElementById('subsidyDetailModalBody');
+            if (!s || !modal || !body) return;
+            const ui = SUBSIDY_UI[getActiveLang()];
+            const statusKey = String(s.applicationStatus || 'ONGOING').toUpperCase();
+            const statusLabel = ui.statuses[statusKey] || statusKey;
+            const statusBadgeCls = getStatusClassMap()[statusKey] || 'sub-status-active';
+            const catLabel = ui.cats[s.category] || s.category;
+            const levelText = (ui.levels && ui.levels[s.level || 'Central']) || (s.level || 'Central');
+            const docs = Array.isArray(s.requiredDocuments) ? s.requiredDocuments : [];
+            const extHist = Array.isArray(s.extensionHistory) ? s.extensionHistory : [];
+            const stHist = Array.isArray(s.statusHistory) ? s.statusHistory : [];
+            const updates = Array.isArray(s.officialUpdates) ? s.officialUpdates : [];
+            const safePortal = (typeof sanitizeUrl === 'function') ? sanitizeUrl(s.officialApplicationPortal || s.officialWebsite) : escapeSafe(s.officialApplicationPortal || s.officialWebsite);
+            const countdownHtml = buildCountdownBadge(s, ui);
+            const deadlineNote = s.deadlineVerified === true
+                ? `<span style="color:#4ade80;font-size:0.78rem;"><i class="fas fa-circle-check"></i> ${escapeSafe(ui.deadlineVerifiedLabel)}</span>`
+                : `<span style="color:var(--text-secondary);font-size:0.78rem;"><i class="fas fa-circle-info"></i> ${escapeSafe(ui.deadlineUnverifiedLabel)}</span>`;
+            const reviewedDate = formatIstDate(s.sourceVerificationDate || s.referenceReviewedAt || s.lastVerifiedAt, false) || 'Reference';
+            const lastUpdatedStr = formatIstDate(s.lastUpdatedDate || s.updatedAt, true) || reviewedDate;
+
+            body.innerHTML = `
+                <div class="sub-modal-header">
+                    <div>
+                        <div class="subsidy-pills" style="margin-bottom:0.5rem;">
+                            <span class="sub-pill sub-pill-cat">${escapeSafe(catLabel)}</span>
+                            <span class="sub-pill sub-pill-scope"><i class="fas fa-landmark"></i> ${escapeSafe(levelText)} · ${escapeSafe(s.stateScope || 'All India')}</span>
+                            <span class="sub-pill ${statusBadgeCls}">${escapeSafe(statusLabel)}</span>
+                            ${countdownHtml}
+                        </div>
+                        <h3 id="subsidyModalTitle" style="margin:0;font-size:1.25rem;line-height:1.35;">${escapeSafe(s.name)}</h3>
+                    </div>
+                    <button type="button" class="sub-modal-close" onclick="closeSubsidyDetailModal()" aria-label="${escapeSafe(ui.closeModal)}">&times;</button>
+                </div>
+                <p style="margin:0 0 1rem;color:var(--text-secondary);line-height:1.55;">${escapeSafe(s.shortDescription)}</p>
+                <div class="subsidy-details-list" style="margin-bottom:1rem;">
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.department)}:</strong> <span>${escapeSafe(s.department || s.sourceName || '')}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.benefits)}:</strong> <span>${escapeSafe(s.benefits)}</span></div>
+                    ${s.subsidyAmountOrPercent ? `<div class="subsidy-detail-row"><strong>${escapeSafe(ui.subsidyRate)}:</strong> <span>${escapeSafe(s.subsidyAmountOrPercent)}</span></div>` : ''}
+                    ${s.maxAssistanceAmount ? `<div class="subsidy-detail-row"><strong>${escapeSafe(ui.maxAssistance)}:</strong> <span>${escapeSafe(s.maxAssistanceAmount)}</span></div>` : ''}
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.eligible)}:</strong> <span>${escapeSafe(s.eligibility)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.documents)}:</strong> <div class="subsidy-docs-wrap">${docs.map(d => `<span class="subsidy-doc-chip">${escapeSafe(d)}</span>`).join('')}</div></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.applySteps)}:</strong> <span>${escapeSafe(s.applicationProcedure)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.deadline)}:</strong> <span>${escapeSafe(s.applicationDeadline)}</span><div style="margin-top:0.2rem;">${deadlineNote}</div></div>
+                </div>
+                ${updates.length > 0 ? `
+                    <div class="subsidy-updates-box" style="margin-bottom:0.85rem;">
+                        <strong>${escapeSafe(ui.recentUpdates)}:</strong>
+                        ${updates.slice(0, 3).map(u => `<div style="margin-top:0.25rem;"><a href="${escapeSafe(typeof sanitizeUrl === 'function' ? sanitizeUrl(u.url) : u.url)}" target="_blank" rel="noopener noreferrer">${escapeSafe(u.title)}</a></div>`).join('')}
+                    </div>
+                ` : ''}
+                <div class="subsidy-updates-box" style="margin-bottom:0.85rem;">
+                    <strong>${escapeSafe(ui.extensionHistory)}:</strong>
+                    ${extHist.length ? extHist.map(h => `<div style="margin-top:0.25rem;">${escapeSafe(formatIstDate(h.previousDeadlineAt, false) || h.previousDeadlineText || 'N/A')} → ${escapeSafe(formatIstDate(h.newDeadlineAt, false) || h.newDeadlineText || '')} (${escapeSafe(h.announcementSource || h.sourceName || h.announcementUrl || h.sourceUrl || 'Official Notice')})${h.notes ? ` — ${escapeSafe(h.notes)}` : ''}</div>`).join('') : `<div style="margin-top:0.2rem;color:var(--text-secondary);">${escapeSafe(ui.noHistory)}</div>`}
+                </div>
+                <div class="subsidy-updates-box" style="margin-bottom:1rem;">
+                    <strong>${escapeSafe(ui.statusHistory)}:</strong>
+                    ${stHist.length ? stHist.slice(-5).reverse().map(h => `<div style="margin-top:0.25rem;">${escapeSafe(h.previousStatus || '-')} → <strong>${escapeSafe(h.newStatus || '')}</strong> · ${escapeSafe(formatIstDate(h.changedAt, true))} (${escapeSafe(h.reason || '')})</div>`).join('') : `<div style="margin-top:0.2rem;color:var(--text-secondary);">${escapeSafe(ui.noHistory)}</div>`}
+                </div>
+                <div class="subsidy-footer-meta" style="margin-bottom:0.9rem;">
+                    <span><i class="fas fa-building-columns" style="color: var(--primary);"></i> ${escapeSafe(s.officialSourceReference || s.sourceName || '')}</span>
+                    <span><i class="far fa-calendar-check"></i> ${escapeSafe(ui.verified)}: ${escapeSafe(reviewedDate)} · ${escapeSafe(lastUpdatedStr)}</span>
+                </div>
+                <div class="subsidy-actions">
+                    <a href="${escapeSafe(safePortal)}" target="_blank" rel="noopener noreferrer" class="subsidy-portal-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${escapeSafe(ui.visitPortal)}</a>
+                    <button type="button" class="subsidy-detail-btn" onclick="closeSubsidyDetailModal()">${escapeSafe(ui.closeModal)}</button>
+                </div>
+            `;
+            modal.style.display = 'flex';
+        };
+
+        window.listenSubsidyCard = function(idx, btnEl) {
+            const s = currentSchemes[idx];
+            if (!s) return;
+            const lang = getActiveLang();
+            const text = `${s.name || ''}. ${s.shortDescription || ''}. ${s.benefits || ''}`.trim();
+            if (window.KrishiVoice && typeof window.KrishiVoice.toggle === 'function') {
+                window.KrishiVoice.toggle(text, { lang, button: btnEl });
+            }
+        };
+
+        function renderSubsidies(schemes, syncStatus) {
+            const lang = getActiveLang();
+            const ui = SUBSIDY_UI[lang];
+            const grid = document.getElementById('subsidiesGrid');
+            const countEl = document.getElementById('subsidiesCountText');
+            const syncEl = document.getElementById('subsidiesLastUpdatedText');
+
+            currentSchemes = Array.isArray(schemes) ? schemes : [];
+            if (countEl) countEl.textContent = `${currentSchemes.length} ${ui.schemeCountSuffix || 'official reference schemes'}`;
+
+            if (syncEl && syncStatus) {
+                const syncedTime = formatIstDate(syncStatus.lastSyncedAt || syncStatus.lastSuccessAt, true);
+                if (syncedTime) {
+                    const reachText = Number.isFinite(syncStatus.portalsReachable) && Number.isFinite(syncStatus.schemesChecked)
+                        ? ` · Portals online: ${syncStatus.portalsReachable}/${syncStatus.schemesChecked}`
+                        : '';
+                    const noNew = syncStatus.noNewUpdates ? ' · No new PIB or portal changes' : '';
+                    syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Portal check: <strong>${escapeSafe(syncedTime)}</strong>${escapeSafe(reachText)}${escapeSafe(noNew)}`;
+                } else {
+                    const nextIst = formatIstDate(syncStatus.nextScheduledAt, true);
+                    syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Daily official portal check scheduled${nextIst ? `: ${escapeSafe(nextIst)}` : ''}`;
+                }
+            }
+
+            if (currentSchemes.length === 0) {
+                const isExpiredTab = currentCategory === 'expired' || (document.getElementById('subsidiesStatusFilter')?.value === 'EXPIRED');
+                const emptyMsg = (meta && meta.translationUnavailable)
+                    ? (meta.translationNotice || ui.failed)
+                    : (isExpiredTab ? (ui.expiredEmpty || ui.noSchemes) : ui.noSchemes);
+                grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem; color: var(--text-secondary);"><i class="fas fa-seedling" style="font-size: 1.8rem; color: var(--primary); margin-bottom: 0.6rem; display: block;"></i><p style="margin:0; font-weight:600;">${escapeSafe(emptyMsg)}</p></div>`;
+                return;
+            }
+
+            const statusClassMap = getStatusClassMap();
+
+            grid.innerHTML = currentSchemes.map((s, idx) => {
+                const statusKey = String(s.applicationStatus || 'ONGOING').toUpperCase();
+                const statusBadgeCls = statusClassMap[statusKey] || 'sub-status-active';
+                const statusLabel = ui.statuses[statusKey] || statusKey;
+                const catLabel = ui.cats[s.category] || s.category;
+                const safePortal = (typeof sanitizeUrl === 'function') ? sanitizeUrl(s.officialWebsite) : escapeSafe(s.officialWebsite);
+                const docs = Array.isArray(s.requiredDocuments) ? s.requiredDocuments : [];
+                const updates = Array.isArray(s.officialUpdates) ? s.officialUpdates : [];
+                const reviewedDate = formatIstDate(s.sourceVerificationDate || s.referenceReviewedAt || s.lastVerifiedAt, false) || 'Reference';
+                const checkedTime = s.portalLastCheckedAt ? formatIstDate(s.portalLastCheckedAt, true) : '';
+                const countdownHtml = buildCountdownBadge(s, ui);
+
+                const vStatus = String(s.verificationStatus || '');
+                let verifyBadgeCls = 'sub-verify-ref';
+                let verifyIcon = 'fa-file-lines';
+                let verifyText = ui.portalUnchecked;
+                if (vStatus === 'PORTAL_UNREACHABLE' || s.portalReachable === false) {
+                    verifyBadgeCls = 'sub-verify-unreachable';
+                    verifyIcon = 'fa-triangle-exclamation';
+                    verifyText = ui.portalUnreachable;
+                } else if (s.portalContentChanged) {
+                    verifyBadgeCls = 'sub-verify-changed';
+                    verifyIcon = 'fa-bell';
+                    verifyText = ui.portalOnlineChanged;
+                } else if (vStatus === 'REFERENCE_WITH_PIB_UPDATES') {
+                    verifyBadgeCls = 'sub-verify-pib';
+                    verifyIcon = 'fa-circle-check';
+                    verifyText = ui.portalWithPib;
+                } else if (vStatus === 'REFERENCE_PORTAL_REACHABLE' || s.portalReachable === true) {
+                    verifyBadgeCls = 'sub-verify-reachable';
+                    verifyIcon = 'fa-globe';
+                    verifyText = ui.portalOnline;
+                }
+
+                const levelKey = String(s.level || 'Central');
+                const levelText = (ui.levels && ui.levels[levelKey]) || levelKey;
+
+                return `
+                    <article class="glass subsidy-card" data-slug="${escapeSafe(s.slug || '')}" data-lifecycle-status="${escapeSafe(statusKey)}" data-verification-status="${escapeSafe(vStatus)}">
+                        <div class="subsidy-card-top">
+                            <div class="subsidy-pills">
+                                <span class="sub-pill sub-pill-cat">${escapeSafe(catLabel)}</span>
+                                <span class="sub-pill sub-pill-scope"><i class="fas fa-landmark"></i> ${escapeSafe(levelText)} · ${escapeSafe(s.stateScope || 'All India')}</span>
+                            </div>
+                            <span class="sub-pill ${statusBadgeCls}">${escapeSafe(statusLabel)}</span>
+                        </div>
+                        <div class="subsidy-verify-bar">
+                            <span class="sub-verify-pill ${verifyBadgeCls}"><i class="fas ${verifyIcon}"></i> ${escapeSafe(verifyText)}</span>
+                            ${countdownHtml}
+                        </div>
+                        <h3 class="subsidy-title">${escapeSafe(s.name)}</h3>
+                        <p class="subsidy-short-desc">${escapeSafe(s.shortDescription)}</p>
+                        <div class="subsidy-details-list">
+                            <div class="subsidy-detail-row"><strong>${escapeSafe(ui.govLevel || 'Government Level & Scope')}:</strong> <span>${escapeSafe(levelText)} (${escapeSafe(s.stateScope || 'All India')})</span></div>
+                            <div class="subsidy-detail-row"><strong>${escapeSafe(ui.benefits)}:</strong> <span>${escapeSafe(s.benefits)}</span></div>
+                            <div class="subsidy-detail-row"><strong>${escapeSafe(ui.eligible)}:</strong> <span>${escapeSafe(s.eligibility)}</span></div>
+                            <div class="subsidy-detail-row">
+                                <strong>${escapeSafe(ui.documents)}:</strong>
+                                <div class="subsidy-docs-wrap">${docs.map(d => `<span class="subsidy-doc-chip">${escapeSafe(d)}</span>`).join('')}</div>
+                            </div>
+                            <div class="subsidy-detail-row"><strong>${escapeSafe(ui.applySteps)}:</strong> <span>${escapeSafe(s.applicationProcedure)}</span></div>
+                            <div class="subsidy-detail-row"><strong>${escapeSafe(ui.deadline)}:</strong> <span>${escapeSafe(s.applicationDeadline)}</span></div>
+                        </div>
+                        ${updates.length > 0 ? `
+                            <div class="subsidy-updates-box">
+                                <strong>${escapeSafe(ui.recentUpdates)}:</strong>
+                                ${updates.slice(0, 2).map(u => `<div style="margin-top:0.25rem;"><a href="${escapeSafe(typeof sanitizeUrl === 'function' ? sanitizeUrl(u.url) : u.url)}" target="_blank" rel="noopener noreferrer">${escapeSafe(u.title)}</a></div>`).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="subsidy-footer-meta">
+                            <span><i class="fas fa-building-columns" style="color: var(--primary);"></i> ${escapeSafe(s.sourceName || '')}</span>
+                            <span><i class="far fa-calendar-check"></i> ${escapeSafe(ui.verified)}: ${escapeSafe(reviewedDate)}${checkedTime ? ` · ${escapeSafe(ui.portalChecked)}: ${escapeSafe(checkedTime)}` : ''}</span>
+                        </div>
+                        <div class="subsidy-actions">
+                            <button type="button" class="subsidy-detail-btn" onclick="openSubsidyDetailModal(${idx})"><i class="fas fa-circle-info"></i> ${escapeSafe(ui.viewDetails)}</button>
+                            <a href="${escapeSafe(safePortal)}" target="_blank" rel="noopener noreferrer" class="subsidy-portal-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${escapeSafe(ui.visitPortal)}</a>
+                            <button type="button" class="subsidy-voice-btn" onclick="listenSubsidyCard(${idx}, this)" title="Listen aloud" aria-label="Listen aloud"><i class="fas fa-volume-high"></i></button>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function fetchSubsidies() {
+            const reqId = ++subsidiesReqSeq;
+            if (subsidiesAbortCtrl) {
+                try { subsidiesAbortCtrl.abort(); } catch (_) {}
+            }
+            subsidiesAbortCtrl = new AbortController();
+
+            const lang = getActiveLang();
+            const ui = SUBSIDY_UI[lang];
+            const levelVal = document.getElementById('subsidiesLevelFilter')?.value || 'all';
+            const stateVal = document.getElementById('subsidiesStateFilter')?.value || 'all';
+            const statusVal = document.getElementById('subsidiesStatusFilter')?.value || 'all';
+            const searchVal = document.getElementById('subsidiesSearchInput')?.value.trim() || '';
+            const grid = document.getElementById('subsidiesGrid');
+            const noticeEl = document.getElementById('subsidiesTranslationNotice');
+
+            if (noticeEl) {
+                noticeEl.style.display = 'none';
+                noticeEl.textContent = '';
+            }
+            grid.innerHTML = `<p style="text-align: center; grid-column: 1 / -1; padding: 2.5rem 1rem; color: var(--text-secondary);"><i class="fas fa-spinner fa-spin" style="color: var(--primary); font-size: 1.5rem; margin-bottom: 0.5rem;"></i><br>${escapeSafe(ui.loading)}</p>`;
+
+            try {
+                let url = `${API_BASE_URL}/subsidies?category=${encodeURIComponent(currentCategory)}&lang=${encodeURIComponent(lang)}`;
+                if (levelVal && levelVal !== 'all') url += `&level=${encodeURIComponent(levelVal)}`;
+                if (stateVal && stateVal !== 'all') url += `&state=${encodeURIComponent(stateVal)}`;
+                if (statusVal && statusVal !== 'all') url += `&status=${encodeURIComponent(statusVal)}`;
+                if (currentCategory === 'expired' || statusVal === 'EXPIRED') url += '&includeExpired=true';
+                if (searchVal) url += `&search=${encodeURIComponent(searchVal)}`;
+
+                const res = await fetch(url, { signal: subsidiesAbortCtrl.signal, cache: 'no-store' });
+                if (reqId !== subsidiesReqSeq) return;
+                const data = await res.json().catch(() => ({}));
+                if (reqId !== subsidiesReqSeq) return;
+
+                if (!res.ok || data.unavailable) {
+                    grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #ff6b6b; font-weight: 600;">${escapeSafe(data.error || ui.failed)}</div>`;
+                    return;
+                }
+                if (noticeEl && data.translationNotice) {
+                    noticeEl.textContent = data.translationNotice;
+                    noticeEl.style.display = 'block';
+                }
+                renderSubsidies(data.schemes || [], data.syncStatus || null, {
+                    translationUnavailable: !!data.translationUnavailable,
+                    translationNotice: data.translationNotice || ''
+                });
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                if (reqId !== subsidiesReqSeq) return;
+                grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #ff6b6b; font-weight: 600;">${escapeSafe(ui.failed)}</div>`;
+            }
+        }
+
+        document.querySelectorAll('#subsidyCategoryTabs .category-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#subsidyCategoryTabs .category-tab').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentCategory = btn.dataset.cat;
+                fetchSubsidies();
+            });
+        });
+
+        document.getElementById('subsidiesLevelFilter')?.addEventListener('change', () => fetchSubsidies());
+        document.getElementById('subsidiesStateFilter')?.addEventListener('change', () => fetchSubsidies());
+        document.getElementById('subsidiesStatusFilter')?.addEventListener('change', () => fetchSubsidies());
+        document.getElementById('subsidiesSearchInput')?.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => fetchSubsidies(), 350);
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeSubsidyDetailModal();
+        });
+
+        window.addEventListener('krishi:languageChanged', () => {
+            applySubsidiesUiText();
+            fetchSubsidies();
+        });
+
+        applySubsidiesUiText();
+        fetchSubsidies();
+    </script>
+
+    <div id="subsidyDetailModal" class="sub-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="subsidyModalTitle" style="display: none;" onclick="if(event.target === this) closeSubsidyDetailModal()">
+        <div class="sub-modal-box" id="subsidyDetailModalBody"></div>
+    </div>
+
+    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
+    <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
+    <script src="assets/js/fcm-client.js?v=20261212-notif2"></script>
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
+    <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>
+</body>
+</html>

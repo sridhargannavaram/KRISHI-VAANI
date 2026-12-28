@@ -13,6 +13,7 @@ const DEFAULT_OPENROUTER_MODELS = [
 
 const DEFAULT_PER_CALL_TIMEOUT_MS = 11000;
 const RATE_LIMIT_COOLDOWN_MS = 60 * 1000;
+const TRANSIENT_OVERLOAD_COOLDOWN_MS = 10 * 1000;
 const AUTH_ERROR_COOLDOWN_MS = 10 * 60 * 1000;
 const NETWORK_ERROR_COOLDOWN_MS = 30 * 1000;
 
@@ -45,14 +46,19 @@ function isCoolingDown(providerId, modelId = '') {
 function recordProviderFailure(providerId, modelId, status, headers = {}, detail = '') {
     const key = getCooldownKey(providerId, modelId);
     let ms = NETWORK_ERROR_COOLDOWN_MS;
-    if (status === 401 || status === 403) {
+    if (status === 401 || status === 403 || status === 404) {
         ms = AUTH_ERROR_COOLDOWN_MS;
-    } else if (status === 429 || status === 502 || status === 503 || status === 504) {
+    } else if (status === 502 || status === 503 || status === 504) {
+        const retryAfterSec = Number(headers?.['retry-after']);
+        ms = (Number.isFinite(retryAfterSec) && retryAfterSec > 0)
+            ? Math.min(Math.max(retryAfterSec * 1000, 10000), 120000)
+            : TRANSIENT_OVERLOAD_COOLDOWN_MS;
+    } else if (status === 429) {
         const retryAfterSec = Number(headers?.['retry-after']);
         const rateResetMs = Number(headers?.['x-ratelimit-reset']);
         if (Number.isFinite(retryAfterSec) && retryAfterSec > 0) {
             ms = Math.min(Math.max(retryAfterSec * 1000, 15000), 180000);
-        } else if (status === 429 && Number.isFinite(rateResetMs) && rateResetMs > Date.now()) {
+        } else if (Number.isFinite(rateResetMs) && rateResetMs > Date.now()) {
             // Daily-cap exhaustion: pause up to 10 minutes before rechecking to prevent quota thrash
             ms = Math.min(rateResetMs - Date.now(), 10 * 60 * 1000);
         } else {
@@ -287,8 +293,7 @@ const PROVIDER_ADAPTERS = {
         },
         async translateChunk(entries, targetLang, langSpec, context) {
             const apiKey = String(process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
-            const envModel = String(process.env.GEMINI_MODEL || '').trim();
-            const models = [...new Set([envModel, 'gemini-2.5-flash-lite', 'gemini-2.5-flash'].filter(Boolean))];
+            const models = getConfiguredGeminiModels();
             const remaining = [...entries];
             const successes = new Map();
             const failureReasons = new Map();
@@ -309,12 +314,20 @@ const PROVIDER_ADAPTERS = {
                 try {
                     const prompt = buildOpenRouterPrompt(remaining, targetLang, langSpec.name);
                     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+                    const isGemma = /^gemma/i.test(model);
+                    const genConfig = {
+                        temperature: 0.1,
+                        maxOutputTokens: 2400
+                    };
+                    if (!isGemma) {
+                        genConfig.responseMimeType = 'application/json';
+                    }
+                    if (/^gemini-3\.5-flash-lite/i.test(model)) {
+                        genConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+                    }
                     const resp = await axios.post(url, {
                         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-                        generationConfig: {
-                            temperature: 0.1,
-                            maxOutputTokens: 2400
-                        }
+                        generationConfig: genConfig
                     }, {
                         headers: {
                             'Content-Type': 'application/json',
@@ -581,7 +594,30 @@ const PROVIDER_ADAPTERS = {
     }
 };
 
+const DEFAULT_GEMINI_MODELS = [
+    'gemini-3.5-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-flash-latest'
+];
+
+function getConfiguredGeminiModels() {
+    const envModel = String(process.env.GEMINI_TRANSLATION_MODEL || process.env.GEMINI_MODEL || '').trim();
+    return [...new Set([envModel, ...DEFAULT_GEMINI_MODELS].filter(Boolean))];
+}
+
 function getRequestedProviderOrder() {
+    const explicitOrder = String(process.env.NEWS_TRANSLATION_PROVIDERS || '').trim();
+    if (explicitOrder) {
+        const seen = new Set();
+        const ordered = [];
+        for (const id of explicitOrder.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)) {
+            if (!seen.has(id)) {
+                seen.add(id);
+                ordered.push(id);
+            }
+        }
+        if (ordered.length > 0) return ordered;
+    }
     const primary = String(process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER || 'openrouter').trim().toLowerCase();
     const fallbacksRaw = process.env.NEWS_TRANSLATION_FALLBACK_PROVIDERS;
     const fallbacks = fallbacksRaw !== undefined
@@ -596,6 +632,18 @@ function getRequestedProviderOrder() {
         }
     }
     return ordered;
+}
+
+function isProviderCoolingDown(providerId) {
+    const adapter = PROVIDER_ADAPTERS[providerId];
+    if (!adapter || !adapter.isConfigured()) return true;
+    if (providerId === 'openrouter') {
+        return getConfiguredOpenRouterModels().every(m => isCoolingDown('openrouter', m));
+    }
+    if (providerId === 'gemini') {
+        return getConfiguredGeminiModels().every(m => isCoolingDown('gemini', m));
+    }
+    return isCoolingDown(providerId);
 }
 
 function resolveActiveProviderChain() {
@@ -629,7 +677,7 @@ function getProviderDiagnostics() {
             implemented: true,
             configured,
             inActiveChain: active.some(a => a.id === adapter.id),
-            status: !configured ? 'unconfigured' : (isCoolingDown(adapter.id) ? 'cooldown' : 'ready')
+            status: !configured ? 'unconfigured' : (isProviderCoolingDown(adapter.id) ? 'cooldown' : 'ready')
         };
         if (adapter.id === 'openrouter' && configured) {
             const models = getConfiguredOpenRouterModels();
@@ -637,6 +685,14 @@ function getProviderDiagnostics() {
                 id: m,
                 coolingDown: isCoolingDown('openrouter', m),
                 lastFailure: lastFailureReasonMap.get(getCooldownKey('openrouter', m)) || null
+            }));
+            item.status = item.models.every(m => m.coolingDown) ? 'cooldown' : 'ready';
+        } else if (adapter.id === 'gemini' && configured) {
+            const models = getConfiguredGeminiModels();
+            item.models = models.map(m => ({
+                id: m,
+                coolingDown: isCoolingDown('gemini', m),
+                lastFailure: lastFailureReasonMap.get(getCooldownKey('gemini', m)) || null
             }));
             item.status = item.models.every(m => m.coolingDown) ? 'cooldown' : 'ready';
         } else if (configured) {
@@ -658,8 +714,10 @@ module.exports = {
     PROVIDER_ADAPTERS,
     getRequestedProviderOrder,
     resolveActiveProviderChain,
+    isProviderCoolingDown,
     getProviderDiagnostics,
     getConfiguredOpenRouterModels,
+    getConfiguredGeminiModels,
     buildOpenRouterPrompt,
     parseJsonTranslationArray,
     redactSecrets

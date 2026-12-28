@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { query } = require('../config/db');
 const {
     resolveActiveProviderChain,
+    isProviderCoolingDown,
     getProviderDiagnostics,
     getConfiguredOpenRouterModels
 } = require('./translationProviderRegistry');
@@ -381,6 +382,12 @@ async function translatePendingBatch(pendingEntries, targetLang) {
         if (Date.now() > wallDeadlineMs) {
             for (const rest of pendingEntries.slice(i)) {
                 failures.set(rest.idx, 'translation_wall_timeout');
+            }
+            break;
+        }
+        if (activeProviders.every(p => isProviderCoolingDown(p.id))) {
+            for (const rest of pendingEntries.slice(i)) {
+                failures.set(rest.idx, `rate_limited_cooldown:${activeProviders[0].id}`);
             }
             break;
         }

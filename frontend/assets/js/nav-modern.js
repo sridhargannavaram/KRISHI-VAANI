@@ -117,7 +117,7 @@
         nav.setAttribute('aria-label', 'Quick Navigation');
 
         nav.innerHTML = NAV_ITEMS.map((item) => {
-            const isActive = currentFile === item.href || (currentFile === '' && item.href === 'dashboard.html');
+            const isActive = currentFile === item.href || (currentFile === '' && item.href === 'dashboard.html') || (currentFile === 'subsidies.html' && item.href === 'news.html');
             const liveLabel = document.querySelector(`.header-nav-primary a[href="${item.href}"] span`)?.innerText?.trim() || item.fallback;
             return `
                 <a href="${escapeHtml(item.href)}" class="kv-mob-tab ${isActive ? 'active' : ''}">
