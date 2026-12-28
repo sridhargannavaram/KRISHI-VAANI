@@ -3803,13 +3803,14 @@
                         errMsg = `<div style="font-size: 0.78rem; color: #b91c1c; margin-top: 0.25rem;">${escapeHtml(sanitizedErr)}</div>`;
                     }
 
+                    const skipped = Number(l.records_skipped || 0);
                     return `
                         <tr>
                             <td><strong>${started}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(triggerSrc)}</div></td>
                             <td><span class="workspace-badge ${badgeClass}">${escapeHtml(l.status)}</span><div style="font-size:0.74rem;color:var(--text-muted);">API: ${escapeHtml(apiCode)} · DB: ${escapeHtml(dbState)} · Retries: ${retries}</div>${errMsg}</td>
                             <td>${(l.records_received || 0).toLocaleString()}</td>
                             <td style="color: var(--brand-primary, #16a34a); font-weight: 600;">+${(l.records_inserted || 0).toLocaleString()} / ~${(l.records_updated || 0).toLocaleString()}</td>
-                            <td style="color: ${l.records_failed > 0 ? '#b91c1c' : 'var(--text-muted)'}; font-weight: 600;">${(l.records_failed || 0).toLocaleString()}</td>
+                            <td style="color: ${l.records_failed > 0 ? '#b91c1c' : 'var(--text-muted)'}; font-weight: 600;">${(l.records_failed || 0).toLocaleString()}${skipped > 0 ? ` <small>(skip: ${skipped})</small>` : ''}</td>
                             <td><small style="color: var(--text-muted);">${completed}</small></td>
                         </tr>
                     `;

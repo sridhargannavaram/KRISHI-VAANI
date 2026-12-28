@@ -2430,7 +2430,8 @@
                         log.trigger_source ? `src:${log.trigger_source}` : null,
                         log.api_status_code != null ? `API:${log.api_status_code}` : null,
                         log.db_status ? `DB:${log.db_status}` : null,
-                        log.retry_count ? `retries:${log.retry_count}` : null
+                        log.retry_count ? `retries:${log.retry_count}` : null,
+                        log.next_offset ? `resumeAt:${log.next_offset}` : null
                     ].filter(Boolean).join(' | ');
                     const notes = [meta, log.error_message || 'OK'].filter(Boolean).join(' — ');
                     return `
@@ -2440,7 +2441,7 @@
                             <td>${fmtIst(log.completed_at)}</td>
                             <td><span class="badge-status-pill ${pillCls}">${escapeHtml(st)}</span></td>
                             <td>${Number(log.records_received || 0).toLocaleString()}</td>
-                            <td>+${Number(log.records_inserted || 0).toLocaleString()} / ~${Number(log.records_updated || 0).toLocaleString()} (fail: ${Number(log.records_failed || 0)})</td>
+                            <td>+${Number(log.records_inserted || 0).toLocaleString()} / ~${Number(log.records_updated || 0).toLocaleString()} (fail: ${Number(log.records_failed || 0)}, skip: ${Number(log.records_skipped || 0)})</td>
                             <td style="max-width:260px; font-size:0.78rem; color:var(--text-muted);">${escapeHtml(notes)}</td>
                         </tr>
                     `;

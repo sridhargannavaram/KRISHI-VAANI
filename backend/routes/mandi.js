@@ -8,7 +8,8 @@ const {
   onSyncComplete,
   getTodayIstDate,
   getScheduledIstTimestamp,
-  getNextDailyIstSchedule
+  getNextDailyIstSchedule,
+  resolveSyncTriggerSource
 } = require('../services/mandiSyncService');
 const { formatNaturalDistance } = require('../services/geocodingService');
 const jwt = require('jsonwebtoken');
@@ -824,9 +825,13 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
   const TIME_BUDGET_MS = 48000;
   const SOFT_DEADLINE_MS = 40000;
   const scheduledAt = getScheduledIstTimestamp(new Date(startTime));
+  const triggerSource = resolveSyncTriggerSource(req);
 
   const limitParam = parseInt(req.query.limit, 10);
   const limit = (!isNaN(limitParam) && limitParam > 0) ? Math.min(limitParam, 5000) : 2500;
+  const offsetParam = parseInt(req.query.offset, 10);
+  const explicitOffset = (!isNaN(offsetParam) && offsetParam >= 0) ? offsetParam : undefined;
+  const allowResume = req.query.resume !== 'false';
 
   let timeoutHandle;
   const timeoutPromise = new Promise((_, reject) => {
@@ -839,7 +844,9 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
   try {
     const syncPromise = syncMandiData({
       maxRecords: limit,
-      triggerSource: 'vercel-cron',
+      offset: explicitOffset,
+      resume: allowResume,
+      triggerSource,
       scheduledAt,
       softDeadlineMs: SOFT_DEADLINE_MS
     }).finally(() => {
@@ -866,7 +873,7 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
       return res.status(502).json({
         success: false,
         error: result?.error || 'Mandi data synchronization failed',
-        triggerSource: result?.triggerSource || 'vercel-cron',
+        triggerSource: result?.triggerSource || triggerSource,
         scheduledAt: result?.scheduledAt || scheduledAt,
         executedAt: result?.executedAt || new Date().toISOString(),
         nextScheduledAt: result?.nextScheduledAt || getNextDailyIstSchedule(),
@@ -876,6 +883,9 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
         recordsInserted: result?.inserted || 0,
         recordsUpdated: result?.updated || 0,
         recordsFailed: result?.failed || 0,
+        recordsSkipped: result?.skippedInvalid || 0,
+        startOffset: result?.startOffset || 0,
+        nextOffset: result?.nextOffset || 0,
         retryCount: result?.retryCount || 0,
         durationMs: Date.now() - startTime
       });
@@ -893,7 +903,9 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: 'Mandi data synchronized successfully',
+      message: result.stoppedAtSoftDeadline
+        ? 'Mandi partial sync saved cleanly before deadline; next run will resume'
+        : 'Mandi data synchronized successfully',
       limit,
       triggerSource: result.triggerSource,
       scheduledAt: result.scheduledAt,
@@ -906,7 +918,12 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
       recordsUpdated: result.updated,
       recordsInsertedOrUpdated: result.processed,
       recordsFailed: result.failed,
+      recordsSkipped: result.skippedInvalid || 0,
       skippedInvalid: result.skippedInvalid || 0,
+      startOffset: result.startOffset || 0,
+      nextOffset: result.nextOffset || 0,
+      resumedFromOffset: result.resumedFromOffset || 0,
+      stoppedAtSoftDeadline: Boolean(result.stoppedAtSoftDeadline),
       retryCount: result.retryCount || 0,
       newestArrivalDate,
       durationMs: Date.now() - startTime
@@ -917,6 +934,7 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
     return res.status(502).json({
       success: false,
       error: error.message || 'Mandi data synchronization failed',
+      triggerSource,
       scheduledAt,
       nextScheduledAt: getNextDailyIstSchedule(),
       durationMs: Date.now() - startTime

@@ -312,7 +312,9 @@ async function initDb() {
         retry_count INTEGER DEFAULT 0,
         retry_details JSONB DEFAULT '[]'::jsonb,
         next_scheduled_at TIMESTAMPTZ,
-        duration_ms INTEGER DEFAULT 0
+        duration_ms INTEGER DEFAULT 0,
+        next_offset INTEGER DEFAULT 0,
+        records_skipped INTEGER DEFAULT 0
       );
       ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS trigger_source VARCHAR(40) DEFAULT 'manual';
       ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;
@@ -322,6 +324,8 @@ async function initDb() {
       ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS retry_details JSONB DEFAULT '[]'::jsonb;
       ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS next_scheduled_at TIMESTAMPTZ;
       ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS duration_ms INTEGER DEFAULT 0;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS next_offset INTEGER DEFAULT 0;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS records_skipped INTEGER DEFAULT 0;
       CREATE INDEX IF NOT EXISTS idx_market_sync_logs_status_started ON market_sync_logs(status, started_at DESC);
     `);
 
