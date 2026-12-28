@@ -1579,12 +1579,16 @@
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
                 <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Latest Price Arrival Date</div>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Latest Price Arrival Date (IST)</div>
                     <strong id="opsLatestArrivalDate" style="font-size: 1.1rem; color: #ffffff;">Checking...</strong>
                 </div>
                 <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
-                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Target Price Alert Evaluator</div>
-                    <strong style="font-size: 1rem; color: #4ade80;">Auto-runs after each sync</strong>
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Last Successful Sync (Asia/Kolkata)</div>
+                    <strong id="opsLastSuccessfulSync" style="font-size: 1rem; color: #4ade80;">Checking...</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Next Daily Cron (06:00 AM IST)</div>
+                    <strong id="opsNextScheduledSync" style="font-size: 1rem; color: #93c5fd;">06:00 AM IST</strong>
                 </div>
             </div>
             <div id="adminSyncFeedback" style="display: none; padding: 0.75rem 1rem; border-radius: var(--radius-sm); margin-bottom: 1rem; font-size: 0.85rem;"></div>
@@ -2403,12 +2407,17 @@
         async function loadMandiOperationsPanel() {
             const tbody = document.getElementById('mandiSyncOpsTableBody');
             const latestEl = document.getElementById('opsLatestArrivalDate');
+            const lastSuccessEl = document.getElementById('opsLastSuccessfulSync');
+            const nextSchedEl = document.getElementById('opsNextScheduledSync');
+            const fmtIst = (iso) => iso ? (new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) + ' IST') : '--';
             if (!tbody) return;
             try {
                 const res = await apiFetch(`${API_BASE_URL}/market-prices/sync-status`);
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error || 'Failed to load sync status');
                 if (latestEl) latestEl.innerText = data.latestArrivalDate || 'N/A';
+                if (lastSuccessEl) lastSuccessEl.innerText = data.lastSuccessfulSync ? fmtIst(data.lastSuccessfulSync) : 'Not synced yet';
+                if (nextSchedEl) nextSchedEl.innerText = data.nextScheduledSync ? fmtIst(data.nextScheduledSync) : (data.scheduledDailyIst || '06:00 AM IST');
                 const logs = Array.isArray(data.recentLogs) ? data.recentLogs : [];
                 if (logs.length === 0) {
                     tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--text-muted);">No mandi sync runs recorded yet.</td></tr>';
@@ -2417,15 +2426,22 @@
                 tbody.innerHTML = logs.map(log => {
                     const st = String(log.status || 'UNKNOWN').toUpperCase();
                     const pillCls = st === 'COMPLETED' || st === 'SUCCESS' ? 'success' : (st === 'FAILED' ? 'danger' : 'info');
+                    const meta = [
+                        log.trigger_source ? `src:${log.trigger_source}` : null,
+                        log.api_status_code != null ? `API:${log.api_status_code}` : null,
+                        log.db_status ? `DB:${log.db_status}` : null,
+                        log.retry_count ? `retries:${log.retry_count}` : null
+                    ].filter(Boolean).join(' | ');
+                    const notes = [meta, log.error_message || 'OK'].filter(Boolean).join(' — ');
                     return `
                         <tr>
                             <td>#${escapeHtml(log.id)}</td>
-                            <td>${log.started_at ? new Date(log.started_at).toLocaleString('en-IN') : '--'}</td>
-                            <td>${log.completed_at ? new Date(log.completed_at).toLocaleString('en-IN') : '--'}</td>
+                            <td>${fmtIst(log.started_at)}</td>
+                            <td>${fmtIst(log.completed_at)}</td>
                             <td><span class="badge-status-pill ${pillCls}">${escapeHtml(st)}</span></td>
                             <td>${Number(log.records_received || 0).toLocaleString()}</td>
-                            <td>${Number(log.records_inserted || 0).toLocaleString()} / ${Number(log.records_updated || 0).toLocaleString()}</td>
-                            <td style="max-width:240px; font-size:0.78rem; color:var(--text-muted);">${escapeHtml(log.error_message || 'OK')}</td>
+                            <td>+${Number(log.records_inserted || 0).toLocaleString()} / ~${Number(log.records_updated || 0).toLocaleString()} (fail: ${Number(log.records_failed || 0)})</td>
+                            <td style="max-width:260px; font-size:0.78rem; color:var(--text-muted);">${escapeHtml(notes)}</td>
                         </tr>
                     `;
                 }).join('');

@@ -2107,9 +2107,9 @@
                     if (cached.lastSuccessfulSync) {
                         var sd = new Date(cached.lastSuccessfulSync);
                         if (!isNaN(sd.getTime())) {
-                            var sf = sd.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-                            var st = sd.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-                            document.getElementById('lastUpdatedHeader').innerText = sf + ', ' + st;
+                            var sf = sd.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+                            var st = sd.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+                            document.getElementById('lastUpdatedHeader').innerText = sf + ', ' + st + ' IST';
                         }
                     }
                 } catch (e) {}
@@ -3021,14 +3021,43 @@
             loadMandiPrices(1);
         }
 
-        // Check if market prices data is stale (> 3 days old)
-        function checkMarketDataFreshness(latestDateStr) {
+        function getIstDateKey(dateInput) {
+            const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+        }
+
+        function formatIstDateOnly(dateStr) {
+            if (!dateStr) return '--';
+            const m = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
+            const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 6, 0, 0)) : new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr);
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+        }
+
+        function formatIstTimestamp(isoStr) {
+            if (!isoStr) return 'Not synced yet';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return 'Not synced yet';
+            const dPart = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
+            const tPart = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+            return `${dPart}, ${tPart} IST`;
+        }
+
+        // Check if market prices data is stale (> 3 days old in Asia/Kolkata calendar days)
+        function checkMarketDataFreshness(latestDateStr, lastSyncIso) {
             if (!latestDateStr) return;
-            const arrivalDate = (function(s) { const m = s && s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(s); })(latestDateStr);
-            const today = new Date();
-            // Compare calendar days
-            const diffTime = Math.max(0, today.setHours(0,0,0,0) - arrivalDate.setHours(0,0,0,0));
-            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            const latestKey = /^\d{4}-\d{2}-\d{2}/.test(String(latestDateStr))
+                ? String(latestDateStr).slice(0, 10)
+                : getIstDateKey(latestDateStr);
+            const todayKey = getIstDateKey(new Date());
+            const m1 = latestKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const m2 = todayKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            const latestUtc = m1 ? Date.UTC(+m1[1], +m1[2] - 1, +m1[3]) : NaN;
+            const todayUtc = m2 ? Date.UTC(+m2[1], +m2[2] - 1, +m2[3]) : NaN;
+            const diffDays = (Number.isFinite(latestUtc) && Number.isFinite(todayUtc))
+                ? Math.max(0, Math.floor((todayUtc - latestUtc) / 86400000))
+                : 0;
 
             const banner = document.getElementById('staleMarketDataBanner');
             const textEl = document.getElementById('staleMarketDataText');
@@ -3037,12 +3066,13 @@
             if (diffDays > 3) {
                 window.isMarketDataStale = true;
                 window.marketDataStaleDays = diffDays;
-                window.marketDataLatestDate = latestDateStr;
+                window.marketDataLatestDate = latestKey;
 
-                const formattedDate = arrivalDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+                const formattedDate = formatIstDateOnly(latestKey);
+                const syncNote = lastSyncIso ? ` — Last sync: ${formatIstTimestamp(lastSyncIso)}` : '';
                 if (banner) {
                     banner.style.display = 'flex';
-                    if (textEl) textEl.textContent = `Prices last updated ${formattedDate} (${diffDays} days ago)`;
+                    if (textEl) textEl.textContent = `Prices last updated ${formattedDate} (${diffDays} days ago)${syncNote}`;
                 }
                 if (mainTitle && currentMarketType === 'mandi') {
                     mainTitle.innerText = "Latest Mandi Prices";
@@ -3056,6 +3086,7 @@
             }
         }
         window.checkMarketDataFreshness = checkMarketDataFreshness;
+        window.formatIstTimestamp = formatIstTimestamp;
 
         // Summary Stats
         async function loadSummaryStats() {
@@ -3069,26 +3100,13 @@
                     document.getElementById('statActiveMandis').innerText = (data.summary.marketsCount ?? 0).toLocaleString() + '+';
                     document.getElementById('statStatesCovered').innerText = data.summary.statesCount ?? 0;
                     document.getElementById('statCommodities').innerText = (data.summary.commoditiesCount ?? 0).toLocaleString() + '+';
+                    const lastHeaderEl = document.getElementById('lastUpdatedHeader');
+                    if (lastHeaderEl) {
+                        lastHeaderEl.innerText = formatIstTimestamp(data.summary.lastSuccessfulSync);
+                    }
                     if (data.summary.latestArrivalDate) {
-                        const d = (function(s) { const m = s && s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(s); })(data.summary.latestArrivalDate);
-                        const dateFormatted = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-                        document.getElementById('statLatestDate').innerText = dateFormatted;
-                        const lastHeaderEl = document.getElementById('lastUpdatedHeader');
-                        if (lastHeaderEl) {
-                            if (data.summary.lastSuccessfulSync) {
-                                const syncDate = new Date(data.summary.lastSuccessfulSync);
-                                if (!isNaN(syncDate.getTime())) {
-                                    const syncFormatted = syncDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-                                    const syncTime = syncDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-                                    lastHeaderEl.innerText = `${syncFormatted}, ${syncTime}`;
-                                } else {
-                                    lastHeaderEl.innerText = `${dateFormatted}, 08:30 AM`;
-                                }
-                            } else {
-                                lastHeaderEl.innerText = `${dateFormatted}, 08:30 AM`;
-                            }
-                        }
-                        checkMarketDataFreshness(data.summary.latestArrivalDate);
+                        document.getElementById('statLatestDate').innerText = formatIstDateOnly(data.summary.latestArrivalDate);
+                        checkMarketDataFreshness(data.summary.latestArrivalDate, data.summary.lastSuccessfulSync);
                     }
                     renderMandiBreakdownCaption(data.summary);
                 }

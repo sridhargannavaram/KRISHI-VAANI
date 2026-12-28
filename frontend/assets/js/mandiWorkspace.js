@@ -579,25 +579,25 @@
             .replace(/'/g, '&#39;');
     }
 
-    // Helper: Format arrival dates (YYYY-MM-DD -> DD MMM YYYY)
+    // Helper: Format arrival dates (YYYY-MM-DD -> DD MMM YYYY in Asia/Kolkata)
     function formatArrivalDate(dateStr) {
         if (!dateStr) return 'Not Reported';
         const match = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (match) {
-            const d = new Date(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10));
-            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+            const d = new Date(Date.UTC(parseInt(match[1], 10), parseInt(match[2], 10) - 1, parseInt(match[3], 10), 6, 0, 0));
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
         }
         const d = new Date(dateStr);
-        return isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        return isNaN(d.getTime()) ? String(dateStr) : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
     }
 
-    // Helper: Format ISO timestamp
+    // Helper: Format ISO timestamp in Asia/Kolkata
     function formatTimestamp(isoStr) {
         if (!isoStr) return 'Not Available';
         const d = new Date(isoStr);
         if (isNaN(d.getTime())) return String(isoStr);
-        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
-            ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) +
+            ', ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST';
     }
 
     // Haversine formula to compute distance in km between two lat/lon pairs
@@ -3777,12 +3777,18 @@
             const data = await res.json();
             const logs = data.recentLogs || [];
             const latestArrivalDate = formatArrivalDate(data.latestArrivalDate);
+            const lastSuccessIst = data.lastSuccessfulSync ? formatTimestamp(data.lastSuccessfulSync) : 'Not Synced Yet';
+            const nextScheduledIst = data.nextScheduledSync ? formatTimestamp(data.nextScheduledSync) : '06:00 AM IST';
 
             let logRows = '';
             if (logs.length > 0) {
                 logRows = logs.map(l => {
                     const started = formatTimestamp(l.started_at);
                     const completed = l.completed_at ? formatTimestamp(l.completed_at) : 'In Progress';
+                    const triggerSrc = l.trigger_source ? String(l.trigger_source) : 'legacy';
+                    const apiCode = l.api_status_code != null ? `HTTP ${l.api_status_code}` : '--';
+                    const dbState = l.db_status || l.status || 'PENDING';
+                    const retries = Number(l.retry_count || 0);
 
                     let badgeClass = 'workspace-badge-info';
                     if (l.status === 'SUCCESS') badgeClass = 'workspace-badge-success';
@@ -3799,10 +3805,10 @@
 
                     return `
                         <tr>
-                            <td><strong>${started}</strong></td>
-                            <td><span class="workspace-badge ${badgeClass}">${escapeHtml(l.status)}</span>${errMsg}</td>
+                            <td><strong>${started}</strong><div style="font-size:0.75rem;color:var(--text-muted);">${escapeHtml(triggerSrc)}</div></td>
+                            <td><span class="workspace-badge ${badgeClass}">${escapeHtml(l.status)}</span><div style="font-size:0.74rem;color:var(--text-muted);">API: ${escapeHtml(apiCode)} · DB: ${escapeHtml(dbState)} · Retries: ${retries}</div>${errMsg}</td>
                             <td>${(l.records_received || 0).toLocaleString()}</td>
-                            <td style="color: var(--brand-primary, #16a34a); font-weight: 600;">${(l.records_inserted || 0).toLocaleString()}</td>
+                            <td style="color: var(--brand-primary, #16a34a); font-weight: 600;">+${(l.records_inserted || 0).toLocaleString()} / ~${(l.records_updated || 0).toLocaleString()}</td>
                             <td style="color: ${l.records_failed > 0 ? '#b91c1c' : 'var(--text-muted)'}; font-weight: 600;">${(l.records_failed || 0).toLocaleString()}</td>
                             <td><small style="color: var(--text-muted);">${completed}</small></td>
                         </tr>
@@ -3815,7 +3821,7 @@
             container.innerHTML = `
                 <div class="workspace-section-header">
                     <h2><i class="fas fa-rotate" style="color: var(--brand-primary, #16a34a);"></i> Data Synchronization & Health</h2>
-                    <p>Transparent audit trail detailing upstream Agmarknet pulls, arrival date freshness, and job execution logs.</p>
+                    <p>Transparent audit trail detailing upstream Agmarknet pulls, arrival date freshness, and job execution logs (Asia/Kolkata).</p>
                 </div>
 
                 <div class="workspace-grid-overview" style="margin-bottom: 1.5rem;">
@@ -3827,10 +3833,17 @@
                         </div>
                     </div>
                     <div class="workspace-metric-card">
+                        <div class="workspace-metric-icon"><i class="fas fa-check-double"></i></div>
+                        <div class="workspace-metric-info">
+                            <div class="metric-num" style="font-size:0.95rem;">${lastSuccessIst}</div>
+                            <div class="metric-label">Last Successful Sync (IST)</div>
+                        </div>
+                    </div>
+                    <div class="workspace-metric-card">
                         <div class="workspace-metric-icon"><i class="fas fa-clock"></i></div>
                         <div class="workspace-metric-info">
-                            <div class="metric-num">06:00 AM IST</div>
-                            <div class="metric-label">Scheduled Daily Sync</div>
+                            <div class="metric-num" style="font-size:0.95rem;">${nextScheduledIst}</div>
+                            <div class="metric-label">Next Scheduled Sync (06:00 AM IST)</div>
                         </div>
                     </div>
                     <div class="workspace-metric-card">
@@ -3851,12 +3864,12 @@
                         <table class="workspace-table">
                             <thead>
                                 <tr>
-                                    <th>Started At</th>
-                                    <th>Status</th>
+                                    <th>Started At (IST)</th>
+                                    <th>Status &amp; Diagnostics</th>
                                     <th>Received</th>
-                                    <th>Processed (DB)</th>
+                                    <th>Inserted / Updated</th>
                                     <th>Failed</th>
-                                    <th>Completed At</th>
+                                    <th>Completed At (IST)</th>
                                 </tr>
                             </thead>
                             <tbody>${logRows}</tbody>

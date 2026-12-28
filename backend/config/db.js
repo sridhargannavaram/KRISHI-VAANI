@@ -304,8 +304,25 @@ async function initDb() {
         records_inserted INTEGER DEFAULT 0,
         records_updated INTEGER DEFAULT 0,
         records_failed INTEGER DEFAULT 0,
-        error_message TEXT
+        error_message TEXT,
+        trigger_source VARCHAR(40) DEFAULT 'manual',
+        scheduled_at TIMESTAMPTZ,
+        api_status_code INTEGER,
+        db_status VARCHAR(30) DEFAULT 'PENDING',
+        retry_count INTEGER DEFAULT 0,
+        retry_details JSONB DEFAULT '[]'::jsonb,
+        next_scheduled_at TIMESTAMPTZ,
+        duration_ms INTEGER DEFAULT 0
       );
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS trigger_source VARCHAR(40) DEFAULT 'manual';
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS scheduled_at TIMESTAMPTZ;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS api_status_code INTEGER;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS db_status VARCHAR(30) DEFAULT 'PENDING';
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS retry_count INTEGER DEFAULT 0;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS retry_details JSONB DEFAULT '[]'::jsonb;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS next_scheduled_at TIMESTAMPTZ;
+      ALTER TABLE market_sync_logs ADD COLUMN IF NOT EXISTS duration_ms INTEGER DEFAULT 0;
+      CREATE INDEX IF NOT EXISTS idx_market_sync_logs_status_started ON market_sync_logs(status, started_at DESC);
     `);
 
     // 3. Community Marketplace Listings Table (Farmer/FPO Sell offers & Buyer requirements)

@@ -2,7 +2,14 @@ const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
 const { query } = require('../config/db');
-const { syncMandiData, ensureFreshMandiData, onSyncComplete, getTodayIstDate } = require('../services/mandiSyncService');
+const {
+  syncMandiData,
+  ensureFreshMandiData,
+  onSyncComplete,
+  getTodayIstDate,
+  getScheduledIstTimestamp,
+  getNextDailyIstSchedule
+} = require('../services/mandiSyncService');
 const { formatNaturalDistance } = require('../services/geocodingService');
 const jwt = require('jsonwebtoken');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
@@ -312,10 +319,14 @@ router.get('/', async (req, res) => {
       };
     });
 
-    // Get latest updated timestamp (cast arrival_date to text to prevent UTC timezone drift)
-    const latestRes = await query('SELECT MAX(fetched_at) as last_updated, MAX(arrival_date)::text as latest_date FROM market_prices');
+    // Get latest price arrival date + latest successful sync completion timestamp (never fabricate from arrival_date)
+    const [latestRes, successSyncRes] = await Promise.all([
+      query('SELECT MAX(fetched_at) as last_fetched, MAX(arrival_date)::text as latest_date FROM market_prices'),
+      query("SELECT completed_at FROM market_sync_logs WHERE status = 'SUCCESS' ORDER BY completed_at DESC LIMIT 1").catch(() => ({ rows: [] }))
+    ]);
     const rawLatestDate = latestRes.rows[0]?.latest_date;
-    const formattedLatestDate = rawLatestDate ? String(rawLatestDate).split('T')[0] : new Date().toISOString().split('T')[0];
+    const formattedLatestDate = rawLatestDate ? String(rawLatestDate).split('T')[0] : null;
+    const lastSuccessfulSync = successSyncRes.rows?.[0]?.completed_at || null;
 
     if (!process.env.VERCEL && (!rawLatestDate || formattedLatestDate < getTodayIstDate())) {
       void ensureFreshMandiData(10000).catch(() => {});
@@ -327,8 +338,9 @@ router.get('/', async (req, res) => {
       page: pageNum,
       limit: limitNum,
       totalPages: Math.ceil(totalRecords / limitNum),
-      lastUpdated: latestRes.rows[0]?.last_updated || new Date().toISOString(),
-      latestDate: formattedLatestDate,
+      lastUpdated: lastSuccessfulSync || latestRes.rows[0]?.last_fetched || null,
+      lastSuccessfulSync,
+      latestDate: formattedLatestDate || '',
       records
     });
   } catch (error) {
@@ -782,26 +794,39 @@ router.get('/nearby', async (req, res) => {
 // -------------------------------------------------------------
 router.post('/sync', requireAdminOrCron, async (req, res) => {
   try {
-    const limit = parseInt(req.body.limit) || 1000;
-    const result = await syncMandiData(limit);
-    res.json(result);
+    const rawLimit = Number.parseInt(req.body?.limit, 10);
+    const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 15000) : 5000;
+    const dryRun = Boolean(req.body?.dryRun);
+    const isTest = Boolean(req.body?.isTest);
+    const result = await syncMandiData({
+      maxRecords: limit,
+      triggerSource: req.admin ? 'manual-admin' : 'manual-cron-secret',
+      dryRun,
+      isTest
+    });
+    if (result?.blocked) return res.status(403).json(result);
+    if (result?.duplicatePrevented) return res.status(409).json(result);
+    res.status(result?.success ? 200 : 502).json(result);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to trigger mandi sync: ' + error.message });
+    console.error('Mandi Sync Error:', error);
+    res.status(500).json({ success: false, error: 'Failed to trigger mandi sync.' });
   }
 });
 
 // -------------------------------------------------------------
 // 10b. GET /api/market-prices/sync-cron (Vercel Cron & Scheduled Sync)
 // Protected strictly by CRON_SECRET (timingSafeEqual)
-// Time budget: Under 50 seconds (48s timeout)
+// Time budget: Under 50 seconds (48s timeout, 40s soft pagination stop)
 // Returns 502 Bad Gateway when sync fails or times out (never 200)
 // -------------------------------------------------------------
 router.get('/sync-cron', requireCronSecret, async (req, res) => {
   const startTime = Date.now();
-  const TIME_BUDGET_MS = 48000; // Under 50 seconds to avoid Vercel 60s gateway timeouts
+  const TIME_BUDGET_MS = 48000;
+  const SOFT_DEADLINE_MS = 40000;
+  const scheduledAt = getScheduledIstTimestamp(new Date(startTime));
 
   const limitParam = parseInt(req.query.limit, 10);
-  const limit = (!isNaN(limitParam) && limitParam > 0) ? Math.min(limitParam, 5000) : 500;
+  const limit = (!isNaN(limitParam) && limitParam > 0) ? Math.min(limitParam, 5000) : 2500;
 
   let timeoutHandle;
   const timeoutPromise = new Promise((_, reject) => {
@@ -812,25 +837,50 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
   });
 
   try {
-    const syncPromise = syncMandiData(limit).finally(() => {
+    const syncPromise = syncMandiData({
+      maxRecords: limit,
+      triggerSource: 'vercel-cron',
+      scheduledAt,
+      softDeadlineMs: SOFT_DEADLINE_MS
+    }).finally(() => {
       clearTimeout(timeoutHandle);
     });
 
     const result = await Promise.race([syncPromise, timeoutPromise]);
+
+    if (result?.duplicatePrevented) {
+      return res.status(200).json({
+        success: true,
+        skipped: true,
+        duplicatePrevented: true,
+        message: 'Mandi synchronization already in progress; skipped duplicate run.',
+        triggerSource: result.triggerSource,
+        scheduledAt: result.scheduledAt,
+        nextScheduledAt: result.nextScheduledAt,
+        durationMs: Date.now() - startTime
+      });
+    }
 
     if (!result || !result.success) {
       console.error('❌ Mandi cron sync failed:', result?.error);
       return res.status(502).json({
         success: false,
         error: result?.error || 'Mandi data synchronization failed',
+        triggerSource: result?.triggerSource || 'vercel-cron',
+        scheduledAt: result?.scheduledAt || scheduledAt,
+        executedAt: result?.executedAt || new Date().toISOString(),
+        nextScheduledAt: result?.nextScheduledAt || getNextDailyIstSchedule(),
+        apiStatusCode: result?.apiStatusCode || null,
+        dbStatus: result?.dbStatus || 'FAILED',
         recordsReceived: result?.received || 0,
-        recordsProcessed: result?.processed || 0,
+        recordsInserted: result?.inserted || 0,
+        recordsUpdated: result?.updated || 0,
         recordsFailed: result?.failed || 0,
+        retryCount: result?.retryCount || 0,
         durationMs: Date.now() - startTime
       });
     }
 
-    // Query newest arrival date in the database (as exact YYYY-MM-DD text)
     let newestArrivalDate = null;
     try {
       const dateRes = await query('SELECT MAX(arrival_date)::text as max_date FROM market_prices');
@@ -845,9 +895,19 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
       success: true,
       message: 'Mandi data synchronized successfully',
       limit,
+      triggerSource: result.triggerSource,
+      scheduledAt: result.scheduledAt,
+      executedAt: result.executedAt,
+      nextScheduledAt: result.nextScheduledAt,
+      apiStatusCode: result.apiStatusCode,
+      dbStatus: result.dbStatus,
       recordsReceived: result.received,
+      recordsInserted: result.inserted,
+      recordsUpdated: result.updated,
       recordsInsertedOrUpdated: result.processed,
       recordsFailed: result.failed,
+      skippedInvalid: result.skippedInvalid || 0,
+      retryCount: result.retryCount || 0,
       newestArrivalDate,
       durationMs: Date.now() - startTime
     });
@@ -857,6 +917,8 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
     return res.status(502).json({
       success: false,
       error: error.message || 'Mandi data synchronization failed',
+      scheduledAt,
+      nextScheduledAt: getNextDailyIstSchedule(),
       durationMs: Date.now() - startTime
     });
   }
@@ -880,17 +942,27 @@ router.get('/summary', async (req, res) => {
     `);
 
     let lastSuccessfulSync = null;
+    let latestRun = null;
     try {
-      const syncRes = await query(`
-        SELECT completed_at 
-        FROM market_sync_logs 
-        WHERE status = 'SUCCESS' 
-        ORDER BY completed_at DESC 
-        LIMIT 1
-      `);
+      const [syncRes, latestRunRes] = await Promise.all([
+        query(`
+          SELECT completed_at
+          FROM market_sync_logs
+          WHERE status = 'SUCCESS'
+          ORDER BY completed_at DESC
+          LIMIT 1
+        `),
+        query(`
+          SELECT id, started_at, completed_at, status, records_received, records_inserted, records_updated, records_failed, error_message
+          FROM market_sync_logs
+          ORDER BY started_at DESC
+          LIMIT 1
+        `)
+      ]);
       if (syncRes.rows[0]?.completed_at) {
         lastSuccessfulSync = syncRes.rows[0].completed_at;
       }
+      latestRun = latestRunRes.rows[0] || null;
     } catch (e) {
       // Non-fatal if sync logs query fails
     }
@@ -924,8 +996,14 @@ router.get('/summary', async (req, res) => {
         latestDateRecordsCount,
         commoditiesCount: parseInt(counts.rows[0].commodities_count) || 0,
         latestArrivalDate: formattedArrival,
-        lastSync: counts.rows[0].last_sync || new Date().toISOString(),
-        lastSuccessfulSync: lastSuccessfulSync
+        lastSync: lastSuccessfulSync || counts.rows[0].last_sync || null,
+        lastSuccessfulSync: lastSuccessfulSync,
+        lastRunStatus: latestRun?.status || null,
+        lastRunAt: latestRun?.started_at || null,
+        lastRunError: latestRun?.status === 'FAILED' ? latestRun?.error_message : null,
+        scheduledDailyIst: '06:00 AM IST',
+        nextScheduledSync: getNextDailyIstSchedule(),
+        timezone: 'Asia/Kolkata'
       }
     });
   } catch (error) {
@@ -939,17 +1017,25 @@ router.get('/summary', async (req, res) => {
 router.get('/sync-status', requireAdminOrCron, async (req, res) => {
   try {
     const logsRes = await query(`
-      SELECT id, started_at, completed_at, status, records_received, records_inserted, records_updated, records_failed, error_message
+      SELECT *
       FROM market_sync_logs
       ORDER BY started_at DESC
-      LIMIT 10
+      LIMIT 15
     `);
-    const dateRes = await query('SELECT MAX(arrival_date)::text as latest_arrival_date FROM market_prices');
+    const [dateRes, lastSuccessRes] = await Promise.all([
+      query('SELECT MAX(arrival_date)::text as latest_arrival_date FROM market_prices'),
+      query("SELECT completed_at FROM market_sync_logs WHERE status = 'SUCCESS' ORDER BY completed_at DESC LIMIT 1")
+    ]);
     const latestArrivalDate = dateRes.rows[0]?.latest_arrival_date || null;
+    const lastSuccessfulSync = lastSuccessRes.rows[0]?.completed_at || null;
 
     res.json({
       success: true,
       latestArrivalDate,
+      lastSuccessfulSync,
+      scheduledDailyIst: '06:00 AM IST',
+      nextScheduledSync: getNextDailyIstSchedule(),
+      timezone: 'Asia/Kolkata',
       recentLogs: logsRes.rows
     });
   } catch (error) {
