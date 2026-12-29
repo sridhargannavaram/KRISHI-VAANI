@@ -335,32 +335,46 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
             return cached.data;
         }
 
-        let sql = `
-            SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
-            FROM market_prices
-            WHERE LOWER(commodity) LIKE LOWER($1) OR LOWER(commodity) = LOWER($2)
-        `;
-        const params = [`%${cleanCrop}%`, cleanCrop];
-        let pIdx = 3;
+        const runMandiQuery = async (exactOnly, targetState) => {
+            const params = exactOnly ? [cleanCrop] : [`%${cleanCrop}%`, `${cleanCrop}(%`];
+            let sql = exactOnly
+                ? `
+                    SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
+                    FROM market_prices
+                    WHERE LOWER(TRIM(commodity)) = LOWER($1)
+                `
+                : `
+                    SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
+                    FROM market_prices
+                    WHERE LOWER(commodity) LIKE LOWER($1)
+                `;
+            let pIdx = params.length + 1;
 
-        if (state) {
-            sql += ` AND (LOWER(state) = LOWER($${pIdx}) OR LOWER(state) LIKE LOWER($${pIdx + 1}))`;
-            params.push(state, `%${state}%`);
-            pIdx += 2;
+            if (targetState) {
+                sql += ` AND (LOWER(state) = LOWER($${pIdx}) OR LOWER(state) LIKE LOWER($${pIdx + 1}))`;
+                params.push(targetState, `%${targetState}%`);
+                pIdx += 2;
+            }
+
+            sql += exactOnly
+                ? ` ORDER BY arrival_date DESC, modal_price DESC LIMIT 6`
+                : ` ORDER BY CASE WHEN LOWER(commodity) LIKE LOWER($2) THEN 0 ELSE 1 END ASC, arrival_date DESC, modal_price DESC LIMIT 6`;
+
+            return await query(sql, params);
+        };
+
+        // 1. Prefer exact commodity match first (state-scoped, then pan-India) so partial hits like "Sweet Potato" never rank above "Potato"
+        let res = await runMandiQuery(true, state);
+        if ((!res.rows || res.rows.length === 0) && state) {
+            res = await runMandiQuery(true, '');
         }
 
-        sql += ` ORDER BY arrival_date DESC, modal_price DESC LIMIT 6`;
-
-        let res = await query(sql, params);
-
-        // If no results in state, query pan-India arrivals
-        if ((!res.rows || res.rows.length === 0) && state) {
-            res = await query(`
-                SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
-                FROM market_prices
-                WHERE LOWER(commodity) LIKE LOWER($1) OR LOWER(commodity) = LOWER($2)
-                ORDER BY arrival_date DESC, modal_price DESC LIMIT 6
-            `, [`%${cleanCrop}%`, cleanCrop]);
+        // 2. Fall back to partial matching (state-scoped, then pan-India) only when no exact commodity record exists (e.g., Paddy -> Paddy(Common))
+        if (!res.rows || res.rows.length === 0) {
+            res = await runMandiQuery(false, state);
+            if ((!res.rows || res.rows.length === 0) && state) {
+                res = await runMandiQuery(false, '');
+            }
         }
 
         if (res.rows && res.rows.length > 0) {
@@ -1145,26 +1159,28 @@ function detectCropInText(text) {
         }
     }
     const synonyms = {
-        'tomato': 'tomato', 'tamatar': 'tomato', 'टमाटर': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'ಟೊಮೇಟೊ': 'tomato', 'ಟೊಮ್ಯಾಟೊ': 'tomato', 'ಟೊಮೊಟೊ': 'tomato', 'టమోటా': 'tomato', 'టమాట': 'tomato', 'టొమాటో': 'tomato', 'தக்காளி': 'tomato', 'തക്കാളി': 'tomato', 'टोमॅटो': 'tomato',
-        'chilli': 'chilli', 'chili': 'chilli', 'mirchi': 'chilli', 'मिर्च': 'chilli', 'मिर्ची': 'chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'chilli', 'ಮೆಣಸು': 'chilli', 'మిరప': 'chilli', 'మిర్చి': 'chilli', 'మిరపకాయ': 'chilli', 'மிளகாய்': 'chilli', 'മുളക്': 'chilli', 'मिरची': 'chilli',
-        'onion': 'onion', 'pyaz': 'onion', 'प्याज': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ಉಳ್ಳಾಗಡ್ಡಿ': 'onion', 'ఉల్లిపాయ': 'onion', 'ఉల్లిగడ్డ': 'onion', 'ఉల్లి': 'onion', 'வெங்காயம்': 'onion', 'ഉള്ളി': 'onion', 'कांदा': 'onion',
-        'potato': 'potato', 'aloo': 'potato', 'आलू': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'ಆಲೂಗೆಡ್ಡೆ': 'potato', 'ಬಟಾಟೆ': 'potato', 'బంగాళదుంప': 'potato', 'బంగాళాదుంప': 'potato', 'ఆలుగడ్డ': 'potato', 'உருளைக்கிழங்கு': 'potato', 'ഉരുളക്കിഴങ്ങ്': 'potato', 'बटाटा': 'potato',
-        'wheat': 'wheat', 'gehu': 'wheat', 'गेहूं': 'wheat', 'गेहूँ': 'wheat', 'ಗೋಧಿ': 'wheat', 'గోధుమ': 'wheat', 'గోధుమలు': 'wheat', 'கோதுமை': 'wheat', 'ഗോതമ്പ്': 'wheat', 'गहू': 'wheat',
+        'sweet potato': 'sweet potato', 'sweet potatoes': 'sweet potato', 'shakarkand': 'sweet potato', 'शकरकंद': 'sweet potato', 'ಗೆಣಸು': 'sweet potato', 'చిలగడదుంప': 'sweet potato', 'रताळे': 'sweet potato',
+        'tomato': 'tomato', 'tomatoes': 'tomato', 'tamatar': 'tomato', 'टमाटर': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'ಟೊಮೇಟೊ': 'tomato', 'ಟೊಮ್ಯಾಟೊ': 'tomato', 'ಟೊಮೊಟೊ': 'tomato', 'టమోటా': 'tomato', 'టమాట': 'tomato', 'టొమాటో': 'tomato', 'தக்காளி': 'tomato', 'തക്കാളി': 'tomato', 'टोमॅटो': 'tomato',
+        'chilli': 'chilli', 'chillies': 'chilli', 'chili': 'chilli', 'chilies': 'chilli', 'mirchi': 'chilli', 'मिर्च': 'chilli', 'मिर्ची': 'chilli', 'ಮೆಣಸಿನಕಾಯಿ': 'chilli', 'ಮೆಣಸು': 'chilli', 'మిరప': 'chilli', 'మిర్చి': 'chilli', 'మిరపకాయ': 'chilli', 'மிளகாய்': 'chilli', 'മുളക്': 'chilli', 'मिरची': 'chilli',
+        'onion': 'onion', 'onions': 'onion', 'pyaz': 'onion', 'प्याज': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ಉಳ್ಳಾಗಡ್ಡಿ': 'onion', 'ఉల్లిపాయ': 'onion', 'ఉల్లిగడ్డ': 'onion', 'ఉల్లి': 'onion', 'வெங்காயம்': 'onion', 'ഉള്ളി': 'onion', 'कांदा': 'onion',
+        'potato': 'potato', 'potatoes': 'potato', 'aloo': 'potato', 'आलू': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'ಆಲೂಗೆಡ್ಡೆ': 'potato', 'ಬಟಾಟೆ': 'potato', 'బంగాళదుంప': 'potato', 'బంగాళాదుంప': 'potato', 'ఆలుగడ్డ': 'potato', 'உருளைக்கிழங்கு': 'potato', 'ഉരുളക്കിഴങ്ങ്': 'potato', 'बटाटा': 'potato',
+        'wheat': 'wheat', 'wheats': 'wheat', 'gehu': 'wheat', 'गेहूं': 'wheat', 'गेहूँ': 'wheat', 'ಗೋಧಿ': 'wheat', 'గోధుమ': 'wheat', 'గోధుమలు': 'wheat', 'கோதுமை': 'wheat', 'ഗോതമ്പ്': 'wheat', 'गहू': 'wheat',
         'paddy': 'paddy', 'rice': 'paddy', 'dhan': 'paddy', 'धान': 'paddy', 'चावल': 'paddy', 'ಭತ್ತ': 'paddy', 'ಬತ್ತ': 'paddy', 'ಅಕ್ಕಿ': 'paddy', 'వరి': 'paddy', 'వడ్లు': 'paddy', 'బియ్యం': 'paddy', 'நெல்': 'paddy', 'നെല്ല്': 'paddy', 'भात': 'paddy',
-        'ragi': 'ragi', 'finger millet': 'ragi', 'रागी': 'ragi', 'ರಾಗಿ': 'ragi', 'రాగులు': 'ragi', 'రాగి': 'ragi', 'கேழ்வரகு': 'ragi', 'റാഗി': 'ragi', 'नाचणी': 'ragi',
+        'ragi': 'ragi', 'finger millet': 'ragi', 'millets': 'ragi', 'रागी': 'ragi', 'ರಾಗಿ': 'ragi', 'రాగులు': 'ragi', 'రాగి': 'ragi', 'கேழ்வரகு': 'ragi', 'റാഗി': 'ragi', 'नाचणी': 'ragi',
         'cotton': 'cotton', 'kapas': 'cotton', 'कपास': 'cotton', 'ಹತ್ತಿ': 'cotton', 'పత్తి': 'cotton', 'ప్రత్తి': 'cotton', 'பருத்தி': 'cotton', 'പരുത്തി': 'cotton', 'कापूस': 'cotton',
         'maize': 'maize', 'corn': 'maize', 'makka': 'maize', 'मक्का': 'maize', 'ಮೆಕ್ಕೆಜೋಳ': 'maize', 'ಜೋಳ': 'maize', 'మొక్కజొన్న': 'maize', 'మొక్కజొన్నలు': 'maize', 'மக்காச்சோளம்': 'maize', 'ചോളം': 'maize', 'मका': 'maize',
         'sugarcane': 'sugarcane', 'ganna': 'sugarcane', 'गन्ना': 'sugarcane', 'ಕಬ್ಬು': 'sugarcane', 'చెరకు': 'sugarcane', 'கரும்பு': 'sugarcane', 'കരിമ്പ്': 'sugarcane', 'ऊस': 'sugarcane',
-        'groundnut': 'groundnut', 'peanut': 'groundnut', 'मूंगफली': 'groundnut', 'ಕಡಲೆಕಾಯಿ': 'groundnut', 'ಶೇಂಗಾ': 'groundnut', 'వేరుశనగ': 'groundnut', 'వేరుశెనగ': 'groundnut', 'நிலக்கடலை': 'groundnut', 'വേர்க்கடலை': 'groundnut', 'നിലക്കടല': 'groundnut', 'भुईमूग': 'groundnut',
-        'banana': 'banana', 'केला': 'banana', 'ಬಾಳೆ': 'banana', 'ಬಾಳೆಹಣ್ಣು': 'banana', 'అరటి': 'banana', 'வாழை': 'banana', 'വാഴ': 'banana', 'केळी': 'banana',
+        'groundnut': 'groundnut', 'groundnuts': 'groundnut', 'peanut': 'groundnut', 'peanuts': 'groundnut', 'मूंगफली': 'groundnut', 'ಕಡಲೆಕಾಯಿ': 'groundnut', 'ಶೇಂಗಾ': 'groundnut', 'వేరుశనగ': 'groundnut', 'వేరుశెనగ': 'groundnut', 'நிலக்கடலை': 'groundnut', 'വേர்க்கடலை': 'groundnut', 'നിലക്കടല': 'groundnut', 'भुईमूग': 'groundnut',
+        'banana': 'banana', 'bananas': 'banana', 'केला': 'banana', 'ಬಾಳೆ': 'banana', 'ಬಾಳೆಹಣ್ಣು': 'banana', 'అరటి': 'banana', 'வாழை': 'banana', 'വാഴ': 'banana', 'केळी': 'banana',
         'turmeric': 'turmeric', 'haldi': 'turmeric', 'हल्दी': 'turmeric', 'ಅರಿಶಿನ': 'turmeric', 'ಪಸುಪು': 'turmeric', 'పసుపు': 'turmeric', 'மஞ்சள்': 'turmeric', 'മഞ്ഞൾ': 'turmeric', 'हळद': 'turmeric',
-        'soybean': 'soybean', 'soyabean': 'soybean', 'सोयाबीन': 'soybean', 'ಸೋಯಾಬೀನ್': 'soybean', 'సోయాబీన్': 'soybean', 'సోయా': 'soybean', 'सॉयाबीन': 'soybean',
-        'brinjal': 'brinjal', 'eggplant': 'brinjal', 'baingan': 'brinjal', 'बैंगन': 'brinjal', 'ಬದನೆಕಾಯಿ': 'brinjal', 'ಬದನೆ': 'brinjal', 'వంకాయ': 'brinjal', 'கத்திரிக்காய்': 'brinjal', 'വഴുതന': 'brinjal', 'वांगी': 'brinjal',
-        'okra': 'okra', 'bhindi': 'okra', 'भिंडी': 'okra', 'ಬೆಂಡೆಕಾಯಿ': 'okra', 'ಬೆಂಡೆ': 'okra', 'బెండకాయ': 'okra', 'வெண்டைக்காய்': 'okra', 'വെണ്ടയ്ക്ക': 'okra', 'भेंडी': 'okra',
-        'mango': 'mango', 'aam': 'mango', 'आम': 'mango', 'ಮಾವು': 'mango', 'మామిడి': 'mango', 'மாம்பழம்': 'mango', 'മാങ്ങ': 'mango', 'आंबा': 'mango',
-        'coconut': 'coconut', 'nariyal': 'coconut', 'नारियल': 'coconut', 'ತೆಂಗು': 'coconut', 'ತೆಂಗಿನಕಾಯಿ': 'coconut', 'కొబ్బరి': 'coconut', 'தென்னை': 'coconut', 'തെങ്ങ്': 'coconut', 'नारळ': 'coconut'
+        'soybean': 'soybean', 'soybeans': 'soybean', 'soyabean': 'soybean', 'soyabeans': 'soybean', 'सोयाबीन': 'soybean', 'ಸೋಯಾಬೀನ್': 'soybean', 'సోయాబీన్': 'soybean', 'సోయా': 'soybean', 'सॉयाबीन': 'soybean',
+        'brinjal': 'brinjal', 'brinjals': 'brinjal', 'eggplant': 'brinjal', 'eggplants': 'brinjal', 'baingan': 'brinjal', 'बैंगन': 'brinjal', 'ಬದನೆಕಾಯಿ': 'brinjal', 'ಬದನೆ': 'brinjal', 'వంకాయ': 'brinjal', 'கத்திரிக்காய்': 'brinjal', 'വഴുതന': 'brinjal', 'वांगी': 'brinjal',
+        'okra': 'okra', 'okras': 'okra', 'bhindi': 'okra', 'भिंडी': 'okra', 'ಬೆಂಡೆಕಾಯಿ': 'okra', 'ಬೆಂಡೆ': 'okra', 'బెండకాయ': 'okra', 'வெண்டைக்காய்': 'okra', 'വെണ്ടയ്ക്ക': 'okra', 'भेंडी': 'okra',
+        'mango': 'mango', 'mangoes': 'mango', 'mangos': 'mango', 'aam': 'mango', 'आम': 'mango', 'ಮಾವು': 'mango', 'మామిడి': 'mango', 'மாம்பழம்': 'mango', 'മാങ്ങ': 'mango', 'आंबा': 'mango',
+        'coconut': 'coconut', 'coconuts': 'coconut', 'nariyal': 'coconut', 'नारियल': 'coconut', 'ತೆಂಗು': 'coconut', 'ತೆಂಗಿನಕಾಯಿ': 'coconut', 'కొబ్బరి': 'coconut', 'தென்னை': 'coconut', 'തെങ്ങ്': 'coconut', 'नारळ': 'coconut'
     };
     const fallbackCropNames = {
+        'sweet potato': { en: 'Sweet Potato', kn: 'ಗೆಣಸು', te: 'చిలగడదుంప', hi: 'शकरकंद', ta: 'சர்க்கரைவள்ளிக் கிழங்கு', ml: 'മധുരക്കിഴങ്ങ്', mr: 'रताळे' },
         banana: { en: 'Banana', kn: 'ಬಾಳೆ', te: 'అరటి', hi: 'केला', ta: 'வாழை', ml: 'വാഴ', mr: 'केळी' },
         turmeric: { en: 'Turmeric', kn: 'ಅರಿಶಿನ', te: 'పసుపు', hi: 'हल्दी', ta: 'மஞ்சள்', ml: 'മഞ്ഞൾ', mr: 'हळद' },
         soybean: { en: 'Soybean', kn: 'ಸೋಯಾಬೀನ್', te: 'సోయాబీన్', hi: 'सोयाबीन', ta: 'சோயாபீன்', ml: 'സോയാബീൻ', mr: 'सोयाबीन' },
@@ -1227,6 +1243,58 @@ function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '') {
         safeText = `${safeText.trim()}\n• ${note}`;
     }
     return safeText;
+}
+
+const INVENTED_PRICE_RE = /(?:₹|rs\.?|inr)\s*\d|\b\d+(?:\.\d+)?(?:\s*[-–to]+\s*\d+(?:\.\d+)?)?\s*(?:per\s*kg|\/\s*kg|\/\s*qtl|per\s*quintal|quintals?|क्विंटल|రూపాయలు|ರೂಪಾಯಿ|रुपये|ரூபாய்|രൂപ|रुपया)\b/i;
+
+function hasInventedMandiPrice(text) {
+    if (!text || typeof text !== 'string') return false;
+    return INVENTED_PRICE_RE.test(text);
+}
+
+function getUnverifiedMandiUnavailableMessage(lang, cropObj = null) {
+    const cropId = cropObj ? String(cropObj.id || cropObj.slug || '').toLowerCase() : '';
+    const localizedCrop = cropObj ? ((cropObj.names && cropObj.names[lang]) || cropObj.names?.en || cropId) : '';
+    const cleanCrop = localizedCrop ? String(localizedCrop).replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+
+    const msgs = {
+        te: cleanCrop
+            ? `కృషి AI మార్కెట్ సమాచారం:\n• ప్రస్తుతం డేటాబేస్‌లో ${cleanCrop} కోసం ధృవీకరించబడిన తాజా మండి ధరల రికార్డులు అందుబాటులో లేవు.\n• తప్పుడు ధరలను నివారించడానికి నేను అంచనా ధరలను చూపలేను. దయచేసి Krishi Vaani మార్కెట్‌ప్లేస్ / మండి ధరల పేజీ లేదా మీ సమీప APMC మార్కెట్‌ను పరిశీలించండి.`
+            : 'కృషి AI మార్కెట్ సమాచారం:\n• ప్రస్తుతం డేటాబేస్‌లో ధృవీకరించబడిన తాజా మండి ధరల రికార్డులు అందుబాటులో లేవు.\n• దయచేసి పంట పేరును పేర్కొనండి లేదా Krishi Vaani మార్కెట్‌ప్లేస్ / సమీప APMC మార్కెట్‌లో తాజా ధరలను చూడండి.',
+        kn: cleanCrop
+            ? `ಕೃಷಿ AI ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:\n• ಪ್ರಸ್ತುತ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ${cleanCrop} ಬೆಳೆಗೆ ದೃಢೀಕೃತ ಇತ್ತೀಚಿನ ಮಂಡಿ ದರದ ದಾಖಲೆಗಳು ಲಭ್ಯವಿಲ್ಲ.\n• ಅಂದಾಜು ಬೆಲೆಗಳನ್ನು ನೀಡಲಾಗುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು Krishi Vaani ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ / ಮಂಡಿ ದರ ಪುಟ ಅಥವಾ ಸ್ಥಳೀಯ APMC ಯಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.`
+            : 'ಕೃಷಿ AI ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:\n• ಪ್ರಸ್ತುತ ಡೇಟಾಬೇಸ್‌ನಲ್ಲಿ ದೃಢೀಕೃತ ಮಂಡಿ ದರಗಳು ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಬೆಳೆಯ ಹೆಸರನ್ನು ತಿಳಿಸಿ ಅಥವಾ Krishi Vaani ಮಾರ್ಕೆಟ್‌ಪ್ಲೇಸ್ ಪರಿಶೀಲಿಸಿ.',
+        hi: cleanCrop
+            ? `कृषि AI मंडी सूचना:\n• इस समय डेटाबेस में ${cleanCrop} के सत्यापित ताज़ा मंडी भाव उपलब्ध नहीं हैं।\n• अनुमानित या बिना पुष्टि के भाव नहीं दिखाए जा सकते। कृपया Krishi Vaani मार्केटप्लेस / मंडी भाव पेज या नजदीकी APMC मंडी से सही भाव जांचें।`
+            : 'कृषि AI मंडी सूचना:\n• इस समय डेटाबेस में सत्यापित ताज़ा मंडी भाव उपलब्ध नहीं हैं। कृपया फसल का नाम बताएं या Krishi Vaani मार्केटप्लेस / मंडी भाव पेज देखें।',
+        ta: cleanCrop
+            ? `கிருஷி AI சந்தை தகவல்:\n• தற்போது ${cleanCrop} பயிருக்கான உறுதிப்படுத்தப்பட்ட சமீபத்திய மண்டி விலை பதிவுகள் தரவுத்தளத்தில் இல்லை.\n• ஊக விலைகள் வழங்கப்படமாட்டாது. தயவுசெய்து Krishi Vaani சந்தை பக்கம் அல்லது உள்ளூர் APMC-யில் சரிபார்க்கவும்.`
+            : 'கிருஷி AI சந்தை தகவல்:\n• தற்போது உறுதிப்படுத்தப்பட்ட சமீபத்திய மண்டி விலை பதிவுகள் இல்லை. தயவுசெய்து Krishi Vaani சந்தை பக்கத்தைப் பார்க்கவும்.',
+        ml: cleanCrop
+            ? `കൃഷി AI വിപണി വിവരം:\n• നിലവിൽ ഡാറ്റാബേസിൽ ${cleanCrop} വിളയുടെ സ്ഥിരീകരിച്ച പുതിയ മണ്ഡി വിലകൾ ലഭ്യമല്ല.\n• ഊഹിച്ച വിലകൾ നൽകുന്നതല്ല. ദയവായി Krishi Vaani മാർക്കറ്റ്പ്ലേസ് അല്ലെങ്കിൽ അടുത്തുള്ള APMC പരിശോധിക്കുക.`
+            : 'കൃഷി AI വിപണി വിവരം:\n• നിലവിൽ സ്ഥിരീകരിച്ച പുതിയ മണ്ഡി വിലകൾ ഡാറ്റാബേസിൽ ലഭ്യമല്ല. ദയവായി Krishi Vaani മാർക്കറ്റ്പ്ലേസ് പരിശോധിക്കുക.',
+        mr: cleanCrop
+            ? `कृषी AI बाजारभाव माहिती:\n• सध्या डेटाबेसमध्ये ${cleanCrop} साठी प्रमाणित ताजे मंडी बाजारभाव उपलब्ध नाहीत.\n• अंदाजे दर दिले जात नाहीत. कृपया Krishi Vaani मार्केटप्लेस किंवा जवळच्या APMC बाजार समितीत तपासा.`
+            : 'कृषी AI बाजारभाव माहिती:\n• सध्या डेटाबेसमध्ये प्रमाणित ताजे मंडी बाजारभाव उपलब्ध नाहीत. कृपया पिकाचे नाव सांगा किंवा Krishi Vaani मार्केटप्लेस पहा.',
+        en: cleanCrop
+            ? `Krishi AI Market Advisory:\n• Verified live mandi price records for ${cleanCrop} are not currently available in our database.\n• To prevent inaccurate estimates, Krishi AI cannot invent price figures. Please check the Krishi Vaani Marketplace / Mandi Prices page or your local APMC market.`
+            : 'Krishi AI Market Advisory:\n• Verified live mandi price records for this query are not currently available in our database. Please specify the crop name or check the Krishi Vaani Marketplace / Mandi Prices page.'
+    };
+    return msgs[lang] || msgs.en;
+}
+
+function extractStateHintFromLocation(locName = '') {
+    const lower = String(locName || '').toLowerCase();
+    if (!lower) return '';
+    const states = [
+        'andhra pradesh', 'arunachal pradesh', 'assam', 'bihar', 'chhattisgarh', 'goa',
+        'gujarat', 'haryana', 'himachal pradesh', 'jharkhand', 'karnataka', 'kerala',
+        'madhya pradesh', 'maharashtra', 'manipur', 'meghalaya', 'mizoram', 'nagaland',
+        'odisha', 'punjab', 'rajasthan', 'sikkim', 'tamil nadu', 'telangana',
+        'tripura', 'uttar pradesh', 'uttarakhand', 'west bengal', 'delhi'
+    ];
+    const match = states.find(s => lower.includes(s));
+    return match ? match.replace(/\b\w/g, c => c.toUpperCase()) : '';
 }
 
 function getLocalizedChatGreeting(lang) {
@@ -1317,7 +1385,7 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
             return res.json(existingResult);
         }
 
-        const isPriceQuery = /(mandi|price|rate|cost|bhav|market|ಬೆಲೆ|ದರ|ಧಾರಣೆ|भाव|दर|ధర|விலை)/i.test(cleanMsg);
+        const isPriceQuery = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i.test(cleanMsg);
 
         // Safe UTF-8 SHA-256 cache lookup ONLY for single-turn, non-price queries
         const msgDigest = crypto.createHash('sha256').update(`${clientLang}|${locName}|${cleanMsg.toLowerCase()}`).digest('hex').slice(0, 24);
@@ -1373,18 +1441,26 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
             let mandiData = null;
 
             if (isPriceQuery && activeCrop) {
-                mandiData = await fetchMandiCropContext(activeCrop.id || activeCrop.names?.en, '', '');
+                const stateHint = extractStateHintFromLocation(locName);
+                mandiData = await fetchMandiCropContext(activeCrop.id || activeCrop.names?.en, stateHint, '');
                 if (mandiData && mandiData.available) {
                     mandiSnippet = `Verified Mandi Market Data: ${mandiData.commodityMatched} - Modal Price: ${mandiData.avgModalPrice} (Range: ${mandiData.priceRange}). Sample Arrivals: ${mandiData.sampleMandiPrices}.`;
                 }
             }
+
+            const hasVerifiedMandiData = Boolean(mandiData && mandiData.available);
+            const mandiUnavailableRule = (isPriceQuery && !hasVerifiedMandiData)
+                ? 'UNAVAILABLE IN DATABASE: Verified live mandi price records for this query are NOT currently available in Krishi Vaani\'s database. Do NOT invent, estimate, or state any rupee price, price range, ₹/kg, ₹/quintal, or market figures. State clearly that verified live mandi prices are currently unavailable in the database and advise checking the Krishi Vaani Marketplace page or local APMC.\n'
+                : (isPriceQuery && hasVerifiedMandiData
+                    ? 'Quote ONLY the Verified Mandi Market Data figures above in ₹/Quintal; do not invent unlisted mandi prices or per-kg guesses.\n'
+                    : '');
 
             const compactWeather = formatWeatherCompact(weatherData, 'en');
 
             const systemPrompt = `You are Krishi AI, an expert, empathetic Indian agricultural scientist and Krishi Vigyan Kendra (KVK) extension advisor.
 Farmer Location: ${locName}
 Observed Weather: ${compactWeather}
-${activeCrop ? `Conversation Crop Context: ${activeCrop.names?.en || activeCrop.id}\n` : ''}${mandiSnippet ? mandiSnippet + '\n' : ''}
+${activeCrop ? `Conversation Crop Context: ${activeCrop.names?.en || activeCrop.id}\n` : ''}${mandiSnippet ? mandiSnippet + '\n' : ''}${mandiUnavailableRule}
 STRICT RULES:
 1. Language Purity: Reply 100% in ${targetLang} native script ONLY. Write ALL crop names, pests, and explanations in ${targetLang} without mixing English prose or Hindi/Devanagari characters inside Kannada/Telugu; keep only short acronyms (NPK, pH, EC, IPM, DAP, Bt, KVK) as needed.
 2. Relevance & Context: Directly answer the farmer's exact crop and problem using conversation history when present. Stay strictly within agriculture; politely redirect off-topic queries back to farming.
@@ -1406,6 +1482,10 @@ STRICT RULES:
                 budgetMs: 16500,
                 validateResponse: (content) => {
                     const cleanedChat = stripReasoningText(content);
+                    if (isPriceQuery && !hasVerifiedMandiData && hasInventedMandiPrice(cleanedChat)) {
+                        console.warn('Chat output rejected by unverified mandi price guard');
+                        return { valid: false, reason: 'unverified_price_hallucination' };
+                    }
                     if (isCleanRegionalOutput(cleanedChat, clientLang)) {
                         return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg) };
                     }
@@ -1417,18 +1497,25 @@ STRICT RULES:
             if (llmRes.ok && llmRes.validated) {
                 chatResult = llmRes.validated;
                 usedLiveAi = true;
-                aiProvider = llmRes.provider || 'openrouter';
+                aiProvider = llmRes.provider || 'gemini';
                 aiModel = llmRes.model || null;
             } else {
-                fallbackReason = llmRes.fallbackReason || 'ai_unavailable';
+                fallbackReason = (isPriceQuery && !hasVerifiedMandiData && (llmRes.fallbackReason === 'quality_guard' || llmRes.fallbackReason === 'unverified_price_hallucination'))
+                    ? 'mandi_data_unavailable'
+                    : (llmRes.fallbackReason || 'ai_unavailable');
             }
 
             if (!chatResult) {
-                chatResult = applyChemicalSafetyGuard(
-                    getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, activeCrop, validHistory),
-                    clientLang,
-                    cleanMsg
-                );
+                if (isPriceQuery && !hasVerifiedMandiData) {
+                    chatResult = getUnverifiedMandiUnavailableMessage(clientLang, activeCrop);
+                    fallbackReason = fallbackReason || 'mandi_data_unavailable';
+                } else {
+                    chatResult = applyChemicalSafetyGuard(
+                        getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, activeCrop, validHistory),
+                        clientLang,
+                        cleanMsg
+                    );
+                }
                 usedLiveAi = false;
                 aiProvider = 'offline-agronomy';
                 aiModel = null;
@@ -2354,4 +2441,9 @@ router.stripReasoningText = stripReasoningText;
 router.normalizeCategory = normalizeCategory;
 router.getBuiltinSeasonalFallback = getBuiltinSeasonalFallback;
 router.formatSpeechNaturalText = formatSpeechNaturalText;
+router.detectCropInText = detectCropInText;
+router.hasInventedMandiPrice = hasInventedMandiPrice;
+router.getUnverifiedMandiUnavailableMessage = getUnverifiedMandiUnavailableMessage;
+router.fetchMandiCropContext = fetchMandiCropContext;
+router._clearMandiContextCacheForTests = () => mandiContextCache.clear();
 module.exports = router;

@@ -61,7 +61,8 @@ async function run() {
         OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
         GEMINI_API_KEY: process.env.GEMINI_API_KEY,
         GROQ_API_KEY: process.env.GROQ_API_KEY,
-        OPENROUTER_PRIMARY_MODEL: process.env.OPENROUTER_PRIMARY_MODEL
+        OPENROUTER_PRIMARY_MODEL: process.env.OPENROUTER_PRIMARY_MODEL,
+        LLM_PRIMARY_PROVIDER: process.env.LLM_PRIMARY_PROVIDER
     };
 
     const server = app.listen(0, '127.0.0.1');
@@ -128,6 +129,8 @@ async function run() {
 
         // 1. OpenRouter daily limit exhausted -> short-circuit (:free attempts == 1) & fail over to Gemini
         __resetLlmStateForTests();
+        const prevPrimaryProvider = process.env.LLM_PRIMARY_PROVIDER;
+        process.env.LLM_PRIMARY_PROVIDER = 'openrouter';
         process.env.OPENROUTER_API_KEY = 'stub-or-key';
         process.env.GEMINI_API_KEY = 'stub-gemini-key';
         delete process.env.GROQ_API_KEY;

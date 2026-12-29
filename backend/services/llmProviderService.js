@@ -15,11 +15,21 @@ const DEFAULT_OPENROUTER_FREE_MODELS = [
     'google/gemma-4-26b-a4b-it:free',
     'openrouter/free'
 ];
-const DEFAULT_GEMINI_MODELS = ['gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const DEFAULT_GEMINI_MODELS = [
+    'gemini-3.1-flash-lite',
+    'gemini-flash-lite-latest',
+    'gemini-3.1-flash-lite-preview',
+    'gemini-3.5-flash-lite',
+    'gemini-flash-latest'
+];
 const DEFAULT_GROQ_MODELS = ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant'];
+const DEFAULT_PROVIDER_ORDER = ['gemini', 'openrouter', 'groq', 'custom'];
 
 const MODEL_COOLDOWN_MS = 60 * 1000;
 const GENERIC_429_COOLDOWN_MS = 20 * 1000;
+const TRANSIENT_OVERLOAD_COOLDOWN_MS = 4 * 1000;
+const TIMEOUT_COOLDOWN_MS = 8 * 1000;
+const AUTH_OR_NOT_FOUND_COOLDOWN_MS = 10 * 60 * 1000;
 const MAX_DAILY_QUOTA_COOLDOWN_MS = 30 * 60 * 1000;
 
 function ensureGlobalCooldownState() {
@@ -83,7 +93,7 @@ function parseOpenRouterDailyExhaustion(err) {
     return { isDailyExhausted: true, resetAt: boundedReset };
 }
 
-function buildGeminiPayload(messages, { maxTokens = 900, temperature = 0.3, jsonMode = false } = {}) {
+function buildGeminiPayload(messages, { maxTokens = 900, temperature = 0.3, jsonMode = false, model = '' } = {}) {
     const systemParts = [];
     const contents = [];
 
@@ -106,13 +116,18 @@ function buildGeminiPayload(messages, { maxTokens = 900, temperature = 0.3, json
         systemParts.length = 0;
     }
 
+    const generationConfig = {
+        temperature,
+        maxOutputTokens: maxTokens,
+        ...(jsonMode ? { responseMimeType: 'application/json' } : {})
+    };
+    if (/^gemini-3\.5-flash-lite/i.test(String(model || ''))) {
+        generationConfig.thinkingConfig = { thinkingLevel: 'minimal' };
+    }
+
     const payload = {
         contents,
-        generationConfig: {
-            temperature,
-            maxOutputTokens: maxTokens,
-            ...(jsonMode ? { responseMimeType: 'application/json' } : {})
-        }
+        generationConfig
     };
 
     if (systemParts.length > 0) {
@@ -130,77 +145,132 @@ async function invokeSingleTarget(target, messages, options) {
         externalSignal = null
     } = options || {};
 
-    const controller = new AbortController();
-    let externalAborted = false;
-    const onExternalAbort = () => {
-        externalAborted = true;
-        try { controller.abort(); } catch (_) {}
-    };
-    if (externalSignal) {
-        if (externalSignal.aborted) {
-            onExternalAbort();
-        } else {
-            externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    const runAttempt = async (attemptTimeoutMs) => {
+        const controller = new AbortController();
+        let externalAborted = false;
+        const onExternalAbort = () => {
+            externalAborted = true;
+            try { controller.abort(); } catch (_) {}
+        };
+        if (externalSignal) {
+            if (externalSignal.aborted) {
+                onExternalAbort();
+            } else {
+                externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+            }
         }
-    }
-    const timer = setTimeout(() => {
-        try { controller.abort(); } catch (_) {}
-    }, timeoutMs);
+        const timer = setTimeout(() => {
+            try { controller.abort(); } catch (_) {}
+        }, attemptTimeoutMs);
+
+        try {
+            if (target.provider === 'gemini') {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(target.model)}:generateContent`;
+                const body = buildGeminiPayload(messages, { maxTokens, temperature, jsonMode, model: target.model });
+                const response = await axios.post(url, body, {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': target.apiKey
+                    },
+                    signal: controller.signal,
+                    timeout: attemptTimeoutMs
+                });
+                const parts = response.data?.candidates?.[0]?.content?.parts || [];
+                const content = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n').trim();
+                return { statusCode: response.status || 200, content };
+            }
+
+            const payload = {
+                model: target.model,
+                messages,
+                max_tokens: maxTokens,
+                temperature,
+                ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
+                ...(target.provider === 'openrouter' ? { reasoning: { max_tokens: 0 } } : {})
+            };
+
+            const headers = {
+                'Authorization': `Bearer ${target.apiKey}`,
+                'Content-Type': 'application/json'
+            };
+            if (target.provider === 'openrouter') {
+                headers['HTTP-Referer'] = 'https://krishi-vaani-iota.vercel.app';
+                headers['X-Title'] = 'Krishi Vaani Agent';
+            }
+
+            const response = await axios.post(target.url, payload, {
+                headers,
+                signal: controller.signal,
+                timeout: attemptTimeoutMs
+            });
+            const raw = response.data?.choices?.[0]?.message?.content;
+            const content = (typeof raw === 'string' && raw.trim()) ? raw.trim() : '';
+            return { statusCode: response.status || 200, content };
+        } catch (err) {
+            if (externalAborted && !err.abortedByCaller) {
+                err.abortedByCaller = true;
+            }
+            throw err;
+        } finally {
+            clearTimeout(timer);
+            if (externalSignal) {
+                externalSignal.removeEventListener('abort', onExternalAbort);
+            }
+        }
+    };
 
     try {
-        if (target.provider === 'gemini') {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(target.model)}:generateContent`;
-            const body = buildGeminiPayload(messages, { maxTokens, temperature, jsonMode });
-            const response = await axios.post(url, body, {
-                headers: {
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': target.apiKey
-                },
-                signal: controller.signal,
-                timeout: timeoutMs
-            });
-            const parts = response.data?.candidates?.[0]?.content?.parts || [];
-            const content = parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('\n').trim();
-            return { statusCode: response.status || 200, content };
-        }
-
-        const payload = {
-            model: target.model,
-            messages,
-            max_tokens: maxTokens,
-            temperature,
-            ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
-            ...(target.provider === 'openrouter' ? { reasoning: { max_tokens: 0 } } : {})
-        };
-
-        const headers = {
-            'Authorization': `Bearer ${target.apiKey}`,
-            'Content-Type': 'application/json'
-        };
-        if (target.provider === 'openrouter') {
-            headers['HTTP-Referer'] = 'https://krishi-vaani-iota.vercel.app';
-            headers['X-Title'] = 'Krishi Vaani Agent';
-        }
-
-        const response = await axios.post(target.url, payload, {
-            headers,
-            signal: controller.signal,
-            timeout: timeoutMs
-        });
-        const raw = response.data?.choices?.[0]?.message?.content;
-        const content = (typeof raw === 'string' && raw.trim()) ? raw.trim() : '';
-        return { statusCode: response.status || 200, content };
+        return await runAttempt(timeoutMs);
     } catch (err) {
-        if (externalAborted && !err.abortedByCaller) {
-            err.abortedByCaller = true;
+        const st = err?.response?.status;
+        if (target.provider === 'gemini' && st === 503 && !err.abortedByCaller && timeoutMs >= 3500) {
+            await new Promise(r => setTimeout(r, 700));
+            return await runAttempt(Math.max(2500, timeoutMs - 700));
         }
         throw err;
-    } finally {
-        clearTimeout(timer);
-        if (externalSignal) {
-            externalSignal.removeEventListener('abort', onExternalAbort);
+    }
+}
+
+function getRequestedProviderOrder() {
+    const explicitOrder = String(
+        process.env.CHAT_AI_PROVIDER_ORDER ||
+        process.env.LLM_PROVIDER_ORDER ||
+        process.env.AI_PROVIDER_ORDER ||
+        ''
+    ).trim();
+
+    if (explicitOrder) {
+        const seen = new Set();
+        const ordered = [];
+        for (const id of explicitOrder.split(',').map(s => s.trim().toLowerCase()).filter(Boolean)) {
+            if (DEFAULT_PROVIDER_ORDER.includes(id) && !seen.has(id)) {
+                seen.add(id);
+                ordered.push(id);
+            }
+        }
+        if (ordered.length > 0) return ordered;
+    }
+
+    const primary = String(
+        process.env.CHAT_AI_PRIMARY_PROVIDER ||
+        process.env.LLM_PRIMARY_PROVIDER ||
+        'gemini'
+    ).trim().toLowerCase();
+
+    const fallbackRaw = process.env.CHAT_AI_FALLBACK_PROVIDERS ?? process.env.LLM_FALLBACK_PROVIDERS;
+    const fallbacks = fallbackRaw !== undefined
+        ? String(fallbackRaw).split(',').map(s => s.trim().toLowerCase()).filter(Boolean)
+        : DEFAULT_PROVIDER_ORDER;
+
+    const seen = new Set();
+    const ordered = [];
+    for (const id of [primary, ...fallbacks, ...DEFAULT_PROVIDER_ORDER]) {
+        if (DEFAULT_PROVIDER_ORDER.includes(id) && !seen.has(id)) {
+            seen.add(id);
+            ordered.push(id);
         }
     }
+    return ordered;
 }
 
 function resolveCandidateTargets(preferredModel = null) {
@@ -216,37 +286,46 @@ function resolveCandidateTargets(preferredModel = null) {
         targets.push({ provider, model: cleanModel, apiKey, url });
     };
 
-    const openrouterKey = (process.env.OPENROUTER_API_KEY || '').trim();
-    if (openrouterKey) {
-        const envPrimary = (process.env.OPENROUTER_PRIMARY_MODEL || '').trim();
-        const envFallback = (process.env.OPENROUTER_FALLBACK_MODEL || '').trim();
-        const models = [preferredModel, envPrimary, ...DEFAULT_OPENROUTER_FREE_MODELS, envFallback].filter(Boolean);
-        for (const m of models) {
-            pushTarget('openrouter', m, openrouterKey, OPENROUTER_URL);
-        }
-    }
+    const providerOrder = getRequestedProviderOrder();
 
-    const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
-    if (geminiKey) {
-        const envGemini = (process.env.GEMINI_MODEL || '').trim();
-        for (const m of [envGemini, ...DEFAULT_GEMINI_MODELS].filter(Boolean)) {
-            pushTarget('gemini', m, geminiKey);
+    for (const providerId of providerOrder) {
+        if (providerId === 'gemini') {
+            const geminiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim();
+            if (geminiKey) {
+                const envChatGemini = (process.env.GEMINI_CHAT_MODEL || '').trim();
+                const envGemini = (process.env.GEMINI_MODEL || '').trim();
+                const preferredGemini = (preferredModel && /^gemini/i.test(String(preferredModel))) ? String(preferredModel).trim() : '';
+                for (const m of [preferredGemini, envChatGemini, envGemini, ...DEFAULT_GEMINI_MODELS].filter(Boolean)) {
+                    pushTarget('gemini', m, geminiKey);
+                }
+            }
+        } else if (providerId === 'openrouter') {
+            const openrouterKey = (process.env.OPENROUTER_API_KEY || '').trim();
+            if (openrouterKey) {
+                const envPrimary = (process.env.OPENROUTER_PRIMARY_MODEL || '').trim();
+                const envFallback = (process.env.OPENROUTER_FALLBACK_MODEL || '').trim();
+                const preferredOr = (preferredModel && !/^gemini/i.test(String(preferredModel))) ? String(preferredModel).trim() : '';
+                const models = [preferredOr, envPrimary, ...DEFAULT_OPENROUTER_FREE_MODELS, envFallback].filter(Boolean);
+                for (const m of models) {
+                    pushTarget('openrouter', m, openrouterKey, OPENROUTER_URL);
+                }
+            }
+        } else if (providerId === 'groq') {
+            const groqKey = (process.env.GROQ_API_KEY || '').trim();
+            if (groqKey) {
+                const envGroq = (process.env.GROQ_MODEL || '').trim();
+                for (const m of [envGroq, ...DEFAULT_GROQ_MODELS].filter(Boolean)) {
+                    pushTarget('groq', m, groqKey, GROQ_URL);
+                }
+            }
+        } else if (providerId === 'custom') {
+            const customUrl = (process.env.LLM_API_URL || '').trim();
+            const customKey = (process.env.LLM_API_KEY || '').trim();
+            const customModel = (process.env.LLM_MODEL || '').trim();
+            if (customUrl && customKey && customModel) {
+                pushTarget('custom', customModel, customKey, customUrl);
+            }
         }
-    }
-
-    const groqKey = (process.env.GROQ_API_KEY || '').trim();
-    if (groqKey) {
-        const envGroq = (process.env.GROQ_MODEL || '').trim();
-        for (const m of [envGroq, ...DEFAULT_GROQ_MODELS].filter(Boolean)) {
-            pushTarget('groq', m, groqKey, GROQ_URL);
-        }
-    }
-
-    const customUrl = (process.env.LLM_API_URL || '').trim();
-    const customKey = (process.env.LLM_API_KEY || '').trim();
-    const customModel = (process.env.LLM_MODEL || '').trim();
-    if (customUrl && customKey && customModel) {
-        pushTarget('custom', customModel, customKey, customUrl);
     }
 
     return targets;
@@ -345,12 +424,13 @@ async function callWithProviders({
             if (typeof validateResponse === 'function') {
                 const check = validateResponse(content, target);
                 if (!check || check.valid === false) {
-                    fallbackReason = fallbackReason || 'quality_guard';
+                    fallbackReason = check?.reason || fallbackReason || 'quality_guard';
                     if (typeof onAttemptFailure === 'function') {
                         onAttemptFailure({ provider: target.provider, model: target.model, statusCode, durationMs, emptyContent: false, reason: check?.reason || 'quality_guard' });
                     }
                     continue;
                 }
+                delete global.__kvModel429Until[modelCooldownKey];
                 return {
                     ok: true,
                     content,
@@ -362,6 +442,7 @@ async function callWithProviders({
                 };
             }
 
+            delete global.__kvModel429Until[modelCooldownKey];
             return {
                 ok: true,
                 content,
@@ -385,17 +466,26 @@ async function callWithProviders({
                         skipOpenRouterFreeThisCall = true;
                         global.__kvOpenRouterFreeBlockedUntil = dailyInfo.resetAt;
                         global.__kvChatCooldownUntil = Math.max(global.__kvChatCooldownUntil, dailyInfo.resetAt);
+                    } else if (isOrFree && openrouterRateLimited >= 2) {
+                        // Two consecutive free OpenRouter models rate-limited: short-circuit remaining free models this call
+                        skipOpenRouterFreeThisCall = true;
+                        global.__kvChatCooldownUntil = Math.max(global.__kvChatCooldownUntil, Date.now() + GENERIC_429_COOLDOWN_MS);
                     }
                 }
                 global.__kvModel429Until[modelCooldownKey] = Date.now() + MODEL_COOLDOWN_MS;
                 if (target.provider === 'openrouter') {
                     global.__kvModel429Until[target.model] = Date.now() + MODEL_COOLDOWN_MS;
                 }
-            } else if (st === 402 || st === 401 || st === 403) {
+            } else if (st === 402 || st === 401 || st === 403 || st === 404) {
                 fallbackReason = fallbackReason || (st === 402 ? 'rate_limit' : 'provider_error');
-                global.__kvModel429Until[modelCooldownKey] = Date.now() + MODEL_COOLDOWN_MS;
-            } else if (st === 408 || err?.name === 'AbortError' || err?.code === 'ECONNABORTED') {
+                const penaltyMs = st === 402 ? MODEL_COOLDOWN_MS : AUTH_OR_NOT_FOUND_COOLDOWN_MS;
+                global.__kvModel429Until[modelCooldownKey] = Date.now() + penaltyMs;
+            } else if (st === 502 || st === 503 || st === 504) {
+                fallbackReason = fallbackReason || 'provider_error';
+                global.__kvModel429Until[modelCooldownKey] = Date.now() + TRANSIENT_OVERLOAD_COOLDOWN_MS;
+            } else if (st === 408 || err?.name === 'AbortError' || err?.code === 'ECONNABORTED' || err?.code === 'ERR_CANCELED') {
                 fallbackReason = fallbackReason || 'timeout';
+                global.__kvModel429Until[modelCooldownKey] = Date.now() + TIMEOUT_COOLDOWN_MS;
             } else {
                 fallbackReason = fallbackReason || 'provider_error';
             }
@@ -429,7 +519,18 @@ async function callWithProviders({
 function getLlmRuntimeStatus() {
     ensureGlobalCooldownState();
     const now = Date.now();
+    const providerOrder = getRequestedProviderOrder();
     const providers = [];
+    if ((process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim()) {
+        providers.push({
+            name: 'gemini',
+            configured: true,
+            models: DEFAULT_GEMINI_MODELS.map(m => ({
+                id: m,
+                coolingDown: now < (global.__kvModel429Until[`gemini:${m}`] || 0)
+            }))
+        });
+    }
     if ((process.env.OPENROUTER_API_KEY || '').trim()) {
         providers.push({
             name: 'openrouter',
@@ -437,21 +538,20 @@ function getLlmRuntimeStatus() {
             cooldownUntilIso: now < global.__kvOpenRouterFreeBlockedUntil ? new Date(global.__kvOpenRouterFreeBlockedUntil).toISOString() : null
         });
     }
-    if ((process.env.GEMINI_API_KEY || process.env.GOOGLE_AI_API_KEY || '').trim()) {
-        providers.push({ name: 'gemini', configured: true });
-    }
     if ((process.env.GROQ_API_KEY || '').trim()) {
         providers.push({ name: 'groq', configured: true });
     }
     if ((process.env.LLM_API_URL || '').trim() && (process.env.LLM_API_KEY || '').trim() && (process.env.LLM_MODEL || '').trim()) {
         providers.push({ name: 'custom', configured: true });
     }
-    return { providers };
+    return { providerOrder, providers };
 }
 
 module.exports = {
     OPENROUTER_URL,
     GROQ_URL,
+    DEFAULT_GEMINI_MODELS,
+    getRequestedProviderOrder,
     callWithProviders,
     resolveCandidateTargets,
     isOpenRouterFreeModel,
