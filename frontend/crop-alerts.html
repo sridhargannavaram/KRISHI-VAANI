@@ -1267,7 +1267,7 @@
 
         function handleCropAlertsLocationChange(newLoc) {
             farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-            const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+            const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
             const lat = parseFloat(newLoc?.lat || (farmer.location?.coordinates?.[1]) || farmer.latitude || savedGps.lat || loc[1]);
             const lon = parseFloat(newLoc?.lon || (farmer.location?.coordinates?.[0]) || farmer.longitude || savedGps.lon || loc[0]);
             loc = [lon, lat];
@@ -1279,7 +1279,7 @@
         window.addEventListener('krishi:locationUpdated', (e) => handleCropAlertsLocationChange(e.detail));
         window.addEventListener('storage', (e) => {
             if (e.key === 'krishi_location_updated_at' || e.key === 'farmer' || e.key === 'farmer_gps_location') {
-                const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+                const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
                 handleCropAlertsLocationChange(savedGps);
             }
         });
@@ -1330,7 +1330,8 @@
             box.innerHTML = '<div class="no-alerts"><i class="fas fa-spinner fa-spin"></i><p><span data-i18n="ca_analyzing">Analyzing crop conditions...</span></p></div>';
 
             try {
-                const currentCityStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+                const scopedGpsCity = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
+                const currentCityStr = farmer.city || farmer.district || scopedGpsCity.city || 'Bengaluru, Karnataka';
                 const res = await fetch(`${API_BASE_URL}/crop-alerts/analyze`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', ...(localStorage.getItem('token') ? { 'Authorization': `Bearer ${localStorage.getItem('token')}` } : {}) },
@@ -2010,9 +2011,10 @@
                 localStorage.setItem('farmer', JSON.stringify(farmer));
                 refreshGuardingBanner();
 
-                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lat) || loc[1] || 12.9716;
-                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lon) || loc[0] || 77.5946;
-                const alertLocStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+                const scopedAlertGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
+                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || scopedAlertGps.lat || loc[1] || 12.9716;
+                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || scopedAlertGps.lon || loc[0] || 77.5946;
+                const alertLocStr = farmer.city || farmer.district || scopedAlertGps.city || 'Bengaluru, Karnataka';
 
                 const alertRes = await apiFetch('/api/crop-alerts/analyze', {
                     method: 'POST',

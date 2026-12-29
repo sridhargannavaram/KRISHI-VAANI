@@ -79,6 +79,11 @@ const TOPIC_RULES = [
         terms: { en: 'mandi price harvesting storage', kn: 'ಕೃಷಿ ಮಾರುಕಟ್ಟೆ ಕೊಯ್ಲು', te: 'మార్కెట్ ధరలు కోత తర్వాత', hi: 'मंडी भाव फसल भंडारण', mr: 'बाजारभाव साठवणूक' }
     },
     {
+        key: 'pesticide_safety',
+        pattern: /(cibrc|label\s*(?:safety|instructions?|waiting|phi)?|pre[\s-]*harvest|\bphi\b|waiting\s*period|pesticide\s*safety|chemical\s*safety|safe\s*(?:spray|harvest)|కీటకనాశని\s*సురక్ష|మందు\s*లేబుల్|ಕೀಟನಾಶಕ\s*ಸುರಕ್ಷ|कीटनाशक\s*सुरक्षा|लेबल|பூச்சிக்கொல்லி\s*பாதுகாப்பு|കീടനാശിനി\s*സുരക്ഷ|कीटकनाशक\s*सुरक्षा)/i,
+        terms: { en: 'pesticide label safety pre harvest interval KVK', kn: 'ಕೀಟನಾಶಕ ಲೇಬಲ್ ಸುರಕ್ಷತೆ ಕಾಯುವ ಅವಧಿ', te: 'పురుగుమందు లేబుల్ భద్రత పిచికారీ జాగ్రత్తలు', hi: 'कीटनाशक लेबल सुरक्षा प्रतीक्षा अवधि', ta: 'பூச்சிக்கொல்லி லேபிள் பாதுகாப்பு', ml: 'കീടനാശിനി ലേബൽ സുരക്ഷ', mr: 'कीटकनाशक लेबल सुरक्षा काढणीपूर्वी' }
+    },
+    {
         key: 'farming_general',
         pattern: /(grow|sow|plant|seed|cultivat|harvest|organic|crop|ಬಿತ್ತನೆ|ಬೆಳೆ|ಸಾವಯವ|సాగు|విత్తన|పంట|సేంద్రీయ|खेती|बुवाई|बीज|फसल|कटाई)/i,
         terms: { en: 'farming cultivation guide', kn: 'ಕೃಷಿ ಬೇಸಾಯ ಮಾರ್ಗದರ್ಶಿ', te: 'సాగు పద్ధతులు వ్యవసాయం', hi: 'खेती की जानकारी तरीका', mr: 'शेती माहिती लागवड' }
@@ -109,6 +114,57 @@ const REPUTABLE_CHANNEL_PATTERNS = [
 ];
 
 const NON_AGRI_CHITCHAT_RE = /^(hi|hello|hey|namaste|namaskara|namaskaram|good morning|good evening|thanks|thank you|ok|okay|bye|who are you|what is your name|హలో|నమస్కారం|ధన్యవాదాలు|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದ|नमस्ते|धन्यवाद)[!.\s?]*$/i;
+const MANDI_PRICE_QUERY_RE = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i;
+const PHI_WAITING_QUERY_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|eat|consume|sell)|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,55}(?:harvest|pluck|pick|eat|consume).{0,55}(?:spray|pesticide|chemical|treatment)|days?\s*after\s*(?:spray|pesticide|chemical)|days?\s*before\s*harvest|(?:పిచికారీ|మందు).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి)|(?:ಸಿಂಪಡ|ಔಷಧ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ಕಾಯ)|(?:दवा|कीटनाशक|छिड़क).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार)|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്)|(?:फवारणी|कीटकनाशक).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा))/i;
+const EXPLICIT_VIDEO_RE = /(video|videos|youtube|tutorial|watch|demo|వీడియో|వెబినార్|ವೀಡಿಯೊ|वीडियो|यूट्यूब|வீடியோ|വീഡിയോ|व्हिडिओ)/i;
+
+const COMPETING_CROP_ALIASES = {
+    tomato: ['tomato', 'tomatoes', 'టమోటా', 'టమాట', 'ಟೊಮೆಟೊ', 'ಟೊಮೇಟೊ', 'टमाटर', 'टोमॅटो', 'தக்காளி', 'തക്കാളി'],
+    paddy: ['paddy', 'rice', 'వరి', 'భత్త', 'ಭತ್ತ', 'धान', 'भात', 'நெல்', 'നെല്ല്'],
+    potato: ['potato', 'potatoes', 'బంగాళదుంప', 'బంగాళాదుంప', 'ಆಲೂಗಡ್ಡೆ', 'आलू', 'बटाटा', 'உருளைக்கிழங்கு', 'ഉരുളക്കിഴങ്ങ്'],
+    'sweet potato': ['sweet potato', 'shakarkand', 'చిలగడదుంప', 'ಗೆಣಸು', 'शकरकंद', 'रताळे'],
+    onion: ['onion', 'onions', 'ఉల్లిపాయ', 'ఉల్లి', 'ಈರುಳ್ಳಿ', 'प्याज', 'कांदा', 'வெங்காயம்', 'ഉള്ളി'],
+    chilli: ['chilli', 'chillies', 'chili', 'mirchi', 'మిరప', 'ಮೆಣಸಿನಕಾಯಿ', 'मिर्च', 'मिरची', 'மிளகாய்', 'മുളക്'],
+    wheat: ['wheat', 'గోధుమ', 'ಗೋಧಿ', 'गेहूं', 'गहू', 'கோதுமை', 'ഗോതമ്പ്'],
+    cotton: ['cotton', 'పత్తి', 'ಹತ್ತಿ', 'कपास', 'कापूस', 'பருத்தி', 'പരുത്തി'],
+    maize: ['maize', 'corn', 'మొక్కజొన్న', 'ಮೆಕ್ಕೆಜೋಳ', 'मक्का', 'मका', 'மக்காச்சோளம்'],
+    sugarcane: ['sugarcane', 'చెరకు', 'ಕಬ್ಬು', 'गन्ना', 'ऊस', 'கரும்பு'],
+    banana: ['banana', 'అరటి', 'ಬಾಳೆ', 'केला', 'केळी', 'வாழை', 'വാഴ'],
+    groundnut: ['groundnut', 'peanut', 'వేరుశనగ', 'ಕಡಲೆಕಾಯಿ', 'मूंगफली', 'भुईमूग'],
+    brinjal: ['brinjal', 'eggplant', 'వంకాయ', 'ಬದನೆಕಾಯಿ', 'बैंगन', 'वांगी', 'கத்திரிக்காய்', 'വഴുതന'],
+    okra: ['okra', 'bhindi', 'బెండకాయ', 'ಬೆಂಡೆಕಾಯಿ', 'भिंडी', 'भेंडी'],
+    mango: ['mango', 'మామిడి', 'ಮಾವು', 'आम', 'आंबा', 'மாம்பழம்'],
+    coconut: ['coconut', 'కొబ్బరి', 'ತೆಂಗು', 'नारियल', 'नारळ', 'தென்னை', 'തെങ്ങ്'],
+    cabbage: ['cabbage', 'பட்டாசு', 'गोभी', 'पत्तागोभी', 'कोबी', 'ಕ್ಯಾಬೇಜ್'],
+    dragonfruit: ['dragonfruit', 'dragon fruit']
+};
+
+function hasWordMatch(textLower, term) {
+    if (!textLower || !term) return false;
+    if (/^[a-z0-9\s-]+$/i.test(term)) {
+        const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+        return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:[^a-z0-9]|$)`, 'i').test(textLower);
+    }
+    return textLower.includes(term);
+}
+
+function detectsDifferentCropThanTarget(combinedTextLower, targetCropId) {
+    if (!targetCropId || !combinedTextLower) return false;
+    const cleanTarget = String(targetCropId).toLowerCase().trim();
+    const targetAliases = COMPETING_CROP_ALIASES[cleanTarget] || [cleanTarget];
+    if (targetAliases.some(a => hasWordMatch(combinedTextLower, a))) {
+        return false; // Explicitly discusses target crop
+    }
+    for (const [otherId, aliases] of Object.entries(COMPETING_CROP_ALIASES)) {
+        if (otherId === cleanTarget) continue;
+        // Potato vs Sweet Potato share substrings; skip overlap only for compatible root names
+        if ((cleanTarget === 'sweet potato' && otherId === 'potato') || (cleanTarget === 'potato' && otherId === 'sweet potato')) continue;
+        if (aliases.some(a => hasWordMatch(combinedTextLower, a))) {
+            return true;
+        }
+    }
+    return false;
+}
 
 function normalizeLang(lang) {
     const clean = String(lang || 'en').trim().toLowerCase();
@@ -119,6 +175,9 @@ function isAgricultureRelated(text, matchedCrop) {
     if (!text || typeof text !== 'string') return false;
     const trimmed = text.trim();
     if (trimmed.length < 4 || NON_AGRI_CHITCHAT_RE.test(trimmed)) return false;
+    if (!EXPLICIT_VIDEO_RE.test(trimmed) && (MANDI_PRICE_QUERY_RE.test(trimmed) || PHI_WAITING_QUERY_RE.test(trimmed))) {
+        return false;
+    }
     if (matchedCrop) return true;
 
     for (const rule of TOPIC_RULES) {
@@ -247,8 +306,11 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
     const meta = SUPPORTED_YT_LANGS[targetLang] || SUPPORTED_YT_LANGS.en;
     const seenIds = new Set();
     const seenTitles = new Set();
+    const seenChannelTitles = new Set();
     const scored = [];
     const cropAliases = getCropMatchPatterns(matchedCrop, cropTerm);
+    const targetCropId = matchedCrop ? String(matchedCrop.id || matchedCrop.slug || '').toLowerCase() : '';
+    const maxFutureCutoffMs = Date.now() + (24 * 60 * 60 * 1000); // Reject anomalous future-dated videos
 
     const qTokens = String(question || '')
         .toLowerCase()
@@ -273,10 +335,24 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
 
         if (!title || !thumbnail) continue;
 
-        const normTitle = decodeHtmlEntities(title).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').slice(0, 60);
-        if (normTitle && seenTitles.has(normTitle)) continue;
+        const cleanTitleNorm = decodeHtmlEntities(title)
+            .toLowerCase()
+            .replace(/\|.*$/, '')
+            .replace(/[^\p{L}\p{N}]/gu, '')
+            .slice(0, 60);
+        const channelNorm = decodeHtmlEntities(channelTitle).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').slice(0, 30);
+        const channelTitleSig = `${channelNorm}::${cleanTitleNorm.slice(0, 32)}`;
+        if (cleanTitleNorm && (seenTitles.has(cleanTitleNorm) || seenChannelTitles.has(channelTitleSig))) continue;
 
         const detail = detailsMap.get(videoId) || {};
+        const rawPublishedAt = detail.publishedAt || snippet.publishedAt || '';
+        if (rawPublishedAt) {
+            const pubTs = Date.parse(rawPublishedAt);
+            if (!Number.isNaN(pubTs) && pubTs > maxFutureCutoffMs) {
+                continue;
+            }
+        }
+
         const audioLang = String(detail.audioLanguage || detail.defaultLanguage || '').toLowerCase();
         const isoDuration = detail.duration || '';
         const durSec = parseDurationSeconds(isoDuration);
@@ -285,21 +361,26 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
         const combinedText = `${title} ${description} ${channelTitle}`.toLowerCase();
 
         // Exclude obvious non-educational spam, music, gaming, or unrelated trader promotions
-        if (/(funny video|prank|dj remix|full movie|ringtone|gaming|status video|tiktok|#salar\d*|order on whatsapp|buy seeds online)/i.test(combinedText)) {
+        if (/(funny video|prank|dj remix|full movie|ringtone|gaming|status video|tiktok|#salar\d*|order on whatsapp|buy seeds online|shorts?\b)/i.test(combinedText)) {
             continue;
         }
 
-        // Skip ultra-short teaser clips (< 35s) that lack actionable farming guidance
-        if (durSec > 0 && durSec < 35) {
+        // Exclude ultra-short Shorts (< 45s) and overly long recordings/streams (> 20m)
+        if (durSec > 0 && (durSec < 45 || durSec > 1200)) {
+            continue;
+        }
+
+        // Reject videos clearly focused on a DIFFERENT crop than requested (e.g., prevent Tomato videos on Paddy/Onion queries)
+        if (targetCropId && detectsDifferentCropThanTarget(combinedText, targetCropId)) {
             continue;
         }
 
         let score = 0;
 
-        // 1. Agriculture domain check
+        // 1. Agriculture & farm-safety domain check
         const hasAgriSignal =
-            /(farm|crop|agri|pest|disease|soil|fertilizer|spray|irrigation|harvest|seed|tomato|paddy|rice|wheat|onion|cotton|chilli|krishi|kisan|rythu|raitha)/i.test(combinedText) ||
-            /(ಕೃಷಿ|ಬೆಳೆ|ರೋಗ|ಕೀಟ|ಟೊಮೆಟೊ|ಭತ್ತ|ಗೊಬ್ಬರ|వె|వ్యవసాయం|పంట|తెగులు|టమోటా|పురుగు|మందు|कृषि|खेती|फसल|रोग|कीट|टमाटर|खाद)/.test(combinedText);
+            /(farm|crop|agri|pest|disease|soil|fertilizer|spray|irrigation|harvest|seed|cibrc|label|chemical|kvk|icar|safety|\bphi\b|waiting|tomato|paddy|rice|wheat|onion|cotton|chilli|potato|dragonfruit|cabbage|banana|mango|krishi|kisan|rythu|raitha)/i.test(combinedText) ||
+            /(ಕೃಷಿ|ಬೆಳೆ|ರೋಗ|ಕೀಟ|ಟೊಮೆಟೊ|ಭತ್ತ|ಗೊಬ್ಬರ|ಸುರಕ್ಷ|వె|వ్యవసాయం|పంట|తెగులు|టమోటా|పురుగు|మందు|వరి|లేబుల్|భద్రత|कृषि|खेती|फसल|रोग|कीट|टमाटर|खाद|धान|लेबल|सुरक्षा|பூச்சிக்கொல்லி|பாதுகாப்பு|കീടനാശിനി|സുരക്ഷ|कीटकनाशक)/.test(combinedText);
 
         if (!hasAgriSignal) continue;
         score += 25;
@@ -330,9 +411,9 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
         if (cropAliases.length > 0) {
             const hasCropMatch = cropAliases.some(alias => combinedText.includes(alias));
             if (hasCropMatch) {
-                score += 30;
+                score += 35;
             } else {
-                score -= 30;
+                score -= 35;
             }
         }
         let tokenHits = 0;
@@ -343,15 +424,18 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
 
         // 4. Institutional / Educational Agriculture source priority (ICAR, KVK, SAUs, Dept of Agriculture)
         const isReputableSource = REPUTABLE_CHANNEL_PATTERNS.some(rx => rx.test(channelTitle) || rx.test(title));
-        if (isReputableSource) score += 30;
+        if (isReputableSource) score += 25;
 
-        // 5. Educational duration preference (1.5 min - 35 min ideal; penalize < 60s Shorts)
-        if (durSec >= 90 && durSec <= 2100) score += 12;
-        else if (durSec > 0 && durSec < 60) score -= 20;
+        // 5. Educational duration priority: strongly favor 3-8 minute practical farming guides (180s-480s)
+        if (durSec >= 180 && durSec <= 480) score += 30;
+        else if ((durSec >= 90 && durSec < 180) || (durSec > 480 && durSec <= 900)) score += 12;
+        else if (durSec > 1200) score -= 15;
+        else if (durSec > 0 && durSec < 60) score -= 25;
 
-        // Threshold ensures unrelated or wrong-crop clips are excluded instead of force-filling 5 slots
-        if (score < 45) continue;
-        if (normTitle) seenTitles.add(normTitle);
+        // Strict threshold ensures unrelated or weak clips return [] instead of force-filling irrelevant recommendations
+        if (score < 50) continue;
+        if (cleanTitleNorm) seenTitles.add(cleanTitleNorm);
+        if (cleanTitleNorm) seenChannelTitles.add(channelTitleSig);
 
         scored.push({
             score,
@@ -362,6 +446,7 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
             thumbnailUrl: thumbnail,
             videoUrl: `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`,
             duration: durationFormatted,
+            publishedAt: rawPublishedAt || undefined,
             language: targetLang,
             languageLabel: meta.label,
             languageNativeLabel: meta.nativeLabel
@@ -495,7 +580,8 @@ async function searchAgriculturalVideos({ question, language = 'en', matchedCrop
                         detailsMap.set(v.id, {
                             duration: v.contentDetails?.duration || '',
                             audioLanguage: v.snippet?.defaultAudioLanguage || '',
-                            defaultLanguage: v.snippet?.defaultLanguage || ''
+                            defaultLanguage: v.snippet?.defaultLanguage || '',
+                            publishedAt: v.snippet?.publishedAt || ''
                         });
                     }
                 } catch (detErr) {
@@ -558,6 +644,12 @@ module.exports = {
     isAgricultureRelated,
     buildAgriSearchQuery,
     parseIsoDuration,
+    parseDurationSeconds,
     scoreAndFilterVideos,
-    searchAgriculturalVideos
+    searchAgriculturalVideos,
+    _clearYoutubeCacheForTests: () => {
+        searchCache.clear();
+        inFlightSearches.clear();
+        quotaCooldownUntil = 0;
+    }
 };

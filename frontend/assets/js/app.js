@@ -2115,11 +2115,111 @@ function getAuthHeader() {
     };
 }
 
+function parseValidAuthJwt() {
+    try {
+        const raw = localStorage.getItem('token') || localStorage.getItem('farmer_token') || '';
+        if (!raw || typeof raw !== 'string') return null;
+        const parts = raw.split('.');
+        if (parts.length !== 3) return null;
+        const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        const json = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+        const payload = JSON.parse(json);
+        if (!payload || typeof payload !== 'object') return null;
+        if (typeof payload.exp === 'number' && (payload.exp * 1000) <= Date.now()) {
+            return null;
+        }
+        return payload;
+    } catch (_) {
+        return null;
+    }
+}
+
+function getCurrentFarmerScopeId() {
+    try {
+        const jwtPayload = parseValidAuthJwt();
+        if (!jwtPayload) return '';
+        const f = JSON.parse(localStorage.getItem('farmer') || '{}');
+        const profileId = String(f?.id || f?._id || '').trim();
+        if (!profileId) return '';
+        const tokenId = String(jwtPayload.id || jwtPayload.farmerId || jwtPayload.sub || '').trim();
+        if (tokenId && tokenId !== profileId) return '';
+        return profileId;
+    } catch (_) {
+        return '';
+    }
+}
+
+function clearScopedFarmerGpsLocation() {
+    try {
+        localStorage.removeItem('farmer_gps_location');
+        localStorage.removeItem('kv_active_gps_farmer_id');
+    } catch (_) {}
+}
+
+function ensureFarmerLocationScope() {
+    try {
+        const activeId = getCurrentFarmerScopeId();
+        const raw = localStorage.getItem('farmer_gps_location');
+        if (!activeId) {
+            if (raw || localStorage.getItem('kv_active_gps_farmer_id')) {
+                clearScopedFarmerGpsLocation();
+            }
+            return;
+        }
+        if (raw) {
+            let parsed = null;
+            try { parsed = JSON.parse(raw); } catch (_) { parsed = null; }
+            const cachedFarmerId = String(parsed?.farmerId || '').trim();
+            // Reject unscoped or cross-farmer GPS data strictly against authoritative authenticated identity
+            if (!parsed || typeof parsed !== 'object' || !cachedFarmerId || cachedFarmerId !== activeId) {
+                clearScopedFarmerGpsLocation();
+            }
+        }
+        localStorage.setItem('kv_active_gps_farmer_id', activeId);
+    } catch (_) {}
+}
+
+window.getScopedFarmerGpsLocation = function () {
+    ensureFarmerLocationScope();
+    try {
+        const activeId = getCurrentFarmerScopeId();
+        if (!activeId) return {};
+        const raw = localStorage.getItem('farmer_gps_location');
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return {};
+        const cachedFarmerId = String(parsed.farmerId || '').trim();
+        return cachedFarmerId === activeId ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+};
+
+window.setScopedFarmerGpsLocation = function (locData) {
+    if (!locData || typeof locData !== 'object') return;
+    try {
+        const activeId = getCurrentFarmerScopeId();
+        if (!activeId) {
+            clearScopedFarmerGpsLocation();
+            return;
+        }
+        const payload = Object.assign({}, locData, {
+            farmerId: activeId,
+            timestamp: locData.timestamp || Date.now()
+        });
+        localStorage.setItem('kv_active_gps_farmer_id', activeId);
+        localStorage.setItem('farmer_gps_location', JSON.stringify(payload));
+    } catch (_) {}
+};
+
+ensureFarmerLocationScope();
+
 function logout(e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (window.krishiFCM && typeof window.krishiFCM.clearUserState === 'function') {
         window.krishiFCM.clearUserState();
     }
+    clearScopedFarmerGpsLocation();
     localStorage.clear();
     sessionStorage.clear();
     window.location.href = 'index.html';
@@ -2174,7 +2274,9 @@ if (isAuthenticated() && !window.location.pathname.includes('admin')) {
         .then(data => {
             if (data && data.farmer) {
                 localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                ensureFarmerLocationScope();
                 if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
+                window.dispatchEvent(new CustomEvent('krishi:farmerProfileSynced', { detail: { farmer: data.farmer } }));
             }
         })
         .catch(() => { });

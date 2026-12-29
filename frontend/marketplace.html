@@ -2559,8 +2559,8 @@
                 }
             }
 
-            // 2. Check saved session GPS as secondary fallback
-            const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || 'null');
+            // 2. Check saved session GPS (scoped strictly to authenticated farmer)
+            const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : null;
             if (savedGps && savedGps.lat && savedGps.lon) {
                 farmerLocation.lat = parseFloat(savedGps.lat);
                 farmerLocation.lon = parseFloat(savedGps.lon);
@@ -2593,12 +2593,14 @@
                         const locHdr = document.getElementById('userLocationHeader');
                         if (locHdr) locHdr.innerText = farmerLocation.city;
 
-                        localStorage.setItem('farmer_gps_location', JSON.stringify({
-                            lat: farmerLocation.lat,
-                            lon: farmerLocation.lon,
-                            city: farmerLocation.city,
-                            timestamp: Date.now()
-                        }));
+                        if (typeof window.setScopedFarmerGpsLocation === 'function') {
+                            window.setScopedFarmerGpsLocation({
+                                lat: farmerLocation.lat,
+                                lon: farmerLocation.lon,
+                                city: farmerLocation.city,
+                                timestamp: Date.now()
+                            });
+                        }
 
                         // Recalculate distance and re-render nearby markets and mandi listings
                         loadNearbyMarkets();
@@ -2615,7 +2617,7 @@
         function handleMarketplaceLocationUpdate(newLoc) {
             if (!newLoc) return;
             const f = JSON.parse(localStorage.getItem('farmer') || '{}');
-            const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+            const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
 
             const city = newLoc.city || f.city || savedGps.city || 'Bengaluru';
             const state = newLoc.state || f.state || savedGps.state || '';
@@ -2639,7 +2641,7 @@
         window.addEventListener('storage', (e) => {
             if (e.key === 'krishi_location_updated_at' || e.key === 'farmer' || e.key === 'farmer_gps_location') {
                 const f = JSON.parse(localStorage.getItem('farmer') || '{}');
-                const savedGps = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+                const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
                 handleMarketplaceLocationUpdate({ ...savedGps, ...f });
             }
         });
@@ -3644,12 +3646,14 @@
                         const locHdr = document.getElementById('userLocationHeader');
                         if (locHdr) locHdr.innerText = farmerLocation.city;
 
-                        localStorage.setItem('farmer_gps_location', JSON.stringify({
-                            lat: farmerLocation.lat,
-                            lon: farmerLocation.lon,
-                            city: farmerLocation.city,
-                            timestamp: Date.now()
-                        }));
+                        if (typeof window.setScopedFarmerGpsLocation === 'function') {
+                            window.setScopedFarmerGpsLocation({
+                                lat: farmerLocation.lat,
+                                lon: farmerLocation.lon,
+                                city: farmerLocation.city,
+                                timestamp: Date.now()
+                            });
+                        }
 
                         loadNearbyMarkets();
                         loadMandiPrices(1);

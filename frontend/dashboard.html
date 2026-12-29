@@ -3377,8 +3377,25 @@
         }
         updateDateDisplay(currentLang);
 
-        // Location State
-        const savedGpsLoc = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+        // Location State (GPS cache scoped to authenticated farmer; never leak another account's location or assume defaults in chatbot)
+        const savedGpsLoc = (typeof window.getScopedFarmerGpsLocation === 'function')
+            ? window.getScopedFarmerGpsLocation()
+            : (() => {
+                try {
+                    const parsed = JSON.parse(localStorage.getItem('farmer_gps_location') || '{}');
+                    const activeId = String(farmer?.id || farmer?._id || '').trim();
+                    if (activeId && String(parsed?.farmerId || '').trim() !== activeId) return {};
+                    return parsed || {};
+                } catch (_) { return {}; }
+            })();
+        let hasExplicitChatLocation = Boolean(
+            (farmer.city && String(farmer.city).trim())
+            || (farmer.district && String(farmer.district).trim())
+            || (farmer.state && String(farmer.state).trim())
+            || (savedGpsLoc.city && String(savedGpsLoc.city).trim())
+            || (savedGpsLoc.district && String(savedGpsLoc.district).trim())
+            || (savedGpsLoc.state && String(savedGpsLoc.state).trim())
+        );
         let currentLat = (farmer.location?.coordinates && farmer.location.coordinates[1])
             || parseFloat(farmer.latitude)
             || savedGpsLoc.lat
@@ -4108,7 +4125,9 @@
                 location: { type: 'Point', coordinates: [lng, lat] }
             };
             localStorage.setItem('farmer', JSON.stringify(farmer));
-            localStorage.setItem('farmer_gps_location', JSON.stringify({
+            hasExplicitChatLocation = Boolean(currentCity || currentDistrict || currentState);
+            const scopedPayload = {
+                farmerId: String(farmer?.id || farmer?._id || '').trim(),
                 lat,
                 lon: lng,
                 city: currentCity,
@@ -4117,7 +4136,12 @@
                 accuracy: currentAccuracy,
                 source: source,
                 timestamp: Date.now()
-            }));
+            };
+            if (typeof window.setScopedFarmerGpsLocation === 'function') {
+                window.setScopedFarmerGpsLocation(scopedPayload);
+            } else {
+                localStorage.setItem('farmer_gps_location', JSON.stringify(scopedPayload));
+            }
 
             // Cross-tab broadcast trigger
             localStorage.setItem('krishi_location_updated_at', Date.now().toString());
@@ -6989,12 +7013,47 @@
 
         // (Canonical AI Crop Advisor handlers are bound earlier on #getCropAdviceBtn & #cropInput)
 
+        window.addEventListener('krishi:farmerProfileSynced', (e) => {
+            const synced = e?.detail?.farmer;
+            if (!synced || typeof synced !== 'object') return;
+            farmer = synced;
+            const scoped = typeof window.getScopedFarmerGpsLocation === 'function' ? window.getScopedFarmerGpsLocation() : {};
+            hasExplicitChatLocation = Boolean(
+                (synced.city && String(synced.city).trim())
+                || (synced.district && String(synced.district).trim())
+                || (synced.state && String(synced.state).trim())
+                || (scoped.city && String(scoped.city).trim())
+                || (scoped.district && String(scoped.district).trim())
+                || (scoped.state && String(scoped.state).trim())
+            );
+            if (hasExplicitChatLocation) {
+                currentCity = synced.city || scoped.city || '';
+                currentDistrict = synced.district || scoped.district || '';
+                currentState = synced.state || scoped.state || '';
+            }
+            window.kvChatContext = window.getKvChatContext();
+        });
+
         // Chatbot Assistant is initialized by frontend/assets/js/chatbotAssistant.js with voice, retry, and history support.
         window.getKvChatContext = function () {
+            const scoped = typeof window.getScopedFarmerGpsLocation === 'function' ? window.getScopedFarmerGpsLocation() : {};
+            let liveFarmer = {};
+            try { liveFarmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
+            const activeCity = String(liveFarmer.city || scoped.city || (hasExplicitChatLocation ? currentCity : '') || '').trim();
+            const activeDistrict = String(liveFarmer.district || scoped.district || (hasExplicitChatLocation ? currentDistrict : '') || '').trim();
+            const activeState = String(liveFarmer.state || scoped.state || (hasExplicitChatLocation ? currentState : '') || '').trim();
+            if (!activeCity && !activeDistrict && !activeState) {
+                return {
+                    city: '',
+                    district: '',
+                    state: '',
+                    weatherData: typeof lastWeatherData !== 'undefined' ? lastWeatherData : null
+                };
+            }
             return {
-                city: typeof currentCity === 'string' ? currentCity : '',
-                district: typeof currentDistrict === 'string' ? currentDistrict : '',
-                state: typeof currentState === 'string' ? currentState : '',
+                city: activeCity,
+                district: activeDistrict,
+                state: activeState,
                 weatherData: typeof lastWeatherData !== 'undefined' ? lastWeatherData : null
             };
         };

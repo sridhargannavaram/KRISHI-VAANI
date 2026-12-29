@@ -81,9 +81,132 @@ const CHAT_CACHE_TTL = 60 * 60 * 1000; // 1 hour
 const forecastTelemetryCache = new Map();
 const FORECAST_CACHE_TTL = 15 * 60 * 1000; // 15 mins
 
-// Mandi context cache (15 min TTL) to avoid repeated database queries
+// Mandi context & dynamic commodity discovery caches
 const mandiContextCache = new Map();
 const MANDI_CACHE_TTL = 15 * 60 * 1000; // 15 mins
+const mandiCommodityCatalogCache = { list: null, timestamp: 0 };
+const MANDI_CATALOG_TTL = 60 * 60 * 1000; // 1 hour
+
+function normalizeCommodityAlias(name) {
+    return String(name || '')
+        .toLowerCase()
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+async function loadDistinctMandiCommodities() {
+    if (mandiCommodityCatalogCache.list && (Date.now() - mandiCommodityCatalogCache.timestamp) < MANDI_CATALOG_TTL) {
+        return mandiCommodityCatalogCache.list;
+    }
+    try {
+        const res = await query(
+            `SELECT DISTINCT commodity FROM market_prices WHERE commodity IS NOT NULL AND TRIM(commodity) <> '' ORDER BY commodity ASC LIMIT 400`
+        );
+        const list = (res.rows || [])
+            .map(r => String(r.commodity || '').trim())
+            .filter(Boolean);
+        if (list.length > 0) {
+            mandiCommodityCatalogCache.list = list;
+            mandiCommodityCatalogCache.timestamp = Date.now();
+        }
+        return list;
+    } catch (_) {
+        return mandiCommodityCatalogCache.list || [];
+    }
+}
+
+const REGIONAL_DB_COMMODITY_ALIASES = {
+    garlic: ['garlic', 'వెల్లుల్లి', 'ಬೆಳ್ಳುಳ್ಳಿ', 'लहसुन', 'लसूण', 'பூண்டு', 'വെളുത്തുള്ളി'],
+    grapes: ['grape', 'grapes', 'ద్రాక్ష', 'ದ್ರಾಕ್ಷಿ', 'अंगूर', 'द्राक्षे', 'திராட்சை', 'മുന്തിരി'],
+    cabbage: ['cabbage', 'క్యాబేజీ', 'ಎಲೆಕೋಸು', 'पत्तागोभी', 'गोभी', 'कोबी', 'முட்டைக்கோஸ்', 'കാബേജ്'],
+    cauliflower: ['cauliflower', 'కాలీఫ్లవర్', 'ಹೂಕೋಸು', 'फूलगोभी', 'फ्लॉवर', 'காலிஃபிளவர்'],
+    carrot: ['carrot', 'క్యారెట్', 'ಕ್ಯಾರೆಟ್', 'गाजर', 'கேரட்', 'കാരറ്റ്'],
+    ginger: ['ginger', 'అల్లం', 'ಶುಂಠಿ', 'अदरक', 'आले', 'இஞ்சி', 'ഇഞ്ചി'],
+    apple: ['apple', 'ఆపిల్', 'ಸೇಬು', 'सेब', 'सफरचंद', 'ஆப்பிள்', 'ആപ്പിൾ'],
+    pomegranate: ['pomegranate', 'దానిమ్మ', 'ದಾಳಿಂಬೆ', 'अनार', 'डाळिंब', 'மாதுளை', 'മാതളം'],
+    coriander: ['coriander', 'కొత్తిమీర', 'ಕೊತ್ತಂಬರಿ', 'धनिया', 'कोथिंबीर', 'கொத்தமல்லி'],
+    lemon: ['lemon', 'lime', 'నిమ్మ', 'ನಿಂಬೆ', 'नींबू', 'लिंबू', 'எலுமிச்சை'],
+    mustard: ['mustard', 'ఆవాలు', 'ಸಾಸಿವೆ', 'सरसों', 'मोहरी', 'கடுகு', 'കടുക്']
+};
+
+function detectDynamicMandiCommodity(text, commodities = []) {
+    if (!text || typeof text !== 'string' || !Array.isArray(commodities) || commodities.length === 0) return null;
+    const lower = text.toLowerCase();
+    const candidates = [];
+
+    for (const rawName of commodities) {
+        const trimmed = String(rawName || '').trim();
+        if (!trimmed) continue;
+        const base = normalizeCommodityAlias(trimmed);
+        const variants = new Set([trimmed.toLowerCase(), base]);
+        if (base && /^[a-z\s-]+$/.test(base) && base.length >= 3) {
+            if (!base.endsWith('s')) variants.add(`${base}s`);
+            if (!base.endsWith('es')) variants.add(`${base}es`);
+            if (base.endsWith('s') && base.length > 4) variants.add(base.slice(0, -1));
+        }
+        const regList = REGIONAL_DB_COMMODITY_ALIASES[base];
+        if (regList) regList.forEach(r => variants.add(r));
+
+        for (const v of variants) {
+            if (v && v.length >= 2 && containsCropTerm(lower, v)) {
+                candidates.push({ rawName: trimmed, matchedTerm: v, exactBoost: lower.includes(trimmed.toLowerCase()) ? 1 : 0 });
+            }
+        }
+    }
+
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => (b.matchedTerm.length - a.matchedTerm.length) || (b.exactBoost - a.exactBoost));
+    const best = candidates[0].rawName;
+    const baseLabel = best.replace(/\s*\([^)]+\)\s*$/, '').trim();
+    return { id: best.toLowerCase(), rawCommodity: best, names: { en: baseLabel || best } };
+}
+
+function extractRequestedCommodityName(cleanMsg = '') {
+    const raw = String(cleanMsg || '').trim();
+    if (!raw) return '';
+    const stripped = raw
+        .replace(/['’]s\b/gi, ' ')
+        .replace(/[?!.,'’"]/g, ' ')
+        .replace(/\b(what|is|are|the|current|today|todays|latest|live|present|rate|rates|price|prices|cost|mandi|market|apmc|bhav|quintal|per|kg|for|of|in|at|near|me|my|district|state|india|please|tell|give|show|check|can|you|could|i|get|know|about)\b/gi, ' ')
+        .replace(/(ధర|ధరలు|మండి|మార్కెట్|ఎంత|ఈరోజు|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಮಂಡಿ|ಎಷ್ಟು|भाव|मंडी|बाजार|दर|क्या|आज|விலை|சந்தை|என்ன|വില|മണ്ഡി|എത്ര|बाजारभाव|भाव|आजचा)/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    // Strip trailing in-message location phrases (e.g., "in Pune Maharashtra")
+    const withoutGeo = stripped.replace(/\b(?:in|at|from)\s+[a-z\s,]+$/i, '').trim();
+    const candidate = withoutGeo || stripped;
+    if (candidate && /^[\p{L}\p{M}\s-]{2,40}$/u.test(candidate)) {
+        return candidate.replace(/\b\w/g, c => c.toUpperCase());
+    }
+    return '';
+}
+
+const MANDI_FRESHNESS_THRESHOLD_DAYS = 14;
+
+function formatLocalYmd(d) {
+    if (!d) return '';
+    if (typeof d === 'string') {
+        const m = d.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (m) return m[1];
+    }
+    const parsed = d instanceof Date ? d : new Date(d);
+    if (Number.isNaN(parsed.getTime())) return String(d).slice(0, 10);
+    // Use local calendar parts so midnight local Date objects never shift back 1 day in UTC
+    const y = parsed.getFullYear();
+    const mo = String(parsed.getMonth() + 1).padStart(2, '0');
+    const da = String(parsed.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${da}`;
+}
+
+function computeMandiAgeDays(ymdStr) {
+    if (!ymdStr || !/^\d{4}-\d{2}-\d{2}$/.test(ymdStr)) return null;
+    const [y, m, d] = ymdStr.split('-').map(Number);
+    const now = new Date();
+    const recUtc = Date.UTC(y, m - 1, d);
+    const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.round((todayUtc - recUtc) / (24 * 60 * 60 * 1000)));
+}
 
 // In-flight chat request deduplication (prevents duplicate concurrent submissions)
 const inFlightChatRequests = new Map();
@@ -329,30 +452,39 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
         const cleanCrop = (cropName || '').trim();
         if (!cleanCrop) return { available: false, message: 'Crop name not specified' };
 
-        const cacheKey = `${cleanCrop.toLowerCase()}_${(state || '').toLowerCase()}_${(district || '').toLowerCase()}`;
+        const cleanState = String(state || '').trim();
+        const cleanDistrict = String(district || '').trim();
+        const cacheKey = `${cleanCrop.toLowerCase()}_${cleanState.toLowerCase()}_${cleanDistrict.toLowerCase()}`;
         const cached = mandiContextCache.get(cacheKey);
         if (cached && (Date.now() - cached.timestamp) < MANDI_CACHE_TTL) {
             return cached.data;
         }
 
-        const runMandiQuery = async (exactOnly, targetState) => {
+        const runMandiQuery = async (exactOnly, targetState, targetDistrict = '') => {
             const params = exactOnly ? [cleanCrop] : [`%${cleanCrop}%`, `${cleanCrop}(%`];
             let sql = exactOnly
                 ? `
                     SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
                     FROM market_prices
                     WHERE LOWER(TRIM(commodity)) = LOWER($1)
+                      AND modal_price IS NOT NULL AND modal_price > 0
                 `
                 : `
                     SELECT market, district, state, commodity, variety, min_price, max_price, modal_price, arrival_date
                     FROM market_prices
                     WHERE LOWER(commodity) LIKE LOWER($1)
+                      AND modal_price IS NOT NULL AND modal_price > 0
                 `;
             let pIdx = params.length + 1;
 
             if (targetState) {
                 sql += ` AND (LOWER(state) = LOWER($${pIdx}) OR LOWER(state) LIKE LOWER($${pIdx + 1}))`;
                 params.push(targetState, `%${targetState}%`);
+                pIdx += 2;
+            }
+            if (targetDistrict) {
+                sql += ` AND (LOWER(district) = LOWER($${pIdx}) OR LOWER(district) LIKE LOWER($${pIdx + 1}) OR LOWER(market) LIKE LOWER($${pIdx + 1}))`;
+                params.push(targetDistrict, `%${targetDistrict}%`);
                 pIdx += 2;
             }
 
@@ -363,38 +495,73 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
             return await query(sql, params);
         };
 
-        // 1. Prefer exact commodity match first (state-scoped, then pan-India) so partial hits like "Sweet Potato" never rank above "Potato"
-        let res = await runMandiQuery(true, state);
-        if ((!res.rows || res.rows.length === 0) && state) {
-            res = await runMandiQuery(true, '');
-        }
-
-        // 2. Fall back to partial matching (state-scoped, then pan-India) only when no exact commodity record exists (e.g., Paddy -> Paddy(Common))
-        if (!res.rows || res.rows.length === 0) {
-            res = await runMandiQuery(false, state);
-            if ((!res.rows || res.rows.length === 0) && state) {
-                res = await runMandiQuery(false, '');
+        const runWithGeoCascade = async (exactOnly) => {
+            if (cleanState && cleanDistrict) {
+                const resDistrict = await runMandiQuery(exactOnly, cleanState, cleanDistrict);
+                if (resDistrict.rows && resDistrict.rows.length > 0) return { res: resDistrict, scope: 'district' };
             }
+            if (cleanState) {
+                const resState = await runMandiQuery(exactOnly, cleanState, '');
+                if (resState.rows && resState.rows.length > 0) return { res: resState, scope: 'state' };
+            }
+            if (cleanDistrict && !cleanState) {
+                const resDistOnly = await runMandiQuery(exactOnly, '', cleanDistrict);
+                if (resDistOnly.rows && resDistOnly.rows.length > 0) return { res: resDistOnly, scope: 'district' };
+            }
+            const resNational = await runMandiQuery(exactOnly, '', '');
+            const scope = (cleanState || cleanDistrict) ? 'national_fallback' : 'national';
+            return { res: resNational, scope };
+        };
+
+        // 1. Prefer exact commodity match first so "Sweet Potato" never ranks above "Potato"
+        let matched = await runWithGeoCascade(true);
+
+        // 2. Fall back to partial matching only when no exact commodity record exists (e.g., Paddy -> Paddy(Common))
+        if (!matched.res?.rows || matched.res.rows.length === 0) {
+            matched = await runWithGeoCascade(false);
         }
 
-        if (res.rows && res.rows.length > 0) {
-            const validPrices = res.rows.map(r => parseFloat(r.modal_price) || 0).filter(p => p > 0);
-            const avgModal = validPrices.length > 0 ? Math.round(validPrices.reduce((a, b) => a + b, 0) / validPrices.length) : null;
-            const minPrices = res.rows.map(r => parseFloat(r.min_price) || 0).filter(p => p > 0);
-            const maxPrices = res.rows.map(r => parseFloat(r.max_price) || 0).filter(p => p > 0);
+        const res = matched.res;
+        if (res && res.rows && res.rows.length > 0) {
+            const validRows = res.rows.filter(r => parseFloat(r.modal_price) > 0);
+            if (validRows.length === 0) {
+                return {
+                    available: false,
+                    message: 'No verified non-zero mandi price records found for this commodity in recent arrivals.'
+                };
+            }
+            const validPrices = validRows.map(r => parseFloat(r.modal_price));
+            const avgModal = Math.round(validPrices.reduce((a, b) => a + b, 0) / validPrices.length);
+            const minPrices = validRows.map(r => parseFloat(r.min_price) || 0).filter(p => p > 0);
+            const maxPrices = validRows.map(r => parseFloat(r.max_price) || 0).filter(p => p > 0);
             const minPrice = minPrices.length > 0 ? Math.min(...minPrices) : null;
             const maxPrice = maxPrices.length > 0 ? Math.max(...maxPrices) : null;
 
-            const marketSnippets = res.rows.slice(0, 3).map(r => `${r.market} (${r.district || r.state}): ₹${r.modal_price}/Qtl [${r.variety || 'Standard'}]`).join(' | ');
+            const latestArrivalYmd = formatLocalYmd(validRows[0].arrival_date);
+            const ageDays = computeMandiAgeDays(latestArrivalYmd);
+            const isStale = ageDays !== null && ageDays > MANDI_FRESHNESS_THRESHOLD_DAYS;
+
+            const marketSnippets = validRows
+                .slice(0, 3)
+                .map(r => `${r.market} (${r.district || r.state}, ${formatLocalYmd(r.arrival_date) || 'latest'}): ₹${r.modal_price}/Qtl [${r.variety || 'Standard'}]`)
+                .join(' | ');
 
             const result = {
                 available: true,
-                commodityMatched: res.rows[0].commodity,
-                avgModalPrice: avgModal ? `₹${avgModal} / Quintal` : 'Price on request',
-                priceRange: minPrice && maxPrice ? `₹${minPrice} - ₹${maxPrice} / Quintal` : (avgModal ? `₹${avgModal} / Quintal` : 'Variable'),
+                commodityMatched: validRows[0].commodity,
+                avgModalPrice: `₹${avgModal} / Quintal`,
+                priceRange: minPrice && maxPrice ? `₹${minPrice} - ₹${maxPrice} / Quintal` : `₹${avgModal} / Quintal`,
+                unit: '₹ / Quintal',
+                source: 'AGMARKNET / PostgreSQL market_prices',
                 sampleMandiPrices: marketSnippets,
-                latestArrivalDate: res.rows[0].arrival_date,
-                recordsCount: res.rows.length
+                latestArrivalDate: latestArrivalYmd,
+                ageDays,
+                isStale,
+                freshnessThresholdDays: MANDI_FRESHNESS_THRESHOLD_DAYS,
+                recordsCount: validRows.length,
+                matchedScope: matched.scope,
+                stateFiltered: cleanState,
+                districtFiltered: cleanDistrict
             };
 
             mandiContextCache.set(cacheKey, { data: result, timestamp: Date.now() });
@@ -405,7 +572,7 @@ async function fetchMandiCropContext(cropName, state = '', district = '') {
     }
     return {
         available: false,
-        message: 'No specific mandi price record found for this commodity in recent state arrivals. Market rates may vary locally.'
+        message: 'No verified mandi price record found for this commodity in recent database arrivals. Market rates may vary locally.'
     };
 }
 
@@ -1229,9 +1396,65 @@ const SPRAY_OR_CHEMICAL_RE = /(spray|pesticide|fungicide|insecticide|herbicide|c
 const SPECIFIC_DOSE_RE = /\b\d+(?:[.,]\d+)?(?:\s*[-–to]+\s*\d+(?:[.,]\d+)?)?\s*(?:ml|g|gm|gms|kg|l|litre|liter|cc|ppm|మి\.లీ|మీ\.లీ|గ్రా|గ్రాములు|కిలో|లీటర్|ಮಿ\.ಲೀ|ಗ್ರಾಂ|ಕೆಜಿ|ಲೀಟರ್|मिली|ग्राम|लीटर|किग्रा)\b(?:\s*(?:per|\/|ಪ್ರತಿ|ప్రతి|प्रति)\s*(?:litre|liter|l|acre|ha|tank|లీటర్|ఎకరం|ಲೀಟರ್|ಎಕರೆ|लीटर|एकड़|पंप))?/gi;
 const KVK_MENTION_RE = /(kvk|agriculture\s*officer|extension\s*officer|వ్యవసాయ\s*అధికారి|కృషి\s*విజ్ఞాన|కేవీకే|ಕೃಷಿ\s*ಅಧಿಕಾರಿ|ಕೃಷಿ\s*ವಿಜ್ಞಾನ|कृषि\s*अधिकारी|कृषि\s*विज्ञान|வேளாண்\s*அதிகாரி|കൃഷി\s*ഓഫീസർ|कृषी\s*अधिकारी)/i;
 
-function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '') {
+// Pre-Harvest Interval (PHI) / post-spray harvest, pluck, pick, consume safety detector
+const SPRAY_TREATMENT_RE = /(spray(?:ing|ed)?|pesticide|fungicide|insecticide|herbicide|chemical|treatment|medicine|పిచికారీ|మందు|పురుగుమందు|సింపడ|ಔಷಧ|ಕೀಟನಾಶಕ|छिड़क|दवा|कीटनाशक|स्प्रे|फवारणी|தெளி|மருந்து|பூச்சிக்கொல்லி|തളിച്ച|കീടനാശിനി)/i;
+const HARVEST_PLUCK_CONSUME_RE = /(harvest(?:ing)?|pluck(?:ing)?|pick(?:ing)?|collect(?:ing)?|consum(?:e|ing)|eat(?:ing)?|sell(?:ing)?|safe\s*to\s*eat|before\s*harvest|\bphi\b|waiting\s*period|pre[\s-]*harvest|కోయ|కోత|తిన|అమ్మ|కాయలు|కొయ్య|కొయ్|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|कटाई|काट|तोड़|खाने|बेचने|அறுவடை|பறி|சாப்பிட|விളവെടു|പറിക്ക|കഴിക്ക|काढणी|तोडणी|खाण)/i;
+const WAITING_PHI_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|collect|eat|consume|sell)|(?:wait(?:ing)?\s*(?:for\s*)?.{0,30}(?:harvest|pluck|pick|collect|eat|consume))|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,65}(?:harvest|pluck|pick|collect|eat|consume).{0,65}(?:spray|pesticide|chemical|treatment)|(?:spray|pesticide|chemical|treatment).{0,65}(?:harvest|pluck|pick|collect|eat|consume|tomorrow|waiting|before\s*harvest)|days?\s*after\s*(?:spray|pesticide|chemical)|days?\s*before\s*harvest|(?:పిచికారీ|మందు).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి)|కోతకు\s*ముందు|వేచి\s*ఉండే|(?:ಸಿಂಪಡ|ಔಷಧ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|ಕಾಯ)|ಕಾಯುವ\s*ಅವಧಿ|(?:दवा|कीटनाशक|छिड़क|स्प्रे).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार)|प्रतीक्षा\s*अवधि|कटाई\s*से\s*पहले|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|சாப்பிட|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|കഴിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്)|(?:फवारणी|कीटकनाशक).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा))/i;
+const NUM_WORD_OR_DIGIT = '(?:[0-9०-९౦-౯೦-೯௦-௯൦-൯]+(?:\\s*(?:[-–to/]+|ते|to|నుండి|ರಿಂದ)\\s*[0-9०-९౦-౯೦-೯௦-௯൦-൯]+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|a\\s+few|several|tomorrow|today|immediately|right\\s*away|next\\s*day|ఒక|రెండు|మూడు|ఏడు|పది|ಒಂದು|ಎರಡು|ಏಳು|ಹತ್ತು|एक|दो|तीन|पांच|सात|दस|पंद्रह|कल|आज|நாளை|ஏழு|பத்து|ഒരു|ഏഴ്|നാളെ|उद्या|आज|सात|दहा)';
+const PHI_UNIT = '(?:days?|hrs?|hours?|weeks?|fortnight|months?|రోజులు|రోజుల|వారం|రోజుల్లో|ದಿನ|ದಿನಗಳು|ವಾರ|दिन|दिनों|सप्ताह|हफ्ता|हफ्ते|நாள்|நாட்கள்|வாரம்|ദിവസം|ആഴ്ച|दिवस|दिवसांनी|आठवडा|आठवडे)';
+const PHI_CTX_WORD = '(?:wait|waiting|phi|harvest|pluck|pick|collect|eat|consume|sell|spray|residue|safe|interval|break|gap|avoid|minimum|at\\s*least|generally|usually|typically|before\\s*harvest|after\\s*spray|పిచికారీ|కోయ|కోత|వేచి|ఆగ|కాయ|ಕೊಯ್ಲು|ಕೀಳ|ಸಿಂಪಡ|कटाई|काट|तोड़|छिड़काव|प्रतीक्षा|इंतजार|रुकें|ठहरें|अறுவடை|பறி|காத்திரு|தெளி|വിളവെടു|കാത്തിരി|തളിച്ച|काढणी|तोडणी|थांबा|फवारणी)';
+const PHI_BOUNDARY_L = '(?:^|[\\s,(\\[;:\'"‘“])';
+const PHI_BOUNDARY_R = '(?:$|[\\s,.)\\];:!?\'"’”।])';
+const PHI_DURATION_EXPR = `(?:${PHI_BOUNDARY_L}${NUM_WORD_OR_DIGIT}\\s*${PHI_UNIT}${PHI_BOUNDARY_R}|\\b(?:tomorrow|immediately|next\\s*day)\\b|(?<=\\s|^)(?:कल|उद्या|நாளை|നാളെ)(?=\\s|$|[.,!?।]))`;
+const PHI_DAY_GUESS_RE = new RegExp(
+    `(?:${PHI_CTX_WORD}[^.\\n।]{0,65}${PHI_DURATION_EXPR}|${PHI_DURATION_EXPR}[^.\\n।]{0,65}${PHI_CTX_WORD}|${PHI_BOUNDARY_L}${NUM_WORD_OR_DIGIT}\\s*${PHI_UNIT}\\s*(?:wait|waiting|before|after|ఆగ|ಕಾಯ|रुकें|इंतजार|காத்திரு|കാത്തിരി|थांबा))`,
+    'giu'
+);
+
+function isPostSprayHarvestQuestion(text = '') {
+    if (!text || typeof text !== 'string') return false;
+    return WAITING_PHI_RE.test(text) || (SPRAY_TREATMENT_RE.test(text) && HARVEST_PLUCK_CONSUME_RE.test(text));
+}
+
+function getSafeWaitingPeriodGuidance(lang, cropObj = null) {
+    const cropLabel = cropObj ? String((cropObj.names && cropObj.names[lang]) || cropObj.names?.en || cropObj.id || '').replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+    const msgs = {
+        te: `కృషి AI పిచికారీ భద్రతా సూచన${cropLabel ? ` (${cropLabel})` : ''}:\n• ప్రతి పురుగుమందు లేదా ఫంగిసైడ్‌కు కోతకు ముందు వేచి ఉండే సమయం (PHI — Pre-Harvest Interval) వేర్వేరుగా ఉంటుంది; ఉత్పత్తి పేరు తెలియకుండా ఒక స్థిరమైన రోజుల సంఖ్య చెప్పడం సురక్షితం కాదు.\n• ఖచ్చితమైన సురక్షిత కోత సమయం కోసం దయచేసి తెలపండి: (1) వాడిన పురుగుమందు/ఉత్పత్తి పేరు, (2) పంట పేరు, (3) పిచికారీ చేసిన తేదీ.\n• దయచేసి డబ్బాపై ఉన్న CIBRC నమోదిత లేబుల్‌లో PHI చూసుకోండి మరియు స్థానిక వ్యవసాయ అధికారి లేదా KVK తో నిర్ధారించుకున్న తర్వాతే కోత కోయండి.`,
+        kn: `ಕೃಷಿ AI ಸುರಕ್ಷಿತ ಕೊಯ್ಲು (PHI) ಮಾರ್ಗದರ್ಶಿ${cropLabel ? ` (${cropLabel})` : ''}:\n• ಪ್ರತಿ ಕೀಟನಾಶಕಕ್ಕೆ ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಕಾಯುವ ಅವಧಿ (PHI — Pre-Harvest Interval) ಬೇರೆ ಬೇರೆಯಾಗಿರುತ್ತದೆ; ಎಲ್ಲಾ ಔಷಧಗಳಿಗೆ ಒಂದೇ ಸಾಮಾನ್ಯ ದಿನಗಳ ಸಂಖ್ಯೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ.\n• ನಿಖರ ಸಲಹೆಗಾಗಿ ದಯವಿಟ್ಟು ತಿಳಿಸಿ: (1) ಬಳಸಿದ ಕೀಟನಾಶಕ/ಉತ್ಪನ್ನದ ಹೆಸರು, (2) ಬೆಳೆಯ ಹೆಸರು, (3) ಸಿಂಪಡಣೆ ಮಾಡಿದ ದಿನಾಂಕ.\n• ದಯವಿಟ್ಟು ಪ್ಯಾಕ್ ಮೇಲಿನ CIBRC ನೋಂದಾಯಿತ ಲೇಬಲ್‌ನಲ್ಲಿ PHI ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.`,
+        hi: `कृषि AI सुरक्षा सलाह (PHI — Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• हर कीटनाशक और फफूंदनाशी की कटाई से पहले की प्रतीक्षा अवधि (PHI) अलग-अलग होती है; उत्पाद के बिना एक तय दिन बताना सुरक्षित नहीं है।\n• सही जानकारी के लिए कृपया बताएं: (1) उपयोग की गई दवा/कीटनाशक का नाम, (2) फसल का नाम, (3) छिड़काव की तारीख।\n• कृपया पैकेट/बोतल पर लगे CIBRC पंजीकृत लेबल से सटीक PHI जांचें और कटाई से पहले अपने नजदीकी कृषि अधिकारी या KVK से अवश्य पुष्टि करें।`,
+        ta: `கிருஷி AI அறுவடை பாதுகாப்பு வழிகாட்டி (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ஒவ்வொரு பூச்சிக்கொல்லிக்கும் அறுவடைக்கு முன் காத்திருக்கும் காலம் (PHI) வேறுபடும்; பொதுவான நாட்கள் அனைத்திற்கும் பொருந்தாது.\n• சரியான ஆலோசனைக்கு தயவுசெய்து தெரிவிக்கவும்: (1) பயன்படுத்திய மருந்தின் பெயர், (2) பயிர் பெயர், (3) தெளித்த தேதி.\n• மருந்து பாட்டிலில் உள்ள CIBRC அங்கீகரிக்கப்பட்ட லேபிலில் PHI விவரத்தைச் சரிபார்த்து, உள்ளூர் வேளாண் அதிகாரி அல்லது KVK-வில் உறுதிப்படுத்தவும்.`,
+        ml: `കൃഷി AI വിളവെടുപ്പ് സുരക്ഷാ നിർദ്ദേശം (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ഓരോ കീടനാശിനിക്കും വിളവെടുപ്പിന് മുമ്പുള്ള കാത്തിരിപ്പ് കാലാവധി (PHI) വ്യത്യസ്തമാണ്; എല്ലാ മരുന്നുകൾക്കും പൊതുവായ ഒരു ദിവസം ബാധകമല്ല.\n• കൃത്യമായ മാർഗ്ഗനിർദ്ദേശത്തിനായി അറിയിക്കുക: (1) ഉപയോഗിച്ച കീടനാശിനിയുടെ പേര്, (2) വിളയുടെ പേര്, (3) തളിച്ച തീയതി.\n• പാക്കറ്റിലെ CIBRC അംഗീകൃത ലേബലിലെ PHI പരിശോധിച്ച് കൃഷി ഓഫീസറുമായോ KVK യുമായോ ഉറപ്പുവരുത്തിയ ശേഷം വിളവെടുക്കുക.`,
+        mr: `कृषी AI सुरक्षित काढणी मार्गदर्शन (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• प्रत्येक कीटकनाशकासाठी काढणीपूर्व प्रतीक्षा कालावधी (PHI) वेगळा असतो; सर्व औषधांसाठी एकच निश्चित दिवस लागू होत नाही.\n• अचूक सल्ल्यासाठी कृपया सांगा: (1) वापरलेल्या कीटकनाशकाचे नाव, (2) पिकाचे नाव, (3) फवारणीची तारीख.\n• कृपया डब्यावरील CIBRC नोंदणीकृत लेबलवर PHI तपासा आणि काढणीपूर्वी जवळच्या कृषी अधिकारी किंवा KVK कडून खात्री करा.`,
+        en: `Krishi AI Harvest Safety Guidance (Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• Safe waiting periods (Pre-Harvest Interval / PHI) vary widely by chemical active ingredient, formulation, and crop, so a universal fixed waiting period cannot be safely assumed.\n• To help verify safe harvest timing, please provide: (1) exact pesticide/product & formulation name, (2) crop name, and (3) application date.\n• Always check the CIBRC-registered product label on the container for the official PHI and confirm with your local Agriculture Officer or KVK before harvesting, plucking, consuming, or selling.`
+    };
+    return msgs[lang] || msgs.en;
+}
+
+function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '', cropObj = null) {
     if (!adviceText || typeof adviceText !== 'string') return adviceText;
     let safeText = adviceText;
+
+    const outputHasPhiGuess = (() => {
+        // Ignore pure crop maturity/irrigation sentences unless harvest-after-spray or unsafe PHI context is present
+        const hitsPhiPattern = PHI_DAY_GUESS_RE.test(safeText);
+        PHI_DAY_GUESS_RE.lastIndex = 0;
+        return hitsPhiPattern;
+    })();
+
+    const isHarvestSprayQuestion = isPostSprayHarvestQuestion(userQuestion) || /^\s*wait\s+(?:seven|one|two|three|five|ten|\d+)\s+(?:days?|weeks?)/i.test(userQuestion);
+    const outputDiscussesPostSprayHarvest = (SPRAY_TREATMENT_RE.test(safeText) || /\bwait(?:ing)?\b/i.test(safeText)) && HARVEST_PLUCK_CONSUME_RE.test(safeText);
+
+    // Prevent unsupported PHI claims from reaching the farmer even if user phrasing missed WAITING_PHI_RE
+    if (isHarvestSprayQuestion || (outputDiscussesPostSprayHarvest && outputHasPhiGuess)) {
+        const asksRequiredDetails = /(product|formulation|pesticide|chemical|brand|మందు|औषध|दवा|कीटकनाशक|ಮందు|ಔಷಧ|மருந்து|കീടനാശിനി)/i.test(safeText)
+            && /(date|applied|when|తేదీ|దినಾಂಕ|तारीख|தேதி|തീയതി)/i.test(safeText)
+            && /(cibrc|label|లేబుల్|ಲೇಬಲ್|लेबल|லேபிள்|ലേബൽ)/i.test(safeText)
+            && KVK_MENTION_RE.test(safeText);
+        if (outputHasPhiGuess || !asksRequiredDetails) {
+            return getSafeWaitingPeriodGuidance(lang, cropObj);
+        }
+    }
+
     const isChemicalQuery = SPRAY_OR_CHEMICAL_RE.test(safeText) || SPRAY_OR_CHEMICAL_RE.test(userQuestion);
     if (!isChemicalQuery) return safeText;
 
@@ -1252,10 +1475,16 @@ function hasInventedMandiPrice(text) {
     return INVENTED_PRICE_RE.test(text);
 }
 
-function getUnverifiedMandiUnavailableMessage(lang, cropObj = null) {
-    const cropId = cropObj ? String(cropObj.id || cropObj.slug || '').toLowerCase() : '';
-    const localizedCrop = cropObj ? ((cropObj.names && cropObj.names[lang]) || cropObj.names?.en || cropId) : '';
-    const cleanCrop = localizedCrop ? String(localizedCrop).replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+function getUnverifiedMandiUnavailableMessage(lang, cropOrLabel = null, stateHint = '') {
+    let baseCrop = '';
+    if (typeof cropOrLabel === 'string') {
+        baseCrop = cropOrLabel.replace(/\s*\([^)]+\)\s*$/, '').trim();
+    } else if (cropOrLabel) {
+        const cropId = String(cropOrLabel.id || cropOrLabel.slug || '').toLowerCase();
+        const localizedCrop = (cropOrLabel.names && cropOrLabel.names[lang]) || cropOrLabel.names?.en || cropId;
+        baseCrop = localizedCrop ? String(localizedCrop).replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+    }
+    const cleanCrop = baseCrop && stateHint ? `${baseCrop} (${stateHint})` : baseCrop;
 
     const msgs = {
         te: cleanCrop
@@ -1297,6 +1526,65 @@ function extractStateHintFromLocation(locName = '') {
     return match ? match.replace(/\b\w/g, c => c.toUpperCase()) : '';
 }
 
+function extractDistrictHintFromLocation(locName = '', farmer = null) {
+    if (farmer && typeof farmer.district === 'string' && farmer.district.trim()) {
+        return farmer.district.trim();
+    }
+    const rawParts = String(locName || '')
+        .split(',')
+        .map(p => p.trim())
+        .filter(p => p && !/^india$/i.test(p));
+    if (rawParts.length === 0) return '';
+    const stateHintLower = extractStateHintFromLocation(locName).toLowerCase();
+    for (const part of rawParts) {
+        if (stateHintLower && part.toLowerCase() === stateHintLower) continue;
+        return part;
+    }
+    return '';
+}
+
+function resolveFarmerLocationContext(reqLocation, farmer = null) {
+    const cleanReqLoc = typeof reqLocation === 'string' ? reqLocation.trim() : '';
+    const isGenericReqLoc = !cleanReqLoc || /^(india|unknown|na|n\/a|none)$/i.test(cleanReqLoc);
+
+    if (!isGenericReqLoc) {
+        return {
+            hasLocation: true,
+            locationLabel: cleanReqLoc,
+            stateHint: extractStateHintFromLocation(cleanReqLoc),
+            districtHint: extractDistrictHintFromLocation(cleanReqLoc, farmer)
+        };
+    }
+
+    if (farmer && typeof farmer === 'object') {
+        const cityOrVillage = String(farmer.city || farmer.village || '').trim();
+        const district = String(farmer.district || '').trim();
+        const state = String(farmer.state || '').trim();
+        const parts = [];
+        for (const p of [cityOrVillage, district, state]) {
+            if (p && !parts.some(existing => existing.toLowerCase() === p.toLowerCase())) {
+                parts.push(p);
+            }
+        }
+        if (parts.length > 0) {
+            const label = parts.join(', ');
+            return {
+                hasLocation: true,
+                locationLabel: label,
+                stateHint: state || extractStateHintFromLocation(label),
+                districtHint: district || cityOrVillage
+            };
+        }
+    }
+
+    return {
+        hasLocation: false,
+        locationLabel: '',
+        stateHint: '',
+        districtHint: ''
+    };
+}
+
 function getLocalizedChatGreeting(lang) {
     const msgs = {
         kn: 'ನಮಸ್ಕಾರ! ನಾನು ಕೃಷಿ AI. ನಿಮ್ಮ ಬೆಳೆ, ಕೀಟ ನಿಯಂತ್ರಣ, ಮಣ್ಣು, ಗೊಬ್ಬರ, ಹವಾಮಾನ ಅಥವಾ ಮಂಡಿ ಬೆಲೆ ಬಗ್ಗೆ ಯಾವುದೇ ಪ್ರಶ್ನೆ ಕೇಳಿ.',
@@ -1323,19 +1611,105 @@ function getLocalizedNonAgriRedirect(lang) {
     return msgs[lang] || msgs.en;
 }
 
-function resolveChatCropWithHistory(cleanMsg, history) {
+const IN_MSG_STATE_LIST = [
+    'andhra pradesh', 'arunachal pradesh', 'assam', 'bihar', 'chhattisgarh', 'goa',
+    'gujarat', 'haryana', 'himachal pradesh', 'jharkhand', 'karnataka', 'kerala',
+    'madhya pradesh', 'maharashtra', 'manipur', 'meghalaya', 'mizoram', 'nagaland',
+    'odisha', 'punjab', 'rajasthan', 'sikkim', 'tamil nadu', 'telangana',
+    'tripura', 'uttar pradesh', 'uttarakhand', 'west bengal', 'delhi'
+];
+
+function extractLocationHintsFromMessage(cleanMsg = '') {
+    const raw = String(cleanMsg || '').trim();
+    if (!raw) return { stateHint: '', districtHint: '' };
+    const stateHint = extractStateHintFromLocation(raw);
+    let districtHint = '';
+
+    // Match explicit "in/at/near <District>, <State>" or "in/at/near <District>" inside question
+    const mWithState = raw.match(/\b(?:in|at|near|around|from)\s+([A-Za-z][A-Za-z\s.-]{1,28}?)\s*,\s*([A-Za-z][A-Za-z\s.-]{2,28})/i);
+    if (mWithState) {
+        const dPart = mWithState[1].trim();
+        const sPart = mWithState[2].trim();
+        if (dPart && !IN_MSG_STATE_LIST.includes(dPart.toLowerCase())) {
+            districtHint = dPart;
+        }
+        const matchedStateFromPair = extractStateHintFromLocation(sPart) || stateHint;
+        return { stateHint: matchedStateFromPair, districtHint };
+    }
+
+    const mSingle = raw.match(/\b(?:in|at|near|around|from)\s+([A-Za-z][A-Za-z\s.-]{2,28}?)(?=\s+(?:today|now|mandi|market|apmc|price|rate)\b|[?.!]|$)/i);
+    if (mSingle) {
+        const place = mSingle[1].trim();
+        if (place && !/^(?:india|today|recent|market|mandi|my\s+area|my\s+district)$/i.test(place)) {
+            if (IN_MSG_STATE_LIST.includes(place.toLowerCase())) {
+                return { stateHint: extractStateHintFromLocation(place), districtHint: '' };
+            }
+            if (!stateHint || place.toLowerCase() !== stateHint.toLowerCase()) {
+                districtHint = place;
+            }
+        }
+    }
+
+    return { stateHint, districtHint };
+}
+
+const STANDALONE_TOPIC_SWITCH_RE = /(pm[\s-]*kisan|scheme|subsidy|insurance|fasal\s*bima|soil\s*test|soil\s*health\s*card|vermicompost|compost|drip\s*irrigation|sprinkler|weather\s*forecast|rain\s*forecast|tractor|machinery|kisan\s*credit|kcc|harvest\s*storage|new\s*crop|which\s*crop\s*to\s*grow|what\s*crop\s*should\s*i\s*plant|joke|cricket|football|movie|capital\s*of|president|prime\s*minister|మట్టి\s*పరీక్ష|వాతావరణ\s*సమాచారం|పథకం|సబ్సిడీ|ಮಣ್ಣು\s*ಪರೀಕ್ಷೆ|ಹವಾಮಾನ\s*ಮುನ್ಸೂಚನೆ|ಯೋಜನೆ|मिट्टी\s*जांच|मौसम\s*पूर्वानुमान|योजना|सब्सिडी)/i;
+const FOLLOWUP_CONTEXT_CUE_RE = /\b(it|its|this|that|these|those|them|same|above|treatment|remedy|cure|control|prevent|manage|protect|precaution|precautions|safety|safe|spray|spraying|sprayed|apply|applying|application|pesticide|fungicide|insecticide|medicine|chemical|fertilizer|dosage|dose|schedule|how\s*to\s*(?:treat|control|manage|prevent)|how\s*do\s*i\s*treat|how\s*can\s*i\s*(?:control|treat|prevent|manage)|what\s*to\s*do|what\s*should\s*i\s*(?:spray|apply|do|use|take)|when\s*to\s*(?:spray|apply|harvest)|waiting\s*period|symptoms?|those\s*spots|these\s*leaves|cure\s*it|fix\s*it)\b|(దీనికి|దానికి|ఈ\s*తెగులుకు|ఏ\s*మందు|ఎలా\s*నివారించాలి|జాగ్రత్తలు|ಇದಕ್ಕೆ|ಈ\s*ರೋಗಕ್ಕೆ|ಯಾವ\s*ಔಷಧ|ಮುನ್ನೆಚ್ಚರಿಕೆ|ह्यावर|यावर|काळजी|इसके\s*लिए|कौन\s*सी\s*दवा|कैसे\s*रोकें|सावधानी|सावधानियां|இதற்கு|என்ன\s*மருந்து|முன்னெச்சரிக்கை|ഇതിന്|ഏത്\s*മരുന്ന്)/i;
+
+function resolveChatCropWithHistory(cleanMsg, history, options = {}) {
     const directCrop = detectCropInText(cleanMsg);
     if (directCrop) return directCrop;
-    if (!Array.isArray(history)) return null;
-    // Scan only farmer ('user') turns so assistant greeting/boilerplate words (e.g. "mandi prices") never trigger phantom crops
+    if (options.isPriceQuery) {
+        const explicitCandidate = extractRequestedCommodityName(cleanMsg);
+        if (explicitCandidate) return null;
+    }
+    if (STANDALONE_TOPIC_SWITCH_RE.test(cleanMsg) || CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+        return null;
+    }
+    if (!Array.isArray(history) || history.length === 0) return null;
+
+    if (!FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg)) {
+        return null;
+    }
     for (let i = history.length - 1; i >= 0; i--) {
         const turn = history[i];
         if (turn && turn.role === 'user' && typeof turn.content === 'string') {
             const found = detectCropInText(turn.content);
             if (found) return found;
+            // Stop walking backwards at any intervening unrelated general topic, non-agri prompt, or another uncataloged commodity
+            if (STANDALONE_TOPIC_SWITCH_RE.test(turn.content) || CLEAR_NON_AGRI_RE.test(turn.content)) {
+                return null;
+            }
+            if (/(mandi|price|rate|bhav|market)/i.test(turn.content) && extractRequestedCommodityName(turn.content)) {
+                return null;
+            }
         }
     }
     return null;
+}
+
+const CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE = /(leaf|leaves|curl|blight|borer|spots?|wilting|yellowing|aphid|thrips|whitefly|mite|precaution|precautions|which\s*(?:pesticide|fungicide|fertilizer|spray|medicine)|what\s*(?:pesticide|spray|fertilizer|medicine)|how\s*to\s*treat|mandi\s*price|market\s*rate|ఆకు|తెగులు|పురుగు|మందు|ఎరువు|ధర|ఎಲೆ|ರೋಗ|ಕೀಟ|ಔಷಧ|ಗೊಬ್ಬರ|ಬೆಲೆ|पत्ती|रोग|कीट|दवा|खाद|भाव|இலை|பூச்சி|மருந்து|വില|ഇല|കീടം|पान|कीड|फवारणी)/i;
+
+function getCropClarificationMessage(lang) {
+    const msgs = {
+        te: 'కృషి AI సూచన:\n• మీ ప్రశ్నకు ఖచ్చితమైన సలహా లేదా తాజా మండి ధర ఇవ్వడానికి మీరు ఏ పంట (ఉదా: వరి, టమోటా, మిరప, పత్తి, ఉల్లి) గురించి అడుగుతున్నారో దయచేసి తెలపండి.\n• అలాగే మీ పంట వయస్సు లేదా కనిపిస్తున్న లక్షణాలు (ఆకు మచ్చలు, ముడత, పురుగు లేదా మండి మార్కెట్ పేరు) చెబితే మరింత కచ్చితమైన సూచన అందిస్తాను.',
+        kn: 'ಕೃಷಿ AI ಮಾರ್ಗದರ್ಶಿ:\n• ನಿಖರವಾದ ಕೃಷಿ ಸಲಹೆ ಅಥವಾ ಮಂಡಿ ಬೆಲೆ ನೀಡಲು ದಯವಿಟ್ಟು ನೀವು ಯಾವ ಬೆಳೆ (ಉದಾ: ಭತ್ತ, ಟೊಮೆಟೊ, ಮೆಣಸಿನಕಾಯಿ, ಈರುಳ್ಳಿ, ಆಲೂಗಡ್ಡೆ) ಬಗ್ಗೆ ಕೇಳುತ್ತಿದ್ದೀರಿ ಎಂಬುದನ್ನು ತಿಳಿಸಿ.\n• ಬೆಳೆಯ ಹಂತ ಅಥವಾ ಲಕ್ಷಣಗಳನ್ನು (ಎಲೆ ಮಚ್ಚೆ, ಕೀಟ ಬಾಧೆ ಅಥವಾ ಮಂಡಿ ಹೆಸರು) ತಿಳಿಸಿದರೆ ಸರಿಯಾದ ಮಾಹಿತಿ ನೀಡಲಾಗುವುದು.',
+        hi: 'कृषि AI सलाह:\n• सटीक खेती सलाह या ताज़ा मंडी भाव बताने के लिए कृपया बताएं कि आप किस फसल (जैसे धान, टमाटर, गेहूं, प्याज, आलू, मिर्च) के बारे में पूछ रहे हैं।\n• यदि कोई रोग/कीट है तो पत्तियों के लक्षण या अपनी मंडी/जिले का नाम भी बताएं।',
+        ta: 'கிருஷி AI ஆலோசனை:\n• சரியான வேளாண் ஆலோசனை அல்லது மண்டி விலையை வழங்க, நீங்கள் எந்த பயிர் (எ.கா: நெல், தக்காளி, வெங்காயம், மிளகாய்) பற்றி கேட்கிறீர்கள் என்பதைக் குறிப்பிடவும்.',
+        ml: 'കൃഷി AI നിർദ്ദേശം:\n• കൃത്യമായ കാർഷിക ഉപദേശമോ മണ്ഡി വിലയോ നൽകുന്നതിന്, നിങ്ങൾ ഏത് വിളയെക്കുറിച്ചാണ് (ഉദാ: നെല്ല്, തക്കാളി, ഉള്ളി, കുരുമുളക്) ചോദിക്കുന്നതെന്ന് വ്യക്തമാക്കുക.',
+        mr: 'कृषी AI मार्गदर्शन:\n• अचूक शेती सल्ला किंवा मंडी बाजारभाव देण्यासाठी कृपया तुम्ही कोणत्या पिकाबद्दल (उदा. भात, टोमॅटो, कांदा, बटाटा, मिरची) विचारत आहात ते सांगा.',
+        en: 'Krishi AI Clarification:\n• Could you please mention which crop or commodity you are asking about (for example, paddy, tomato, onion, potato, chilli, or cotton)?\n• Sharing the crop name along with symptoms or your market/state helps Krishi AI give accurate, crop-specific advice without guessing.'
+    };
+    return msgs[lang] || msgs.en;
+}
+
+const EXPLICIT_VIDEO_REQUEST_RE = /(video|videos|youtube|tutorial|watch|demo|వీడియో|వెబినార్|ವೀಡಿಯೊ|वीडियो|यूट्यूब|வீடியோ|വീഡിയോ|व्हिडिओ)/i;
+
+function isVideoRecommendedForChat({ cleanMsg = '', isPriceQuery = false, isWaitingPeriodQuery = false, needsCropClarification = false, isGreeting = false, isDomainBlocked = false } = {}) {
+    if (isGreeting || isDomainBlocked) return false;
+    if (EXPLICIT_VIDEO_REQUEST_RE.test(cleanMsg)) return true;
+    if (isPriceQuery || isWaitingPeriodQuery || needsCropClarification) return false;
+    return true;
 }
 
 // Dedicated Chatbot Agent endpoint (Optimized: Sub-second response, deduplicated, grounded)
@@ -1353,7 +1727,10 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
         const profileLang = typeof req.farmer?.preferred_language === 'string' ? req.farmer.preferred_language.trim().toLowerCase() : '';
         const clientLang = langMap[rawReqLang] ? rawReqLang : (langMap[profileLang] ? profileLang : 'en');
         const targetLang = langMap[clientLang] || 'English';
-        const locName = (typeof location === 'string' && location.trim()) ? location.trim() : 'India';
+
+        // Strict location precedence: explicit request -> saved farmer profile -> neutral (never assume Bengaluru/Polanahalli)
+        const locCtx = resolveFarmerLocationContext(location, req.farmer);
+        const locName = locCtx.locationLabel;
 
         const validHistory = Array.isArray(history)
             ? history
@@ -1364,37 +1741,39 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
         const hasHistory = validHistory.length > 0;
 
         if (GREETING_ONLY_RE.test(cleanMsg)) {
-            return res.json({ advice: getLocalizedChatGreeting(clientLang), source: 'greeting', language: clientLang });
+            return res.json({ advice: getLocalizedChatGreeting(clientLang), source: 'greeting', language: clientLang, recommendVideos: false });
         }
+
+        const isPriceQuery = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i.test(cleanMsg);
+        const isWaitingPeriodQuery = isPostSprayHarvestQuestion(cleanMsg);
 
         const directCrop = detectCropInText(cleanMsg);
-        const contextCrop = resolveChatCropWithHistory(cleanMsg, validHistory);
-        const hasAgriContext = Boolean(contextCrop) || CHAT_AGRI_DOMAIN_RE.test(cleanMsg) || validHistory.some(h => CHAT_AGRI_DOMAIN_RE.test(h.content));
+        const contextCrop = resolveChatCropWithHistory(cleanMsg, validHistory, { isPriceQuery });
+        const hasCurrentAgriSignal = Boolean(directCrop) || Boolean(contextCrop) || isPriceQuery || isWaitingPeriodQuery || CHAT_AGRI_DOMAIN_RE.test(cleanMsg) || FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg);
 
-        if (!directCrop && !CHAT_AGRI_DOMAIN_RE.test(cleanMsg) && CLEAR_NON_AGRI_RE.test(cleanMsg) && !hasHistory) {
-            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', language: clientLang });
+        // Non-agricultural queries must ALWAYS trigger domain_guard even when prior turns were agricultural
+        if (!directCrop && !isPriceQuery && !isWaitingPeriodQuery && !CHAT_AGRI_DOMAIN_RE.test(cleanMsg) && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', activeCrop: null, language: clientLang, recommendVideos: false });
         }
-        if (!hasAgriContext && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
-            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', language: clientLang });
+        if (!hasCurrentAgriSignal && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+            return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', activeCrop: null, language: clientLang, recommendVideos: false });
         }
 
         const histSig = hasHistory ? validHistory.map(h => h.content.slice(0, 40)).join('|') : '';
-        const inFlightHash = crypto.createHash('sha256').update(`${req.farmerId || req.ip}|${clientLang}|${cleanMsg}|${histSig}`).digest('hex').slice(0, 20);
+        const inFlightHash = crypto.createHash('sha256').update(`${req.farmerId || req.ip}|${clientLang}|${locName || 'neutral'}|${cleanMsg}|${histSig}`).digest('hex').slice(0, 20);
         if (inFlightChatRequests.has(inFlightHash)) {
             const existingResult = await inFlightChatRequests.get(inFlightHash);
             return res.json(existingResult);
         }
 
-        const isPriceQuery = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i.test(cleanMsg);
-
-        // Safe UTF-8 SHA-256 cache lookup ONLY for single-turn, non-price queries
-        const msgDigest = crypto.createHash('sha256').update(`${clientLang}|${locName}|${cleanMsg.toLowerCase()}`).digest('hex').slice(0, 24);
-        const chatCacheKey = `chat_${clientLang}_${msgDigest}`;
-        if (!hasHistory && !isPriceQuery) {
+        // Safe UTF-8 SHA-256 cache lookup ONLY for single-turn, non-price, non-PHI-safety queries
+        const msgDigest = crypto.createHash('sha256').update(`${clientLang}|${locName || 'neutral'}|${cleanMsg.toLowerCase()}`).digest('hex').slice(0, 24);
+        const chatCacheKey = `chat2_${clientLang}_${msgDigest}`;
+        if (!hasHistory && !isPriceQuery && !isWaitingPeriodQuery) {
             const cachedAnswer = chatResponseCache.get(chatCacheKey);
             if (cachedAnswer && (Date.now() - cachedAnswer.timestamp) < CHAT_CACHE_TTL) {
                 const cachedPayload = typeof cachedAnswer.data === 'string'
-                    ? { advice: cachedAnswer.data, provider: 'cache', model: null }
+                    ? { advice: cachedAnswer.data, provider: 'cache', model: null, activeCrop: contextCrop, recommendVideos: isVideoRecommendedForChat({ cleanMsg }) }
                     : cachedAnswer.data;
                 return res.json({
                     advice: cachedPayload.advice,
@@ -1404,7 +1783,8 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                     provider: cachedPayload.provider || 'cache',
                     model: cachedPayload.model || null,
                     language: clientLang,
-                    activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
+                    activeCrop: cachedPayload.activeCrop || (contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null),
+                    recommendVideos: cachedPayload.recommendVideos !== false
                 });
             }
 
@@ -1414,11 +1794,16 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                     [chatCacheKey]
                 );
                 if (dbChat.rows[0]?.payload?.advice) {
-                    const cachedSafeAdvice = applyChemicalSafetyGuard(dbChat.rows[0].payload.advice, clientLang, cleanMsg);
+                    const cachedSafeAdvice = applyChemicalSafetyGuard(dbChat.rows[0].payload.advice, clientLang, cleanMsg, contextCrop);
+                    const recVidFlag = dbChat.rows[0].payload.recommendVideos !== undefined
+                        ? Boolean(dbChat.rows[0].payload.recommendVideos)
+                        : isVideoRecommendedForChat({ cleanMsg });
                     const cachedEntry = {
                         advice: cachedSafeAdvice,
                         provider: dbChat.rows[0].payload.provider || 'db_cache',
-                        model: dbChat.rows[0].payload.model || null
+                        model: dbChat.rows[0].payload.model || null,
+                        activeCrop: dbChat.rows[0].payload.activeCrop || (contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null),
+                        recommendVideos: recVidFlag
                     };
                     chatResponseCache.set(chatCacheKey, { data: cachedEntry, timestamp: Date.now() });
                     return res.json({
@@ -1429,43 +1814,133 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                         provider: cachedEntry.provider,
                         model: cachedEntry.model,
                         language: clientLang,
-                        activeCrop: contextCrop ? { id: contextCrop.id || contextCrop.slug, names: contextCrop.names } : null
+                        activeCrop: cachedEntry.activeCrop,
+                        recommendVideos: recVidFlag
                     });
                 }
             } catch (_) {}
         }
 
         const executeChat = async () => {
-            const activeCrop = directCrop || contextCrop;
+            let activeCrop = directCrop || contextCrop;
+            let requestedCommodityLabel = '';
+
+            // Dynamic mandi commodity discovery & Rice-vs-Paddy disambiguation
+            if (isPriceQuery) {
+                const catalog = await loadDistinctMandiCommodities();
+                const dynamicMatch = detectDynamicMandiCommodity(cleanMsg, catalog);
+                const mentionsRiceNotPaddy = /\b(?:rice|basmati\s*rice|broken\s*rice)\b|(?:బియ్యం|అన్నం|ಅಕ್ಕಿ|चावल|तांदूळ|அரிசி|അരി)/i.test(cleanMsg)
+                    && !/\b(?:paddy|dhan)\b|(?:వరి|ಭತ್ತ|धान|भात|நெல்|നെല്ല്)/i.test(cleanMsg);
+                const hasRiceCatalogRow = Array.isArray(catalog) && catalog.some(c => /^rice$/i.test(String(c).trim()));
+                if (mentionsRiceNotPaddy && hasRiceCatalogRow) {
+                    activeCrop = {
+                        id: 'rice',
+                        rawCommodity: 'Rice',
+                        names: { en: 'Rice', te: 'బియ్యం', kn: 'ಅಕ್ಕಿ', hi: 'चावल', ta: 'அரிசி', ml: 'അരി', mr: 'तांदूळ' }
+                    };
+                } else if (!directCrop && dynamicMatch) {
+                    activeCrop = dynamicMatch;
+                } else if (!directCrop && !dynamicMatch) {
+                    requestedCommodityLabel = extractRequestedCommodityName(cleanMsg);
+                    if (requestedCommodityLabel) {
+                        activeCrop = null;
+                    }
+                }
+            }
+
+            const needsCropClarification = !activeCrop && !requestedCommodityLabel && !isWaitingPeriodQuery && CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE.test(cleanMsg);
+            const recommendVideos = isVideoRecommendedForChat({
+                cleanMsg,
+                isPriceQuery,
+                isWaitingPeriodQuery,
+                needsCropClarification
+            });
+
+            if (isWaitingPeriodQuery) {
+                const safePhiReply = getSafeWaitingPeriodGuidance(clientLang, activeCrop);
+                return {
+                    advice: safePhiReply,
+                    source: 'safety_guard',
+                    degraded: false,
+                    fallbackReason: null,
+                    provider: 'safety-policy',
+                    model: null,
+                    language: clientLang,
+                    activeCrop: activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null,
+                    recommendVideos
+                };
+            }
+
+            if (needsCropClarification) {
+                return {
+                    advice: getCropClarificationMessage(clientLang),
+                    source: 'clarification',
+                    degraded: false,
+                    fallbackReason: null,
+                    provider: 'policy',
+                    model: null,
+                    language: clientLang,
+                    activeCrop: null,
+                    recommendVideos
+                };
+            }
+
             let mandiSnippet = '';
             let mandiData = null;
+            const queryTargetCropName = activeCrop
+                ? (activeCrop.rawCommodity || activeCrop.id || activeCrop.names?.en)
+                : requestedCommodityLabel;
 
-            if (isPriceQuery && activeCrop) {
-                const stateHint = extractStateHintFromLocation(locName);
-                mandiData = await fetchMandiCropContext(activeCrop.id || activeCrop.names?.en, stateHint, '');
+            const inMsgGeo = isPriceQuery ? extractLocationHintsFromMessage(cleanMsg) : { stateHint: '', districtHint: '' };
+            const effectiveStateHint = inMsgGeo.stateHint || locCtx.stateHint;
+            const effectiveDistrictHint = inMsgGeo.districtHint || (inMsgGeo.stateHint ? '' : locCtx.districtHint);
+
+            if (isPriceQuery && queryTargetCropName) {
+                mandiData = await fetchMandiCropContext(queryTargetCropName, effectiveStateHint, effectiveDistrictHint);
                 if (mandiData && mandiData.available) {
-                    mandiSnippet = `Verified Mandi Market Data: ${mandiData.commodityMatched} - Modal Price: ${mandiData.avgModalPrice} (Range: ${mandiData.priceRange}). Sample Arrivals: ${mandiData.sampleMandiPrices}.`;
+                    const scopeDesc = mandiData.matchedScope === 'district'
+                        ? `Local District/Market Match (${mandiData.districtFiltered || mandiData.stateFiltered})`
+                        : (mandiData.matchedScope === 'state'
+                            ? `State Match (${mandiData.stateFiltered})`
+                            : (mandiData.matchedScope === 'national_fallback'
+                                ? `Pan-India Benchmark Fallback (no recent database records found for ${[effectiveDistrictHint, effectiveStateHint].filter(Boolean).join(', ')})`
+                                : 'Pan-India Database Match'));
+                    const staleWarning = mandiData.isStale
+                        ? ` STALE RECORD WARNING: Latest arrival date ${mandiData.latestArrivalDate} is ${mandiData.ageDays} days old (> ${mandiData.freshnessThresholdDays}-day threshold). Do NOT call this today's price; clearly state the historical arrival date.`
+                        : '';
+                    const geoFallbackNote = mandiData.matchedScope === 'national_fallback'
+                        ? ` GEO FALLBACK NOTICE: Inform the farmer clearly that no records matched their requested local district/state, and quote the Pan-India markets instead without claiming them as local prices.`
+                        : '';
+                    mandiSnippet = `Verified Mandi Market Data: ${mandiData.commodityMatched} - Modal Price: ${mandiData.avgModalPrice} (Range: ${mandiData.priceRange}, Unit: ${mandiData.unit}, Source: ${mandiData.source}, Scope: ${scopeDesc}, Latest Arrival: ${mandiData.latestArrivalDate || 'recent'}${mandiData.isStale ? ' [OLDER/STALE]' : ' [FRESH]'}). Sample Arrivals: ${mandiData.sampleMandiPrices}.${staleWarning}${geoFallbackNote}`;
                 }
             }
 
             const hasVerifiedMandiData = Boolean(mandiData && mandiData.available);
             const mandiUnavailableRule = (isPriceQuery && !hasVerifiedMandiData)
-                ? 'UNAVAILABLE IN DATABASE: Verified live mandi price records for this query are NOT currently available in Krishi Vaani\'s database. Do NOT invent, estimate, or state any rupee price, price range, ₹/kg, ₹/quintal, or market figures. State clearly that verified live mandi prices are currently unavailable in the database and advise checking the Krishi Vaani Marketplace page or local APMC.\n'
+                ? `UNAVAILABLE IN DATABASE: Verified live mandi price records for "${queryTargetCropName || 'this commodity'}" are NOT currently available in Krishi Vaani's database. Do NOT invent, estimate, or state any rupee price, price range, ₹/kg, ₹/quintal, or market figures. NEVER claim that only tomato or only specific crops are supported—state honestly that verified mandi records for "${queryTargetCropName || 'the requested commodity'}" were not found in recent database arrivals and advise checking the Krishi Vaani Marketplace page or local APMC.\n`
                 : (isPriceQuery && hasVerifiedMandiData
-                    ? 'Quote ONLY the Verified Mandi Market Data figures above in ₹/Quintal; do not invent unlisted mandi prices or per-kg guesses.\n'
+                    ? 'Quote ONLY the Verified Mandi Market Data figures and arrival dates above in ₹/Quintal; do not invent unlisted mandi prices or per-kg guesses.\n'
                     : '');
 
+            const clarificationRule = needsCropClarification
+                ? 'MISSING CROP CONTEXT: The farmer did not specify which crop or commodity they are asking about. Politely ask which crop they need help with (do NOT assume Tomato or any default crop).\n'
+                : '';
+
             const compactWeather = formatWeatherCompact(weatherData, 'en');
+            const locationPromptLine = locName
+                ? `Farmer Location: ${locName}`
+                : 'Farmer Location: Not specified by farmer (India — neutral greeting ONLY; do NOT mention or guess any city, town, village, or district name).';
 
             const systemPrompt = `You are Krishi AI, an expert, empathetic Indian agricultural scientist and Krishi Vigyan Kendra (KVK) extension advisor.
-Farmer Location: ${locName}
+${locationPromptLine}
 Observed Weather: ${compactWeather}
-${activeCrop ? `Conversation Crop Context: ${activeCrop.names?.en || activeCrop.id}\n` : ''}${mandiSnippet ? mandiSnippet + '\n' : ''}${mandiUnavailableRule}
+${activeCrop ? `Conversation Crop Context: ${activeCrop.names?.en || activeCrop.id}\n` : ''}${mandiSnippet ? mandiSnippet + '\n' : ''}${mandiUnavailableRule}${clarificationRule}
 STRICT RULES:
-1. Language Purity: Reply 100% in ${targetLang} native script ONLY. Write ALL crop names, pests, and explanations in ${targetLang} without mixing English prose or Hindi/Devanagari characters inside Kannada/Telugu; keep only short acronyms (NPK, pH, EC, IPM, DAP, Bt, KVK) as needed.
-2. Relevance & Context: Directly answer the farmer's exact crop and problem using conversation history when present. Stay strictly within agriculture; politely redirect off-topic queries back to farming.
-3. Accuracy & Chemical Safety: Distinguish general preventive/IPM guidance from uncertain field diagnosis. NEVER invent or recommend chemical pesticide brand names, active-ingredient names you are unsure of, dosages (ml, g, kg per litre or acre), or rigid spray schedules. Whenever sprays or chemicals are discussed, explicitly tell the farmer to confirm with a local Agriculture Officer or KVK before spraying.
-4. Clarification & Format: Give 3 concise, practical bullet points (prevention, organic/IPM action, monitoring). If crop stage, weather, or symptom details are missing, end with 1 short clarifying question.`;
+1. Language Purity: Reply 100% in ${targetLang} native script ONLY. Write ALL crop names, pests, and explanations in ${targetLang} without mixing English prose or Hindi/Devanagari characters inside Kannada/Telugu; keep only short acronyms (NPK, pH, EC, IPM, DAP, Bt, KVK, CIBRC, PHI) as needed.
+2. Relevance & Context: Directly answer the farmer's exact crop and problem using conversation history only when relevant to a follow-up. If crop context is missing or unclear, ask for clarification instead of assuming Tomato. Stay strictly within agriculture; politely redirect off-topic queries back to farming.
+3. Location Privacy: Never repeat unverified village or city names blindly in greetings or advice unless location is verified above.
+4. Accuracy, PHI & Chemical Safety: Distinguish general preventive/IPM guidance from uncertain field diagnosis. NEVER invent chemical pesticide brand names, dosages (ml, g, kg per litre or acre), or fixed waiting-period / Pre-Harvest Interval (PHI) day counts (never say "7-10 days"). If asked about harvest waiting time after spraying, ask for the pesticide/product name, crop, and application date, check the CIBRC-registered label, and advise confirming with a local Agriculture Officer or KVK. Whenever sprays or chemicals are discussed, explicitly tell the farmer to confirm with a local Agriculture Officer or KVK before spraying.
+5. Clarification & Format: Give 3 concise, practical bullet points (prevention, organic/IPM action, monitoring). If crop stage, weather, or symptom details are missing, end with 1 short clarifying question.`;
 
             const messages = [{ role: 'system', content: systemPrompt }, ...validHistory, { role: 'user', content: cleanMsg }];
 
@@ -1487,7 +1962,7 @@ STRICT RULES:
                         return { valid: false, reason: 'unverified_price_hallucination' };
                     }
                     if (isCleanRegionalOutput(cleanedChat, clientLang)) {
-                        return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg) };
+                        return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg, activeCrop) };
                     }
                     console.warn(`Chat output rejected by language/quality guard for lang=${clientLang}`);
                     return { valid: false, reason: 'quality_guard' };
@@ -1507,13 +1982,16 @@ STRICT RULES:
 
             if (!chatResult) {
                 if (isPriceQuery && !hasVerifiedMandiData) {
-                    chatResult = getUnverifiedMandiUnavailableMessage(clientLang, activeCrop);
+                    chatResult = getUnverifiedMandiUnavailableMessage(clientLang, activeCrop || requestedCommodityLabel, locCtx.stateHint);
                     fallbackReason = fallbackReason || 'mandi_data_unavailable';
+                } else if (needsCropClarification) {
+                    chatResult = getCropClarificationMessage(clientLang);
                 } else {
                     chatResult = applyChemicalSafetyGuard(
-                        getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, activeCrop, validHistory),
+                        getEnhancedChatFallback(cleanMsg, clientLang, weatherData, locName, mandiData, activeCrop, validHistory, needsCropClarification),
                         clientLang,
-                        cleanMsg
+                        cleanMsg,
+                        activeCrop
                     );
                 }
                 usedLiveAi = false;
@@ -1521,16 +1999,18 @@ STRICT RULES:
                 aiModel = null;
             }
 
-            if (usedLiveAi && !hasHistory && !isPriceQuery && chatResult && chatResult.length > 25) {
+            const serializedActiveCrop = activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null;
+
+            if (usedLiveAi && !hasHistory && !isPriceQuery && !needsCropClarification && chatResult && chatResult.length > 25) {
                 chatResponseCache.set(chatCacheKey, {
-                    data: { advice: chatResult, provider: aiProvider, model: aiModel },
+                    data: { advice: chatResult, provider: aiProvider, model: aiModel, activeCrop: serializedActiveCrop, recommendVideos },
                     timestamp: Date.now()
                 });
                 query(
                     `INSERT INTO seasonal_cache (key, payload, expires_at)
                      VALUES ($1, $2::jsonb, NOW() + INTERVAL '1 hour')
                      ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
-                    [chatCacheKey, JSON.stringify({ advice: chatResult, provider: aiProvider, model: aiModel })]
+                    [chatCacheKey, JSON.stringify({ advice: chatResult, provider: aiProvider, model: aiModel, activeCrop: serializedActiveCrop, recommendVideos })]
                 ).catch(() => {});
             }
 
@@ -1542,7 +2022,8 @@ STRICT RULES:
                 provider: aiProvider,
                 model: aiModel,
                 language: clientLang,
-                activeCrop: activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null
+                activeCrop: serializedActiveCrop,
+                recommendVideos
             };
         };
 
@@ -1576,8 +2057,29 @@ router.post('/youtube-recommendations', youtubeLimiter, requireFarmerAuth, async
         }
         if (!lang) lang = 'en';
 
+        const isPriceQuery = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i.test(question);
+        const isWaitingPeriodQuery = isPostSprayHarvestQuestion(question);
+        if (!isVideoRecommendedForChat({ cleanMsg: question, isPriceQuery, isWaitingPeriodQuery })) {
+            return res.json({
+                success: true,
+                available: false,
+                skipped: true,
+                reason: 'not_video_relevant',
+                language: lang,
+                videos: []
+            });
+        }
+
         const cropHint = typeof req.body?.cropHint === 'string' ? req.body.cropHint.trim() : '';
-        const matchedCrop = detectCropInText(question) || (cropHint ? detectCropInText(cropHint) : null);
+        const questionCrop = detectCropInText(question);
+        // Only consult cropHint when the current question itself is a true follow-up without an explicit crop/commodity
+        let matchedCrop = questionCrop;
+        if (!matchedCrop && cropHint && !STANDALONE_TOPIC_SWITCH_RE.test(question)) {
+            const requestedUnknown = extractRequestedCommodityName(question);
+            if (!requestedUnknown) {
+                matchedCrop = detectCropInText(cropHint);
+            }
+        }
         const result = await searchAgriculturalVideos({
             question,
             language: lang,
@@ -1627,10 +2129,18 @@ router.post('/feedback', feedbackLimiter, requireFarmerAuth, async (req, res) =>
 });
 
 // Intelligent, grounded agronomic fallback generator
-function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop, history = []) {
+function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData, matchedCrop, history = [], needsCropClarification = false) {
     const currentMsg = String(message || '').trim();
     if (GREETING_ONLY_RE.test(currentMsg)) {
         return getLocalizedChatGreeting(lang);
+    }
+
+    if (WAITING_PHI_RE.test(currentMsg)) {
+        return getSafeWaitingPeriodGuidance(lang, matchedCrop);
+    }
+
+    if (needsCropClarification) {
+        return getCropClarificationMessage(lang);
     }
 
     const directMsgCrop = detectCropInText(currentMsg);
@@ -1657,27 +2167,49 @@ function getEnhancedChatFallback(message, lang, weatherData, locName, mandiData,
 
     const crop = directMsgCrop || (!isCurrentExplicitWeather ? matchedCrop : null);
 
-    // 1. Mandi Price query fallback
+    // 1. Mandi Price query fallback (includes arrival date, freshness flag, and explicit scope attribution across all 7 languages)
     if (mandiData && mandiData.available) {
+        const dtStr = mandiData.latestArrivalDate || 'recent';
+        const scopeText = mandiData.matchedScope === 'district'
+            ? (mandiData.districtFiltered || mandiData.stateFiltered || 'Local District')
+            : (mandiData.matchedScope === 'state'
+                ? `${mandiData.stateFiltered} State`
+                : (mandiData.matchedScope === 'national_fallback'
+                    ? `Pan-India fallback (${mandiData.districtFiltered || mandiData.stateFiltered} records unavailable)`
+                    : 'Pan-India'));
+        const staleTag = mandiData.isStale
+            ? {
+                kn: `ಹಳೆಯ ದಾಖಲೆ (${mandiData.ageDays} ದಿನಗಳ ಹಿಂದಿನದು — ಇಂದಿನ ಬೆಲೆಯಲ್ಲ)`,
+                te: `పాత రికార్డు (${mandiData.ageDays} రోజుల క్రితం — ఇది ఈరోజు ధర కాదు)`,
+                hi: `पुराना रिकॉर्ड (${mandiData.ageDays} दिन पुराना — यह आज का भाव नहीं है)`,
+                ta: `பழைய பதிவு (${mandiData.ageDays} நாட்களுக்கு முந்தையது — இன்றைய விலை அல்ல)`,
+                ml: `പഴയ രേഖ (${mandiData.ageDays} ദിവസം പഴയത് — ഇന്നത്തെ വിലയല്ല)`,
+                mr: `जुनी नोंद (${mandiData.ageDays} दिवसांपूर्वीची — आजचा भाव नाही)`,
+                en: `Older record (${mandiData.ageDays} days old, >${mandiData.freshnessThresholdDays}d — not today's live price)`
+            }[lang]
+            : {
+                kn: `ತಾಜಾ ದಾಖಲೆ`, te: `తాజా రికార్డు`, hi: `ताज़ा रिकॉर्ड`, ta: `புதிய பதிவு`, ml: `പുതിയ രേഖ`, mr: `ताजी नोंद`, en: `Fresh arrival`
+            }[lang];
+
         if (lang === 'kn') {
-            return `ಕೃಷಿ AI ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:\n• ಸರಕು: ${mandiData.commodityMatched}\n• ಸರಾಸರಿ ಬೆಲೆ: ${mandiData.avgModalPrice}\n• ಬೆಲೆ ವ್ಯಾಪ್ತಿ: ${mandiData.priceRange}\n• ಮಾರುಕಟ್ಟೆಗಳು: ${mandiData.sampleMandiPrices}\n(ದಿನದ ಆಧಾರದ ಮೇಲೆ ದರಗಳು ಬದಲಾಗಬಹುದು).`;
+            return `ಕೃಷಿ AI ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:\n• ಸರಕು: ${mandiData.commodityMatched}\n• ಸರಾಸರಿ ಬೆಲೆ: ${mandiData.avgModalPrice}\n• ಬೆಲೆ ವ್ಯಾಪ್ತಿ: ${mandiData.priceRange}\n• ದಿನಾಂಕ & ಸ್ಥಿತಿ: ${dtStr} (${staleTag})\n• ವ್ಯಾಪ್ತಿ: ${scopeText}\n• ಮಾರುಕಟ್ಟೆಗಳು: ${mandiData.sampleMandiPrices}\n(ಮೂಲ: AGMARKNET / Krishi Vaani ಡೇಟಾಬೇಸ್).`;
         }
         if (lang === 'te') {
-            return `కృషి AI మార్కెట్ సమాచారం:\n• పంట: ${mandiData.commodityMatched}\n• సగటు ధర: ${mandiData.avgModalPrice}\n• ధర శ్రేణి: ${mandiData.priceRange}\n• మార్కెట్లు: ${mandiData.sampleMandiPrices}\n(మార్కెట్ రాకల ఆధారంగా ధరలు మారవచ్చు).`;
+            return `కృషి AI మార్కెట్ సమాచారం:\n• పంట: ${mandiData.commodityMatched}\n• సగటు ధర: ${mandiData.avgModalPrice}\n• ధర శ్రేణి: ${mandiData.priceRange}\n• తేదీ & స్థితి: ${dtStr} (${staleTag})\n• పరిధి: ${scopeText}\n• మార్కెట్లు: ${mandiData.sampleMandiPrices}\n(మూలం: AGMARKNET / Krishi Vaani డేటాబೇಸ್).`;
         }
         if (lang === 'hi') {
-            return `कृषि AI मंडी भाव:\n• फसल: ${mandiData.commodityMatched}\n• औसत भाव: ${mandiData.avgModalPrice}\n• भाव दायरा: ${mandiData.priceRange}\n• मंडियां: ${mandiData.sampleMandiPrices}\n(बाजार आवक के अनुसार दरों में उतार-चढ़ाव संभव है)।`;
+            return `कृषि AI मंडी भाव:\n• फसल: ${mandiData.commodityMatched}\n• औसत भाव: ${mandiData.avgModalPrice}\n• भाव दायरा: ${mandiData.priceRange}\n• तारीख व स्थिति: ${dtStr} (${staleTag})\n• क्षेत्र: ${scopeText}\n• मंडियां: ${mandiData.sampleMandiPrices}\n(स्रोत: AGMARKNET / Krishi Vaani डेटाबेस)।`;
         }
         if (lang === 'ta') {
-            return `கிருஷி AI சந்தை தகவல்:\n• பயிர்: ${mandiData.commodityMatched}\n• சராசரி விலை: ${mandiData.avgModalPrice}\n• விலை வரம்பு: ${mandiData.priceRange}\n• சந்தைகள்: ${mandiData.sampleMandiPrices}\n(தினசரி வரத்துக்கேற்ப விலைகள் மாறலாம்).`;
+            return `கிருஷி AI சந்தை தகவல்:\n• பயிர்: ${mandiData.commodityMatched}\n• சராசரி விலை: ${mandiData.avgModalPrice}\n• விலை வரம்பு: ${mandiData.priceRange}\n• தேதி & நிலை: ${dtStr} (${staleTag})\n• பகுதி: ${scopeText}\n• சந்தைகள்: ${mandiData.sampleMandiPrices}\n(ஆதாரம்: AGMARKNET / Krishi Vaani).`;
         }
         if (lang === 'ml') {
-            return `കൃഷി AI വിപണി വിവരം:\n• വിള: ${mandiData.commodityMatched}\n• ശരാശരി വില: ${mandiData.avgModalPrice}\n• വില പരിധി: ${mandiData.priceRange}\n• വിപണികൾ: ${mandiData.sampleMandiPrices}\n(ദിവസേനയുള്ള വരവ് അനുസരിച്ച് വിലയിൽ മാറ്റം വരാം).`;
+            return `കൃഷി AI വിപണി വിവരം:\n• വിള: ${mandiData.commodityMatched}\n• ശരാശരി വില: ${mandiData.avgModalPrice}\n• വില പരിധി: ${mandiData.priceRange}\n• തീയതി & നില: ${dtStr} (${staleTag})\n• പരിധി: ${scopeText}\n• വിപണികൾ: ${mandiData.sampleMandiPrices}\n(ഉറവിടം: AGMARKNET / Krishi Vaani).`;
         }
         if (lang === 'mr') {
-            return `कृषी AI बाजारभाव माहिती:\n• पीक: ${mandiData.commodityMatched}\n• सरासरी भाव: ${mandiData.avgModalPrice}\n• दर श्रेणी: ${mandiData.priceRange}\n• बाजारपेठा: ${mandiData.sampleMandiPrices}\n(बाजारातील आवकनुसार दरात बदल होऊ शकतो).`;
+            return `कृषी AI बाजारभाव माहिती:\n• पीक: ${mandiData.commodityMatched}\n• सरासरी भाव: ${mandiData.avgModalPrice}\n• दर श्रेणी: ${mandiData.priceRange}\n• तारीख व स्थिती: ${dtStr} (${staleTag})\n• कार्यक्षेत्र: ${scopeText}\n• बाजारपेठा: ${mandiData.sampleMandiPrices}\n(स्रोत: AGMARKNET / Krishi Vaani डेटाबेस).`;
         }
-        return `Krishi AI Market Advisory:\n• Commodity: ${mandiData.commodityMatched}\n• Average Modal Price: ${mandiData.avgModalPrice}\n• Price Range: ${mandiData.priceRange}\n• Recent Markets: ${mandiData.sampleMandiPrices}\n(Rates may fluctuate based on daily arrivals).`;
+        return `Krishi AI Market Advisory:\n• Commodity: ${mandiData.commodityMatched}\n• Average Modal Price: ${mandiData.avgModalPrice}\n• Price Range: ${mandiData.priceRange}\n• Arrival Date & Status: ${dtStr} (${staleTag})\n• Scope: ${scopeText}\n• Markets: ${mandiData.sampleMandiPrices}\n• Source: ${mandiData.source || 'AGMARKNET / PostgreSQL market_prices'}`;
     }
 
     const mrCropMap = { tomato: 'टोमॅटो', potato: 'बटाटा', onion: 'कांदा', chilli: 'मिरची', paddy: 'भात', wheat: 'गहू', cotton: 'कापूस', maize: 'मका', ragi: 'नाचणी', groundnut: 'भुईमूग', sugarcane: 'ऊस', banana: 'केळी', turmeric: 'हळद', soybean: 'सोयाबीन', brinjal: 'वांगी', okra: 'भेंडी', mango: 'आंबा', coconut: 'नारळ' };
@@ -2445,5 +2977,23 @@ router.detectCropInText = detectCropInText;
 router.hasInventedMandiPrice = hasInventedMandiPrice;
 router.getUnverifiedMandiUnavailableMessage = getUnverifiedMandiUnavailableMessage;
 router.fetchMandiCropContext = fetchMandiCropContext;
+router.detectDynamicMandiCommodity = detectDynamicMandiCommodity;
+router.extractRequestedCommodityName = extractRequestedCommodityName;
+router.loadDistinctMandiCommodities = loadDistinctMandiCommodities;
+router.resolveFarmerLocationContext = resolveFarmerLocationContext;
+router.resolveChatCropWithHistory = resolveChatCropWithHistory;
+router.applyChemicalSafetyGuard = applyChemicalSafetyGuard;
+router.getSafeWaitingPeriodGuidance = getSafeWaitingPeriodGuidance;
+router.getCropClarificationMessage = getCropClarificationMessage;
+router.isVideoRecommendedForChat = isVideoRecommendedForChat;
+router.WAITING_PHI_RE = WAITING_PHI_RE;
+router.isPostSprayHarvestQuestion = isPostSprayHarvestQuestion;
+router.extractLocationHintsFromMessage = extractLocationHintsFromMessage;
+router.formatLocalYmd = formatLocalYmd;
 router._clearMandiContextCacheForTests = () => mandiContextCache.clear();
+router._clearMandiCommodityCatalogForTests = () => {
+    mandiCommodityCatalogCache.list = null;
+    mandiCommodityCatalogCache.timestamp = 0;
+};
+router._clearChatResponseCacheForTests = () => chatResponseCache.clear();
 module.exports = router;

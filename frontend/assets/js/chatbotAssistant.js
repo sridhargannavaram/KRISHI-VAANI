@@ -60,12 +60,18 @@
             helpfulNo: 'Needs improvement',
             chipPest: '{crop} Pests',
             chipPestQ: 'How can I control pests in {crop} crops?',
+            chipPestNeutral: 'Crop Pests',
+            chipPestNeutralQ: 'How do I prevent and identify common crop pests safely?',
             chipSpray: 'Spray Today?',
             chipSprayQ: 'Is today good for pesticide spraying based on weather?',
             chipFert: '{crop} Care',
             chipFertQ: 'What fertilizer and watering schedule is best for {crop}?',
+            chipFertNeutral: 'Soil & Water',
+            chipFertNeutralQ: 'How can I improve soil fertility and irrigation efficiency for my farm?',
             chipPrice: '{crop} Price',
-            chipPriceQ: 'What is the current mandi price for {crop}?'
+            chipPriceQ: 'What is the current mandi price for {crop}?',
+            chipPriceNeutral: 'Mandi Prices',
+            chipPriceNeutralQ: 'How can I check latest mandi prices for onion, potato, paddy, or other crops?'
         },
         kn: {
             chatTitle: 'ಕೃಷಿ AI',
@@ -111,12 +117,18 @@
             helpfulNo: 'ಸುಧಾರಣೆ ಅಗತ್ಯ',
             chipPest: '{crop} ಕೀಟ',
             chipPestQ: '{crop} ಬೆಳೆಯಲ್ಲಿ ಕೀಟಗಳನ್ನು ಹೇಗೆ ನಿಯಂತ್ರಿಸಬೇಕು?',
+            chipPestNeutral: 'ಬೆಳೆ ಕೀಟ',
+            chipPestNeutralQ: 'ಬೆಳೆಗಳಲ್ಲಿ ಕೀಟ ಮತ್ತು ರೋಗಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಹೇಗೆ ನಿಯಂತ್ರಿಸುವುದು?',
             chipSpray: 'ಇಂದು ಸಿಂಪಡಣೆ?',
             chipSprayQ: 'ಇಂದಿನ ಹವಾಮಾನದಲ್ಲಿ ಔಷಧ ಸಿಂಪಡಣೆ ಮಾಡಬಹುದೇ?',
             chipFert: '{crop} ಗೊಬ್ಬರ',
             chipFertQ: '{crop} ಬೆಳೆಗೆ ಉತ್ತಮ ಗೊಬ್ಬರ ಮತ್ತು ನೀರಾವರಿ ಕ್ರಮ ತಿಳಿಸಿ',
+            chipFertNeutral: 'ಮಣ್ಣು & ನೀರು',
+            chipFertNeutralQ: 'ಮಣ್ಣಿನ ಫಲವತ್ತತೆ ಮತ್ತು ನೀರಾವರಿ ನಿರ್ವಹಣೆ ಹೇಗೆ ಮಾಡಬೇಕು?',
             chipPrice: '{crop} ಮಂಡಿ ಬೆಲೆ',
-            chipPriceQ: '{crop} ಇಂದಿನ ಮಂಡಿ ಬೆಲೆ ಎಷ್ಟು?'
+            chipPriceQ: '{crop} ಇಂದಿನ ಮಂಡಿ ಬೆಲೆ ಎಷ್ಟು?',
+            chipPriceNeutral: 'ಮಂಡಿ ಬೆಲೆ',
+            chipPriceNeutralQ: 'ಈರುಳ್ಳಿ, ಭತ್ತ, ಆಲೂಗಡ್ಡೆ ಅಥವಾ ಇತರ ಬೆಳೆಗಳ ಇಂದಿನ ಮಂಡಿ ಬೆಲೆ ಎಷ್ಟು?'
         },
         te: {
             chatTitle: 'కృషి AI',
@@ -162,12 +174,18 @@
             helpfulNo: 'మెరుగుపరచాలి',
             chipPest: '{crop} తెగుళ్లు',
             chipPestQ: '{crop} పంటలో తెగుళ్లను ఎలా నివారించాలి?',
+            chipPestNeutral: 'పంట తెగుళ్లు',
+            chipPestNeutralQ: 'పంటల్లో తెగుళ్లు మరియు పురుగులను సురక్షితంగా ఎలా నియంత్రించాలి?',
             chipSpray: 'ఈరోజు స్ప్రే?',
             chipSprayQ: 'ఈరోజు వాతావరణంలో మందు పిచికారీ చేయవచ్చా?',
             chipFert: '{crop} ఎరువులు',
             chipFertQ: '{crop} పంటకు సరైన ఎరువులు మరియు నీటి యాజమాన్యం చెప్పండి',
+            chipFertNeutral: 'నేల & నీరు',
+            chipFertNeutralQ: 'నేల సారం మరియు నీటి యాజమాన్యాన్ని ఎలా మెరుగుపరచాలి?',
             chipPrice: '{crop} మార్కెట్ ధర',
-            chipPriceQ: '{crop} ప్రస్తుత మార్కెట్ ధర ఎంత?'
+            chipPriceQ: '{crop} ప్రస్తుత మార్కెట్ ధర ఎంత?',
+            chipPriceNeutral: 'మండి ధరలు',
+            chipPriceNeutralQ: 'ఉల్లి, వరి, బంగాళాదుంప లేదా ఇతర పంటల ప్రస్తుత మండి ధరలు ఎలా తెలుసుకోవాలి?'
         },
         hi: {
             chatTitle: 'कृषि AI',
@@ -213,12 +231,18 @@
             helpfulNo: 'सुधार चाहिए',
             chipPest: '{crop} कीट नियंत्रण',
             chipPestQ: '{crop} की फसल में कीटों को कैसे नियंत्रित करें?',
+            chipPestNeutral: 'फसल कीट नियंत्रण',
+            chipPestNeutralQ: 'फसलों में कीट व रोगों की सुरक्षित रोकथाम कैसे करें?',
             chipSpray: 'आज छिड़काव?',
             chipSprayQ: 'क्या आज के मौसम में छिड़काव करना सुरक्षित है?',
             chipFert: '{crop} खाद व पानी',
             chipFertQ: '{crop} की फसल में खाद और सिंचाई की सही सलाह दें',
+            chipFertNeutral: 'मिट्टी व सिंचाई',
+            chipFertNeutralQ: 'मिट्टी की उर्वरता और सिंचाई प्रबंधन कैसे सुधारें?',
             chipPrice: '{crop} मंडी भाव',
-            chipPriceQ: '{crop} का ताज़ा मंडी भाव क्या है?'
+            chipPriceQ: '{crop} का ताज़ा मंडी भाव क्या है?',
+            chipPriceNeutral: 'मंडी भाव',
+            chipPriceNeutralQ: 'प्याज, धान, आलू या अन्य फसलों का ताज़ा मंडी भाव कैसे देखें?'
         },
         ta: {
             chatTitle: 'கிருஷி AI',
@@ -264,12 +288,18 @@
             helpfulNo: 'மேம்படுத்த வேண்டும்',
             chipPest: '{crop} பூச்சிகள்',
             chipPestQ: '{crop} பயிரில் பூச்சிகளை எவ்வாறு கட்டுப்படுத்துவது?',
+            chipPestNeutral: 'பயிர் பாதுகாப்பு',
+            chipPestNeutralQ: 'பயிர்களில் பூச்சி மற்றும் நோய்களைப் பாதுகாப்பாக எவ்வாறு கட்டுப்படுத்துவது?',
             chipSpray: 'இன்று தெளிக்கலாமா?',
             chipSprayQ: 'இன்றைய வானிலையில் பூச்சிக்கொல்லி தெளிக்கலாமா?',
             chipFert: '{crop} பராமரிப்பு',
             chipFertQ: '{crop} பயிருக்கு சிறந்த உரம் மற்றும் நீர் பாசன அட்டவணை என்ன?',
+            chipFertNeutral: 'மண் & நீர்',
+            chipFertNeutralQ: 'மண் வளம் மற்றும் நீர்ப்பாசன மேலாண்மையை எவ்வாறு மேம்படுத்துவது?',
             chipPrice: '{crop} விலை',
-            chipPriceQ: '{crop} இன்றைய மண்டி விலை என்ன?'
+            chipPriceQ: '{crop} இன்றைய மண்டி விலை என்ன?',
+            chipPriceNeutral: 'மண்டி விலைகள்',
+            chipPriceNeutralQ: 'வெங்காயம், நெல், உருளைக்கிழங்கு அல்லது பிற பயிர்களின் இன்றைய மண்டி விலை என்ன?'
         },
         ml: {
             chatTitle: 'കൃഷി AI',
@@ -315,12 +345,18 @@
             helpfulNo: 'മെച്ചപ്പെടുത്തണം',
             chipPest: '{crop} കീടങ്ങൾ',
             chipPestQ: '{crop} വിളയിലെ കീടങ്ങളെ എങ്ങനെ നിയന്ത്രിക്കാം?',
+            chipPestNeutral: 'വിള സംരക്ഷണം',
+            chipPestNeutralQ: 'വിളകളിലെ കീടങ്ങളെയും രോഗങ്ങളെയും സുരക്ഷിതമായി എങ്ങനെ നിയന്ത്രിക്കാം?',
             chipSpray: 'ഇന്ന് തളിക്കാമോ?',
             chipSprayQ: 'ഇന്നത്തെ കാലാവസ്ഥയിൽ കീടനാശിനി തളിക്കുന്നത് സുരക്ഷിതമാണോ?',
             chipFert: '{crop} പരിചരണം',
             chipFertQ: '{crop} വിളയ്ക്ക് ഏറ്റവും അനുയോജ്യമായ വളവും ജലസേചനവും എന്താണ്?',
+            chipFertNeutral: 'മണ്ണും ജലവും',
+            chipFertNeutralQ: 'മണ്ണിന്റെ ഫലഭൂയിഷ്ഠതയും ജലസേചനവും എങ്ങനെ മെച്ചപ്പെടുത്താം?',
             chipPrice: '{crop} വില',
-            chipPriceQ: '{crop} ഇന്നത്തെ മണ്ഡി വില എത്രയാണ്?'
+            chipPriceQ: '{crop} ഇന്നത്തെ മണ്ഡി വില എത്രയാണ്?',
+            chipPriceNeutral: 'മണ്ഡി വിലകൾ',
+            chipPriceNeutralQ: 'ഉള്ളി, നെല്ല്, ഉരുളക്കിഴങ്ങ് അല്ലെങ്കിൽ മറ്റ് വിളകളുടെ ഇന്നത്തെ മണ്ഡി വില എത്രയാണ്?'
         },
         mr: {
             chatTitle: 'कृषी AI',
@@ -366,12 +402,18 @@
             helpfulNo: 'सुधारणा आवश्यक',
             chipPest: '{crop} कीड नियंत्रण',
             chipPestQ: '{crop} पिकातील किडींचे नियंत्रण कसे करावे?',
+            chipPestNeutral: 'पीक कीड नियंत्रण',
+            chipPestNeutralQ: 'पिकांवरील कीड व रोगांचे सुरक्षित नियंत्रण कसे करावे?',
             chipSpray: 'आज फवारणी?',
             chipSprayQ: 'आजच्या हवामानात कीटकनाशक फवारणी करणे सुरक्षित आहे का?',
             chipFert: '{crop} खत व पाणी',
             chipFertQ: '{crop} पिकासाठी योग्य खत आणि पाणी व्यवस्थापन सांगा',
+            chipFertNeutral: 'माती व सिंचन',
+            chipFertNeutralQ: 'मातीची सुपीकता आणि सिंचन व्यवस्थापन कसे सुधारावे?',
             chipPrice: '{crop} बाजारभाव',
-            chipPriceQ: '{crop} चा सध्याचा मंडी बाजारभाव किती आहे?'
+            chipPriceQ: '{crop} चा सध्याचा मंडी बाजारभाव किती आहे?',
+            chipPriceNeutral: 'मंडी बाजारभाव',
+            chipPriceNeutralQ: 'कांदा, भात, बटाटा किंवा इतर पिकांचे आजचे मंडी बाजारभाव कसे पहावेत?'
         }
     };
 
@@ -829,18 +871,9 @@
         if (!sectionEl) return;
         const headingHtml = `<div class="chat-yt-heading"><i class="fab fa-youtube" style="color:#dc2626;"></i> <span>${esc(uiText('ytHeading'))}</span></div>`;
 
-        if (data?.skipped) {
-            sectionEl.remove();
-            return;
-        }
-
         const videos = Array.isArray(data?.videos) ? data.videos : [];
-        if (videos.length === 0) {
-            let emptyMsg = uiText('ytUnavailable');
-            if (data?.reason === 'not_configured') emptyMsg = uiText('ytNotConfigured');
-            else if (data?.reason === 'quota_exceeded' || data?.reason === 'quota_cooldown') emptyMsg = uiText('ytQuotaError');
-            else if (data?.reason === 'api_error') emptyMsg = uiText('ytError');
-            sectionEl.innerHTML = `${headingHtml}<div style="font-size:0.74rem;color:var(--text-muted,#64748b);">${esc(emptyMsg)}</div>`;
+        if (data?.skipped || videos.length === 0) {
+            sectionEl.remove();
             return;
         }
 
@@ -936,13 +969,14 @@
                 || activeChatCrop.id;
             if (fromActive) return String(fromActive).replace(/\s*\([^)]+\)\s*$/, '').trim();
         }
-        let rawCrop = activeChatCrop?.id || 'Tomato';
+        let rawCrop = '';
         if (!activeChatCrop) {
             try {
                 const pinned = JSON.parse(localStorage.getItem('kv_pinned_crops') || '[]');
                 if (Array.isArray(pinned) && pinned.length > 0 && pinned[0]) rawCrop = String(pinned[0]).trim();
             } catch (_) {}
         }
+        if (!rawCrop) return '';
         const localizedTable = CLIENT_CROP_NAMES[String(rawCrop).toLowerCase()];
         if (localizedTable && localizedTable[lang]) {
             return localizedTable[lang];
@@ -1047,12 +1081,19 @@
         if (!container) return;
         const activeLang = getLang();
         const cropLabel = getPrimaryCropLabel(activeLang);
-        const defs = [
-            { icon: 'fa-bug', lbl: uiText('chipPest').replace('{crop}', cropLabel), q: uiText('chipPestQ').replace('{crop}', cropLabel) },
-            { icon: 'fa-cloud-sun-rain', lbl: uiText('chipSpray'), q: uiText('chipSprayQ') },
-            { icon: 'fa-seedling', lbl: uiText('chipFert').replace('{crop}', cropLabel), q: uiText('chipFertQ').replace('{crop}', cropLabel) },
-            { icon: 'fa-indian-rupee-sign', lbl: uiText('chipPrice').replace('{crop}', cropLabel), q: uiText('chipPriceQ').replace('{crop}', cropLabel) }
-        ];
+        const defs = cropLabel
+            ? [
+                { icon: 'fa-bug', lbl: uiText('chipPest').replace('{crop}', cropLabel), q: uiText('chipPestQ').replace('{crop}', cropLabel) },
+                { icon: 'fa-cloud-sun-rain', lbl: uiText('chipSpray'), q: uiText('chipSprayQ') },
+                { icon: 'fa-seedling', lbl: uiText('chipFert').replace('{crop}', cropLabel), q: uiText('chipFertQ').replace('{crop}', cropLabel) },
+                { icon: 'fa-indian-rupee-sign', lbl: uiText('chipPrice').replace('{crop}', cropLabel), q: uiText('chipPriceQ').replace('{crop}', cropLabel) }
+            ]
+            : [
+                { icon: 'fa-bug', lbl: uiText('chipPestNeutral'), q: uiText('chipPestNeutralQ') },
+                { icon: 'fa-cloud-sun-rain', lbl: uiText('chipSpray'), q: uiText('chipSprayQ') },
+                { icon: 'fa-seedling', lbl: uiText('chipFertNeutral'), q: uiText('chipFertNeutralQ') },
+                { icon: 'fa-indian-rupee-sign', lbl: uiText('chipPriceNeutral'), q: uiText('chipPriceNeutralQ') }
+            ];
         container.innerHTML = '';
         defs.forEach(d => {
             const btn = document.createElement('button');
@@ -1253,8 +1294,25 @@
 
         try {
             const ctx = (typeof window.getKvChatContext === 'function' ? window.getKvChatContext() : window.kvChatContext) || {};
-            const locParts = [ctx.city || window.currentCity, ctx.district || window.currentDistrict, ctx.state || window.currentState].filter(Boolean);
-            const locString = locParts.length > 0 ? `${locParts.join(', ')}, India` : 'India';
+            let savedFarmer = {};
+            try { savedFarmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
+            const scopedGps = (typeof window.getScopedFarmerGpsLocation === 'function')
+                ? (window.getScopedFarmerGpsLocation() || {})
+                : {};
+            const hasPageCtxLoc = Boolean(ctx.city || ctx.district || ctx.state);
+            const rawParts = hasPageCtxLoc
+                ? [ctx.city, ctx.district, ctx.state]
+                : [
+                    savedFarmer.city || savedFarmer.village || scopedGps.city || '',
+                    savedFarmer.district || scopedGps.district || '',
+                    savedFarmer.state || scopedGps.state || ''
+                ];
+            const locParts = [];
+            for (const p of rawParts) {
+                const clean = String(p || '').trim();
+                if (clean && !locParts.some(x => x.toLowerCase() === clean.toLowerCase())) locParts.push(clean);
+            }
+            const locString = locParts.length > 0 ? locParts.join(', ') : '';
             const weatherData = ctx.weatherData || window.lastWeatherData || null;
 
             const userIdxInHistory = isRetry ? Math.max(-1, existingBotTurnIndex - 1) : -1;
@@ -1300,7 +1358,13 @@
                 return;
             }
 
-            if (data.activeCrop) setActiveChatCrop(data.activeCrop);
+            if (data.activeCrop) {
+                setActiveChatCrop(data.activeCrop);
+            } else {
+                activeChatCrop = null;
+                try { localStorage.removeItem(getCropStorageKey()); } catch (_) {}
+                renderQuickPrompts();
+            }
             const replyLang = CHAT_UI_I18N[data.language] ? data.language : activeLang;
             const isDegradedFallback = Boolean(data.degraded || data.source === 'fallback');
             const historyTurn = {
@@ -1350,9 +1414,13 @@
                 voiceControls.playBtn.click();
             }
 
-            const recentTopic = historySlice.map(h => h.content).join(' ').slice(0, 120);
-            const activeCropHint = [data.activeCrop?.names?.en || data.activeCrop?.id || activeChatCrop?.names?.en || '', recentTopic].filter(Boolean).join(' ');
-            loadYoutubeRecommendationsAsync(botBubble, msg, replyLang, activeCropHint, histIdx);
+            if (data.recommendVideos !== false) {
+                const recentTopic = historySlice.map(h => h.content).join(' ').slice(0, 120);
+                const activeCropHint = data.activeCrop
+                    ? [data.activeCrop?.names?.en || data.activeCrop?.id || '', recentTopic].filter(Boolean).join(' ')
+                    : '';
+                loadYoutubeRecommendationsAsync(botBubble, msg, replyLang, activeCropHint, histIdx);
+            }
             chatBody.scrollTop = chatBody.scrollHeight;
         } catch (e) {
             clearTimeout(timeoutId);

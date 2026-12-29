@@ -672,9 +672,10 @@
                 localStorage.setItem('farmer', JSON.stringify(farmer));
 
                 // 2. Trigger instant weather check
-                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lat) || 12.9716;
-                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').lon) || 77.5946;
-                const alertLocStr = farmer.city || farmer.district || (JSON.parse(localStorage.getItem('farmer_gps_location') || '{}').city) || 'Bengaluru, Karnataka';
+                const scopedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
+                const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || scopedGps.lat || 12.9716;
+                const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || scopedGps.lon || 77.5946;
+                const alertLocStr = farmer.city || farmer.district || scopedGps.city || 'Bengaluru, Karnataka';
 
                 const alertRes = await apiFetch('/api/crop-alerts/analyze', {
                     method: 'POST',
