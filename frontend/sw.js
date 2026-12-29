@@ -3,8 +3,8 @@
 // Works standalone (/sw.js) AND imported cleanly inside firebase-messaging-sw.js
 // =============================================================
 
-const KV_STATIC_CACHE = 'krishi-vaani-shell-v2';
-const KV_API_CACHE = 'krishi-vaani-api-v2';
+const KV_STATIC_CACHE = 'krishi-vaani-shell-v3';
+const KV_API_CACHE = 'krishi-vaani-api-v3';
 
 const APP_SHELL_URLS = [
     '/',

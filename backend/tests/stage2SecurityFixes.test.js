@@ -196,29 +196,31 @@ async function run() {
         assert.strictEqual(tableCheck.otherTableVisibleOnMobile, true, 'Other admin panel tables MUST remain visible on mobile');
         await adminPage.close();
 
-        // 4D. register.html sends selected state
-        const regPage = await browser.newPage();
-        await regPage.goto(`${baseUrl}/login.html`, { waitUntil: 'domcontentloaded' });
-        await regPage.evaluate(() => { localStorage.removeItem('token'); localStorage.removeItem('farmer'); });
-        let capturedRegBody = null;
-        await regPage.setRequestInterception(true);
-        regPage.on('request', (req) => {
-            if (req.url().includes('/api/auth/register') && req.method() === 'POST') {
-                capturedRegBody = JSON.parse(req.postData() || '{}');
-                return req.respond({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, token: 't', farmer: { id: 1 } }) });
-            }
-            req.continue();
-        });
-        await regPage.goto(`${baseUrl}/register.html`, { waitUntil: 'domcontentloaded' });
-        await regPage.type('#name', 'Stage2 Test');
-        await regPage.type('#phone', '9876543210');
-        await regPage.type('#password', 'StrongPass123!');
-        await regPage.select('#stateSelect', 'Karnataka');
-        await regPage.type('#city', 'Mysuru');
-        await regPage.click('#submitBtn');
-        await new Promise((r) => setTimeout(r, 300));
-        assert.ok(capturedRegBody && capturedRegBody.state === 'Karnataka', `register.html must include state in payload, got: ${JSON.stringify(capturedRegBody)}`);
-        await regPage.close();
+        // 4D. register.html sends selected state (isolated browser context with clean storage so 4A/4B token cannot redirect)
+        const regContext = await browser.createBrowserContext();
+        const regPage = await regContext.newPage();
+        try {
+            let capturedRegBody = null;
+            await regPage.setRequestInterception(true);
+            regPage.on('request', (req) => {
+                if (req.url().includes('/api/auth/register') && req.method() === 'POST') {
+                    capturedRegBody = JSON.parse(req.postData() || '{}');
+                    return req.respond({ status: 201, contentType: 'application/json', body: JSON.stringify({ success: true, token: 't', farmer: { id: 1 } }) });
+                }
+                req.continue();
+            });
+            await regPage.goto(`${baseUrl}/register.html`, { waitUntil: 'domcontentloaded' });
+            await regPage.type('#name', 'Stage2 Test');
+            await regPage.type('#phone', '9876543210');
+            await regPage.type('#password', 'StrongPass123!');
+            await regPage.select('#stateSelect', 'Karnataka');
+            await regPage.type('#city', 'Mysuru');
+            await regPage.click('#submitBtn');
+            await new Promise((r) => setTimeout(r, 400));
+            assert.ok(capturedRegBody && capturedRegBody.state === 'Karnataka', `register.html must include state in payload, got: ${JSON.stringify(capturedRegBody)}`);
+        } finally {
+            await regContext.close().catch(() => {});
+        }
 
         console.log('PASS 2: Frontend Stage 2 DOM, crash, mobile admin table, and register state fixes verified');
         console.log('ALL STAGE 2 SECURITY & DEFECT FIX TESTS PASSED (exit 0)');

@@ -870,10 +870,21 @@
     function renderVideoCards(sectionEl, data) {
         if (!sectionEl) return;
         const headingHtml = `<div class="chat-yt-heading"><i class="fab fa-youtube" style="color:#dc2626;"></i> <span>${esc(uiText('ytHeading'))}</span></div>`;
+        const parentBubble = sectionEl.parentElement;
 
         const videos = Array.isArray(data?.videos) ? data.videos : [];
         if (data?.skipped || videos.length === 0) {
             sectionEl.remove();
+            if (parentBubble && !data?.skipped) {
+                const existingEmpty = parentBubble.querySelector('.chat-yt-empty');
+                if (!existingEmpty) {
+                    const emptyNote = document.createElement('div');
+                    emptyNote.className = 'chat-yt-empty';
+                    emptyNote.style.cssText = 'margin-top:0.45rem;font-size:0.74rem;color:var(--text-muted,#64748b);';
+                    emptyNote.textContent = uiText('ytUnavailable');
+                    parentBubble.appendChild(emptyNote);
+                }
+            }
             return;
         }
 
@@ -1005,10 +1016,18 @@
         brinjal: { en: 'Brinjal', kn: 'ಬದನೆಕಾಯಿ', te: 'వంకాయ', hi: 'बैंगन', ta: 'கத்திரிக்காய்', ml: 'വഴുതന', mr: 'वांगी' },
         okra: { en: 'Okra', kn: 'ಬೆಂಡೆಕಾಯಿ', te: 'బెండకాయ', hi: 'भिंडी', ta: 'வெண்டைக்காய்', ml: 'വെണ്ടയ്ക്ക', mr: 'भेंडी' },
         mango: { en: 'Mango', kn: 'ಮಾವು', te: 'మామిడి', hi: 'आम', ta: 'மாம்பழம்', ml: 'മാങ്ങ', mr: 'आंबा' },
-        coconut: { en: 'Coconut', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' }
+        coconut: { en: 'Coconut', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' },
+        dragonfruit: { en: 'Dragon Fruit', kn: 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್', te: 'డ్రాగన్ ఫ్రూట్', hi: 'ड्रैगन फ्रूट', ta: 'டிராகன் பழம்', ml: 'ഡ്രാഗൺ ഫ്രൂട്ട്', mr: 'ड्रॅगन फ्रूट' },
+        avocado: { en: 'Avocado' },
+        strawberry: { en: 'Strawberry' },
+        kiwi: { en: 'Kiwi Fruit' },
+        rice: { en: 'Rice', kn: 'ಅಕ್ಕಿ', te: 'బియ్యం', hi: 'चावल', ta: 'அரிசி', ml: 'അരി', mr: 'तांदूळ' },
+        garlic: { en: 'Garlic', kn: 'ಬೆಳ್ಳುಳ್ಳಿ', te: 'వెల్లుల్లి', hi: 'लहसुन', ta: 'பூண்டு', ml: 'വെളുത്തുള്ളി', mr: 'लसूण' }
     };
 
     const CLIENT_CROP_SYNONYMS = {
+        'dragon fruit': 'dragonfruit', 'dragonfruit': 'dragonfruit', 'pitaya': 'dragonfruit', 'డ్రాగన్ ఫ్రూట్': 'dragonfruit', 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್': 'dragonfruit', 'ड्रैगन फ्रूट': 'dragonfruit',
+        'avocado': 'avocado', 'strawberry': 'strawberry', 'kiwi': 'kiwi', 'garlic': 'garlic', 'వెల్లుల్లి': 'garlic', 'लहसुन': 'garlic', 'ಬೆಳ್ಳುಳ್ಳಿ': 'garlic',
         'tomato': 'tomato', 'tamatar': 'tomato', 'टोमॅटो': 'tomato', 'टमाटर': 'tomato', 'టమోటా': 'tomato', 'టమాట': 'tomato', 'టొమాటో': 'tomato', 'ಟೊಮೆಟೊ': 'tomato', 'ಟೊಮೇಟೊ': 'tomato', 'ಟೊಮ್ಯಾಟೊ': 'tomato', 'தக்காளி': 'tomato', 'തക്കാളി': 'tomato',
         'potato': 'potato', 'aloo': 'potato', 'बटाटा': 'potato', 'आलू': 'potato', 'బంగాళదుంప': 'potato', 'బంగాళాదుంప': 'potato', 'ఆలుగడ్డ': 'potato', 'ಆಲೂಗಡ್ಡೆ': 'potato', 'ಆಲೂಗೆಡ್ಡೆ': 'potato', 'ಬಟಾಟೆ': 'potato', 'உருளைக்கிழங்கு': 'potato', 'ഉരുളക്കിഴങ്ങ്': 'potato',
         'onion': 'onion', 'pyaz': 'onion', 'कांदा': 'onion', 'प्याज': 'onion', 'ఉల్లిపాయ': 'onion', 'ఉల్లిగడ్డ': 'onion', 'ఉల్లి': 'onion', 'ಈರುಳ್ಳಿ': 'onion', 'ಉಳ್ಳಾಗಡ್ಡಿ': 'onion', 'வெங்காயம்': 'onion', 'ഉള്ളി': 'onion',
@@ -1050,7 +1069,10 @@
         if (!text || typeof text !== 'string') return null;
         const lower = text.toLowerCase();
         for (const [syn, cropId] of Object.entries(CLIENT_CROP_SYNONYMS)) {
-            if (lower.includes(syn)) {
+            const matched = /^[a-z0-9\s-]+$/i.test(syn)
+                ? new RegExp(`(?:^|[^a-z0-9])${syn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}(?:[^a-z0-9]|$)`, 'i').test(lower)
+                : lower.includes(syn);
+            if (matched) {
                 return { id: cropId, names: CLIENT_CROP_NAMES[cropId] || { en: cropId } };
             }
         }
@@ -1065,11 +1087,16 @@
                 return;
             }
         } catch (_) {}
+        const STOP_HYDRATE_RE = /(pm[\s-]*kisan|scheme|subsidy|weather|rain|forecast|safety\s*gear|\bppe\b|waiting\s*period|\bphi\b|harvest.*spray|spray.*harvest|mandi|price|rate|bhav|market|dragonfruit|dragon\s*fruit|avocado|strawberry|kiwi)/i;
         for (let i = chatHistory.length - 1; i >= 0; i--) {
             if (chatHistory[i]?.role === 'user') {
                 const found = detectClientCrop(chatHistory[i].content);
                 if (found) {
                     activeChatCrop = found;
+                    return;
+                }
+                if (STOP_HYDRATE_RE.test(chatHistory[i].content)) {
+                    activeChatCrop = null;
                     return;
                 }
             }
@@ -1265,6 +1292,17 @@
         const greetEl = document.getElementById('chatGreetingBubble');
         if (greetEl) greetEl.dataset.userMessaged = 'true';
 
+        const userIdxInHistory = isRetry ? Math.max(-1, existingBotTurnIndex - 1) : -1;
+        const rawHistoryWindow = (isRetry && existingBotTurnIndex >= 0)
+            ? chatHistory.slice(0, Math.max(0, userIdxInHistory)).slice(-6)
+            : chatHistory.slice(-6);
+        const sanitizedHistoryPayload = rawHistoryWindow
+            .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim())
+            .map(h => ({ role: h.role, content: h.content.trim().slice(0, 400), ...(h.lang ? { lang: h.lang } : {}) }));
+        if (sanitizedHistoryPayload.length > 0 && sanitizedHistoryPayload[sanitizedHistoryPayload.length - 1].role === 'user' && sanitizedHistoryPayload[sanitizedHistoryPayload.length - 1].content === msg) {
+            sanitizedHistoryPayload.pop();
+        }
+
         if (!isRetry) {
             const userBubble = document.createElement('div');
             userBubble.className = 'chat-bubble user';
@@ -1275,9 +1313,6 @@
             persistChatHistory();
             if (chatInputEl) chatInputEl.value = '';
         }
-
-        const detectedClientCrop = detectClientCrop(msg);
-        if (detectedClientCrop) setActiveChatCrop(detectedClientCrop);
 
         const typingBubble = document.createElement('div');
         typingBubble.className = 'chat-bubble bot chat-typing-bubble';
@@ -1300,13 +1335,12 @@
                 ? (window.getScopedFarmerGpsLocation() || {})
                 : {};
             const hasPageCtxLoc = Boolean(ctx.city || ctx.district || ctx.state);
+            const hasProfileLoc = Boolean(savedFarmer.city || savedFarmer.village || savedFarmer.district || savedFarmer.state);
             const rawParts = hasPageCtxLoc
                 ? [ctx.city, ctx.district, ctx.state]
-                : [
-                    savedFarmer.city || savedFarmer.village || scopedGps.city || '',
-                    savedFarmer.district || scopedGps.district || '',
-                    savedFarmer.state || scopedGps.state || ''
-                ];
+                : (hasProfileLoc
+                    ? [savedFarmer.city || savedFarmer.village || '', savedFarmer.district || '', savedFarmer.state || '']
+                    : [scopedGps.city || '', scopedGps.district || '', scopedGps.state || '']);
             const locParts = [];
             for (const p of rawParts) {
                 const clean = String(p || '').trim();
@@ -1314,11 +1348,6 @@
             }
             const locString = locParts.length > 0 ? locParts.join(', ') : '';
             const weatherData = ctx.weatherData || window.lastWeatherData || null;
-
-            const userIdxInHistory = isRetry ? Math.max(-1, existingBotTurnIndex - 1) : -1;
-            const historySlice = (isRetry && existingBotTurnIndex >= 0)
-                ? chatHistory.slice(0, Math.max(0, existingBotTurnIndex)).slice(-6)
-                : chatHistory.slice(-6);
 
             const res = await fetch(`${getApiBase()}/ai-advisory/chat`, {
                 method: 'POST',
@@ -1332,7 +1361,7 @@
                     message: msg,
                     language: activeLang,
                     location: locString,
-                    history: historySlice
+                    history: sanitizedHistoryPayload
                 })
             });
             clearTimeout(timeoutId);
@@ -1415,9 +1444,8 @@
             }
 
             if (data.recommendVideos !== false) {
-                const recentTopic = historySlice.map(h => h.content).join(' ').slice(0, 120);
                 const activeCropHint = data.activeCrop
-                    ? [data.activeCrop?.names?.en || data.activeCrop?.id || '', recentTopic].filter(Boolean).join(' ')
+                    ? String(data.activeCrop?.names?.en || data.activeCrop?.id || '').trim()
                     : '';
                 loadYoutubeRecommendationsAsync(botBubble, msg, replyLang, activeCropHint, histIdx);
             }

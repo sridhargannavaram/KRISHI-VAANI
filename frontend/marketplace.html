@@ -2434,7 +2434,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js?v=20261202-i18n2"></script>
+    <script src="assets/js/app.js?v=20261229-i18n3"></script>
     <script src="assets/js/commodityImages.js"></script>
     <script>
         window.API_BASE_URL = window.API_BASE_URL || '/api';
@@ -2561,7 +2561,8 @@
 
             // 2. Check saved session GPS (scoped strictly to authenticated farmer)
             const savedGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : null;
-            if (savedGps && savedGps.lat && savedGps.lon) {
+            const hasVerifiedProfileLoc = Boolean(farmer && ((farmer.city && String(farmer.city).trim()) || (farmer.district && String(farmer.district).trim()) || (farmer.state && String(farmer.state).trim()) || farmer.locationSource === 'MANUAL'));
+            if (!hasVerifiedProfileLoc && savedGps && savedGps.lat && savedGps.lon) {
                 farmerLocation.lat = parseFloat(savedGps.lat);
                 farmerLocation.lon = parseFloat(savedGps.lon);
                 if (savedGps.city || savedGps.formattedAddress || savedGps.district) {
@@ -2571,8 +2572,8 @@
                 }
             }
 
-            // 3. ALWAYS attempt fresh GPS detection on startup with maximumAge: 0
-            if (navigator.geolocation) {
+            // 3. Only detect browser GPS automatically when farmer has no verified profile location
+            if (!hasVerifiedProfileLoc && navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     async (pos) => {
                         farmerLocation.lat = pos.coords.latitude;

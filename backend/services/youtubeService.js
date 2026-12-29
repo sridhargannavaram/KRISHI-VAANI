@@ -43,11 +43,24 @@ const CROP_LOCALIZED_TERMS = {
     redgram: { en: 'red gram toor dal', kn: 'ತೊಗರಿ', te: 'కంది', hi: 'अरहर तुअर', ta: 'துவரை', ml: 'തുവര', mr: 'तूर' },
     mustard: { en: 'mustard crop', kn: 'ಸಾಸಿವೆ', te: 'ఆవాలు', hi: 'सरसों', ta: 'கடுகு', ml: 'കടുക്', mr: 'मोहरी' },
     mango: { en: 'mango orchard', kn: 'ಮಾವು', te: 'మామిడి', hi: 'आम बागवानी', ta: 'மாம்பழம்', ml: 'മാങ്ങ', mr: 'आंबा' },
-    coconut: { en: 'coconut farming', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल खेती', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' }
+    coconut: { en: 'coconut farming', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल खेती', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' },
+    dragonfruit: { en: 'dragon fruit farming', kn: 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಕೃಷಿ', te: 'డ్రాగన్ ఫ్రూట్ సాగు', hi: 'ड्रैगन फ्रूट की खेती', ta: 'டிராகன் பழம் சாகுபடி', ml: 'ഡ്രാഗൺ ഫ്രൂട്ട് കൃഷി', mr: 'ड्रॅगन फ्रूट लागवड' },
+    avocado: { en: 'avocado cultivation farming', kn: 'ಅವಕಾಡೊ ಕೃಷಿ', te: 'అవకాడో సాగు', hi: 'एवोकाडो की खेती', mr: 'अ‍ॅव्होकॅडो लागवड' },
+    strawberry: { en: 'strawberry farming cultivation', kn: 'ಸ್ಟ್ರಾಬೆರಿ ಕೃಷಿ', te: 'స్ట్రాబెర్రీ సాగు', hi: 'स्ट्रॉबेरी की खेती', mr: 'स्ट्रॉबेरी लागवड' },
+    kiwi: { en: 'kiwi fruit farming cultivation', kn: 'ಕಿವಿ ಹಣ್ಣು ಕೃಷಿ', te: 'కివీ సాగు', hi: 'कीवी की खेती' },
+    garlic: { en: 'garlic cultivation farming', kn: 'ಬೆಳ್ಳುಳ್ಳಿ ಕೃಷಿ', te: 'వెల్లుల్లి సాగు', hi: 'लहसुन की खेती', mr: 'लसूण लागवड' },
+    grapes: { en: 'grapevine farming vineyard', kn: 'ದ್ರಾಕ್ಷಿ ಕೃಷಿ', te: 'ద్రాక్ష సాగు', hi: 'अंगूर की खेती', mr: 'द्राक्ष लागवड' },
+    pomegranate: { en: 'pomegranate farming', kn: 'ದಾಳಿಂಬೆ ಕೃಷಿ', te: 'దానిమ్మ సాగు', hi: 'अनार की खेती', mr: 'डाळिंब लागवड' },
+    apple: { en: 'apple orchard farming', kn: 'ಸೇಬು ಕೃಷಿ', te: 'ఆపిల్ సాగు', hi: 'सेब की खेती' }
 };
 
 // Concise topic keyword detection -> localized search terms
 const TOPIC_RULES = [
+    {
+        key: 'pesticide_safety',
+        pattern: /(cibrc|label\s*(?:safety|instructions?|waiting|phi)?|pre[\s-]*harvest|\bphi\b|waiting\s*period|safety\s*gear|\bppe\b|protective\s*(?:gear|clothing|equipment)|pesticide\s*safety|chemical\s*safety|safe\s*(?:spray|spraying|harvest|handl)|(?:wear|use).{0,20}(?:while|when).{0,20}spray|(?:precautions?|safety|care).{0,35}(?:after|during|when|while)\s*spray|కీటకనాశని\s*సురక్ష|మందు\s*లేబుల్|ಕೀಟನಾಶಕ\s*ಸುರಕ್ಷ|कीटनाशक\s*सुरक्षा|लेबल|பூச்சிக்கொல்லி\s*பாதுகாப்பு|കീടനാശിനി\s*സുരക്ഷ|कीटकनाशक\s*सुरक्षा)/i,
+        terms: { en: 'pesticide spraying PPE safety gear precautions agriculture', kn: 'ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಸುರಕ್ಷತೆ PPE ಕೃಷಿ', te: 'పురుగుమందు పిచికారీ భద్రతా జాగ్రత్తలు PPE', hi: 'कीटनाशक छिड़काव सुरक्षा सावधानियां PPE', ta: 'பூச்சிக்கொல்லி தெளிப்பு பாதுகாப்பு PPE', ml: 'കീടനാശിനി തളിക്കൽ സുരക്ഷാ മുൻകരുതൽ', mr: 'कीटकनाशक फवारणी सुरक्षा साधने PPE' }
+    },
     {
         key: 'leaf_curl',
         pattern: /(leaf\s*curl|curl|ಆಕು\s*ಮುದುರು|ಎಲೆ\s*ಮುದುರು|ఆకుముడత|ఆకు\s*ముడత|पत्ता\s*मरोड़|लीफ\s*कर्ल|कुंचन)/i,
@@ -60,7 +73,7 @@ const TOPIC_RULES = [
     },
     {
         key: 'pest',
-        pattern: /(pest|insect|worm|borer|aphid|thrips|whitefly|mite|ಕೀಟ|ಹುಳು|ಹೇನು|ನುಸಿ|ರೋಗ|తెగుల|తెగుళ్ల|తెగులు|పురుగు|దోమ|నల్లి|రసం\s*పీల్చే|कीट|सुंडी|सफेद\s*मक्खी|माहू|इल्ली|कीड़े)/i,
+        pattern: /(\bpests?\b|insect|worm|borer|aphid|thrips|whitefly|mite|ಕೀಟ|ಹುಳು|ಹೇನು|ನುಸಿ|ರೋಗ|తెగుల|తెగుళ్ల|తెగులు|పురుగు|దోమ|నల్లి|రసం\s*పీల్చే|कीट|सुंडी|सफेद\s*मक्खी|माहू|इल्ली|कीड़े)/i,
         terms: { en: 'pest control management', kn: 'ಕೀಟ ನಿಯಂತ್ರಣ ಕ್ರಮಗಳು', te: 'తెగుళ్ల నివారణ పురుగు సస్యరక్షణ', hi: 'कीट नियंत्रण उपाय', mr: 'कीड नियंत्रण उपाय' }
     },
     {
@@ -77,11 +90,6 @@ const TOPIC_RULES = [
         key: 'mandi',
         pattern: /(mandi|market|price|rate|sell|storage|ಬೆಲೆ|ಮಾರುಕಟ್ಟೆ|ధర|మార్కెట్|मंडी|भाव|दाम|बाजार)/i,
         terms: { en: 'mandi price harvesting storage', kn: 'ಕೃಷಿ ಮಾರುಕಟ್ಟೆ ಕೊಯ್ಲು', te: 'మార్కెట్ ధరలు కోత తర్వాత', hi: 'मंडी भाव फसल भंडारण', mr: 'बाजारभाव साठवणूक' }
-    },
-    {
-        key: 'pesticide_safety',
-        pattern: /(cibrc|label\s*(?:safety|instructions?|waiting|phi)?|pre[\s-]*harvest|\bphi\b|waiting\s*period|pesticide\s*safety|chemical\s*safety|safe\s*(?:spray|harvest)|కీటకనాశని\s*సురక్ష|మందు\s*లేబుల్|ಕೀಟನಾಶಕ\s*ಸುರಕ್ಷ|कीटनाशक\s*सुरक्षा|लेबल|பூச்சிக்கொல்லி\s*பாதுகாப்பு|കീടനാശിനി\s*സുരക്ഷ|कीटकनाशक\s*सुरक्षा)/i,
-        terms: { en: 'pesticide label safety pre harvest interval KVK', kn: 'ಕೀಟನಾಶಕ ಲೇಬಲ್ ಸುರಕ್ಷತೆ ಕಾಯುವ ಅವಧಿ', te: 'పురుగుమందు లేబుల్ భద్రత పిచికారీ జాగ్రత్తలు', hi: 'कीटनाशक लेबल सुरक्षा प्रतीक्षा अवधि', ta: 'பூச்சிக்கொல்லி லேபிள் பாதுகாப்பு', ml: 'കീടനാശിനി ലേബൽ സുരക്ഷ', mr: 'कीटकनाशक लेबल सुरक्षा काढणीपूर्वी' }
     },
     {
         key: 'farming_general',
@@ -115,7 +123,7 @@ const REPUTABLE_CHANNEL_PATTERNS = [
 
 const NON_AGRI_CHITCHAT_RE = /^(hi|hello|hey|namaste|namaskara|namaskaram|good morning|good evening|thanks|thank you|ok|okay|bye|who are you|what is your name|హలో|నమస్కారం|ధన్యవాదాలు|ನಮಸ್ಕಾರ|ಧನ್ಯವಾದ|नमस्ते|धन्यवाद)[!.\s?]*$/i;
 const MANDI_PRICE_QUERY_RE = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i;
-const PHI_WAITING_QUERY_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|eat|consume|sell)|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,55}(?:harvest|pluck|pick|eat|consume).{0,55}(?:spray|pesticide|chemical|treatment)|days?\s*after\s*(?:spray|pesticide|chemical)|days?\s*before\s*harvest|(?:పిచికారీ|మందు).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి)|(?:ಸಿಂಪಡ|ಔಷಧ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ಕಾಯ)|(?:दवा|कीटनाशक|छिड़क).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार)|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്)|(?:फवारणी|कीटकनाशक).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा))/i;
+const PHI_WAITING_QUERY_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|eat|consume|sell)|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,55}(?:harvest|pluck|pick|eat|consume).{0,55}(?:spray|pesticide|chemical|treatment|neem)|(?:how\s*many\s*days|how\s*long).{0,45}wait.{0,35}(?:spray|spraying|pesticide|chemical|treatment)|(?:precautions?|safety|care).{0,40}(?:after|post)\s*(?:apply(?:ing)?|spray(?:ing)?|using)\s*(?:this|that|the)?\s*(?:treatment|pesticide|chemical|spray)|(?:precautions?|safety|care).{0,40}(?:after|post)\s*spraying\b|days?\s*after\s*(?:spray|pesticide|chemical)|days?\s*before\s*harvest|(?:పిచికారీ|మందు).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి|జాగ్రత్తలు)|(?:ಸಿಂಪಡ|ಔಷಧ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ಕಾಯ)|(?:दवा|कीटनाशक|छिड़क).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार)|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്)|(?:फवारणी|कीटकनाशक).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा))/i;
 const EXPLICIT_VIDEO_RE = /(video|videos|youtube|tutorial|watch|demo|వీడియో|వెబినార్|ವೀಡಿಯೊ|वीडियो|यूट्यूब|வீடியோ|വീഡിയോ|व्हिडिओ)/i;
 
 const COMPETING_CROP_ALIASES = {
@@ -135,8 +143,13 @@ const COMPETING_CROP_ALIASES = {
     okra: ['okra', 'bhindi', 'బెండకాయ', 'ಬೆಂಡೆಕಾಯಿ', 'भिंडी', 'भेंडी'],
     mango: ['mango', 'మామిడి', 'ಮಾವು', 'आम', 'आंबा', 'மாம்பழம்'],
     coconut: ['coconut', 'కొబ్బరి', 'ತೆಂಗು', 'नारियल', 'नारळ', 'தென்னை', 'തെങ്ങ്'],
-    cabbage: ['cabbage', 'பட்டாசு', 'गोभी', 'पत्तागोभी', 'कोबी', 'ಕ್ಯಾಬೇಜ್'],
-    dragonfruit: ['dragonfruit', 'dragon fruit']
+    cabbage: ['cabbage', 'முட்டைக்கோஸ்', 'गोभी', 'पत्तागोभी', 'कोबी', 'ಕ್ಯಾಬೇಜ್'],
+    dragonfruit: ['dragonfruit', 'dragon fruit', 'pitaya', 'డ్రాగన్ ఫ్రూట్', 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್', 'ड्रैगन फ्रूट'],
+    avocado: ['avocado'],
+    strawberry: ['strawberry', 'strawberries'],
+    kiwi: ['kiwi', 'kiwifruit', 'kiwi fruit'],
+    garlic: ['garlic', 'వెల్లుల్లి', 'ಬೆಳ್ಳುಳ್ಳಿ', 'लहसुन', 'लसूण'],
+    grapes: ['grape', 'grapes', 'ద్రాక్ష', 'ದ್ರಾಕ್ಷಿ', 'अंगूर', 'द्राक्षे']
 };
 
 function hasWordMatch(textLower, term) {
@@ -310,6 +323,7 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
     const scored = [];
     const cropAliases = getCropMatchPatterns(matchedCrop, cropTerm);
     const targetCropId = matchedCrop ? String(matchedCrop.id || matchedCrop.slug || '').toLowerCase() : '';
+    const isGeneralSafetyVideoQuery = !targetCropId && /(?:safety\s*gear|\bppe\b|protective\s*(?:gear|clothing|equipment)|safe\s*(?:spray|spraying|handl)|cibrc|label|waiting\s*period|\bphi\b)/i.test(String(question || ''));
     const maxFutureCutoffMs = Date.now() + (24 * 60 * 60 * 1000); // Reject anomalous future-dated videos
 
     const qTokens = String(question || '')
@@ -360,8 +374,8 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
 
         const combinedText = `${title} ${description} ${channelTitle}`.toLowerCase();
 
-        // Exclude obvious non-educational spam, music, gaming, or unrelated trader promotions
-        if (/(funny video|prank|dj remix|full movie|ringtone|gaming|status video|tiktok|#salar\d*|order on whatsapp|buy seeds online|shorts?\b)/i.test(combinedText)) {
+        // Exclude obvious non-educational spam, music, gaming, unrelated land/real-estate legal clips, or trader promotions
+        if (/(funny video|prank|dj remix|full movie|ringtone|gaming|status video|tiktok|#salar\d*|order on whatsapp|buy seeds online|shorts?\b|buying land|land purchase|property law|real estate|socialpost legal)/i.test(combinedText)) {
             continue;
         }
 
@@ -374,12 +388,16 @@ function scoreAndFilterVideos(rawItems, detailsMap, { targetLang, cropTerm, matc
         if (targetCropId && detectsDifferentCropThanTarget(combinedText, targetCropId)) {
             continue;
         }
+        // For crop-agnostic pesticide PPE / safety queries, reject videos that lack safety/PPE/label relevance
+        if (isGeneralSafetyVideoQuery && !/(?:safety|\bppe\b|protective|mask|gloves|goggles|precaution|cibrc|label|waiting|\bphi\b|safe\s*spray|సುರಕ್ಷ|సురక్ష|జాగ్రత్తలు|ಸುರಕ್ಷ|ಮುನ್ನೆಚ್ಚರಿಕೆ|सुरक्षा|सावधानी|लेबल|பாதுகாப்பு|സുരക്ഷ|सुरक्षा|काळजी)/i.test(combinedText)) {
+            continue;
+        }
 
         let score = 0;
 
         // 1. Agriculture & farm-safety domain check
         const hasAgriSignal =
-            /(farm|crop|agri|pest|disease|soil|fertilizer|spray|irrigation|harvest|seed|cibrc|label|chemical|kvk|icar|safety|\bphi\b|waiting|tomato|paddy|rice|wheat|onion|cotton|chilli|potato|dragonfruit|cabbage|banana|mango|krishi|kisan|rythu|raitha)/i.test(combinedText) ||
+            /(farm|crop|agri|pest|disease|soil|fertilizer|spray|irrigation|harvest|seed|cibrc|label|chemical|kvk|icar|safety|\bppe\b|protective|\bphi\b|waiting|tomato|paddy|rice|wheat|onion|cotton|chilli|potato|dragonfruit|dragon\s*fruit|pitaya|avocado|strawberry|kiwi|garlic|grapes|pomegranate|cabbage|banana|mango|krishi|kisan|rythu|raitha)/i.test(combinedText) ||
             /(ಕೃಷಿ|ಬೆಳೆ|ರೋಗ|ಕೀಟ|ಟೊಮೆಟೊ|ಭತ್ತ|ಗೊಬ್ಬರ|ಸುರಕ್ಷ|వె|వ్యవసాయం|పంట|తెగులు|టమోటా|పురుగు|మందు|వరి|లేబుల్|భద్రత|कृषि|खेती|फसल|रोग|कीट|टमाटर|खाद|धान|लेबल|सुरक्षा|பூச்சிக்கொல்லி|பாதுகாப்பு|കീടനാശിനി|സുരക്ഷ|कीटकनाशक)/.test(combinedText);
 
         if (!hasAgriSignal) continue;

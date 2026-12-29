@@ -3343,7 +3343,7 @@
         </div>
     </div>
 
-    <script src="assets/js/app.js?v=20261202-i18n2"></script>
+    <script src="assets/js/app.js?v=20261229-i18n3"></script>
     <script>
         function escapeHtml(str) {
             if (!str) return '';
@@ -3409,6 +3409,14 @@
         let currentDistrict = farmer.district || savedGpsLoc.district || '';
         let currentAccuracy = farmer.accuracy || savedGpsLoc.accuracy || 0;
         let pendingDetectedLoc = null;
+
+        function hasVerifiedFarmerCoords() {
+            return Boolean(
+                (farmer.location?.coordinates && farmer.location.coordinates[1] && farmer.location.coordinates[0])
+                || (farmer.latitude && farmer.longitude)
+                || (savedGpsLoc.lat && savedGpsLoc.lon)
+            );
+        }
 
         // Display current location
         updateLocationUI(currentCity, currentState, currentDistrict, currentLat, currentLon, currentAccuracy, farmer.locationSource);
@@ -3909,6 +3917,15 @@
         })();
 
         async function detectFarmerGpsLocation(promptUser = false) {
+            const hasVerifiedProfile = Boolean(
+                (farmer.city && String(farmer.city).trim())
+                || (farmer.district && String(farmer.district).trim())
+                || (farmer.state && String(farmer.state).trim())
+                || farmer.locationSource === 'MANUAL'
+            );
+            if (!promptUser && hasVerifiedProfile) {
+                return;
+            }
             const refreshBtn = document.getElementById('btnRefreshGpsLocation');
             if (refreshBtn) {
                 refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Detecting...';
@@ -4606,25 +4623,34 @@
             const lat = currentLat;
             const lon = currentLon;
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const cacheKey = 'krishi_advisory_payload_cache';
-            const weatherCacheKey = 'krishi_hero_weather_cache';
-            const forecastCacheKey = 'krishi_hero_forecast_cache';
+            const wxScopeId = String(farmer?.id || farmer?._id || 'guest').trim();
+            const cacheKey = `krishi_advisory_payload_cache_${wxScopeId}`;
+            const weatherCacheKey = `krishi_hero_weather_cache_${wxScopeId}`;
+            const forecastCacheKey = `krishi_hero_forecast_cache_${wxScopeId}`;
             const stalePill = document.getElementById('agriStatusStalePill');
             const errBox = document.getElementById('agriStatusErrorContainer');
             const panel = document.getElementById('todayAgriStatusSection');
 
             if (errBox) errBox.style.display = 'none';
 
-            // 1. Check local cache (instant render on load)
+            // Skip fetching/caching Bengaluru fallback coordinates if verified non-Bengaluru farmer has not received their coordinates yet
+            const waitingForProfileCoords = hasExplicitChatLocation
+                && !hasVerifiedFarmerCoords()
+                && !/^bengaluru$/i.test(String(currentCity || '').trim());
+            if (waitingForProfileCoords && !force) {
+                return;
+            }
+
+            // 1. Check local cache (instant render on load, strictly scoped to farmer + coordinates)
             let cachedItem = null;
             let hasRenderedWeather = false;
             let hasRenderedForecast = false;
             try {
-                // Restore weather hero from cache instantly
                 const rawWeather = localStorage.getItem(weatherCacheKey);
                 if (rawWeather) {
                     const parsedW = JSON.parse(rawWeather);
-                    if (parsedW && parsedW.main) {
+                    const wDist = getCoordsDistanceKm(lat, lon, parsedW?.coord?.lat ?? lat, parsedW?.coord?.lon ?? lon);
+                    if (parsedW && parsedW.main && wDist <= 15 && !waitingForProfileCoords) {
                         lastWeatherData = parsedW;
                         renderCurrentWeatherBox(parsedW);
                         hasRenderedWeather = true;
@@ -4633,7 +4659,9 @@
                 const rawForecast = localStorage.getItem(forecastCacheKey);
                 if (rawForecast) {
                     const parsedF = JSON.parse(rawForecast);
-                    if (parsedF && Array.isArray(parsedF.list) && parsedF.list.length > 0) {
+                    const fCoord = parsedF?.city?.coord;
+                    const fDist = getCoordsDistanceKm(lat, lon, fCoord?.lat ?? lat, fCoord?.lon ?? lon);
+                    if (parsedF && Array.isArray(parsedF.list) && parsedF.list.length > 0 && fDist <= 15 && !waitingForProfileCoords) {
                         lastForecastData = parsedF;
                         renderForecastBox(parsedF);
                         hasRenderedForecast = true;
@@ -4827,13 +4855,21 @@
             }
         });
 
-        // Fresh login prompt mode vs silent mode
+        // Fresh login prompt mode vs silent mode (never silently overwrite verified or manual profile location)
         setTimeout(() => {
+            const hasVerifiedLocNow = Boolean(
+                (farmer.city && String(farmer.city).trim())
+                || (farmer.district && String(farmer.district).trim())
+                || (farmer.state && String(farmer.state).trim())
+                || farmer.locationSource === 'MANUAL'
+            );
             if (sessionStorage.getItem('freshLogin') === 'true') {
                 sessionStorage.removeItem('freshLogin');
-                detectFarmerGpsLocation(true); // Prompt mode: shows location confirmation modal
-            } else {
-                detectFarmerGpsLocation(false); // Silent mode: updates in background
+                if (!hasVerifiedLocNow) {
+                    detectFarmerGpsLocation(true); // Prompt mode only when profile location is unset
+                }
+            } else if (!hasVerifiedLocNow) {
+                detectFarmerGpsLocation(false);
             }
         }, 150);
 
@@ -7016,20 +7052,46 @@
         window.addEventListener('krishi:farmerProfileSynced', (e) => {
             const synced = e?.detail?.farmer;
             if (!synced || typeof synced !== 'object') return;
+            const prevCity = currentCity;
+            const prevLat = currentLat;
+            const prevLon = currentLon;
             farmer = synced;
             const scoped = typeof window.getScopedFarmerGpsLocation === 'function' ? window.getScopedFarmerGpsLocation() : {};
-            hasExplicitChatLocation = Boolean(
+            const hasSyncedProfileLoc = Boolean(
                 (synced.city && String(synced.city).trim())
                 || (synced.district && String(synced.district).trim())
                 || (synced.state && String(synced.state).trim())
+            );
+            hasExplicitChatLocation = Boolean(
+                hasSyncedProfileLoc
                 || (scoped.city && String(scoped.city).trim())
                 || (scoped.district && String(scoped.district).trim())
                 || (scoped.state && String(scoped.state).trim())
             );
-            if (hasExplicitChatLocation) {
-                currentCity = synced.city || scoped.city || '';
-                currentDistrict = synced.district || scoped.district || '';
-                currentState = synced.state || scoped.state || '';
+            if (hasSyncedProfileLoc) {
+                currentCity = synced.city || '';
+                currentDistrict = synced.district || '';
+                currentState = synced.state || '';
+            } else if (hasExplicitChatLocation) {
+                currentCity = scoped.city || '';
+                currentDistrict = scoped.district || '';
+                currentState = scoped.state || '';
+            }
+            const syncedLat = (synced.location?.coordinates && synced.location.coordinates[1]) || parseFloat(synced.latitude);
+            const syncedLon = (synced.location?.coordinates && synced.location.coordinates[0]) || parseFloat(synced.longitude);
+            if (!isNaN(syncedLat) && !isNaN(syncedLon)) {
+                currentLat = syncedLat;
+                currentLon = syncedLon;
+            }
+            const movedKm = getCoordsDistanceKm(prevLat, prevLon, currentLat, currentLon);
+            if (movedKm > 2 || prevCity !== currentCity || !lastWeatherData) {
+                lastWeatherData = null;
+                if (typeof updateLocationUI === 'function') {
+                    updateLocationUI(currentCity, currentState, currentDistrict, currentLat, currentLon, synced.accuracy || currentAccuracy, synced.locationSource);
+                }
+                if (typeof refreshAgriculturalTelemetry === 'function') {
+                    refreshAgriculturalTelemetry(true);
+                }
             }
             window.kvChatContext = window.getKvChatContext();
         });
@@ -7039,22 +7101,36 @@
             const scoped = typeof window.getScopedFarmerGpsLocation === 'function' ? window.getScopedFarmerGpsLocation() : {};
             let liveFarmer = {};
             try { liveFarmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
-            const activeCity = String(liveFarmer.city || scoped.city || (hasExplicitChatLocation ? currentCity : '') || '').trim();
-            const activeDistrict = String(liveFarmer.district || scoped.district || (hasExplicitChatLocation ? currentDistrict : '') || '').trim();
-            const activeState = String(liveFarmer.state || scoped.state || (hasExplicitChatLocation ? currentState : '') || '').trim();
+            const hasLiveProfileLoc = Boolean(
+                (liveFarmer.city && String(liveFarmer.city).trim())
+                || (liveFarmer.district && String(liveFarmer.district).trim())
+                || (liveFarmer.state && String(liveFarmer.state).trim())
+            );
+            const activeCity = hasLiveProfileLoc
+                ? String(liveFarmer.city || '').trim()
+                : String(scoped.city || (hasExplicitChatLocation ? currentCity : '') || '').trim();
+            const activeDistrict = hasLiveProfileLoc
+                ? String(liveFarmer.district || '').trim()
+                : String(scoped.district || (hasExplicitChatLocation ? currentDistrict : '') || '').trim();
+            const activeState = hasLiveProfileLoc
+                ? String(liveFarmer.state || '').trim()
+                : String(scoped.state || (hasExplicitChatLocation ? currentState : '') || '').trim();
+            const validWx = (typeof lastWeatherData !== 'undefined' && lastWeatherData && (!lastWeatherData.coord || getCoordsDistanceKm(currentLat, currentLon, lastWeatherData.coord.lat, lastWeatherData.coord.lon) <= 25))
+                ? lastWeatherData
+                : null;
             if (!activeCity && !activeDistrict && !activeState) {
                 return {
                     city: '',
                     district: '',
                     state: '',
-                    weatherData: typeof lastWeatherData !== 'undefined' ? lastWeatherData : null
+                    weatherData: null
                 };
             }
             return {
                 city: activeCity,
                 district: activeDistrict,
                 state: activeState,
-                weatherData: typeof lastWeatherData !== 'undefined' ? lastWeatherData : null
+                weatherData: validWx
             };
         };
         window.kvChatContext = window.getKvChatContext();
@@ -7863,7 +7939,7 @@ async function openFarmerSettingsModal(e) {
     </div>
     
     <script src="assets/js/krishiVoice.js?v=20261214-voice2"></script>
-    <script src="assets/js/chatbotAssistant.js?v=20261214-chat2"></script>
+    <script src="assets/js/chatbotAssistant.js?v=20261229-chat3"></script>
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
     <script src="assets/js/nav-modern.js?v=20261202-nav-a2"></script>

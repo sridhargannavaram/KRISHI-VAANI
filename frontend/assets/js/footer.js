@@ -489,7 +489,7 @@
                 }
                 return;
             }
-            loadScriptOnce('chatbotAssistant.js', 'assets/js/chatbotAssistant.js?v=20261214-chat2');
+            loadScriptOnce('chatbotAssistant.js', 'assets/js/chatbotAssistant.js?v=20261229-chat3');
         };
 
         if (window.KrishiVoice) {

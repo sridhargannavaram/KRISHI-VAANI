@@ -227,6 +227,7 @@ async function run() {
         console.log('PASS 2: Groq failover, multi-turn crop preservation, and Crop Advisor source/degraded flags verified');
 
         // 5. Headless Chrome UI test: Live AI pill + Fallback banner + RELOAD persistence
+        scenario = 'or_daily_limit_gemini_ok';
         __resetLlmStateForTests();
         browser = await puppeteer.launch({
             executablePath: CHROME_PATH,
@@ -239,6 +240,9 @@ async function run() {
         page.on('request', (req) => {
             if (req.url().includes('/api/weather')) {
                 return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ main: { temp: 29, humidity: 60 }, weather: [{ main: 'Clear' }], wind: { speed: 2 } }) });
+            }
+            if (req.url().includes('/api/ai-advisory/seasonal')) {
+                return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, crops: [], source: 'non_ai_fallback' }) });
             }
             if (req.url().includes('/api/ai-advisory/youtube-recommendations')) {
                 return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ available: false, reason: 'not_configured', videos: [] }) });
@@ -260,6 +264,7 @@ async function run() {
         await sleep(200);
 
         // Turn 1: Live AI (Gemini failover)
+        __resetLlmStateForTests();
         scenario = 'or_daily_limit_gemini_ok';
         await page.type('#chatInput', `టమోటా తెగుళ్లు [${RUN_ID}_ui_ai]`);
         await page.click('#sendChat');

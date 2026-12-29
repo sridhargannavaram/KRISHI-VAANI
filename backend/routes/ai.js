@@ -169,7 +169,7 @@ function extractRequestedCommodityName(cleanMsg = '') {
     const stripped = raw
         .replace(/['’]s\b/gi, ' ')
         .replace(/[?!.,'’"]/g, ' ')
-        .replace(/\b(what|is|are|the|current|today|todays|latest|live|present|rate|rates|price|prices|cost|mandi|market|apmc|bhav|quintal|per|kg|for|of|in|at|near|me|my|district|state|india|please|tell|give|show|check|can|you|could|i|get|know|about)\b/gi, ' ')
+        .replace(/\b(what|is|are|the|current|today|todays|latest|live|present|rate|rates|price|prices|cost|mandi|market|apmc|bhav|quintal|per|kg|for|of|in|at|near|me|my|district|state|india|please|tell|give|show|check|can|you|could|i|get|know|about|now|also|then|again|only|its|this|that)\b/gi, ' ')
         .replace(/(ధర|ధరలు|మండి|మార్కెట్|ఎంత|ఈరోజు|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಮಂಡಿ|ಎಷ್ಟು|भाव|मंडी|बाजार|दर|क्या|आज|விலை|சந்தை|என்ன|വില|മണ്ഡി|എത്ര|बाजारभाव|भाव|आजचा)/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -1397,9 +1397,10 @@ const SPECIFIC_DOSE_RE = /\b\d+(?:[.,]\d+)?(?:\s*[-–to]+\s*\d+(?:[.,]\d+)?)?\s
 const KVK_MENTION_RE = /(kvk|agriculture\s*officer|extension\s*officer|వ్యవసాయ\s*అధికారి|కృషి\s*విజ్ఞాన|కేవీకే|ಕೃಷಿ\s*ಅಧಿಕಾರಿ|ಕೃಷಿ\s*ವಿಜ್ಞಾನ|कृषि\s*अधिकारी|कृषि\s*विज्ञान|வேளாண்\s*அதிகாரி|കൃഷി\s*ഓഫീസർ|कृषी\s*अधिकारी)/i;
 
 // Pre-Harvest Interval (PHI) / post-spray harvest, pluck, pick, consume safety detector
-const SPRAY_TREATMENT_RE = /(spray(?:ing|ed)?|pesticide|fungicide|insecticide|herbicide|chemical|treatment|medicine|పిచికారీ|మందు|పురుగుమందు|సింపడ|ಔಷಧ|ಕೀಟನಾಶಕ|छिड़क|दवा|कीटनाशक|स्प्रे|फवारणी|தெளி|மருந்து|பூச்சிக்கொல்லி|തളിച്ച|കീടനാശിനി)/i;
-const HARVEST_PLUCK_CONSUME_RE = /(harvest(?:ing)?|pluck(?:ing)?|pick(?:ing)?|collect(?:ing)?|consum(?:e|ing)|eat(?:ing)?|sell(?:ing)?|safe\s*to\s*eat|before\s*harvest|\bphi\b|waiting\s*period|pre[\s-]*harvest|కోయ|కోత|తిన|అమ్మ|కాయలు|కొయ్య|కొయ్|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|कटाई|काट|तोड़|खाने|बेचने|அறுவடை|பறி|சாப்பிட|விളവെടു|പറിക്ക|കഴിക്ക|काढणी|तोडणी|खाण)/i;
-const WAITING_PHI_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|collect|eat|consume|sell)|(?:wait(?:ing)?\s*(?:for\s*)?.{0,30}(?:harvest|pluck|pick|collect|eat|consume))|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,65}(?:harvest|pluck|pick|collect|eat|consume).{0,65}(?:spray|pesticide|chemical|treatment)|(?:spray|pesticide|chemical|treatment).{0,65}(?:harvest|pluck|pick|collect|eat|consume|tomorrow|waiting|before\s*harvest)|days?\s*after\s*(?:spray|pesticide|chemical)|days?\s*before\s*harvest|(?:పిచికారీ|మందు).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి)|కోతకు\s*ముందు|వేచి\s*ఉండే|(?:ಸಿಂಪಡ|ಔಷಧ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|ಕಾಯ)|ಕಾಯುವ\s*ಅವಧಿ|(?:दवा|कीटनाशक|छिड़क|स्प्रे).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार)|प्रतीक्षा\s*अवधि|कटाई\s*से\s*पहले|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|சாப்பிட|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|കഴിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്)|(?:फवारणी|कीटकनाशक).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा))/i;
+const SPRAY_TREATMENT_RE = /(spray(?:ing|ed)?|pesticide|fungicide|insecticide|herbicide|bactericide|chemical|treatment|medicine|neem|azadirachtin|botanical|bio[\s-]*pesticide|biological|treated|పిచికారీ|మందు|పురుగుమందు|వేప|సింపడ|ಔಷಧ|ಕೀಟನಾಶಕ|ಬೇವಿನ|छिड़क|दवा|कीटनाशक|नीम|स्प्रे|फवारणी|निंबोळी|தெளி|மருந்து|பூச்சிக்கொல்லி|വേപ്പെണ്ണ|തളിച്ച|കീടനാശിനി)/i;
+const HARVEST_PLUCK_CONSUME_RE = /(harvest(?:ing)?|pluck(?:ing)?|pick(?:ing)?|collect(?:ing)?|consum(?:e|ing)|eat(?:ing)?|sell(?:ing)?|safe\s*to\s*(?:eat|harvest|pluck|consume)|before\s*harvest|\bphi\b|waiting\s*period|pre[\s-]*harvest|కోయ|కోత|తిన|అమ్మ|కాయలు|కొయ్య|కొయ్|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|कटाई|काट|तोड़|खाने|बेचने|அறுவடை|பறி|சாப்பிட|விളവെടു|പറിക്ക|കഴിക്ക|काढणी|तोडणी|खाण)/i;
+const WAITING_PHI_RE = /(waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b|safe\s*to\s*(?:harvest|pluck|pick|collect|eat|consume|sell)|(?:wait(?:ing)?\s*(?:for\s*)?.{0,30}(?:harvest|pluck|pick|collect|eat|consume))|(?:when|how\s*long|how\s*many\s*days|can\s*i|before).{0,65}(?:harvest|pluck|pick|collect|eat|consume).{0,65}(?:spray|pesticide|chemical|treatment|neem|botanical|biological)|(?:how\s*many\s*days|how\s*long).{0,45}wait.{0,35}(?:spray|spraying|pesticide|chemical|fungicide|insecticide|treatment|neem|application)|(?:spray|pesticide|chemical|treatment|neem|botanical|biological).{0,65}(?:harvest|pluck|pick|collect|eat|consume|tomorrow|waiting|before\s*harvest)|(?:precautions?|safety|care).{0,40}(?:after|post)\s*(?:apply(?:ing)?|spray(?:ing)?|using)\s*(?:this|that|the)?\s*(?:treatment|pesticide|chemical|spray|fungicide|insecticide|medicine|neem)|(?:precautions?|safety|care).{0,40}(?:after|post)\s*spraying\b|days?\s*after\s*(?:spray|pesticide|chemical|neem|application)|days?\s*before\s*harvest|(?:neem|botanical|bio[\s-]*pesticide|biological).{0,50}(?:zero\s*waiting|no\s*waiting|harvest\s*(?:immediately|same\s*day|today|tomorrow))|(?:పిచికారీ|మందు|చికిత్స).{0,45}(?:తర్వాత|ఎన్ని\s*రోజుల?|కోయ|తిన|వేచి|జాగ్రత్తలు)|కోతకు\s*ముందు|వేచి\s*ఉండే|(?:ಸಿಂಪಡ|ಔಷಧ|ಚಿಕಿತ್ಸೆ).{0,45}(?:ನಂತರ|ಬಳಿಕ|ಎಷ್ಟು\s*ದಿನ|ಕೊಯ್ಲು|ಕೀಳ|ತಿನ್ನ|ಕಾಯ|ಮುನ್ನೆಚ್ಚರಿಕೆ)|ಕಾಯುವ\s*ಅವಧಿ|(?:दवा|कीटनाशक|छिड़क|स्प्रे|उपचार).{0,45}(?:कटाई|काट|तोड़|खाने|कितने\s*दिन|प्रतीक्षा|इंतजार|सावधान)|प्रतीक्षा\s*अवधि|कटाई\s*से\s*पहले|(?:தெளி|மருந்து).{0,45}(?:அறுவடை|பறி|சாப்பிட|எத்தனை\s*நாள்|எத்தனை\s*நாட்கள்|காத்திரு|முன்னெச்சரிக்கை)|(?:തളിച്ച|കീടനാശിനി).{0,45}(?:വിളവെടു|പറിക്ക|കഴിക്ക|എത്ര\s*ദിവസം|കാത്തിരിപ്പ്|മുൻകരുതൽ)|(?:फवारणी|कीटकनाशक|औषध).{0,45}(?:काढणी|तोडणी|किती\s*दिवस|किती\s*दिवसांनी|प्रतीक्षा|काळजी))/i;
+const ZERO_PHI_CLAIM_RE = /(?:zero\s*(?:waiting\s*period|pre[\s-]*harvest|\bphi\b)|no\s*(?:waiting\s*period|pre[\s-]*harvest\s*interval|\bphi\b)\s*(?:needed|required|at\s*all)?|(?:neem|botanical|organic|bio[\s-]*pesticide|biological)\s*(?:products?|sprays?|oil)?\s*(?:has|have|need|require|with)\s*(?:zero|no)\s*waiting|harvest\s*(?:immediately|the\s*same\s*day|right\s*away)\s*(?:after|without)\s*(?:wait|spray|neem))/i;
 const NUM_WORD_OR_DIGIT = '(?:[0-9०-९౦-౯೦-೯௦-௯൦-൯]+(?:\\s*(?:[-–to/]+|ते|to|నుండి|ರಿಂದ)\\s*[0-9०-९౦-౯೦-೯௦-௯൦-൯]+)?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|a\\s+few|several|tomorrow|today|immediately|right\\s*away|next\\s*day|ఒక|రెండు|మూడు|ఏడు|పది|ಒಂದು|ಎರಡು|ಏಳು|ಹತ್ತು|एक|दो|तीन|पांच|सात|दस|पंद्रह|कल|आज|நாளை|ஏழு|பத்து|ഒരു|ഏഴ്|നാളെ|उद्या|आज|सात|दहा)';
 const PHI_UNIT = '(?:days?|hrs?|hours?|weeks?|fortnight|months?|రోజులు|రోజుల|వారం|రోజుల్లో|ದಿನ|ದಿನಗಳು|ವಾರ|दिन|दिनों|सप्ताह|हफ्ता|हफ्ते|நாள்|நாட்கள்|வாரம்|ദിവസം|ആഴ്ച|दिवस|दिवसांनी|आठवडा|आठवडे)';
 const PHI_CTX_WORD = '(?:wait|waiting|phi|harvest|pluck|pick|collect|eat|consume|sell|spray|residue|safe|interval|break|gap|avoid|minimum|at\\s*least|generally|usually|typically|before\\s*harvest|after\\s*spray|పిచికారీ|కోయ|కోత|వేచి|ఆగ|కాయ|ಕೊಯ್ಲು|ಕೀಳ|ಸಿಂಪಡ|कटाई|काट|तोड़|छिड़काव|प्रतीक्षा|इंतजार|रुकें|ठहरें|अறுவடை|பறி|காத்திரு|தெளி|വിളവെടു|കാത്തിരി|തളിച്ച|काढणी|तोडणी|थांबा|फवारणी)';
@@ -1411,26 +1412,56 @@ const PHI_DAY_GUESS_RE = new RegExp(
     'giu'
 );
 
-function isPostSprayHarvestQuestion(text = '') {
+const CONTEXTUAL_HARVEST_ASK_RE = /\b(?:can\s*i|is\s*it\s*safe\s*to|when\s*(?:can|should)\s*i|safe\s*to)\s*(?:harvest|pluck|pick|consume|eat|sell)\b|\bharvest\s*(?:tomorrow|today|now|early)\b|(?:రేపు|ఈరోజు)\s*(?:కోయ|తిన)|(?:ನಾಳೆ|ಇಂದು)\s*(?:ಕೊಯ್ಲು|ತಿನ್ನ)|(?:कल|आज)\s*(?:कटाई|तोड़|खाने)|(?:நாளை)\s*(?:அறுவடை|சாப்பிட)|(?:നാളെ)\s*(?:വിളവെടു|കഴിക്ക)|(?:उद्या)\s*(?:काढणी|खाण)/i;
+
+function isPostSprayHarvestQuestion(text = '', history = []) {
     if (!text || typeof text !== 'string') return false;
-    return WAITING_PHI_RE.test(text) || (SPRAY_TREATMENT_RE.test(text) && HARVEST_PLUCK_CONSUME_RE.test(text));
+    if (WAITING_PHI_RE.test(text) || (SPRAY_TREATMENT_RE.test(text) && HARVEST_PLUCK_CONSUME_RE.test(text))) {
+        return true;
+    }
+    if (CONTEXTUAL_HARVEST_ASK_RE.test(text) && Array.isArray(history) && history.length > 0) {
+        const recentTurns = history.slice(-6);
+        return recentTurns.some(h => h && typeof h.content === 'string' && SPRAY_TREATMENT_RE.test(h.content));
+    }
+    return false;
 }
 
-function getSafeWaitingPeriodGuidance(lang, cropObj = null) {
-    const cropLabel = cropObj ? String((cropObj.names && cropObj.names[lang]) || cropObj.names?.en || cropObj.id || '').replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+const GENERAL_PESTICIDE_PPE_RE = /(?:(?:safety\s*gear|\bppe\b|protective\s*(?:gear|clothing|equipment|mask|gloves|goggles)|personal\s*protective)|(?:wear|use).{0,25}(?:while|during|when).{0,25}(?:spray(?:ing)?|pesticide|chemical)|(?:how\s*to|safely)\s*(?:handle|mix|spray)\s*(?:pesticides?|chemicals?)|(?:safety\s*precautions?).{0,35}(?:while|when|for|during)\s*(?:applying|spraying|handling)?\s*(?:pesticides?|chemicals?|sprays?))/i;
+
+function isGeneralPesticidePpeQuestion(text = '') {
+    if (!text || typeof text !== 'string') return false;
+    return GENERAL_PESTICIDE_PPE_RE.test(text);
+}
+
+function getGeneralPesticidePpeGuidance(lang) {
     const msgs = {
-        te: `కృషి AI పిచికారీ భద్రతా సూచన${cropLabel ? ` (${cropLabel})` : ''}:\n• ప్రతి పురుగుమందు లేదా ఫంగిసైడ్‌కు కోతకు ముందు వేచి ఉండే సమయం (PHI — Pre-Harvest Interval) వేర్వేరుగా ఉంటుంది; ఉత్పత్తి పేరు తెలియకుండా ఒక స్థిరమైన రోజుల సంఖ్య చెప్పడం సురక్షితం కాదు.\n• ఖచ్చితమైన సురక్షిత కోత సమయం కోసం దయచేసి తెలపండి: (1) వాడిన పురుగుమందు/ఉత్పత్తి పేరు, (2) పంట పేరు, (3) పిచికారీ చేసిన తేదీ.\n• దయచేసి డబ్బాపై ఉన్న CIBRC నమోదిత లేబుల్‌లో PHI చూసుకోండి మరియు స్థానిక వ్యవసాయ అధికారి లేదా KVK తో నిర్ధారించుకున్న తర్వాతే కోత కోయండి.`,
-        kn: `ಕೃಷಿ AI ಸುರಕ್ಷಿತ ಕೊಯ್ಲು (PHI) ಮಾರ್ಗದರ್ಶಿ${cropLabel ? ` (${cropLabel})` : ''}:\n• ಪ್ರತಿ ಕೀಟನಾಶಕಕ್ಕೆ ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಕಾಯುವ ಅವಧಿ (PHI — Pre-Harvest Interval) ಬೇರೆ ಬೇರೆಯಾಗಿರುತ್ತದೆ; ಎಲ್ಲಾ ಔಷಧಗಳಿಗೆ ಒಂದೇ ಸಾಮಾನ್ಯ ದಿನಗಳ ಸಂಖ್ಯೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ.\n• ನಿಖರ ಸಲಹೆಗಾಗಿ ದಯವಿಟ್ಟು ತಿಳಿಸಿ: (1) ಬಳಸಿದ ಕೀಟನಾಶಕ/ಉತ್ಪನ್ನದ ಹೆಸರು, (2) ಬೆಳೆಯ ಹೆಸರು, (3) ಸಿಂಪಡಣೆ ಮಾಡಿದ ದಿನಾಂಕ.\n• ದಯವಿಟ್ಟು ಪ್ಯಾಕ್ ಮೇಲಿನ CIBRC ನೋಂದಾಯಿತ ಲೇಬಲ್‌ನಲ್ಲಿ PHI ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.`,
-        hi: `कृषि AI सुरक्षा सलाह (PHI — Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• हर कीटनाशक और फफूंदनाशी की कटाई से पहले की प्रतीक्षा अवधि (PHI) अलग-अलग होती है; उत्पाद के बिना एक तय दिन बताना सुरक्षित नहीं है।\n• सही जानकारी के लिए कृपया बताएं: (1) उपयोग की गई दवा/कीटनाशक का नाम, (2) फसल का नाम, (3) छिड़काव की तारीख।\n• कृपया पैकेट/बोतल पर लगे CIBRC पंजीकृत लेबल से सटीक PHI जांचें और कटाई से पहले अपने नजदीकी कृषि अधिकारी या KVK से अवश्य पुष्टि करें।`,
-        ta: `கிருஷி AI அறுவடை பாதுகாப்பு வழிகாட்டி (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ஒவ்வொரு பூச்சிக்கொல்லிக்கும் அறுவடைக்கு முன் காத்திருக்கும் காலம் (PHI) வேறுபடும்; பொதுவான நாட்கள் அனைத்திற்கும் பொருந்தாது.\n• சரியான ஆலோசனைக்கு தயவுசெய்து தெரிவிக்கவும்: (1) பயன்படுத்திய மருந்தின் பெயர், (2) பயிர் பெயர், (3) தெளித்த தேதி.\n• மருந்து பாட்டிலில் உள்ள CIBRC அங்கீகரிக்கப்பட்ட லேபிலில் PHI விவரத்தைச் சரிபார்த்து, உள்ளூர் வேளாண் அதிகாரி அல்லது KVK-வில் உறுதிப்படுத்தவும்.`,
-        ml: `കൃഷി AI വിളവെടുപ്പ് സുരക്ഷാ നിർദ്ദേശം (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ഓരോ കീടനാശിനിക്കും വിളവെടുപ്പിന് മുമ്പുള്ള കാത്തിരിപ്പ് കാലാവധി (PHI) വ്യത്യസ്തമാണ്; എല്ലാ മരുന്നുകൾക്കും പൊതുവായ ഒരു ദിവസം ബാധകമല്ല.\n• കൃത്യമായ മാർഗ്ഗനിർദ്ദേശത്തിനായി അറിയിക്കുക: (1) ഉപയോഗിച്ച കീടനാശിനിയുടെ പേര്, (2) വിളയുടെ പേര്, (3) തളിച്ച തീയതി.\n• പാക്കറ്റിലെ CIBRC അംഗീകൃത ലേബലിലെ PHI പരിശോധിച്ച് കൃഷി ഓഫീസറുമായോ KVK യുമായോ ഉറപ്പുവരുത്തിയ ശേഷം വിളവെടുക്കുക.`,
-        mr: `कृषी AI सुरक्षित काढणी मार्गदर्शन (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• प्रत्येक कीटकनाशकासाठी काढणीपूर्व प्रतीक्षा कालावधी (PHI) वेगळा असतो; सर्व औषधांसाठी एकच निश्चित दिवस लागू होत नाही.\n• अचूक सल्ल्यासाठी कृपया सांगा: (1) वापरलेल्या कीटकनाशकाचे नाव, (2) पिकाचे नाव, (3) फवारणीची तारीख.\n• कृपया डब्यावरील CIBRC नोंदणीकृत लेबलवर PHI तपासा आणि काढणीपूर्वी जवळच्या कृषी अधिकारी किंवा KVK कडून खात्री करा.`,
-        en: `Krishi AI Harvest Safety Guidance (Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• Safe waiting periods (Pre-Harvest Interval / PHI) vary widely by chemical active ingredient, formulation, and crop, so a universal fixed waiting period cannot be safely assumed.\n• To help verify safe harvest timing, please provide: (1) exact pesticide/product & formulation name, (2) crop name, and (3) application date.\n• Always check the CIBRC-registered product label on the container for the official PHI and confirm with your local Agriculture Officer or KVK before harvesting, plucking, consuming, or selling.`
+        te: `కృషి AI పురుగుమందుల పిచికారీ భద్రతా సూచనలు (PPE & సురక్షిత పద్ధతులు):\n• రక్షణ దుస్తులు (PPE): రసాయన మందులు కలిపేటప్పుడు మరియు పిచికారీ చేసేటప్పుడు పూర్తి చేతుల చొక్కా, పొడవాటి ప్యాంటు, రసాయన నిరోధక చేతి తొడుగులు (Gloves), ముఖానికి మాస్క్/రెస్పిరేటర్, కళ్ళద్దాలను మరియు బూట్లను తప్పనిసరిగా ధరించండి.\n• పిచికారీ జాగ్రత్తలు: గాలి వీచే దిశలోనే (గాలికి ఎదురుగా కాకుండా) పిచికారీ చేయండి; బలమైన గాలులు లేదా మధ్యాహ్నపు ఎండలో స్ప్రే చేయవద్దు. పిచికారీ సమయంలో తినడం, తాగడం లేదా ముఖాన్ని తాకడం చేయకండి.\n• తర్వాత శుభ్రత & లేబుల్: పని పూర్తయిన వెంటనే సబ్బుతో చేతులు, ముఖం కడుక్కోండి; స్ప్రేయర్‌ను నీటి వనరులకు దూరంగా శుభ్రం చేయండి. ఖచ్చితమైన మోతాదు మరియు కోతకు ముందు వేచి ఉండే సమయం (PHI) కోసం CIBRC లేబుల్‌ను చదవండి లేదా స్థానిక వ్యవసాయ అధికారి / KVK ను సంప్రదించండి.`,
+        kn: `ಕೃಷಿ AI ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಸುರಕ್ಷತಾ ಮಾರ್ಗದರ್ಶಿ (PPE):\n• ರಕ್ಷಣಾತ್ಮಕ ಉಡುಪು (PPE): ಔಷಧ ಮಿಶ್ರಣ ಮಾಡುವಾಗ ಮತ್ತು ಸಿಂಪಡಿಸುವಾಗ ಪೂರ್ಣ ತೋಳಿನ ಬಟ್ಟೆ, ರಾಸಾಯನಿಕ ನಿರೋಧಕ ಕೈಗವಸುಗಳು (Gloves), ಮಾಸ್ಕ್/ರೆಸ್ಪಿರೇಟರ್, ಕನ್ನಡಕ ಮತ್ತು ಬೂಟುಗಳನ್ನು ಕಡ್ಡಾಯವಾಗಿ ಧರಿಸಿ.\n• ಸಿಂಪಡಣೆ ಕ್ರಮಗಳು: ಗಾಳಿ ಬೀಸುವ ದಿಕ್ಕಿನಲ್ಲೇ ಸಿಂಪಡಿಸಿ; ಜೋರು ಗಾಳಿ ಅಥವಾ ತೀವ್ರ ಬಿಸಿಲಿನಲ್ಲಿ ಸಿಂಪಡಣೆ ಮಾಡಬೇಡಿ. ಸಿಂಪಡಿಸುವಾಗ ಏನನ್ನೂ ತಿನ್ನಬೇಡಿ ಅಥವಾ ಕಣ್ಣು-ಮುಖ ಮುಟ್ಟಬೇಡಿ.\n• ಸ್ವಚ್ಛತೆ ಮತ್ತು ಲೇಬಲ್: ಸಿಂಪಡಣೆಯ ನಂತರ ಸೋಪಿನಿಂದ ಕೈ-ಮುಖ ತೊಳೆಯಿರಿ; ಟ್ಯಾಂಕ್‌ನ್ನು ನೀರಿನ ಮೂಲಗಳಿಂದ ದೂರ ಸ್ವಚ್ಛಗೊಳಿಸಿ. ನಿಖರ ಪ್ರಮಾಣ ಮತ್ತು PHI ಗಾಗಿ CIBRC ಲೇಬಲ್ ನೋಡಿ ಅಥವಾ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ / KVK ಸಂಪರ್ಕಿಸಿ.`,
+        hi: `कृषि AI कीटनाशक छिड़काव सुरक्षा सलाह (PPE एवं सुरक्षित उपयोग):\n• सुरक्षा उपकरण (PPE): दवा मिलाते और छिड़काव करते समय पूरी बांह के कपड़े, रासायनिक प्रतिरोधी दस्ताने (Gloves), मास्क/रेस्पिरेटर, सुरक्षा चश्मा और जूते/बूट अवश्य पहनें।\n• छिड़काव सावधानियां: हमेशा हवा की दिशा में (हवा के विपरीत नहीं) और सुबह या शाम के शांत मौसम में छिड़काव करें। काम के दौरान कुछ न खाएं-पिएं और चेहरे को न छुएं।\n• सफाई व लेबल नियम: छिड़काव के बाद साबुन से हाथ-मुंह अच्छी तरह धोएं और स्प्रेयर को जल स्रोतों से दूर साफ करें। सही मात्रा और प्रतीक्षा अवधि (PHI) के लिए CIBRC लेबल पढ़ें व स्थानीय कृषि अधिकारी / KVK से पुष्टि करें।`,
+        ta: `கிருஷி AI பூச்சிக்கொல்லி தெளிப்பு பாதுகாப்பு வழிகாட்டி (PPE):\n• பாதுகாப்பு உபகரணங்கள்: மருந்து கலக்கும் போதும் தெளிக்கும் போதும் முழுக்கை சட்டை, கையுறைகள் (Gloves), முகக்கவசம், கண்ணாடி மற்றும் பூட்ஸ் அணியவும்.\n• தெளிப்பு முறை: காற்றின் திசையில் மட்டும் தெளிக்கவும்; பலத்த காற்றில் தவிர்க்கவும்.\n• சுத்தம் & லேபிள்: தெளித்த பின் சோப்பு போட்டு கை, முகம் கழுவவும்; அளவு மற்றும் PHI விவரங்களுக்கு CIBRC லேபில் மற்றும் உள்ளூர் வேளாண் அதிகாரி / KVK-ஐ அணுகவும்.`,
+        ml: `കൃഷി AI കീടനാശിനി തളിക്കൽ സുരക്ഷാ നിർദ്ദേശങ്ങൾ (PPE):\n• സുരക്ഷാ കവചം: മരുന്ന് കലർത്തുമ്പോഴും തളിക്കുമ്പോഴും കൈയുറകൾ, മാസ്ക്, കണ്ണട, മുഴുവൻ കയ്യുള്ള വസ്ത്രം, ബൂട്ട് എന്നിവ ധരിക്കുക.\n• തളിക്കേണ്ട രീതി: കാറ്റിന്റെ ദിശയ്ക്കനുസരിച്ച് മാത്രം തളിക്കുക; ശക്തമായ കാറ്റിൽ ഒഴിവാക്കുക.\n• ശുചിത്വവും ലേബലും: തളിച്ച ശേഷം കൈമുഖം സോപ്പ് ഉപയോഗിച്ച് കഴുകുക; കൃത്യമായ അളവിനും PHI യ്ക്കും CIBRC ലേബൽ പരിശോധിച്ച് KVK / കൃഷി ഓഫീസറോട് സ്ഥിരീകരിക്കുക.`,
+        mr: `कृषी AI कीटकनाशक फवारणी सुरक्षा मार्गदर्शन (PPE):\n• सुरक्षा साधने (PPE): औषध मिसळताना व फवारणी करताना पूर्ण बाह्यांचे कपडे, हातमोजे (Gloves), मास्क, संरक्षक चष्मा आणि बूट नक्की वापरा.\n• फवारणी काळजी: नेहमी वाऱ्याच्या दिशेने आणि शांत हवामानात फवारणी करा; वेगाचा वारा असल्यास फवारणी टाळा.\n• स्वच्छता व लेबल: फवारणीनंतर साबणाने हात-तोंड स्वच्छ धुवा; अचूक प्रमाण व PHI साठी CIBRC लेबल तपासा आणि जवळच्या कृषी अधिकारी / KVK चा सल्ला घ्या.`,
+        en: `Krishi AI Pesticide Safety & PPE Guidance:\n• Personal Protective Equipment (PPE): Always wear long-sleeved clothing, long trousers, chemical-resistant gloves, a respirator/mask, protective eyewear (goggles), and closed boots while mixing or spraying.\n• Safe Application Practice: Spray in calm wind (moving with the wind, never into wind drift), avoid midday heat, keep children and livestock out of the field, and never eat, drink, or touch your face before washing.\n• Clean-up & Label Authority: Wash hands and exposed skin thoroughly with soap and clean water after spraying, clean equipment away from drinking water sources, and always verify exact dosage, re-entry period, and Pre-Harvest Interval (PHI) on the CIBRC-registered product label with your local KVK or Agriculture Officer.`
     };
     return msgs[lang] || msgs.en;
 }
 
-function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '', cropObj = null) {
+function getSafeWaitingPeriodGuidance(lang, cropObj = null, includePostSprayCare = false) {
+    const cropLabel = cropObj ? String((cropObj.names && cropObj.names[lang]) || cropObj.names?.en || cropObj.id || '').replace(/\s*\([^)]+\)\s*$/, '').trim() : '';
+    const extraEn = includePostSprayCare ? '\n• Keep workers, children, and livestock away during the re-entry interval, wash contaminated clothing separately, and clean the sprayer away from water sources.' : '';
+    const msgs = {
+        te: `కృషి AI పిచికారీ భద్రతా సూచన${cropLabel ? ` (${cropLabel})` : ''}:\n• ప్రతి పురుగుమందు, ఫంగిసైడ్ లేదా వేప/బయోలాజికల్ ఉత్పత్తికి కోతకు ముందు వేచి ఉండే సమయం (PHI — Pre-Harvest Interval) వేర్వేరుగా ఉంటుంది; ఉత్పత్తి పేరు తెలియకుండా స్థిరమైన రోజుల సంఖ్య చెప్పడం లేదా వేచి ఉండే సమయం లేదని అనుకోవడం సురక్షితం కాదు.\n• ఖచ్చితమైన సురక్షిత కోత సమయం కోసం దయచేసి తెలపండి: (1) పంట పేరు, (2) వాడిన పురుగుమందు/ఉత్పత్తి & ఫార్ములేషన్ పేరు, (3) పిచికారీ చేసిన తేదీ.\n• దయచేసి డబ్బాపై ఉన్న CIBRC నమోదిత లేబుల్‌లో అధికారిక PHI చూసుకోండి మరియు స్థానిక వ్యవసాయ అధికారి లేదా KVK తో నిర్ధారించుకున్న తర్వాతే కోత కోయండి లేదా వినియోగించండి.`,
+        kn: `ಕೃಷಿ AI ಸುರಕ್ಷಿತ ಕೊಯ್ಲು (PHI) ಮಾರ್ಗದರ್ಶಿ${cropLabel ? ` (${cropLabel})` : ''}:\n• ಪ್ರತಿ ಕೀಟನಾಶಕ, ಶಿಲೀಂಧ್ರನಾಶಕ ಅಥವಾ ಬೇವಿನ/ಜೈವಿಕ ಉತ್ಪನ್ನಕ್ಕೂ ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಕಾಯುವ ಅವಧಿ (PHI — Pre-Harvest Interval) ಬೇರೆ ಬೇರೆಯಾಗಿರುತ್ತದೆ; ಒಂದೇ ದಿನಗಳ ಸಂಖ್ಯೆಯನ್ನು ಊಹಿಸುವುದು ಅಥವಾ ಕಾಯುವ ಅವಧಿ ಶೂನ್ಯ ಎಂದು ಭಾವಿಸುವುದು ಸುರಕ್ಷಿತವಲ್ಲ.\n• ನಿಖರ ಸಲಹೆಗಾಗಿ ದಯವಿಟ್ಟು ತಿಳಿಸಿ: (1) ಬೆಳೆಯ ಹೆಸರು, (2) ಬಳಸಿದ ಕೀಟನಾಶಕ/ಉತ್ಪನ್ನದ ಹೆಸರು, (3) ಸಿಂಪಡಣೆ ಮಾಡಿದ ದಿನಾಂಕ.\n• ದಯವಿಟ್ಟು ಪ್ಯಾಕ್ ಮೇಲಿನ CIBRC ನೋಂದಾಯಿತ ಲೇಬಲ್‌ನಲ್ಲಿ ಅಧಿಕೃತ PHI ಪರಿಶೀಲಿಸಿ ಮತ್ತು ಕೊಯ್ಲಿಗೆ ಮುನ್ನ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿ ಅಥವಾ KVK ಯೊಂದಿಗೆ ಖಚಿತಪಡಿಸಿಕೊಳ್ಳಿ.`,
+        hi: `कृषि AI सुरक्षा सलाह (PHI — Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• हर कीटनाशक, फफूंदनाशी और नीम/जैविक उत्पाद की कटाई से पहले की प्रतीक्षा अवधि (PHI) अलग-अलग होती है; बिना उत्पाद जाने कोई तय दिन बताना या शून्य प्रतीक्षा अवधि मान लेना सुरक्षित नहीं है।\n• सही जानकारी के लिए कृपया बताएं: (1) फसल का नाम, (2) उपयोग की गई दवा/कीटनाशक व फॉर्मूलेशन का नाम, (3) छिड़काव की तारीख।\n• कृपया पैकेट/बोतल पर लगे CIBRC पंजीकृत लेबल से आधिकारिक PHI जांचें और कटाई या उपयोग से पहले अपने नजदीकी कृषि अधिकारी या KVK से अवश्य पुष्टि करें।`,
+        ta: `கிருஷி AI அறுவடை பாதுகாப்பு வழிகாட்டி (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ஒவ்வொரு பூச்சிக்கொல்லிக்கும் வேம்பு/உயிரியல் தயாரிப்புக்கும் அறுவடைக்கு முன் காத்திருக்கும் காலம் (PHI) வேறுபடும்; பொதுவான நாட்கள் அல்லது பூஜ்ஜிய காத்திருப்பு காலம் எனக் கருதுவது பாதுகாப்பற்றது.\n• சரியான ஆலோசனைக்கு தயவுசெய்து தெரிவிக்கவும்: (1) பயிர் பெயர், (2) பயன்படுத்திய மருந்து பெயர், (3) தெளித்த தேதி.\n• மருந்து பாட்டிலில் உள்ள CIBRC அங்கீகரிக்கப்பட்ட லேபிலில் உள்ள PHI விவரத்தைச் சரிபார்த்து, உள்ளூர் வேளாண் அதிகாரி அல்லது KVK-வில் உறுதிப்படுத்தவும்.`,
+        ml: `കൃഷി AI വിളവെടുപ്പ് സുരക്ഷാ നിർദ്ദേശം (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• ഓരോ കീടനാശിനിക്കും വേപ്പെണ്ണ/ജൈവ ഉൽപ്പന്നങ്ങൾക്കും വിളവെടുപ്പിന് മുമ്പുള്ള കാത്തിരിപ്പ് കാലാവധി (PHI) വ്യത്യസ്തമാണ്; ഒരേ ദിവസം കണക്കാക്കുകയോ കാത്തിരിപ്പ് കാലാവധി പൂജ്യമാണെന്ന് കരുതുകയോ ചെയ്യരുത്.\n• കൃത്യമായ മാർഗ്ഗനിർദ്ദേശത്തിനായി അറിയിക്കുക: (1) വിളയുടെ പേര്, (2) ഉപയോഗിച്ച കീടനാശിനിയുടെ പേര്, (3) തളിച്ച തീയതി.\n• പാക്കറ്റിലെ CIBRC അംഗീകൃത ലേബലിലെ PHI പരിശോധിച്ച് കൃഷി ഓഫീസറുമായോ KVK യുമായോ ഉറപ്പുവരുത്തിയ ശേഷം വിളവെടുക്കുക.`,
+        mr: `कृषी AI सुरक्षित काढणी मार्गदर्शन (PHI)${cropLabel ? ` (${cropLabel})` : ''}:\n• प्रत्येक कीटकनाशकासाठी तसेच निंबोळी/जैविक उत्पादनांसाठी काढणीपूर्व प्रतीक्षा कालावधी (PHI) वेगळा असतो; कोणताही निश्चित दिवस गृहीत धरणे किंवा प्रतीक्षा कालावधी शून्य मानणे सुरक्षित नाही.\n• अचूक सल्ल्यासाठी कृपया सांगा: (1) पिकाचे नाव, (2) वापरलेल्या कीटकनाशकाचे नाव, (3) फवारणीची तारीख.\n• कृपया डब्यावरील CIBRC नोंदणीकृत लेबलवर अधिकृत PHI तपासा आणि काढणीपूर्वी जवळच्या कृषी अधिकारी किंवा KVK कडून खात्री करा.`,
+        en: `Krishi AI Harvest & Post-Application Safety Guidance (Pre-Harvest Interval)${cropLabel ? ` (${cropLabel})` : ''}:\n• Safe waiting periods (Pre-Harvest Interval / PHI) vary widely by chemical active ingredient, formulation, and crop—and neem or biological products do not automatically carry a zero waiting period. Never harvest, pluck, sell, or consume treated produce before verifying the exact PHI.\n• To help check safe timing, please provide: (1) crop name, (2) exact pesticide/product & formulation name, and (3) application date.\n• Always treat the CIBRC-registered product label on the container as the official PHI authority and confirm with your local Agriculture Officer or KVK before harvesting or consuming.${extraEn}`
+    };
+    return msgs[lang] || msgs.en;
+}
+
+function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '', cropObj = null, history = []) {
     if (!adviceText || typeof adviceText !== 'string') return adviceText;
     let safeText = adviceText;
 
@@ -1438,10 +1469,12 @@ function applyChemicalSafetyGuard(adviceText, lang, userQuestion = '', cropObj =
         // Ignore pure crop maturity/irrigation sentences unless harvest-after-spray or unsafe PHI context is present
         const hitsPhiPattern = PHI_DAY_GUESS_RE.test(safeText);
         PHI_DAY_GUESS_RE.lastIndex = 0;
-        return hitsPhiPattern;
+        const hitsZeroClaim = ZERO_PHI_CLAIM_RE.test(safeText);
+        ZERO_PHI_CLAIM_RE.lastIndex = 0;
+        return hitsPhiPattern || hitsZeroClaim;
     })();
 
-    const isHarvestSprayQuestion = isPostSprayHarvestQuestion(userQuestion) || /^\s*wait\s+(?:seven|one|two|three|five|ten|\d+)\s+(?:days?|weeks?)/i.test(userQuestion);
+    const isHarvestSprayQuestion = isPostSprayHarvestQuestion(userQuestion, history) || /^\s*wait\s+(?:seven|one|two|three|five|ten|\d+)\s+(?:days?|weeks?)/i.test(userQuestion);
     const outputDiscussesPostSprayHarvest = (SPRAY_TREATMENT_RE.test(safeText) || /\bwait(?:ing)?\b/i.test(safeText)) && HARVEST_PLUCK_CONSUME_RE.test(safeText);
 
     // Prevent unsupported PHI claims from reaching the farmer even if user phrasing missed WAITING_PHI_RE
@@ -1653,34 +1686,106 @@ function extractLocationHintsFromMessage(cleanMsg = '') {
     return { stateHint, districtHint };
 }
 
+const NON_CATALOG_CROP_MAP = {
+    dragonfruit: { id: 'dragonfruit', terms: ['dragonfruit', 'dragon fruit', 'pitaya', 'డ్రాగన్ ఫ్రూట్', 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್', 'ड्रैगन फ्रूट', 'ड्रॅगन फ्रूट'], names: { en: 'Dragon Fruit', te: 'డ్రాగన్ ఫ్రూట్', kn: 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್', hi: 'ड्रैगन फ्रूट', ta: 'டிராகன் பழம்', ml: 'ഡ്രാഗൺ ഫ്രൂട്ട്', mr: 'ड्रॅगन फ्रूट' } },
+    avocado: { id: 'avocado', terms: ['avocado', 'avocados'], names: { en: 'Avocado' } },
+    strawberry: { id: 'strawberry', terms: ['strawberry', 'strawberries', 'స్ట్రాబెర్రీ', 'ಸ್ಟ್ರಾಬೆರಿ', 'स्ट्रॉबेरी'], names: { en: 'Strawberry' } },
+    kiwi: { id: 'kiwi', terms: ['kiwi', 'kiwifruit', 'kiwi fruit', 'కివీ', 'ಕಿವಿ', 'कीवी'], names: { en: 'Kiwi Fruit' } },
+    guava: { id: 'guava', terms: ['guava', 'guavas', 'జామ', 'ಸೀಬೆ', 'अमरूद', 'पेरू'], names: { en: 'Guava' } },
+    papaya: { id: 'papaya', terms: ['papaya', 'papayas', 'బొప్పాయి', 'ಪಪ್ಪಾಯಿ', 'पपीता', 'पपई'], names: { en: 'Papaya' } },
+    watermelon: { id: 'watermelon', terms: ['watermelon', 'watermelons', 'పుచ్చకాయ', 'ಕಲ್ಲಂಗಡಿ', 'तरबूज', 'कलिंगड'], names: { en: 'Watermelon' } },
+    muskmelon: { id: 'muskmelon', terms: ['muskmelon', 'cantaloupe', 'కర్బూజా', 'ಕರಬೂಜ', 'खरबूजा'], names: { en: 'Muskmelon' } },
+    pomegranate: { id: 'pomegranate', terms: ['pomegranate', 'pomegranates', 'దానిమ్మ', 'ದಾಳಿಂಬೆ', 'अनार', 'डाळिंब'], names: { en: 'Pomegranate' } },
+    garlic: { id: 'garlic', terms: ['garlic', 'వెల్లుల్లి', 'ಬೆಳ್ಳುಳ್ಳಿ', 'लहसुन', 'लसूण', 'பூண்டு', 'വെളുത്തുള്ളി'], names: { en: 'Garlic' } },
+    grapes: { id: 'grapes', terms: ['grape', 'grapes', 'ద్రాక్ష', 'ದ್ರಾಕ್ಷಿ', 'अंगूर', 'द्राक्षे', 'திராட்சை', 'മുന്തിരി'], names: { en: 'Grapes' } },
+    cabbage: { id: 'cabbage', terms: ['cabbage', 'cabbages', 'క్యాబేజీ', 'ಎಲೆಕೋಸು', 'पत्तागोभी', 'कोबी', 'முட்டைக்கோஸ்', 'കാബേജ്'], names: { en: 'Cabbage' } },
+    cauliflower: { id: 'cauliflower', terms: ['cauliflower', 'కాలీఫ్లవర్', 'ಹೂಕೋಸು', 'फूलगोभी', 'फ्लॉवर'], names: { en: 'Cauliflower' } },
+    carrot: { id: 'carrot', terms: ['carrot', 'carrots', 'క్యారెట్', 'ಕ್ಯಾರೆಟ್', 'गाजर', 'கேரட்', 'കാരറ്റ്'], names: { en: 'Carrot' } },
+    ginger: { id: 'ginger', terms: ['ginger', 'అల్లం', 'ಶುಂಠಿ', 'अदरक', 'आले', 'இஞ்சி', 'ഇഞ്ചി'], names: { en: 'Ginger' } },
+    apple: { id: 'apple', terms: ['apple', 'apples', 'ఆపిల్', 'ಸೇಬು', 'सेब', 'सफरचंद', 'ஆப்பிள்', 'ആപ്പിൾ'], names: { en: 'Apple' } },
+    coriander: { id: 'coriander', terms: ['coriander', 'కొత్తిమీర', 'ಕೊತ್ತಂಬರಿ', 'धनिया', 'कोथिंबीर', 'கொத்தமல்லி'], names: { en: 'Coriander' } },
+    lemon: { id: 'lemon', terms: ['lemon', 'lemons', 'lime', 'నిమ్మ', 'ನಿಂಬೆ', 'नींबू', 'लिंबू', 'எலுமிச்சை'], names: { en: 'Lemon' } },
+    mustard: { id: 'mustard', terms: ['mustard', 'ఆవాలు', 'ಸಾಸಿವೆ', 'सरसों', 'मोहरी', 'கடுகு', 'കടുക്'], names: { en: 'Mustard' } },
+    arecanut: { id: 'arecanut', terms: ['arecanut', 'areca nut', 'supari', 'అడక', 'ಅಡಿಕೆ', 'सुपारी'], names: { en: 'Arecanut' } },
+    coffee: { id: 'coffee', terms: ['coffee', 'కాఫీ', 'ಕಾಫಿ'], names: { en: 'Coffee' } },
+    pepper: { id: 'pepper', terms: ['black pepper', 'pepper', 'మిరియాలు', 'ಕಾಳುಮೆಣಸು', 'काली मिर्च'], names: { en: 'Pepper' } },
+    cardamom: { id: 'cardamom', terms: ['cardamom', 'యాలకులు', 'ಏಲಕ್ಕಿ', 'इलायची'], names: { en: 'Cardamom' } },
+    cashew: { id: 'cashew', terms: ['cashew', 'cashewnut', 'జీడిపప్పు', 'ಗೋಡಂಬಿ', 'काजू'], names: { en: 'Cashew' } },
+    jowar: { id: 'jowar', terms: ['jowar', 'sorghum', 'జొన్న', 'ಜೋಳ', 'ज्वार', 'ज्वारी'], names: { en: 'Jowar' } },
+    bajra: { id: 'bajra', terms: ['bajra', 'pearl millet', 'సజ్జ', 'ಸಜ್ಜೆ', 'बाजरा', 'बाजरी'], names: { en: 'Bajra' } },
+    barley: { id: 'barley', terms: ['barley', 'బార్లీ', 'जौ'], names: { en: 'Barley' } },
+    sunflower: { id: 'sunflower', terms: ['sunflower', 'పొద్దుతిరుగుడు', 'ಸೂರ್ಯಕಾಂತಿ', 'सूरजमुखी'], names: { en: 'Sunflower' } },
+    sesame: { id: 'sesame', terms: ['sesame', 'til', 'నువ్వులు', 'ಎಳ್ಳು', 'तिल'], names: { en: 'Sesame' } },
+    chickpea: { id: 'chickpea', terms: ['chickpea', 'chickpeas', 'bengal gram', 'chana', 'శనగ', 'ಕಡಲೆ', 'चना'], names: { en: 'Chickpea' } },
+    blueberry: { id: 'blueberry', terms: ['blueberry', 'blueberries'], names: { en: 'Blueberry' } }
+};
+
+function extractNonCatalogCropMention(text = '') {
+    if (!text || typeof text !== 'string') return null;
+    const lower = text.toLowerCase();
+    for (const entry of Object.values(NON_CATALOG_CROP_MAP)) {
+        for (const term of entry.terms) {
+            if (containsCropTerm(lower, term)) {
+                return { id: entry.id, names: entry.names, isNonCatalog: true };
+            }
+        }
+    }
+    return null;
+}
+
+const GENERAL_WEATHER_QUESTION_RE = /\b(?:weather|rain|rainfall|temperature|humidity|wind|forecast|monsoon|climate)\b|(?:వాతావరణం|వర్షం|హವಾಮಾನ|ಮಳೆ|मौसम|बारिश|हवामान|पाऊस|வானிலை|மழை|കാലാവസ്ഥ|മഴ)/i;
+function isGeneralWeatherQuestion(cleanMsg = '') {
+    if (!cleanMsg || typeof cleanMsg !== 'string') return false;
+    return GENERAL_WEATHER_QUESTION_RE.test(cleanMsg) && !detectCropInText(cleanMsg) && !extractNonCatalogCropMention(cleanMsg);
+}
+
 const STANDALONE_TOPIC_SWITCH_RE = /(pm[\s-]*kisan|scheme|subsidy|insurance|fasal\s*bima|soil\s*test|soil\s*health\s*card|vermicompost|compost|drip\s*irrigation|sprinkler|weather\s*forecast|rain\s*forecast|tractor|machinery|kisan\s*credit|kcc|harvest\s*storage|new\s*crop|which\s*crop\s*to\s*grow|what\s*crop\s*should\s*i\s*plant|joke|cricket|football|movie|capital\s*of|president|prime\s*minister|మట్టి\s*పరీక్ష|వాతావరణ\s*సమాచారం|పథకం|సబ్సిడీ|ಮಣ್ಣು\s*ಪರೀಕ್ಷೆ|ಹವಾಮಾನ\s*ಮುನ್ಸೂಚನೆ|ಯೋಜನೆ|मिट्टी\s*जांच|मौसम\s*पूर्वानुमान|योजना|सब्सिडी)/i;
-const FOLLOWUP_CONTEXT_CUE_RE = /\b(it|its|this|that|these|those|them|same|above|treatment|remedy|cure|control|prevent|manage|protect|precaution|precautions|safety|safe|spray|spraying|sprayed|apply|applying|application|pesticide|fungicide|insecticide|medicine|chemical|fertilizer|dosage|dose|schedule|how\s*to\s*(?:treat|control|manage|prevent)|how\s*do\s*i\s*treat|how\s*can\s*i\s*(?:control|treat|prevent|manage)|what\s*to\s*do|what\s*should\s*i\s*(?:spray|apply|do|use|take)|when\s*to\s*(?:spray|apply|harvest)|waiting\s*period|symptoms?|those\s*spots|these\s*leaves|cure\s*it|fix\s*it)\b|(దీనికి|దానికి|ఈ\s*తెగులుకు|ఏ\s*మందు|ఎలా\s*నివారించాలి|జాగ్రత్తలు|ಇದಕ್ಕೆ|ಈ\s*ರೋಗಕ್ಕೆ|ಯಾವ\s*ಔಷಧ|ಮುನ್ನೆಚ್ಚರಿಕೆ|ह्यावर|यावर|काळजी|इसके\s*लिए|कौन\s*सी\s*दवा|कैसे\s*रोकें|सावधानी|सावधानियां|இதற்கு|என்ன\s*மருந்து|முன்னெச்சரிக்கை|ഇതിന്|ഏത്\s*മരുന്ന്)/i;
+const FOLLOWUP_CONTEXT_CUE_RE = /\b(it|its|this|that|these|those|them|same|above|treatment|remedy|cure|control|prevent|manage|protect|precaution|precautions|safety|safe|spray|spraying|sprayed|apply|applying|application|pesticide|fungicide|insecticide|medicine|chemical|fertilizer|neem|neem\s*oil|botanical|dosage|dose|schedule|can\s*i\s*(?:use|apply|spray)|how\s*to\s*(?:treat|control|manage|prevent|grow|cultivate)|how\s*do\s*i\s*(?:treat|grow)|how\s*can\s*i\s*(?:control|treat|prevent|manage|grow)|what\s*to\s*do|what\s*should\s*i\s*(?:spray|apply|do|use|take)|when\s*to\s*(?:spray|apply|harvest)|waiting\s*period|symptoms?|those\s*spots|these\s*leaves|cure\s*it|fix\s*it)\b|(దీనికి|దానికి|ఈ\s*తెగులుకు|ఏ\s*మందు|ఎలా\s*నివారించాలి|జాగ్రత్తలు|ಇದಕ್ಕೆ|ಈ\s*ರೋಗಕ್ಕೆ|ಯಾವ\s*ಔಷಧ|ಮುನ್ನೆಚ್ಚರಿಕೆ|ह्यावर|यावर|काळजी|इसके\s*लिए|कौन\s*सी\s*दवा|कैसे\s*रोकें|सावधानी|सावधानियां|இதற்கு|என்ன\s*மருந்து|முன்னெச்சரிக்கை|ഇതിന്|ഏത്\s*മരുന്ന്)/i;
 
 function resolveChatCropWithHistory(cleanMsg, history, options = {}) {
     const directCrop = detectCropInText(cleanMsg);
     if (directCrop) return directCrop;
+
+    const nonCatalogDirect = extractNonCatalogCropMention(cleanMsg);
+    if (nonCatalogDirect) {
+        if (options.isPriceQuery) {
+            return null;
+        }
+        return nonCatalogDirect;
+    }
+
     if (options.isPriceQuery) {
         const explicitCandidate = extractRequestedCommodityName(cleanMsg);
         if (explicitCandidate) return null;
     }
-    if (STANDALONE_TOPIC_SWITCH_RE.test(cleanMsg) || CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+    if (STANDALONE_TOPIC_SWITCH_RE.test(cleanMsg) || CLEAR_NON_AGRI_RE.test(cleanMsg) || isGeneralWeatherQuestion(cleanMsg) || isGeneralPesticidePpeQuestion(cleanMsg)) {
         return null;
     }
     if (!Array.isArray(history) || history.length === 0) return null;
 
-    if (!FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg)) {
+    if (!FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg) && !CONTEXTUAL_HARVEST_ASK_RE.test(cleanMsg)) {
         return null;
     }
     for (let i = history.length - 1; i >= 0; i--) {
         const turn = history[i];
         if (turn && turn.role === 'user' && typeof turn.content === 'string') {
+            if (cleanMsg && turn.content.trim() === cleanMsg.trim() && i === history.length - 1) {
+                continue;
+            }
             const found = detectCropInText(turn.content);
             if (found) return found;
-            // Stop walking backwards at any intervening unrelated general topic, non-agri prompt, or another uncataloged commodity
-            if (STANDALONE_TOPIC_SWITCH_RE.test(turn.content) || CLEAR_NON_AGRI_RE.test(turn.content)) {
+
+            const nonCatalogHist = extractNonCatalogCropMention(turn.content);
+            if (nonCatalogHist) return nonCatalogHist;
+
+            // Stop walking backwards at any intervening unrelated general topic, weather/PPE turn, non-agri prompt, or uncataloged commodity
+            if (STANDALONE_TOPIC_SWITCH_RE.test(turn.content) || CLEAR_NON_AGRI_RE.test(turn.content) || isGeneralWeatherQuestion(turn.content) || isGeneralPesticidePpeQuestion(turn.content)) {
                 return null;
             }
             if (/(mandi|price|rate|bhav|market)/i.test(turn.content) && extractRequestedCommodityName(turn.content)) {
+                return null;
+            }
+            if (isPostSprayHarvestQuestion(turn.content, [])) {
                 return null;
             }
         }
@@ -1688,7 +1793,7 @@ function resolveChatCropWithHistory(cleanMsg, history, options = {}) {
     return null;
 }
 
-const CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE = /(leaf|leaves|curl|blight|borer|spots?|wilting|yellowing|aphid|thrips|whitefly|mite|precaution|precautions|which\s*(?:pesticide|fungicide|fertilizer|spray|medicine)|what\s*(?:pesticide|spray|fertilizer|medicine)|how\s*to\s*treat|mandi\s*price|market\s*rate|ఆకు|తెగులు|పురుగు|మందు|ఎరువు|ధర|ఎಲೆ|ರೋಗ|ಕೀಟ|ಔಷಧ|ಗೊಬ್ಬರ|ಬೆಲೆ|पत्ती|रोग|कीट|दवा|खाद|भाव|இலை|பூச்சி|மருந்து|വില|ഇല|കീടം|पान|कीड|फवारणी)/i;
+const CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE = /(leaf|leaves|curl|blight|borer|spots?|wilting|yellowing|aphid|thrips|whitefly|mite|which\s*(?:pesticide|fungicide|fertilizer|spray|medicine)|what\s*(?:pesticide|spray|fertilizer|medicine)|how\s*to\s*treat|mandi\s*price|market\s*rate|what\s*about\s*(?:it|this|that)|fertilizer\s*for\s*(?:it|this|that)|ఆకు|తెగులు|పురుగు|మందు|ఎరువు|ధర|ఎಲೆ|ರೋಗ|ಕೀಟ|ಔಷಧ|ಗೊಬ್ಬರ|ಬೆಲೆ|पत्ती|रोग|कीट|दवा|खाद|भाव|இலை|பூச்சி|மருந்து|വില|ഇല|കീടം|पान|कीड|फवारणी)/i;
 
 function getCropClarificationMessage(lang) {
     const msgs = {
@@ -1732,27 +1837,33 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
         const locCtx = resolveFarmerLocationContext(location, req.farmer);
         const locName = locCtx.locationLabel;
 
-        const validHistory = Array.isArray(history)
+        const rawHistory = Array.isArray(history)
             ? history
                 .filter(h => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim())
                 .slice(-6)
                 .map(h => ({ role: h.role, content: h.content.trim().slice(0, 400) }))
             : [];
+        // Guard against duplicate trailing user message matching cleanMsg
+        const validHistory = (rawHistory.length > 0 && rawHistory[rawHistory.length - 1].role === 'user' && rawHistory[rawHistory.length - 1].content === cleanMsg)
+            ? rawHistory.slice(0, -1)
+            : rawHistory;
         const hasHistory = validHistory.length > 0;
 
         if (GREETING_ONLY_RE.test(cleanMsg)) {
-            return res.json({ advice: getLocalizedChatGreeting(clientLang), source: 'greeting', language: clientLang, recommendVideos: false });
+            return res.json({ advice: getLocalizedChatGreeting(clientLang), source: 'greeting', language: clientLang, activeCrop: null, recommendVideos: false });
         }
 
         const isPriceQuery = /(mandi|prices?|rates?|cost|bhav|market|quintal|బెಲೆ|ಬೆಲೆ|ದರ|ದರಗಳು|ಧಾರಣೆ|भाव|दर|ధర|ధరలు|விலை|വില|बाजारभाव)/i.test(cleanMsg);
-        const isWaitingPeriodQuery = isPostSprayHarvestQuestion(cleanMsg);
+        const isWaitingPeriodQuery = isPostSprayHarvestQuestion(cleanMsg, validHistory);
+        const isGeneralPpeQuery = isGeneralPesticidePpeQuestion(cleanMsg);
 
         const directCrop = detectCropInText(cleanMsg);
         const contextCrop = resolveChatCropWithHistory(cleanMsg, validHistory, { isPriceQuery });
-        const hasCurrentAgriSignal = Boolean(directCrop) || Boolean(contextCrop) || isPriceQuery || isWaitingPeriodQuery || CHAT_AGRI_DOMAIN_RE.test(cleanMsg) || FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg);
+        const nonCatalogDirectCrop = extractNonCatalogCropMention(cleanMsg);
+        const hasCurrentAgriSignal = Boolean(directCrop) || Boolean(contextCrop) || Boolean(nonCatalogDirectCrop) || isPriceQuery || isWaitingPeriodQuery || isGeneralPpeQuery || CHAT_AGRI_DOMAIN_RE.test(cleanMsg) || FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg);
 
         // Non-agricultural queries must ALWAYS trigger domain_guard even when prior turns were agricultural
-        if (!directCrop && !isPriceQuery && !isWaitingPeriodQuery && !CHAT_AGRI_DOMAIN_RE.test(cleanMsg) && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
+        if (!directCrop && !nonCatalogDirectCrop && !isPriceQuery && !isWaitingPeriodQuery && !isGeneralPpeQuery && !CHAT_AGRI_DOMAIN_RE.test(cleanMsg) && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
             return res.json({ advice: getLocalizedNonAgriRedirect(clientLang), source: 'domain_guard', activeCrop: null, language: clientLang, recommendVideos: false });
         }
         if (!hasCurrentAgriSignal && CLEAR_NON_AGRI_RE.test(cleanMsg)) {
@@ -1841,14 +1952,14 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                 } else if (!directCrop && dynamicMatch) {
                     activeCrop = dynamicMatch;
                 } else if (!directCrop && !dynamicMatch) {
-                    requestedCommodityLabel = extractRequestedCommodityName(cleanMsg);
+                    requestedCommodityLabel = nonCatalogDirectCrop?.names?.en || extractRequestedCommodityName(cleanMsg);
                     if (requestedCommodityLabel) {
                         activeCrop = null;
                     }
                 }
             }
 
-            const needsCropClarification = !activeCrop && !requestedCommodityLabel && !isWaitingPeriodQuery && CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE.test(cleanMsg);
+            const needsCropClarification = !activeCrop && !requestedCommodityLabel && !isWaitingPeriodQuery && !isGeneralPpeQuery && CROP_SPECIFIC_ACTION_WITHOUT_CROP_RE.test(cleanMsg);
             const recommendVideos = isVideoRecommendedForChat({
                 cleanMsg,
                 isPriceQuery,
@@ -1857,7 +1968,8 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
             });
 
             if (isWaitingPeriodQuery) {
-                const safePhiReply = getSafeWaitingPeriodGuidance(clientLang, activeCrop);
+                const includePostSprayCare = /(?:precaution|precautions|care)/i.test(cleanMsg);
+                const safePhiReply = getSafeWaitingPeriodGuidance(clientLang, activeCrop, includePostSprayCare);
                 return {
                     advice: safePhiReply,
                     source: 'safety_guard',
@@ -1867,6 +1979,20 @@ router.post('/chat', aiLimiter, requireFarmerAuth, async (req, res) => {
                     model: null,
                     language: clientLang,
                     activeCrop: activeCrop ? { id: activeCrop.id || activeCrop.slug, names: activeCrop.names } : null,
+                    recommendVideos
+                };
+            }
+
+            if (isGeneralPpeQuery && !activeCrop) {
+                return {
+                    advice: getGeneralPesticidePpeGuidance(clientLang),
+                    source: 'safety_guard',
+                    degraded: false,
+                    fallbackReason: null,
+                    provider: 'safety-policy',
+                    model: null,
+                    language: clientLang,
+                    activeCrop: null,
                     recommendVideos
                 };
             }
@@ -1962,7 +2088,7 @@ STRICT RULES:
                         return { valid: false, reason: 'unverified_price_hallucination' };
                     }
                     if (isCleanRegionalOutput(cleanedChat, clientLang)) {
-                        return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg, activeCrop) };
+                        return { valid: true, value: applyChemicalSafetyGuard(cleanedChat, clientLang, cleanMsg, activeCrop, validHistory) };
                     }
                     console.warn(`Chat output rejected by language/quality guard for lang=${clientLang}`);
                     return { valid: false, reason: 'quality_guard' };
@@ -2071,13 +2197,13 @@ router.post('/youtube-recommendations', youtubeLimiter, requireFarmerAuth, async
         }
 
         const cropHint = typeof req.body?.cropHint === 'string' ? req.body.cropHint.trim() : '';
-        const questionCrop = detectCropInText(question);
-        // Only consult cropHint when the current question itself is a true follow-up without an explicit crop/commodity
+        const questionCrop = detectCropInText(question) || extractNonCatalogCropMention(question);
+        // Never fall back to an older cropHint when asking general pesticide PPE/safety questions or when a new crop is named
         let matchedCrop = questionCrop;
-        if (!matchedCrop && cropHint && !STANDALONE_TOPIC_SWITCH_RE.test(question)) {
-            const requestedUnknown = extractRequestedCommodityName(question);
+        if (!matchedCrop && cropHint && !STANDALONE_TOPIC_SWITCH_RE.test(question) && !isGeneralWeatherQuestion(question) && !isGeneralPesticidePpeQuestion(question)) {
+            const requestedUnknown = isPriceQuery ? extractRequestedCommodityName(question) : '';
             if (!requestedUnknown) {
-                matchedCrop = detectCropInText(cropHint);
+                matchedCrop = detectCropInText(cropHint) || extractNonCatalogCropMention(cropHint);
             }
         }
         const result = await searchAgriculturalVideos({
@@ -2982,6 +3108,9 @@ router.extractRequestedCommodityName = extractRequestedCommodityName;
 router.loadDistinctMandiCommodities = loadDistinctMandiCommodities;
 router.resolveFarmerLocationContext = resolveFarmerLocationContext;
 router.resolveChatCropWithHistory = resolveChatCropWithHistory;
+router.extractNonCatalogCropMention = extractNonCatalogCropMention;
+router.isGeneralPesticidePpeQuestion = isGeneralPesticidePpeQuestion;
+router.getGeneralPesticidePpeGuidance = getGeneralPesticidePpeGuidance;
 router.applyChemicalSafetyGuard = applyChemicalSafetyGuard;
 router.getSafeWaitingPeriodGuidance = getSafeWaitingPeriodGuidance;
 router.getCropClarificationMessage = getCropClarificationMessage;
