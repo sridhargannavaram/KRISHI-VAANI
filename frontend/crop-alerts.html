@@ -1291,6 +1291,7 @@
             loc = [lon, lat];
             refreshGuardingBanner();
             analyzeCrop();
+            if (typeof loadCharts === 'function') loadCharts();
         }
 
         window.addEventListener('locationchanged', (e) => handleCropAlertsLocationChange(e.detail));
@@ -1777,18 +1778,6 @@
             }
         });
         themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-
-        // Location change listener
-        window.addEventListener('krishi:locationUpdated', () => {
-            const updatedFarmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-            if (updatedFarmer.location && Array.isArray(updatedFarmer.location.coordinates)) {
-                loc = updatedFarmer.location.coordinates;
-            } else if (updatedFarmer.latitude && updatedFarmer.longitude) {
-                loc = [parseFloat(updatedFarmer.longitude), parseFloat(updatedFarmer.latitude)];
-            }
-            analyzeCrop();
-            loadCharts();
-        });
 
         function updateCropAlertsTranslations() {
             const pageHeaderH2 = document.getElementById('caMainTitle');

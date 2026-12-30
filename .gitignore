@@ -26,6 +26,7 @@ Thumbs.db
 
 # Scratch and Local Diagnostics
 scratch/
+reports/
 *backup*/
 backup*/
 
