@@ -1176,6 +1176,32 @@
                 grid-template-columns: 1fr;
             }
         }
+        .skip-link {
+            position: fixed;
+            top: -120px;
+            left: 16px;
+            z-index: 10000;
+            background: #15803d;
+            color: #ffffff;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .skip-link:focus,
+        .skip-link:focus-visible {
+            top: 12px;
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid #4ade80;
+            outline-offset: 2px;
+        }
     </style>
     <meta name="description" content="KRISHI VAANI administrative control center for user records, automated cron synchronizations, and mandi data analytics.">
     <meta name="theme-color" content="#2E7D32">
@@ -1189,6 +1215,7 @@
     <meta name="robots" content="noindex">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
 
     <!-- Sidebar -->
     <aside class="admin-sidebar">
@@ -1252,7 +1279,7 @@
     </aside>
 
     <!-- Main Workspace -->
-    <main class="admin-main">
+    <main id="main-content" class="admin-main">
         <div class="page-header-row">
             <div class="page-title-group">
                 <h1 id="pageHeadingTitle">Admin Overview</h1>
@@ -1406,7 +1433,7 @@
                     </div>
 
                     <!-- Period Filter Dropdown -->
-                    <select class="filter-select" id="periodFilterSelect" onchange="applyPeriodFilter(this.value)">
+                    <select class="filter-select" id="periodFilterSelect" aria-label="Filter users by registration period" onchange="applyPeriodFilter(this.value)">
                         <option value="all">Registration: All Time</option>
                         <option value="today">Registered: Today</option>
                         <option value="week">Registered: This Week</option>
@@ -1414,7 +1441,7 @@
                     </select>
 
                     <!-- Independent City Filter -->
-                    <input type="text" id="userCityFilterInput" class="filter-select" style="min-width: 140px; cursor: text;" placeholder="Filter by city..." oninput="handleUserCityFilterInput(this.value)">
+                    <input type="text" id="userCityFilterInput" class="filter-select" aria-label="Filter users by city" style="min-width: 140px; cursor: text;" placeholder="Filter by city..." oninput="handleUserCityFilterInput(this.value)">
 
                     <button class="filter-chip" style="border: 1px solid var(--border-color);" onclick="resetAllFilters()"><i class="fas fa-rotate-left"></i> Reset</button>
                 </div>
@@ -1422,7 +1449,7 @@
                 <!-- Debounced Search Input -->
                 <div class="search-box-wrap">
                     <i class="fas fa-search"></i>
-                    <input type="text" id="userSearchInput" class="table-search-input" placeholder="Search by name, mobile, city, ID..." oninput="handleUserSearchInput(this.value)">
+                    <input type="text" id="userSearchInput" class="table-search-input" aria-label="Search users by name, mobile, city, or ID" placeholder="Search by name, mobile, city, ID..." oninput="handleUserSearchInput(this.value)">
                 </div>
             </div>
 
@@ -1635,7 +1662,7 @@
         <div class="modal-card">
             <div class="modal-header">
                 <h3><i class="fas fa-user-gear" style="color: #4ade80;"></i> Farmer Profile & Activity</h3>
-                <button class="btn-modal-close" onclick="closeUserModal()"><i class="fas fa-times"></i></button>
+                <button type="button" class="btn-modal-close" aria-label="Close farmer details modal" onclick="closeUserModal()"><i class="fas fa-times"></i></button>
             </div>
             <div class="modal-body" id="userModalBody">
                 <div style="text-align: center; padding: 2rem; color: var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Loading farmer details...</div>
@@ -1965,17 +1992,17 @@
 
             const controls = document.getElementById('paginationControls');
             let btns = `
-                <button class="page-btn" ${page <= 1 ? 'disabled' : ''} onclick="goToUserPage(${page - 1})">
+                <button type="button" class="page-btn" aria-label="Previous user page" ${page <= 1 ? 'disabled' : ''} onclick="goToUserPage(${page - 1})">
                     <i class="fas fa-chevron-left"></i>
                 </button>
             `;
 
             for (let p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) {
-                btns += `<button class="page-btn ${p === page ? 'active' : ''}" onclick="goToUserPage(${p})">${p}</button>`;
+                btns += `<button type="button" class="page-btn ${p === page ? 'active' : ''}" onclick="goToUserPage(${p})">${p}</button>`;
             }
 
             btns += `
-                <button class="page-btn" ${page >= totalPages ? 'disabled' : ''} onclick="goToUserPage(${page + 1})">
+                <button type="button" class="page-btn" aria-label="Next user page" ${page >= totalPages ? 'disabled' : ''} onclick="goToUserPage(${page + 1})">
                     <i class="fas fa-chevron-right"></i>
                 </button>
             `;

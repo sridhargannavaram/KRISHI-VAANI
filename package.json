@@ -6,7 +6,6 @@
     "start": "node backend/server.js",
     "install-all": "npm install --prefix backend",
     "check:assets": "node scripts/check-assets.js",
-    "check:dashboard": "node scripts/smoke-dashboard.js",
     "test:grammar": "node scripts/verify-no-district-grammar.js"
   },
   "dependencies": {

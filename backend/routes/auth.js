@@ -65,7 +65,7 @@ router.post('/register', async (req, res) => {
         });
 
         const token = jwt.sign(
-            { id: farmer.id, phone: farmer.phone },
+            { id: farmer.id, phone: farmer.phone, role: 'FARMER', tokenVersion: farmer.tokenVersion || 1 },
             process.env.JWT_SECRET,
             { expiresIn: '30d' }
         );
@@ -92,7 +92,7 @@ router.post('/register', async (req, res) => {
         });
     } catch (error) {
         console.error('Registration Error:', error);
-        res.status(500).json({ error: 'Server error during registration: ' + error.message });
+        res.status(500).json({ error: 'Server error during registration.' });
     }
 });
 
@@ -143,7 +143,7 @@ router.post('/login', loginLimiter, async (req, res) => {
         await Farmer.updateLastLogin(farmer.id, req);
 
         const token = jwt.sign(
-            { id: farmer.id, phone: farmer.phone },
+            { id: farmer.id, phone: farmer.phone, role: 'FARMER', tokenVersion: farmer.tokenVersion || 1 },
             process.env.JWT_SECRET,
             { expiresIn: '30d' }
         );
@@ -172,7 +172,7 @@ router.post('/login', loginLimiter, async (req, res) => {
         });
     } catch (error) {
         console.error('Login Error:', error);
-        res.status(500).json({ error: 'Server error during login: ' + error.message });
+        res.status(500).json({ error: 'Server error during login.' });
     }
 });
 
@@ -213,7 +213,7 @@ if (process.env.ENABLE_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'product
             await Farmer.updateLastLogin(farmer.id, req);
 
             const token = jwt.sign(
-                { id: farmer.id, phone: farmer.phone },
+                { id: farmer.id, phone: farmer.phone, role: 'FARMER', tokenVersion: farmer.tokenVersion || 1 },
                 process.env.JWT_SECRET,
                 { expiresIn: '30d' }
             );
@@ -242,7 +242,7 @@ if (process.env.ENABLE_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'product
             });
         } catch (error) {
             console.error('Dev Login Error:', error);
-            res.status(500).json({ error: 'Server error during dev login: ' + error.message });
+            res.status(500).json({ error: 'Server error during dev login.' });
         }
     });
 }
@@ -271,6 +271,13 @@ router.post('/logout', requireFarmerAuth, async (req, res) => {
         }
     }
 
+    try {
+        await Farmer.incrementTokenVersion(req.farmerId);
+    } catch (revErr) {
+        console.error('Logout token revocation error:', revErr);
+        return res.status(500).json({ success: false, error: 'Failed to complete logout.' });
+    }
+
     return res.json({
         success: true,
         message: 'Logged out successfully.',
@@ -287,16 +294,9 @@ router.post('/heartbeat', requireFarmerAuth, async (req, res) => {
         await Farmer.updateHeartbeat(req.farmer.id);
         res.json({ success: true, timestamp: new Date().toISOString() });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Farmer Heartbeat Error:', err);
+        res.status(500).json({ success: false, error: 'Failed to record farmer heartbeat.' });
     }
-});
-
-// Social Login endpoint placeholder
-router.post('/social-login', async (req, res) => {
-    if (process.env.NODE_ENV === 'production') {
-        return res.status(404).json({ success: false, error: 'Endpoint not found.' });
-    }
-    res.json({ success: true, message: 'Social login placeholder (development only).' });
 });
 
 // ==========================================
@@ -481,7 +481,7 @@ router.post('/change-password', requireFarmerAuth, changePasswordLimiter, async 
         res.json({ success: true, message: 'Password updated successfully.' });
     } catch (error) {
         console.error('Password Change Error:', error);
-        res.status(500).json({ success: false, error: 'Failed to update password: ' + error.message });
+        res.status(500).json({ success: false, error: 'Failed to update password. Please try again.' });
     }
 });
 
@@ -513,7 +513,7 @@ router.get('/me', requireFarmerAuth, async (req, res) => {
         });
     } catch (err) {
         console.error('Auth /me Error:', err);
-        res.status(500).json({ success: false, error: err.message });
+        res.status(500).json({ success: false, error: 'Failed to load authenticated farmer profile.' });
     }
 });
 

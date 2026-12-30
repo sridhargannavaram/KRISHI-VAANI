@@ -170,6 +170,27 @@ async function main() {
     console.log(`\nROLLBACK_FREEZE_SUMMARY: ${passCount}/6 PASSED`);
   } finally {
     await unfreezeWrites(db.pool).catch(() => {});
+    const c = await db.pool.connect().catch(() => null);
+    if (c) {
+      try {
+        const ids = [farmer.id];
+        const faTbls = [
+          'farm_accounts_payments', 'farm_accounts_stock_allocations',
+          'farm_accounts_stock_uses', 'farm_accounts_sales',
+          'farm_accounts_expenses', 'farm_accounts_harvests'
+        ];
+        await c.query('BEGIN');
+        for (const t of faTbls) await c.query(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
+        for (const t of faTbls) await c.query(`DELETE FROM ${t} WHERE farmer_id = ANY($1::uuid[])`, [ids]);
+        for (const t of faTbls) await c.query(`ALTER TABLE ${t} ENABLE TRIGGER USER`);
+        await c.query('DELETE FROM farmers WHERE id = ANY($1::uuid[])', [ids]);
+        await c.query('COMMIT');
+      } catch (_) {
+        await c.query('ROLLBACK').catch(() => {});
+      } finally {
+        c.release();
+      }
+    }
     await db.pool.end().catch(() => {});
   }
 }

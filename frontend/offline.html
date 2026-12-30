@@ -71,14 +71,38 @@
             color: #ecfdf5;
         }
         .offline-btn-primary {
-            background: #16a34a;
-            border-color: #16a34a;
+            background: #15803d;
+            border-color: #15803d;
             color: #ffffff;
+        }
+        .skip-link {
+            position: fixed;
+            top: -120px;
+            left: 16px;
+            z-index: 10000;
+            background: #15803d;
+            color: #ffffff;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .skip-link:focus,
+        .skip-link:focus-visible {
+            top: 12px;
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid #4ade80;
+            outline-offset: 2px;
         }
     </style>
 </head>
 <body>
-    <main class="offline-card" role="main">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    <main id="main-content" class="offline-card" role="main">
         <img src="/assets/images/logo.png" alt="Krishi Vaani" width="56" height="56" style="border-radius:12px;margin-bottom:0.75rem;" onerror="this.style.display='none'">
         <div><span class="offline-badge">You are currently offline</span></div>
         <h1>No Internet Connection</h1>

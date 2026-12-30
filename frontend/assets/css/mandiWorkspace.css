@@ -73,14 +73,14 @@
 
 .mandi-subnav-tab.active {
     color: #ffffff !important;
-    background: var(--brand-primary, #16a34a) !important;
-    border-color: var(--brand-primary, #16a34a) !important;
-    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.28);
+    background: var(--brand-primary, #15803d) !important;
+    border-color: var(--brand-primary, #15803d) !important;
+    box-shadow: 0 2px 6px rgba(21, 128, 61, 0.28);
 }
 
 [data-theme='dark'] .mandi-subnav-tab.active {
-    background: #16a34a !important;
-    border-color: #16a34a !important;
+    background: #15803d !important;
+    border-color: #15803d !important;
     color: #ffffff !important;
 }
 

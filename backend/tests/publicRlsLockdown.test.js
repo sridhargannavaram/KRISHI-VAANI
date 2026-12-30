@@ -216,6 +216,7 @@ async function main() {
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
 
+  let fakeFarmerId = null;
   try {
     const reg = await httpJson(baseUrl, 'POST', '/api/auth/register', null, {
       name: `FakeRlsUser_${RUN_ID}`,
@@ -226,6 +227,7 @@ async function main() {
       district: 'FakeDist'
     });
     assert.strictEqual(reg.status, 201, `Register failed: ${JSON.stringify(reg.data)}`);
+    fakeFarmerId = reg.data?.farmer?.id || null;
 
     const login = await httpJson(baseUrl, 'POST', '/api/auth/login', null, {
       phone: fakePhone,
@@ -278,6 +280,32 @@ async function main() {
     }));
   } finally {
     await new Promise(resolve => server.close(resolve));
+    const c = await db.pool.connect().catch(() => null);
+    if (c) {
+      try {
+        await c.query('BEGIN');
+        await c.query('DELETE FROM market_prices WHERE market = $1', [`FakeMandi_${RUN_ID}`]);
+        if (fakeFarmerId) {
+          const faTbls = [
+            'farm_accounts_payments', 'farm_accounts_stock_allocations',
+            'farm_accounts_stock_uses', 'farm_accounts_sales',
+            'farm_accounts_expenses', 'farm_accounts_harvests'
+          ];
+          for (const t of faTbls) await c.query(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
+          for (const t of faTbls) await c.query('DELETE FROM ' + t + ' WHERE farmer_id = $1::uuid', [fakeFarmerId]);
+          for (const t of faTbls) await c.query(`ALTER TABLE ${t} ENABLE TRIGGER USER`);
+          await c.query('DELETE FROM farmer_crops WHERE farmer_id = $1::uuid', [fakeFarmerId]);
+          await c.query('DELETE FROM user_login_events WHERE farmer_id = $1::uuid', [fakeFarmerId]);
+          await c.query('DELETE FROM user_activity_logs WHERE farmer_id = $1::uuid', [fakeFarmerId]);
+          await c.query('DELETE FROM farmers WHERE id = $1::uuid', [fakeFarmerId]);
+        }
+        await c.query('COMMIT');
+      } catch (_) {
+        await c.query('ROLLBACK').catch(() => {});
+      } finally {
+        c.release();
+      }
+    }
     await db.pool.end();
   }
 }

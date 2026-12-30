@@ -536,7 +536,11 @@
         window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
     }
 
-    async function loadAlertHistory(lang) {
+    let alertHistoryInFlight = null;
+    let lastAlertHistoryAt = 0;
+    let lastAlertHistoryToken = '';
+
+    async function loadAlertHistory(lang, options = {}) {
         const container = document.getElementById('alertHistoryList');
         if (!container) return;
         const copy = getUi(lang);
@@ -549,11 +553,22 @@
             return;
         }
 
+        const force = Boolean(options && options.force);
+        if (!force && lastAlertHistoryAt > 0 && (Date.now() - lastAlertHistoryAt) < 5000 && lastAlertHistoryToken === token) {
+            return;
+        }
+        if (alertHistoryInFlight) {
+            return alertHistoryInFlight;
+        }
+
+        alertHistoryInFlight = (async () => {
         try {
             const res = await fetch(`${window.API_BASE_URL || '/api'}/notifications/history?limit=6`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const data = await res.json();
+            lastAlertHistoryAt = Date.now();
+            lastAlertHistoryToken = token;
             const rows = Array.isArray(data.notifications) ? data.notifications : [];
             if (rows.length === 0) {
                 container.innerHTML = `<div class="history-empty">${escapeHtml(copy.historyEmpty)}</div>`;
@@ -576,7 +591,12 @@
             }).join('');
         } catch (_) {
             container.innerHTML = `<div class="history-empty">${escapeHtml(copy.historyEmpty)}</div>`;
+        } finally {
+            alertHistoryInFlight = null;
         }
+        })();
+
+        return alertHistoryInFlight;
     }
 
     async function sendTestGuardAlert({ selectedCropKey, lang, city, onDone }) {
@@ -617,7 +637,7 @@
             } catch (_) {}
         }
 
-        await loadAlertHistory(lang);
+        await loadAlertHistory(lang, { force: true });
         if (typeof onDone === 'function') onDone({ ok, detail: detail || 'Test alert logged in Alert History.' });
     }
 

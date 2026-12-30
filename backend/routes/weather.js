@@ -152,9 +152,10 @@ router.get('/check-alerts', verifyCronSecret, async (req, res) => {
       stats
     });
   } catch (err) {
+    console.error('Weather check-alerts Error:', err);
     res.status(500).json({
       success: false,
-      error: err.message
+      error: 'Failed to execute weather alerts check.'
     });
   }
 });

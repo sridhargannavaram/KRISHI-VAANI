@@ -94,7 +94,7 @@ router.get('/dashboard', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Dashboard Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load admin dashboard metrics.' });
   }
 });
 
@@ -154,7 +154,7 @@ router.get('/users/stats', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin User Stats Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load user statistics.' });
   }
 });
 
@@ -294,7 +294,7 @@ router.get(['/users', '/farmers'], async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Users List Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load users list.' });
   }
 });
 
@@ -380,7 +380,7 @@ router.get(['/users/:id', '/farmers/:id'], async (req, res) => {
     });
   } catch (err) {
     console.error('Admin User Detail Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load user details.' });
   }
 });
 
@@ -422,7 +422,7 @@ router.post(['/users/:id/toggle-status', '/farmers/:id/toggle-status'], async (r
     });
   } catch (err) {
     console.error('Admin Toggle Status Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to update user account status.' });
   }
 });
 
@@ -443,7 +443,7 @@ router.get('/market-prices', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Market Prices Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load admin market prices.' });
   }
 });
 
@@ -490,7 +490,7 @@ router.get('/commodity-images', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Commodity Images Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to audit commodity images.' });
   }
 });
 
@@ -535,7 +535,7 @@ router.get('/alerts', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Alerts Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load admin alerts.' });
   }
 });
 
@@ -561,7 +561,7 @@ router.get('/seller-listings', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Seller Listings Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load seller listings.' });
   }
 });
 
@@ -587,7 +587,7 @@ router.get('/buyer-requirements', async (req, res) => {
     });
   } catch (err) {
     console.error('Admin Buyer Requirements Error:', err);
-    res.status(500).json({ success: false, error: err.message });
+    res.status(500).json({ success: false, error: 'Failed to load buyer requirements.' });
   }
 });
 

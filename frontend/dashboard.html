@@ -136,11 +136,12 @@
             z-index: 1000;
             display: flex;
             gap: 0.5rem;
-            max-width: 380px;
+            max-width: 440px;
         }
 
         .map-search-bar input {
             flex: 1;
+            min-width: 0;
             padding: 0.7rem 1rem;
             border-radius: 25px;
             border: 1px solid var(--border-color);
@@ -155,9 +156,10 @@
             border-color: var(--primary);
         }
 
-        .map-search-bar button {
+        .map-search-bar button#mapSearchBtn {
             width: 38px;
             height: 38px;
+            flex-shrink: 0;
             border-radius: 50%;
             border: none;
             background: var(--primary);
@@ -170,8 +172,22 @@
             transition: background 0.2s;
         }
 
-        .map-search-bar button:hover {
+        .map-search-bar button#mapSearchBtn:hover {
             background: var(--primary-dark);
+        }
+
+        .map-search-bar button#dashMapToggleBtn {
+            width: auto;
+            min-width: max-content;
+            height: 38px;
+            flex-shrink: 0;
+            padding: 0 0.8rem;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            box-shadow: var(--shadow-md);
         }
 
         .map-search-results {
@@ -539,7 +555,7 @@
         }
 
         .seasonal-cat-pill.active {
-            background: #16a34a;
+            background: #15803d;
             border-color: #22c55e;
             color: #ffffff;
             font-weight: 700;
@@ -566,8 +582,8 @@
         }
 
         [data-theme='light'] .seasonal-cat-pill.active {
-            background: #16a34a;
-            border-color: #15803d;
+            background: #15803d;
+            border-color: #166534;
             color: #ffffff;
         }
 
@@ -613,7 +629,14 @@
         [data-theme='light'] .seasonal-cat-pill {
             background: #f1f5f9;
             border-color: #e2e8f0;
-            color: #64748b;
+            color: #475569;
+        }
+        #linkHowCalculated {
+            color: #15803d;
+            font-weight: 600;
+        }
+        [data-theme='dark'] #linkHowCalculated {
+            color: #86efac;
         }
 
         [data-theme='light'] .seasonal-cat-pill:hover {
@@ -2750,6 +2773,7 @@
 </head>
 
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
         <!-- Modern AgriTech / SaaS Navbar -->
     <header class="app-header">
         <!-- ROW 1: Main Header (Logo on Left, Controls on Right) -->
@@ -2964,10 +2988,10 @@
     </div>
     </header>
 
-    <div class="container">
+    <main id="main-content" class="container">
         <!-- Hero Weather Section -->
         <div class="glass glass-card weather-hero">
-            <input type="file" id="profileUploadInput" accept="image/*" style="display: none;">
+            <input type="file" id="profileUploadInput" accept="image/*" aria-label="Upload profile photo" style="display: none;">
             <div>
                 <h1 id="greeting" class="gradient-text">Welcome back!</h1>
                 
@@ -3036,7 +3060,7 @@
                         <span><i class="fas fa-location-dot"></i> <span id="agriStatusPlaceName">Local Farm</span></span>
                         <span id="agriStatusDistrictBadge" style="opacity: 0.85;">Based on forecast for Local District</span>
                         <span id="agriStatusUpdatedTime" style="opacity: 0.75;">• Updated --</span>
-                        <button type="button" id="linkHowCalculated" onclick="openThresholdsModal(event)" style="background: none; border: none; padding: 0 4px; font-size: 0.75rem; color: #22c55e; text-decoration: underline; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                        <button type="button" id="linkHowCalculated" onclick="openThresholdsModal(event)" style="background: none; border: none; padding: 0 4px; font-size: 0.75rem; text-decoration: underline; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
                             <i class="fas fa-circle-question"></i> <span data-i18n="how_calculated">How is this calculated?</span>
                         </button>
                     </div>
@@ -3151,7 +3175,7 @@
         <!-- Full-Width Interactive Map with Reduced Height (Compact & Collapsible on Mobile) -->
         <div class="map-container glass glass-card" id="dashMapContainer" style="padding: 0; overflow: hidden; margin-top: 1.5rem;">
             <div class="map-search-bar">
-                <input type="text" id="mapSearch" placeholder="Search village, city, or district..." autocomplete="off">
+                <input type="text" id="mapSearch" aria-label="Search map location" placeholder="Search village, city, or district..." autocomplete="off">
                 <button id="mapSearchBtn" title="Search Map"><img src="/assets/icons/search.png" alt="Search Map" class="kv-icon kv-icon-sm"></button>
                 <button type="button" id="dashMapToggleBtn" onclick="toggleDashboardMap()" title="Collapse or expand map" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: var(--text-secondary); padding: 0 0.65rem; border-radius: 8px; font-size: 0.74rem; font-weight: 600; cursor: pointer; white-space: nowrap;">Hide Map</button>
             </div>
@@ -3182,7 +3206,7 @@
                 </p>
                 <div class="advisor-chips-row" id="advisorQuickCropsBar"></div>
                 <div class="crop-input-group">
-                    <input type="text" id="cropInput" class="form-control" placeholder="e.g., Ragi, Tomato, Paddy, Cotton..." autocomplete="off">
+                    <input type="text" id="cropInput" class="form-control" aria-label="Enter crop name for advice" placeholder="e.g., Ragi, Tomato, Paddy, Cotton..." autocomplete="off">
                     <button type="button" id="cropVoiceMicBtn" class="btn-mic-crop" onclick="startCropVoiceInput()" title="Speak crop name"><i class="fas fa-microphone"></i></button>
                     <button id="getCropAdviceBtn" class="btn-advisor-submit"><i class="fas fa-wand-magic-sparkles"></i> <span>Get Advice</span></button>
                 </div>
@@ -3393,22 +3417,20 @@
                 </button>
             </div>
         </div>
-    </div>
-
-
+    </main>
 
     <!-- AI Chatbot Panel -->
     <div id="chatbot-widget" class="glass">
         <div class="chat-header">
             <span><i class="fas fa-robot"></i> Krishi AI</span>
-            <button class="chat-close" id="closeChat"><i class="fas fa-times"></i></button>
+            <button type="button" class="chat-close" id="closeChat" aria-label="Close Krishi AI chat" title="Close"><i class="fas fa-times"></i></button>
         </div>
         <div class="chat-body" id="chatBody">
             <div class="chat-bubble bot">Hello! I am your Krishi AI Advisor. How can I help you?</div>
         </div>
         <div class="chat-footer">
-            <input type="text" id="chatInput" class="form-control" placeholder="Ask about crops, weather...">
-            <button id="sendChat" class="btn btn-primary"><i class="fas fa-paper-plane"></i></button>
+            <input type="text" id="chatInput" class="form-control" aria-label="Ask Krishi AI a question" placeholder="Ask about crops, weather...">
+            <button type="button" id="sendChat" class="btn btn-primary" aria-label="Send message" title="Send message"><i class="fas fa-paper-plane"></i></button>
         </div>
     </div>
 
@@ -3530,21 +3552,32 @@
         function showAvatar(imageUrl) {
             const avatarEl = document.getElementById('avatarDisplay');
             if (!avatarEl) return;
+            const renderInitialsAvatar = (targetEl) => {
+                const div = document.createElement('div');
+                div.className = 'avatar-initials';
+                div.id = avatarEl.id;
+                div.textContent = getInitials(farmer.name || 'Farmer');
+                targetEl.replaceWith(div);
+            };
             if (!imageUrl) {
-                avatarEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
+                renderInitialsAvatar(avatarEl);
                 return;
             }
             const src = (typeof getSafeProfileImageUrl === 'function') ? getSafeProfileImageUrl(imageUrl) : imageUrl;
             if (!src) {
-                avatarEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
+                renderInitialsAvatar(avatarEl);
                 return;
             }
-            avatarEl.outerHTML = `<img class="profile-avatar" id="avatarDisplay" alt="Farmer Profile" width="48" height="48" loading="lazy" decoding="async">`;
-            const imgEl = document.getElementById('avatarDisplay');
-            if (!imgEl) return;
-            const fallbackInitials = () => {
-                imgEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
-            };
+            const imgEl = document.createElement('img');
+            imgEl.className = 'profile-avatar';
+            imgEl.id = avatarEl.id;
+            imgEl.alt = 'Farmer Profile';
+            imgEl.width = 48;
+            imgEl.height = 48;
+            imgEl.loading = 'lazy';
+            imgEl.decoding = 'async';
+            avatarEl.replaceWith(imgEl);
+            const fallbackInitials = () => renderInitialsAvatar(imgEl);
             imgEl.onerror = fallbackInitials;
             if (typeof window.loadAuthenticatedAvatarIntoImg === 'function') {
                 window.loadAuthenticatedAvatarIntoImg(imgEl, src, fallbackInitials);
@@ -4430,11 +4463,53 @@
             return false;
         }
 
+        const WEATHER_DESC_I18N = {
+            'clear sky': { te: 'నిర్మలమైన ఆకాశం', hi: 'साफ आसमान', kn: 'ಸ್ಪಷ್ಟ ಆಕಾಶ', ta: 'தெளிவான வானம்', ml: 'തെളിഞ്ഞ ആകാശം' },
+            'clear': { te: 'నిర్మలమైన వాతావరణం', hi: 'साफ मौसम', kn: 'ಶುಭ್ರ ಹವಾಮಾನ', ta: 'தெளிவான வானிலை', ml: 'തെളിഞ്ഞ കാലാവസ്ഥ' },
+            'few clouds': { te: 'అక్కడక్కడ మేఘాలు', hi: 'हल्के बादल', kn: 'ಕೆಲವು ಮೋಡಗಳು', ta: 'சில மேகங்கள்', ml: 'ചെറിയ മേഘാവൃതം' },
+            'scattered clouds': { te: 'చెల్లాచెదురుగా మేఘాలు', hi: 'बिखरे बादल', kn: 'ಚದುರಿದ ಮೋಡಗಳು', ta: 'சிதறிய மேகங்கள்', ml: 'ചിതറിയ മേഘങ്ങൾ' },
+            'broken clouds': { te: 'విరిగిన మేఘాలు', hi: 'टूटे हुए बादल', kn: 'ತುಂಡಾದ ಮೋಡಗಳು', ta: 'உடைந்த மேகங்கள்', ml: 'മേഘാവൃതമായ ആകാശം' },
+            'overcast clouds': { te: 'దట్టమైన మేఘాలు', hi: 'घने बादल', kn: 'ದಟ್ಟ ಮೋಡಗಳು', ta: 'அடர்ந்த மேகங்கள்', ml: 'മൂടിക്കെട്ടിയ ആകാശം' },
+            'clouds': { te: 'మేఘావృతం', hi: 'बादल छाए हुए', kn: 'ಮೋಡ ಕವಿದ ವಾತಾವರಣ', ta: 'மேகமூட்டம்', ml: 'മേഘാവൃതം' },
+            'light rain': { te: 'తేలికపాటి వర్షం', hi: 'हल्की बारिश', kn: 'ಸಾಧಾರಣ ಮಳೆ', ta: 'லேசான மழை', ml: 'നേരിയ മഴ' },
+            'moderate rain': { te: 'మోస్తరు వర్షం', hi: 'मध्यम बारिश', kn: 'ಮಧ್ಯಮ ಮಳೆ', ta: 'மிதமான மழை', ml: 'മിതമായ മഴ' },
+            'heavy intensity rain': { te: 'భారీ వర్షం', hi: 'तेज़ बारिश', kn: 'ಭಾರೀ ಮಳೆ', ta: 'கனமழை', ml: 'ശക്തമായ മഴ' },
+            'very heavy rain': { te: 'అతి భారీ వర్షం', hi: 'बहुत भारी बारिश', kn: 'ಅತಿ ಭಾರೀ ಮಳೆ', ta: 'மிக கனமழை', ml: 'അതിശക്തമായ മഴ' },
+            'shower rain': { te: 'జల్లులతో కూడిన వర్షం', hi: 'बौछारें', kn: 'ತುಂತುರು ಮಳೆ', ta: 'தூறல் மழை', ml: 'ചാറ്റൽ മഴ' },
+            'rain': { te: 'వర్షం', hi: 'बारिश', kn: 'ಮಳೆ', ta: 'மழை', ml: 'മഴ' },
+            'light intensity drizzle': { te: 'తేలికపాటి చిరుజల్లులు', hi: 'हल्की बूंदाबांदी', kn: 'ಸಣ್ಣ ತುಂತುರು ಮಳೆ', ta: 'லேசான தூறல்', ml: 'നേരിയ ചാറ്റൽ മഴ' },
+            'drizzle': { te: 'చిరుజల్లులు', hi: 'बूंदाबांदी', kn: 'ತುಂತುರು ಮಳೆ', ta: 'தூறல்', ml: 'ചാറ്റൽ മഴ' },
+            'thunderstorm': { te: 'ఉరుములతో కూడిన వర్షం', hi: 'आंधी-तूफान', kn: 'ಗುಡುಗು ಸಹಿತ ಮಳೆ', ta: 'இடியுடன் மழை', ml: 'ഇടിമിന്നലോടെ മഴ' },
+            'thunderstorm with rain': { te: 'ఉరుములు, మెరుపులతో వర్షం', hi: 'गरज के साथ बारिश', kn: 'ಗುಡುಗು ಸಹಿತ ಮಳೆ', ta: 'இடியுடன் கூடிய மழை', ml: 'ഇടിയും മഴയും' },
+            'mist': { te: 'పొగమంచు', hi: 'धुंध', kn: 'ಮಂಜು', ta: 'மூடுபனி', ml: 'മൂടൽമഞ്ഞ്' },
+            'haze': { te: 'మసక మంచు', hi: 'धुंधलका', kn: 'ಮಸುಕಾದ ಮಂಜು', ta: 'புகை மூட்டம்', ml: 'മൂടൽമഞ്ഞ്' },
+            'fog': { te: 'దట్టమైన పొగమంచు', hi: 'कोहरा', kn: 'ದಟ್ಟ ಮಂಜು', ta: 'அடர் மூடுபனி', ml: 'കടുത്ത മൂടൽമഞ്ഞ്' },
+            'smoke': { te: 'పొగ మబ్బు', hi: 'धुआं', kn: 'ಹೊಗೆ ಮಂಜು', ta: 'புகை', ml: 'പുകമഞ്ഞ്' },
+            'dust': { te: 'దుమ్ము వాతావరణం', hi: 'धूल भरी हवा', kn: 'ಧೂಳು', ta: 'தூசி', ml: 'പൊടി' }
+        };
+
+        function translateWeatherDescription(desc, lang) {
+            const raw = String(desc || 'Clear').trim();
+            const activeLang = String(lang || (typeof getAppLanguage === 'function' ? getAppLanguage() : localStorage.getItem('krishiLang')) || 'en').toLowerCase().slice(0, 2);
+            if (activeLang === 'en') return raw;
+            const norm = raw.toLowerCase();
+            if (WEATHER_DESC_I18N[norm] && WEATHER_DESC_I18N[norm][activeLang]) {
+                return WEATHER_DESC_I18N[norm][activeLang];
+            }
+            for (const key of Object.keys(WEATHER_DESC_I18N)) {
+                if (norm.includes(key) && WEATHER_DESC_I18N[key][activeLang]) {
+                    return WEATHER_DESC_I18N[key][activeLang];
+                }
+            }
+            return raw;
+        }
+
         // Render Current Weather in Hero Card
         function renderCurrentWeatherBox(data) {
             if (!data || !data.main) return;
             const temp = Math.round(data.main.temp);
-            const desc = data.weather?.[0]?.description || 'Clear';
+            const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const desc = translateWeatherDescription(data.weather?.[0]?.description || 'Clear', activeLang);
             const iconCode = data.weather?.[0]?.icon || '01d';
             const feelsLike = Math.round(data.main.feels_like);
             const visibility = data.visibility ? (data.visibility / 1000).toFixed(1) : '--';
@@ -4445,7 +4520,7 @@
                     <img src="https://openweathermap.org/img/wn/${iconCode}@4x.png" alt="weather" width="90" style="filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));" loading="lazy">
                     <div>
                         <h2 style="font-size: 4.2rem; font-weight: 200; line-height: 1;">${temp}°</h2>
-                        <p style="font-size: 1.05rem; font-weight: 600; text-transform: capitalize;">${desc}</p>
+                        <p style="font-size: 1.05rem; font-weight: 600; text-transform: capitalize;">${escapeHtml(desc)}</p>
                     </div>
                 `;
             }
@@ -4628,9 +4703,15 @@
             const lblSpwEl = document.getElementById('miniSprayWindow');
 
             if (bundle.miniRow) {
-                if (lbl24El) lbl24El.innerHTML = '<i class="fas fa-cloud-rain" style="color: #3b82f6;"></i> <strong>' + bundle.miniRow.lbl24 + '</strong> <span id="miniRain24hVal">' + bundle.miniRow.val24 + '</span>';
-                if (lbl48El) lbl48El.innerHTML = '<i class="fas fa-cloud-showers-heavy" style="color: #6366f1;"></i> <strong>' + bundle.miniRow.lbl48 + '</strong> <span id="miniRain48hVal">' + bundle.miniRow.val48 + '</span>';
-                if (lblSpwEl) lblSpwEl.innerHTML = '<i class="fas fa-wind" style="color: #10b981;"></i> <strong>' + bundle.miniRow.lblSpw + '</strong> <span id="miniSprayWindowVal">' + bundle.miniRow.valSpw + '</span>';
+                const setMiniRow = (containerEl, valSpanEl, labelText, valText) => {
+                    if (!containerEl) return;
+                    const strongEl = containerEl.querySelector('strong');
+                    if (strongEl) strongEl.textContent = labelText;
+                    if (valSpanEl) valSpanEl.textContent = valText;
+                };
+                setMiniRow(lbl24El, r24, bundle.miniRow.lbl24, bundle.miniRow.val24);
+                setMiniRow(lbl48El, r48, bundle.miniRow.lbl48, bundle.miniRow.val48);
+                setMiniRow(lblSpwEl, spw, bundle.miniRow.lblSpw, bundle.miniRow.valSpw);
             } else {
                 if (r24 && payload.raw?.forecast24h) r24.innerText = payload.raw.forecast24h.rainMm + ' mm (' + payload.raw.forecast24h.maxProbPercent + '% prob)';
                 if (r48 && payload.raw?.forecast48h) r48.innerText = payload.raw.forecast48h.rainMm + ' mm (' + payload.raw.forecast48h.maxProbPercent + '% prob)';
@@ -4661,6 +4742,9 @@
                 }
             } catch (err) {}
             const newLang = e.detail?.language || getAppLanguage();
+            if (lastWeatherData) {
+                renderCurrentWeatherBox(lastWeatherData);
+            }
             if (window.lastAdvisoryPayload) {
                 renderAdvisoryCardsFromPayload(window.lastAdvisoryPayload, newLang);
             }
@@ -4672,11 +4756,20 @@
             }
         });
 
+        let telemetryInFlight = null;
+
         // 30-minute freshness cache & background refresh (Item 1, 4, 5)
         async function refreshAgriculturalTelemetry(force = false) {
+            if (typeof isAuthenticated === 'function' && !isAuthenticated()) return;
             const lat = currentLat;
             const lon = currentLon;
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const reqKey = `${Number(lat || 0).toFixed(4)}|${Number(lon || 0).toFixed(4)}|${lang}`;
+            if (telemetryInFlight && telemetryInFlight.key === reqKey) {
+                return telemetryInFlight.promise;
+            }
+
+            const runPromise = (async () => {
             const wxScopeId = String(farmer?.id || farmer?._id || 'guest').trim();
             const cacheKey = `krishi_advisory_payload_cache_${wxScopeId}`;
             const weatherCacheKey = `krishi_hero_weather_cache_${wxScopeId}`;
@@ -4860,6 +4953,16 @@
                 }
             } finally {
                 if (panel) panel.classList.remove('agri-intel-skeleton-loading');
+            }
+            })();
+
+            telemetryInFlight = { key: reqKey, promise: runPromise };
+            try {
+                return await runPromise;
+            } finally {
+                if (telemetryInFlight && telemetryInFlight.key === reqKey) {
+                    telemetryInFlight = null;
+                }
             }
         }
         window.refreshAgriculturalTelemetry = refreshAgriculturalTelemetry;
@@ -7037,13 +7140,16 @@
                 currentLon = syncedLon;
             }
             const movedKm = getCoordsDistanceKm(prevLat, prevLon, currentLat, currentLon);
-            if (movedKm > 2 || prevCity !== currentCity || !lastWeatherData) {
-                lastWeatherData = null;
+            const telemetryActive = Boolean(lastWeatherData || telemetryInFlight);
+            if (movedKm > 2 || prevCity !== currentCity || !telemetryActive) {
+                if (movedKm > 2 || prevCity !== currentCity) {
+                    lastWeatherData = null;
+                }
                 if (typeof updateLocationUI === 'function') {
                     updateLocationUI(currentCity, currentState, currentDistrict, currentLat, currentLon, synced.accuracy || currentAccuracy, synced.locationSource);
                 }
                 if (typeof refreshAgriculturalTelemetry === 'function') {
-                    refreshAgriculturalTelemetry(true);
+                    refreshAgriculturalTelemetry(movedKm > 2 || prevCity !== currentCity);
                 }
             }
             window.kvChatContext = window.getKvChatContext();
@@ -7408,12 +7514,16 @@
 
             checkLegacyCropMigrationBanner();
             renderPinnedCropsAndAdvisorChips();
-            lastMarketRecords = null;
-            fetchDashboardMarketPrices();
+            const nextQueryKey = `${currentState || 'Karnataka'}||${getPinnedCrops().map(c => c.toLowerCase()).join('|')}`;
+            if (!lastMarketRecords || lastMarketQueryKey !== nextQueryKey) {
+                if (lastMarketQueryKey !== nextQueryKey) lastMarketRecords = null;
+                fetchDashboardMarketPrices();
+            }
             window.dispatchEvent(new CustomEvent('krishi:cropsUpdated', { detail: { crops: farmerDbCrops } }));
         }
 
         async function loadFarmerCropsFromBackend() {
+            if (typeof isAuthenticated === 'function' && !isAuthenticated()) return;
             const loadEl = document.getElementById('myCropsLoadingState');
             if (loadEl && !cropsLoadedFromDb) loadEl.style.display = 'block';
             try {
@@ -7662,7 +7772,7 @@
             const recAct = document.getElementById('actionRecAction')?.innerText || '';
 
             const briefText = `${placeTxt}. ${tempTxt}, ${humTxt}. ${sprayTxt}. ${recTitle}: ${recAct}`;
-            window.speakDashboardText(briefText, activeLang, btn, '<i class="fas fa-volume-high"></i> <span id="dashBriefListenTxt">Listen Brief</span>');
+            window.speakDashboardText(briefText, activeLang, btn);
         };
 
         window.speakAdvisorResponse = function (btnEl) {
@@ -7769,22 +7879,33 @@
             }).join('');
         }
 
+        let marketFetchInFlight = null;
+        let lastMarketQueryKey = null;
+
         async function fetchDashboardMarketPrices() {
             const grid = document.getElementById('mandiPreviewGrid');
             if (!grid) return;
             const lang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
+            const queryState = currentState || 'Karnataka';
+            const pinnedSig = getPinnedCrops().map(c => c.toLowerCase()).join('|');
+            const mKey = `${queryState}||${pinnedSig}`;
 
-            // If records were previously fetched, re-render immediately with new translations
-            if (lastMarketRecords && lastMarketRecords.length > 0) {
+            // If records were previously fetched for this state + crop list, re-render immediately with new translations
+            if (lastMarketRecords && lastMarketRecords.length > 0 && lastMarketQueryKey === mKey) {
                 renderMandiPreviewItems(lastMarketRecords, lang);
                 return;
             }
+            if (marketFetchInFlight && marketFetchInFlight.key === mKey) {
+                return marketFetchInFlight.promise;
+            }
 
+            const runPromise = (async () => {
             try {
-                if (marketFetchAbortController) marketFetchAbortController.abort();
+                if (marketFetchAbortController && marketFetchInFlight && marketFetchInFlight.key !== mKey) {
+                    marketFetchAbortController.abort();
+                }
                 marketFetchAbortController = new AbortController();
 
-                const queryState = currentState || 'Karnataka';
                 let res = await fetch(`${API_BASE_URL}/market-prices?state=${encodeURIComponent(queryState)}&limit=20`, {
                     signal: marketFetchAbortController.signal
                 });
@@ -7814,7 +7935,8 @@
                         }
                     }
                     lastMarketRecords = distinct.length > 0 ? distinct : sorted.slice(0, 4);
-                    renderMandiPreviewItems(lastMarketRecords, lang);
+                    lastMarketQueryKey = mKey;
+                    renderMandiPreviewItems(lastMarketRecords, typeof getAppLanguage === 'function' ? getAppLanguage() : lang);
                 } else {
                     renderDefaultMandiFallbackItems(lang);
                 }
@@ -7822,7 +7944,15 @@
                 if (e.name !== 'AbortError') {
                     renderDefaultMandiFallbackItems(lang);
                 }
+            } finally {
+                if (marketFetchInFlight && marketFetchInFlight.key === mKey) {
+                    marketFetchInFlight = null;
+                }
             }
+            })();
+
+            marketFetchInFlight = { key: mKey, promise: runPromise };
+            return runPromise;
         }
 
         function renderNewsPreviewItems(articles, lang) {

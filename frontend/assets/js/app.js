@@ -1713,6 +1713,30 @@ const COMMODITY_TRANSLATIONS = {
         ml: 'അടയ്ക്ക',
         hi: 'सुपारी'
     },
+    'banana': {
+        en: 'Banana',
+        kn: 'ಬಾಳೆಹಣ್ಣು',
+        te: 'అరటిపండు',
+        ta: 'வாழைப்பழம்',
+        ml: 'വാഴപ്പഴം',
+        hi: 'केला'
+    },
+    'jasmine': {
+        en: 'Jasmine',
+        kn: 'ಮಲ್ಲಿಗೆ',
+        te: 'మల్లెపూలు',
+        ta: 'மல்லிகை',
+        ml: 'മുല്ലപ്പൂ',
+        hi: 'चमेली'
+    },
+    'mentha oil': {
+        en: 'Mentha Oil',
+        kn: 'ಮೆಂಥಾ ಎಣ್ಣೆ',
+        te: 'మెంతా నూనె',
+        ta: 'புதினா எண்ணெய்',
+        ml: 'മെന്ത എണ്ണ',
+        hi: 'मेंथा तेल'
+    },
     'supari': {
         en: 'Arecanut (Supari)',
         kn: 'ಅಡಿಕೆ',

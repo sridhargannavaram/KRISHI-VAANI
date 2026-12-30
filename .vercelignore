@@ -18,7 +18,12 @@ uploads/
 
 # Standalone administrative seed scripts & backups
 backend/seed_admin.js
+backend/scripts/
+backend/tests/
 scripts/
+tests/
+reports/
+DEPLOYMENT_CHECKLIST.md
 *backup*/
 backup*/
 scratch/

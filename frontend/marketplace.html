@@ -248,8 +248,13 @@
         .card-commodity-name {
             word-break: break-word;
         }
-        .btn-card-details, .btn-filter-apply, .btn-page {
+        .btn-filter-apply, .btn-page {
             white-space: nowrap;
+        }
+        .btn-card-details {
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
         }
         .highlight-text h4 {
             line-height: 1.3;
@@ -265,16 +270,16 @@
             --bg-hover: #f8fafc;
             
             --text-main: #0f172a;
-            --text-muted: #64748b;
+            --text-muted: #475569;
             --text-light: #94a3b8;
             
-            --primary: #16a34a;
-            --primary-dark: #15803d;
+            --primary: #15803d;
+            --primary-dark: #166534;
             --primary-light: #dcfce7;
             --primary-border: #bbf7d0;
             
             --border-color: #e2e8f0;
-            --border-focus: #16a34a;
+            --border-focus: #15803d;
             
             --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
             --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
@@ -608,7 +613,7 @@
         }
         .filter-grid {
             display: grid;
-            grid-template-columns: minmax(130px, 1.15fr) minmax(115px, 1fr) minmax(115px, 1fr) minmax(120px, 1.05fr) minmax(135px, 1.35fr) auto;
+            grid-template-columns: minmax(190px, 1.55fr) minmax(110px, 1fr) minmax(110px, 1fr) minmax(115px, 1fr) minmax(125px, 1.25fr) auto;
             gap: 0.5rem;
             align-items: flex-end;
             width: 100%;
@@ -722,6 +727,14 @@
         }
         .btn-filter-apply:hover {
             background: var(--primary-dark);
+        }
+        [data-theme='dark'] .btn-filter-apply,
+        [data-theme='dark'] .card-distance-tag {
+            background: #15803d;
+            color: #ffffff;
+        }
+        [data-theme='dark'] .btn-filter-apply:hover {
+            background: #166534;
         }
         .btn-filter-reset {
             height: 38px;
@@ -1255,7 +1268,9 @@
         /* Card Action Button */
         .btn-card-details {
             width: 100%;
-            height: 38px;
+            min-height: 38px;
+            height: auto;
+            padding: 0.45rem 0.6rem;
             background: var(--bg-surface);
             color: var(--text-main);
             border: 1px solid var(--border-color);
@@ -1913,6 +1928,7 @@
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
 
         <!-- Modern AgriTech / SaaS Navbar -->
     <header class="app-header">
@@ -2021,6 +2037,9 @@
                     <a href="news.html" class="nav-tab ">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
                     </a>
+                    <a href="farm-accounts.html" class="nav-tab ">
+                        <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -2109,6 +2128,9 @@
             <a href="news.html" class="mobile-drawer-link ">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
             </a>
+            <a href="farm-accounts.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+            </a>
         </div>
 
         <div class="popover-divider" style="margin-top: auto;"></div>
@@ -2138,7 +2160,7 @@
     </nav>
 
     <!-- Main Container -->
-    <div class="page-container">
+    <main id="main-content" class="page-container">
 
         <!-- Subsection 1: Market Prices (Reusing the entire existing Mandi Market UI unchanged) -->
         <div id="mandiSubtabContent_prices" class="mandi-subtab-pane active" role="tabpanel" aria-labelledby="mandiTab_prices">
@@ -2246,7 +2268,7 @@
         <div class="filter-card">
             <div class="filter-grid">
                 <div class="form-group">
-                    <label>Type</label>
+                    <label for="marketTypeSelect">Type</label>
                     <select class="form-control" id="marketTypeSelect" onchange="switchMarketView(this.value)">
                         <option value="mandi">Market Prices (Govt)</option>
                         <option value="sell">Farmer Sell Offers</option>
@@ -2261,7 +2283,7 @@
                         <div class="sd-panel">
                             <div class="sd-search-wrap">
                                 <img src="/assets/icons/search.png" alt="Search" class="kv-icon kv-icon-xs sd-search-icon">
-                                <input type="text" class="sd-search-input" placeholder="Search states..." autocomplete="off">
+                                <input type="text" class="sd-search-input" placeholder="Search states..." aria-label="Search states" autocomplete="off">
                             </div>
                             <div class="sd-list"></div>
                         </div>
@@ -2274,7 +2296,7 @@
                         <div class="sd-panel">
                             <div class="sd-search-wrap">
                                 <img src="/assets/icons/search.png" alt="Search" class="kv-icon kv-icon-xs sd-search-icon">
-                                <input type="text" class="sd-search-input" placeholder="Search districts..." autocomplete="off">
+                                <input type="text" class="sd-search-input" placeholder="Search districts..." aria-label="Search districts" autocomplete="off">
                             </div>
                             <div class="sd-list"></div>
                         </div>
@@ -2287,14 +2309,14 @@
                         <div class="sd-panel">
                             <div class="sd-search-wrap">
                                 <img src="/assets/icons/search.png" alt="Search" class="kv-icon kv-icon-xs sd-search-icon">
-                                <input type="text" class="sd-search-input" placeholder="Search commodities..." autocomplete="off">
+                                <input type="text" class="sd-search-input" placeholder="Search commodities..." aria-label="Search commodities" autocomplete="off">
                             </div>
                             <div class="sd-list"></div>
                         </div>
                     </div>
                 </div>
                 <div class="form-group">
-                    <label>Search</label>
+                    <label for="filterSearch">Search</label>
                     <input type="text" class="form-control" id="filterSearch" placeholder="Search commodity, market, district..." oninput="handleSearchDebounce()">
                 </div>
                 <div class="filter-btn-group">
@@ -2383,15 +2405,15 @@
                         <p id="mainSectionSubtitle"><span data-i18n="mkt_reported_daily">Reported daily mandi prices from across India</span></p>
                     </div>
                     <div class="view-controls">
-                        <select class="sort-select" id="sortSelect" onchange="loadMandiPrices(1)">
+                        <select class="sort-select" id="sortSelect" aria-label="Sort market results" onchange="loadMandiPrices(1)">
                             <option value="recent">Sort by: Latest Date</option>
                             <option value="highest">Sort by: Highest Price</option>
                             <option value="lowest">Sort by: Lowest Price</option>
                             <option value="nearest">Sort by: Nearest (PostGIS)</option>
                         </select>
                         <div class="view-toggle-btns">
-                            <button class="view-btn active" id="btnViewGrid" onclick="toggleViewMode('grid')"><i class="fas fa-th-large"></i></button>
-                            <button class="view-btn" id="btnViewTable" onclick="toggleViewMode('table')"><i class="fas fa-list"></i></button>
+                            <button type="button" class="view-btn active" id="btnViewGrid" aria-label="Grid view" title="Grid view" onclick="toggleViewMode('grid')"><i class="fas fa-th-large"></i></button>
+                            <button type="button" class="view-btn" id="btnViewTable" aria-label="Table view" title="Table view" onclick="toggleViewMode('table')"><i class="fas fa-list"></i></button>
                         </div>
                     </div>
                 </div>
@@ -2517,7 +2539,7 @@
         <!-- Subsection 5: Data Updates -->
         <div id="mandiSubtabContent_updates" class="mandi-subtab-pane" style="display: none;" role="tabpanel" aria-labelledby="mandiTab_updates"></div>
 
-    </div>
+    </main>
 
     <!-- Modal for Detailed Price History & Chart -->
     <div class="app-modal-overlay" id="detailModal">
@@ -2547,34 +2569,34 @@
                 <input type="hidden" id="listingEditId" value="">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Listing Type</label>
+                        <label for="listingType" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Listing Type</label>
                         <select id="listingType" class="form-control" onchange="updateListingFormLabels()" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                             <option value="SELL">Sell Produce</option>
                             <option value="BUY">Buy Requirement</option>
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Commodity *</label>
+                        <label for="listingCommodity" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Commodity *</label>
                         <input type="text" id="listingCommodity" required placeholder="e.g. Tomato, Wheat" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Variety</label>
+                        <label for="listingVariety" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Variety</label>
                         <input type="text" id="listingVariety" placeholder="e.g. Hybrid, Desi" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);" value="Standard">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Contact Phone *</label>
+                        <label for="listingPhone" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Contact Phone *</label>
                         <input type="tel" id="listingPhone" required placeholder="10-digit number" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 0.85fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingQty">Quantity *</label>
+                        <label for="listingQuantity" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingQty">Quantity *</label>
                         <input type="number" id="listingQuantity" required min="0.01" step="any" placeholder="e.g. 50" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Unit</label>
+                        <label for="listingUnit" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Unit</label>
                         <select id="listingUnit" class="form-control" onchange="updateListingFormLabels()" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                             <option value="qtl">Quintals (Qtl)</option>
                             <option value="kg">Kilograms (kg)</option>
@@ -2582,22 +2604,22 @@
                         </select>
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingPrice">Price per Unit (₹) *</label>
+                        <label for="listingPrice" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingPrice">Price per Unit (₹) *</label>
                         <input type="number" id="listingPrice" required min="1" step="any" placeholder="e.g. 2400" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">City / Market</label>
+                        <label for="listingCity" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">City / Market</label>
                         <input type="text" id="listingCity" placeholder="e.g. Bengaluru" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">State</label>
+                        <label for="listingState" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">State</label>
                         <input type="text" id="listingState" placeholder="e.g. Karnataka" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
                 <div style="margin-bottom: 1rem;">
-                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Description / Notes</label>
+                    <label for="listingDescription" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Description / Notes</label>
                     <textarea id="listingDescription" rows="2" placeholder="Quality details, harvest date, packing terms..." class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);"></textarea>
                 </div>
                 <div id="listingFormMsg" style="display: none; padding: 0.5rem; border-radius: 6px; font-size: 0.85rem; margin-bottom: 0.75rem;"></div>
@@ -2950,6 +2972,17 @@
                 if (!silent && this.onSelect) this.onSelect(val);
             }
 
+            updateDefaultOptionLabel(label) {
+                this.placeholder = label;
+                if (this.options.length > 0 && this.options[0].value === '') {
+                    this.options[0].label = label;
+                }
+                if (!this.getValue()) {
+                    this.trigger.textContent = label;
+                }
+                this._filterList();
+            }
+
             reset(silent = false) {
                 this.container.dataset.value = '';
                 this.trigger.textContent = this.placeholder;
@@ -3018,30 +3051,34 @@
         let ddState, ddDistrict, ddCommodity;
 
         function populateInitialDropdowns() {
+            const allStatesLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_states') : 'All States';
+            const allDistrictsLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_districts') : 'All Districts';
+            const allCommLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_commodities') : 'All Commodities';
+
             // State dropdown - pre-populated with all real Indian States
             ddState = new SearchableDropdown('sdState', {
-                placeholder: 'All States',
+                placeholder: allStatesLbl,
                 onSelect: handleStateChange
             });
-            const stateOpts = [{ value: '', label: 'All States' }];
+            const stateOpts = [{ value: '', label: allStatesLbl }];
             ALL_INDIAN_STATES.forEach(st => stateOpts.push({ value: st, label: st }));
             ddState.setOptions(stateOpts);
             ddState.setValue('', true);
 
             // District dropdown
             ddDistrict = new SearchableDropdown('sdDistrict', {
-                placeholder: 'All Districts',
+                placeholder: allDistrictsLbl,
                 onSelect: handleDistrictChange
             });
-            ddDistrict.setOptions([{ value: '', label: 'All Districts' }]);
+            ddDistrict.setOptions([{ value: '', label: allDistrictsLbl }]);
             ddDistrict.setValue('', true);
 
             // Commodity dropdown - pre-populated with top commodities
             ddCommodity = new SearchableDropdown('sdCommodity', {
-                placeholder: 'All Commodities',
+                placeholder: allCommLbl,
                 onSelect: handleCommodityChange
             });
-            const commOpts = [{ value: '', label: 'All Commodities' }];
+            const commOpts = [{ value: '', label: allCommLbl }];
             TOP_COMMODITIES.forEach(cm => commOpts.push({ value: cm, label: cm }));
             ddCommodity.setOptions(commOpts);
             ddCommodity.setValue('', true);
@@ -3049,13 +3086,15 @@
 
         // Filter Dropdowns - enrich with DB counts asynchronously
         async function loadFilterDropdowns() {
+            const allStatesLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_states') : 'All States';
+            const allCommLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_commodities') : 'All Commodities';
             try {
                 // States from DB
                 const sRes = await fetch(`${API_BASE_URL}/market-prices/states`);
                 if (sRes.ok) {
                     const sData = await sRes.json();
                     if (sData.states && sData.states.length > 0) {
-                        const stateOpts = [{ value: '', label: 'All States' }];
+                        const stateOpts = [{ value: '', label: allStatesLbl }];
                         sData.states.forEach(st => {
                             stateOpts.push({ value: st.state, label: `${st.state} (${st.market_count} Mandis)` });
                         });
@@ -3068,7 +3107,7 @@
                 if (cRes.ok) {
                     const cData = await cRes.json();
                     if (cData.commodities && cData.commodities.length > 0) {
-                        const commOpts = [{ value: '', label: 'All Commodities' }];
+                        const commOpts = [{ value: '', label: allCommLbl }];
                         cData.commodities.forEach(cm => {
                             const lbl = cm.avg_modal_price ? `${cm.commodity} (Avg ₹${cm.avg_modal_price})` : cm.commodity;
                             commOpts.push({ value: cm.commodity, label: lbl });
@@ -3082,8 +3121,10 @@
         }
 
         async function handleStateChange(state) {
+            const allDistrictsLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_districts') : 'All Districts';
+            const allCommLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_commodities') : 'All Commodities';
             // Reset district & commodity selection
-            ddDistrict.setOptions([{ value: '', label: 'All Districts' }]);
+            ddDistrict.setOptions([{ value: '', label: allDistrictsLbl }]);
             ddDistrict.setValue('', true);
             ddCommodity.setValue('', true);
 
@@ -3094,7 +3135,7 @@
                     const res = await fetch(`${API_BASE_URL}/market-prices/districts?state=${encodeURIComponent(state)}`);
                     if (res.ok) {
                         const data = await res.json();
-                        const distOpts = [{ value: '', label: 'All Districts' }];
+                        const distOpts = [{ value: '', label: allDistrictsLbl }];
                         if (data.districts && data.districts.length > 0) {
                             data.districts.forEach(d => {
                                 distOpts.push({ value: d.district, label: `${d.district} (${d.market_count} Mandis)` });
@@ -3102,12 +3143,12 @@
                         }
                         ddDistrict.setOptions(distOpts);
                     } else {
-                        ddDistrict.setOptions([{ value: '', label: 'All Districts' }]);
+                        ddDistrict.setOptions([{ value: '', label: allDistrictsLbl }]);
                     }
                     ddDistrict.setValue('', true);
                 } catch (e) {
                     console.warn('District fetch warning:', e);
-                    ddDistrict.setOptions([{ value: '', label: 'All Districts' }]);
+                    ddDistrict.setOptions([{ value: '', label: allDistrictsLbl }]);
                     ddDistrict.setValue('', true);
                 }
 
@@ -3116,7 +3157,7 @@
                     const cRes = await fetch(`${API_BASE_URL}/market-prices/commodities?state=${encodeURIComponent(state)}`);
                     if (cRes.ok) {
                         const cData = await cRes.json();
-                        const commOpts = [{ value: '', label: 'All Commodities' }];
+                        const commOpts = [{ value: '', label: allCommLbl }];
                         if (cData.commodities && cData.commodities.length > 0) {
                             cData.commodities.forEach(cm => {
                                 const lbl = cm.avg_modal_price ? `${cm.commodity} (Avg ₹${cm.avg_modal_price})` : cm.commodity;
@@ -3135,7 +3176,7 @@
                     const cRes = await fetch(`${API_BASE_URL}/market-prices/commodities`);
                     if (cRes.ok) {
                         const cData = await cRes.json();
-                        const commOpts = [{ value: '', label: 'All Commodities' }];
+                        const commOpts = [{ value: '', label: allCommLbl }];
                         if (cData.commodities && cData.commodities.length > 0) {
                             cData.commodities.forEach(cm => {
                                 const lbl = cm.avg_modal_price ? `${cm.commodity} (Avg ₹${cm.avg_modal_price})` : cm.commodity;
@@ -3152,6 +3193,7 @@
 
         async function handleDistrictChange(district) {
             const state = ddState.getValue();
+            const allCommLbl = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_commodities') : 'All Commodities';
             ddCommodity.setValue('', true);
 
             // Reload commodities scoped to state + district
@@ -3165,7 +3207,7 @@
                 const cRes = await fetch(url);
                 if (cRes.ok) {
                     const cData = await cRes.json();
-                    const commOpts = [{ value: '', label: 'All Commodities' }];
+                    const commOpts = [{ value: '', label: allCommLbl }];
                     if (cData.commodities && cData.commodities.length > 0) {
                         cData.commodities.forEach(cm => {
                             const lbl = cm.avg_modal_price ? `${cm.commodity} (Avg ₹${cm.avg_modal_price})` : cm.commodity;
@@ -3187,22 +3229,30 @@
         // Render Horizontal Category Navigation
         function renderCategoryNavigation() {
             const container = document.getElementById('commodityCategoryStrip');
+            if (!container) return;
+            const activeLang = (typeof getAppLanguage === 'function' ? getAppLanguage() : localStorage.getItem('krishiLang')) || 'en';
+            const selectedSlug = typeof ddCommodity !== 'undefined' && ddCommodity ? ddCommodity.getValue() : '';
             container.innerHTML = PRIMARY_CATEGORIES.map(cat => {
+                const isActive = selectedSlug === cat.slug;
                 if (cat.iconAll) {
+                    const allLabel = typeof getMarketplaceText === 'function' ? getMarketplaceText('mkt_all_commodities') : cat.name;
                     return `
-                        <div class="category-pill active" onclick="selectCategory(this, '')">
+                        <button type="button" class="category-pill${isActive ? ' active' : ''}" onclick="selectCategory(this, '')">
                             <div class="category-icon-all"><i class="fas fa-border-all"></i></div>
-                            <span>${cat.name}</span>
-                        </div>
+                            <span>${escapeHtml(allLabel)}</span>
+                        </button>
                     `;
                 }
                 const imgUrl = CommodityImageService.getCommodityImageUrl(cat.slug || cat.name);
                 const safeCat = (cat.name || '').replace(/'/g, "\\'");
+                const localizedName = typeof translateCommodityName === 'function'
+                    ? translateCommodityName(cat.name, activeLang)
+                    : cat.name;
                 return `
-                    <div class="category-pill" onclick="selectCategory(this, '${cat.slug}')">
-                        <img class="category-thumb" src="${imgUrl}" alt="${escapeHtml(cat.name)}" width="48" height="48" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCat}')">
-                        <span>${cat.name}</span>
-                    </div>
+                    <button type="button" class="category-pill${isActive ? ' active' : ''}" onclick="selectCategory(this, '${cat.slug}')">
+                        <img class="category-thumb" src="${imgUrl}" alt="${escapeHtml(localizedName)}" width="48" height="48" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCat}')">
+                        <span>${escapeHtml(localizedName)}</span>
+                    </button>
                 `;
             }).join('');
         }
@@ -3282,11 +3332,23 @@
         window.formatIstTimestamp = formatIstTimestamp;
 
         // Summary Stats
-        async function loadSummaryStats() {
+        let summaryInFlight = null;
+        let summaryLoadedAt = 0;
+
+        async function loadSummaryStats(force = false) {
+            if (!force && window._lastMandiSummary && (Date.now() - summaryLoadedAt) < 15000) {
+                return window._lastMandiSummary;
+            }
+            if (summaryInFlight) {
+                return summaryInFlight;
+            }
+
+            summaryInFlight = (async () => {
             try {
                 const res = await fetch(`${API_BASE_URL}/market-prices/summary`);
                 const data = await res.json();
                 if (data.summary) {
+                    summaryLoadedAt = Date.now();
                     try { localStorage.setItem('krishi_mandi_summary_cache', JSON.stringify(data.summary)); } catch (_) {}
                     window._lastMandiSummary = data.summary;
                     document.getElementById('statActiveTodayMandis').innerText = (data.summary.latestDateMarketsCount ?? 0).toLocaleString();
@@ -3302,11 +3364,19 @@
                         checkMarketDataFreshness(data.summary.latestArrivalDate, data.summary.lastSuccessfulSync);
                     }
                     renderMandiBreakdownCaption(data.summary);
+                    return data.summary;
                 }
             } catch (e) {
                 console.warn('Stats fetch warning:', e);
+            } finally {
+                summaryInFlight = null;
             }
+            return null;
+            })();
+
+            return summaryInFlight;
         }
+        window.loadSummaryStats = loadSummaryStats;
 
         function handleSearchDebounce() {
             clearTimeout(searchDebounceTimer);
@@ -4537,6 +4607,13 @@
                 mkt_type_mandi: "Market Prices (Govt)",
                 mkt_type_seller: "Farmer Sell Offers",
                 mkt_type_buyer: "Buyer Requirements",
+                mkt_type_mine: "My Listings & Requests",
+                mkt_subtab_prices: "Market Prices",
+                mkt_subtab_trends: "Price Trends",
+                mkt_subtab_alerts: "Price Alerts",
+                mkt_subtab_updates: "Data Updates",
+                mkt_my_listings: "My Listings",
+                mkt_post_listing: "Post Listing",
                 mkt_filter_search_ph: "Search commodity, market, district...",
                 mkt_filter_apply: "Apply",
                 mkt_all_commodities: "All Commodities",
@@ -4592,6 +4669,13 @@
                 mkt_type_mandi: "మండి ధరలు (ప్రభుత్వ)",
                 mkt_type_seller: "రైతుల విక్రయ ఆఫర్లు",
                 mkt_type_buyer: "కొనుగోలుదారుల అవసరాలు",
+                mkt_type_mine: "నా జాబితాలు & అవసరాలు",
+                mkt_subtab_prices: "మండి ధరలు",
+                mkt_subtab_trends: "ధరల ధోరణులు",
+                mkt_subtab_alerts: "ధర హెచ్చరికలు",
+                mkt_subtab_updates: "డేటా అప్‌డేట్‌లు",
+                mkt_my_listings: "నా జాబితాలు",
+                mkt_post_listing: "జాబితా పోస్ట్ చేయండి",
                 mkt_filter_search_ph: "వస్తువు, మార్కెట్, జిల్లాను శోధించండి...",
                 mkt_filter_apply: "వర్తించు",
                 mkt_all_commodities: "అన్ని వస్తువులు",
@@ -4647,6 +4731,13 @@
                 mkt_type_mandi: "ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು (ಸರ್ಕಾರಿ)",
                 mkt_type_seller: "ರೈತರ ಮಾರಾಟ ಆಫರ್‌ಗಳು",
                 mkt_type_buyer: "ಖರೀದಿದಾರರ ಅವಶ್ಯಕತೆಗಳು",
+                mkt_type_mine: "ನನ್ನ ಪಟ್ಟಿಗಳು ಮತ್ತು ಅವಶ್ಯಕತೆಗಳು",
+                mkt_subtab_prices: "ಮಂಡಿ ಬೆಲೆಗಳು",
+                mkt_subtab_trends: "ಬೆಲೆ ಪ್ರವೃತ್ತಿಗಳು",
+                mkt_subtab_alerts: "ಬೆಲೆ ಎಚ್ಚರಿಕೆಗಳು",
+                mkt_subtab_updates: "ಡೇಟಾ ನವೀಕರಣಗಳು",
+                mkt_my_listings: "ನನ್ನ ಪಟ್ಟಿಗಳು",
+                mkt_post_listing: "ಪಟ್ಟಿ ಪೋಸ್ಟ್ ಮಾಡಿ",
                 mkt_filter_search_ph: "ಸರಕು, ಮಾರುಕಟ್ಟೆ, ಜಿಲ್ಲೆ ಹುಡುಕಿ...",
                 mkt_filter_apply: "ಅನ್ವಯಿಸು",
                 mkt_all_commodities: "ಎಲ್ಲಾ ಸರಕುಗಳು",
@@ -4702,6 +4793,13 @@
                 mkt_type_mandi: "மண்டி விலைகள் (அரசு)",
                 mkt_type_seller: "விவசாயிகள் விற்பனை சலுகைகள்",
                 mkt_type_buyer: "வாங்குபவர் தேவைகள்",
+                mkt_type_mine: "எனது பட்டியல்கள் & தேவைகள்",
+                mkt_subtab_prices: "சந்தை விலைகள்",
+                mkt_subtab_trends: "விலை போக்குகள்",
+                mkt_subtab_alerts: "விலை எச்சரிக்கைகள்",
+                mkt_subtab_updates: "தரவு புதுப்பிப்புகள்",
+                mkt_my_listings: "எனது பட்டியல்கள்",
+                mkt_post_listing: "பட்டியல் பதிவிடு",
                 mkt_filter_search_ph: "பொருள், சந்தை, மாவட்டம் தேடவும்...",
                 mkt_filter_apply: "பயன்படுத்து",
                 mkt_all_commodities: "அனைத்து பொருட்கள்",
@@ -4757,6 +4855,13 @@
                 mkt_type_mandi: "മണ്ടി വിലകൾ (സർക്കാർ)",
                 mkt_type_seller: "കർഷക വിൽപന ഓഫറുകൾ",
                 mkt_type_buyer: "വാങ്ങുന്നവരുടെ ആവശ്യങ്ങൾ",
+                mkt_type_mine: "എന്റെ ലിസ്റ്റിംഗുകളും ആവശ്യങ്ങളും",
+                mkt_subtab_prices: "വിപണി വിലകൾ",
+                mkt_subtab_trends: "വില പ്രവണതകൾ",
+                mkt_subtab_alerts: "വില അലേർട്ടുകൾ",
+                mkt_subtab_updates: "ഡാറ്റ അപ്‌ഡേറ്റുകൾ",
+                mkt_my_listings: "എന്റെ ലിസ്റ്റിംഗുകൾ",
+                mkt_post_listing: "ലിസ്റ്റിംഗ് പോസ്റ്റ് ചെയ്യുക",
                 mkt_filter_search_ph: "ഉൽപ്പന്നം, മാർക്കറ്റ്, ജില്ല തിരയുക...",
                 mkt_filter_apply: "പ്രയോഗിക്കുക",
                 mkt_all_commodities: "എല്ലാ വിളകളും",
@@ -4812,6 +4917,13 @@
                 mkt_type_mandi: "मंडी भाव (सरकारी)",
                 mkt_type_seller: "किसान बिक्री प्रस्ताव",
                 mkt_type_buyer: "क्रेता आवश्यकताएं",
+                mkt_type_mine: "मेरी सूचियाँ और आवश्यकताएँ",
+                mkt_subtab_prices: "मंडी भाव",
+                mkt_subtab_trends: "भाव रुझान",
+                mkt_subtab_alerts: "भाव अलर्ट",
+                mkt_subtab_updates: "डेटा अपडेट",
+                mkt_my_listings: "मेरी सूचियाँ",
+                mkt_post_listing: "लिस्टिंग पोस्ट करें",
                 mkt_filter_search_ph: "फसल, मंडी, जिला खोजें...",
                 mkt_filter_apply: "लागू करें",
                 mkt_all_commodities: "सभी फसलें",
@@ -4921,6 +5033,7 @@
                 typeSelect.options[0].text = getMarketplaceText('mkt_type_mandi');
                 typeSelect.options[1].text = getMarketplaceText('mkt_type_seller');
                 typeSelect.options[2].text = getMarketplaceText('mkt_type_buyer');
+                if (typeSelect.options[3]) typeSelect.options[3].text = getMarketplaceText('mkt_type_mine');
             }
             const pillMap = { mandi: 'mkt_type_mandi', sell: 'mkt_type_seller', buy: 'mkt_type_buyer' };
             document.querySelectorAll('#mktQuickTypePills .mkt-type-pill').forEach(btn => {
@@ -4929,6 +5042,31 @@
                 if (span && k) span.innerText = getMarketplaceText(k);
             });
 
+            // Secondary workspace tabs & quick actions
+            const tabPricesSpan = document.querySelector('#mandiTab_prices span');
+            if (tabPricesSpan) tabPricesSpan.innerText = getMarketplaceText('mkt_subtab_prices');
+            const tabTrendsSpan = document.querySelector('#mandiTab_trends span');
+            if (tabTrendsSpan) tabTrendsSpan.innerText = getMarketplaceText('mkt_subtab_trends');
+            const tabAlertsSpan = document.querySelector('#mandiTab_alerts span');
+            if (tabAlertsSpan) tabAlertsSpan.innerText = getMarketplaceText('mkt_subtab_alerts');
+            const tabUpdatesSpan = document.querySelector('#mandiTab_updates span');
+            if (tabUpdatesSpan) tabUpdatesSpan.innerText = getMarketplaceText('mkt_subtab_updates');
+            const myListSpan = document.querySelector('#btnViewMyListings span');
+            if (myListSpan) myListSpan.innerText = getMarketplaceText('mkt_my_listings');
+            const postListSpan = document.querySelector('#btnOpenPostListing span');
+            if (postListSpan) postListSpan.innerText = getMarketplaceText('mkt_post_listing');
+
+            // Searchable dropdown default options & triggers
+            if (typeof ddState !== 'undefined' && ddState && ddState.updateDefaultOptionLabel) {
+                ddState.updateDefaultOptionLabel(getMarketplaceText('mkt_all_states'));
+            }
+            if (typeof ddDistrict !== 'undefined' && ddDistrict && ddDistrict.updateDefaultOptionLabel) {
+                ddDistrict.updateDefaultOptionLabel(getMarketplaceText('mkt_all_districts'));
+            }
+            if (typeof ddCommodity !== 'undefined' && ddCommodity && ddCommodity.updateDefaultOptionLabel) {
+                ddCommodity.updateDefaultOptionLabel(getMarketplaceText('mkt_all_commodities'));
+            }
+
             // Filter Search placeholder & Apply button
             const filterSearch = document.getElementById('filterSearch');
             if (filterSearch) filterSearch.placeholder = getMarketplaceText('mkt_filter_search_ph');
@@ -4936,9 +5074,13 @@
             const applyBtn = document.querySelector('.btn-filter-apply');
             if (applyBtn) applyBtn.innerHTML = `<i class="fas fa-filter"></i> ${getMarketplaceText('mkt_filter_apply')}`;
 
-            // Category strip first item
-            const firstCatSpan = document.querySelector('.category-icon-all + span');
-            if (firstCatSpan) firstCatSpan.innerText = getMarketplaceText('mkt_all_commodities');
+            // Category strip (all crop chips localized + preserved active state)
+            if (document.getElementById('commodityCategoryStrip') && typeof ddCommodity !== 'undefined' && ddCommodity) {
+                renderCategoryNavigation();
+            } else {
+                const firstCatSpan = document.querySelector('.category-icon-all + span');
+                if (firstCatSpan) firstCatSpan.innerText = getMarketplaceText('mkt_all_commodities');
+            }
 
             // Section Headline & Subtitle
             const mainTitle = document.getElementById('mainSectionTitle');
@@ -5022,7 +5164,7 @@
     </script>
 
     <!-- Hidden Profile Upload Input -->
-    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;">
+    <input type="file" id="profileUploadInput" accept="image/*" aria-label="Upload profile photo" style="display: none;">
 
     <!-- In-App Notification Center Modal -->
     <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;">

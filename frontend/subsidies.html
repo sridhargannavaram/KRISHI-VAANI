@@ -22,6 +22,7 @@
             text-align: center;
             margin-bottom: 1.5rem;
         }
+        .subsidies-header h1,
         .subsidies-header h2 {
             font-size: 1.85rem;
             margin-bottom: 0.45rem;
@@ -392,6 +393,9 @@
         }
         [data-theme='dark'] .subsidy-card { background: #1B2B33; border-color: #2E404B; }
         [data-theme='dark'] .category-tab { background: #1B2B33; border-color: #2E404B; color: #F1F5F9; }
+        [data-theme='dark'] .category-tab.active,
+        [data-theme='dark'] .assistant-ask-btn { background: #15803d; border-color: #15803d; color: #ffffff; }
+        [data-theme='dark'] .assistant-ask-btn:hover { background: #166534; }
         [data-theme='dark'] .sub-pill-cat { background: rgba(34, 197, 94, 0.2); color: #86efac; }
         [data-theme='dark'] .sub-pill-scope { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
         [data-theme='dark'] .sub-status-active { background: rgba(34, 197, 94, 0.22); color: #86efac; }
@@ -559,6 +563,7 @@
     <meta name="theme-color" content="#2E7D32">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <header class="app-header">
         <div class="header-top-row">
             <div class="header-container-top">
@@ -627,6 +632,7 @@
                     <a href="marketplace.html" class="nav-tab "><img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span></a>
                     <a href="crop-alerts.html" class="nav-tab "><img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span></a>
                     <a href="news.html" class="nav-tab active"><img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span></a>
+                    <a href="farm-accounts.html" class="nav-tab "><img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span></a>
                 </nav>
             </div>
         </div>
@@ -655,15 +661,16 @@
                 <a href="marketplace.html" class="mobile-drawer-link "><img src="/assets/icons/market.png" alt="Marketplace" class="kv-icon kv-icon-sm"> <span data-i18n="nav_marketplace">Marketplace</span></a>
                 <a href="crop-alerts.html" class="mobile-drawer-link "><img src="/assets/icons/shield.png" alt="Crop Alerts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_crop_alerts">Crop Alerts</span></a>
                 <a href="news.html" class="mobile-drawer-link active"><img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span></a>
+                <a href="farm-accounts.html" class="mobile-drawer-link "><img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span></a>
             </div>
             <div class="popover-divider" style="margin-top: auto;"></div>
             <a href="#" onclick="logout(event); closeMobileDrawer();" class="mobile-drawer-link mobile-drawer-logout" title="Logout"><img src="/assets/icons/logout.png" alt="Logout" class="kv-icon kv-icon-sm"> <span data-i18n="profile_logout">Logout</span></a>
         </div>
     </header>
 
-    <div class="container">
+    <main id="main-content" class="container">
         <div class="subsidies-header">
-            <h2 id="subsidiesPageTitle"><img src="/assets/icons/seedling.png" alt="Subsidies" class="kv-icon kv-icon-md"> Subsidies for Farmers</h2>
+            <h1 id="subsidiesPageTitle"><img src="/assets/icons/seedling.png" alt="Subsidies" class="kv-icon kv-icon-md"> Subsidies for Farmers</h1>
             <p id="subsidiesPageSubtitle">Official Central &amp; State agricultural schemes, eligibility, subsidy rates, required documents, deadlines &amp; government portal links</p>
             <div class="section-switcher" role="navigation" aria-label="Knowledge sections">
                 <a href="news.html" class="switch-pill"><i class="fas fa-newspaper"></i> <span data-i18n="nav_agri_news">Agri-News</span></a>
@@ -674,7 +681,7 @@
         <div class="subsidy-controls">
             <div class="subsidy-search-wrap">
                 <i class="fas fa-search"></i>
-                <input type="text" id="subsidiesSearchInput" placeholder="Search PM-KISAN, tractor, power tiller, drip, solar, seeds...">
+                <input type="text" id="subsidiesSearchInput" aria-label="Search government subsidies and schemes" placeholder="Search PM-KISAN, tractor, power tiller, drip, solar, seeds...">
             </div>
             <select id="subsidiesLevelFilter" class="subsidy-filter-select" aria-label="Filter by Government Level">
                 <option value="all">Central &amp; State Govt</option>
@@ -738,7 +745,7 @@
                     <select id="assistantSchemeSelect" class="subsidy-filter-select" aria-label="Select Scheme Topic">
                         <option value="">All Schemes (Auto-match)</option>
                     </select>
-                    <input type="text" id="subsidiesAskInput" class="assistant-input" maxlength="600" placeholder="Ask: Am I eligible for tractor subsidy or PM-KISAN documents?">
+                    <input type="text" id="subsidiesAskInput" class="assistant-input" maxlength="600" aria-label="Ask a question about government subsidies" placeholder="Ask: Am I eligible for tractor subsidy or PM-KISAN documents?">
                     <button type="submit" id="subsidiesAskSubmitBtn" class="assistant-ask-btn">
                         <i class="fas fa-paper-plane"></i> <span id="assistantAskBtnText">Ask Assistant</span>
                     </button>
@@ -759,7 +766,7 @@
         <div class="subsidies-grid" id="subsidiesGrid">
             <p><i class="fas fa-spinner fa-spin"></i> Loading official farmer subsidies...</p>
         </div>
-    </div>
+    </main>
 
     <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
@@ -1959,7 +1966,7 @@
         <div class="sub-modal-box" id="subsidyDetailModalBody"></div>
     </div>
 
-    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
+    <input type="file" id="profileUploadInput" accept="image/*" aria-label="Upload profile photo" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
     <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>
     <script src="assets/js/fcm-client.js?v=20261212-notif2"></script>
     <script src="assets/js/footerConfig.js"></script>

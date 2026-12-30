@@ -1,7 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const crypto = require('crypto');
+const { ipKeyGenerator } = require('express-rate-limit');
 const { query } = require('../config/db');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const {
   syncMandiData,
   ensureFreshMandiData,
@@ -964,7 +966,7 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
     console.error('❌ Mandi sync-cron exception:', error.message);
     return res.status(502).json({
       success: false,
-      error: error.message || 'Mandi data synchronization failed',
+      error: 'Mandi data synchronization failed',
       triggerSource,
       scheduledAt,
       nextScheduledAt: getNextDailyIstSchedule(),
@@ -1451,10 +1453,20 @@ router.get('/listings/:id', optionalFarmerAuth, async (req, res) => {
   }
 });
 
+const createListingLimiter = createSharedRateLimiter('rl_v1_mandi_listing_create:', {
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 15,
+  keyGenerator: (req) => (req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req.ip || '0.0.0.0')),
+  message: {
+    success: false,
+    error: 'Too many marketplace listings created. Please wait before posting another listing.'
+  }
+});
+
 // -------------------------------------------------------------
 // 13. POST /api/marketplace/listings (Create Listing)
 // -------------------------------------------------------------
-router.post('/listings', requireFarmerAuth, async (req, res) => {
+router.post('/listings', requireFarmerAuth, createListingLimiter, async (req, res) => {
   try {
     const parsed = parseListingPayload(req.body, {
       partial: false,

@@ -2,8 +2,25 @@ const jwt = require('jsonwebtoken');
 const Farmer = require('../models/Farmer');
 
 /**
+ * Validate JWT tokenVersion against the database-backed farmer token_version.
+ * Legacy tokens without a tokenVersion claim are tolerated only while tokenVersion === 1
+ * (prior to any logout or password change); once incremented (>= 2), unversioned tokens are rejected.
+ */
+function isFarmerTokenVersionValid(decoded, farmer) {
+  const currentVersion = Number.isFinite(Number(farmer?.tokenVersion))
+    ? Number(farmer.tokenVersion)
+    : 1;
+  const hasClaim = decoded && decoded.tokenVersion !== undefined && decoded.tokenVersion !== null;
+  if (hasClaim) {
+    const tokenVer = Number(decoded.tokenVersion);
+    return Number.isInteger(tokenVer) && tokenVer === currentVersion;
+  }
+  return currentVersion === 1;
+}
+
+/**
  * Farmer Authentication Middleware
- * Verifies JWT token and verifies farmer account is active.
+ * Verifies JWT token, active farmer status, and current tokenVersion.
  */
 async function requireFarmerAuth(req, res, next) {
   try {
@@ -44,6 +61,13 @@ async function requireFarmerAuth(req, res, next) {
       });
     }
 
+    if (!isFarmerTokenVersionValid(decoded, farmer)) {
+      return res.status(401).json({
+        success: false,
+        error: 'Session expired or invalidated. Please log in again.'
+      });
+    }
+
     req.farmer = farmer;
     req.farmerId = farmer.id;
     next();
@@ -55,25 +79,29 @@ async function requireFarmerAuth(req, res, next) {
 
 /**
  * Optional Farmer Auth Middleware
- * Attaches req.farmerId if valid farmer JWT is present, without throwing error if missing
+ * Attaches req.farmerId if a valid, non-revoked active farmer JWT is present, without throwing error if missing
  */
-function optionalFarmerAuth(req, res, next) {
+async function optionalFarmerAuth(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.split(' ')[1];
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       if (decoded && decoded.id && decoded.role !== 'ADMIN') {
-        req.farmerId = decoded.id;
+        const farmer = await Farmer.findById(decoded.id);
+        if (farmer && farmer.isActive && isFarmerTokenVersionValid(decoded, farmer)) {
+          req.farmerId = farmer.id;
+        }
       }
     }
   } catch (e) {
-    // Ignore invalid/expired token in optional mode
+    // Ignore invalid/expired/revoked token in optional mode
   }
   next();
 }
 
 module.exports = {
   requireFarmerAuth,
-  optionalFarmerAuth
+  optionalFarmerAuth,
+  isFarmerTokenVersionValid
 };

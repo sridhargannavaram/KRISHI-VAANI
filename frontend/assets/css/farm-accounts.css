@@ -148,10 +148,10 @@
 }
 
 .fa-tab-btn.active {
-    background: var(--primary);
-    border-color: var(--primary);
+    background: #15803d;
+    border-color: #15803d;
     color: #ffffff;
-    box-shadow: 0 6px 16px rgba(22, 163, 74, 0.25);
+    box-shadow: 0 6px 16px rgba(21, 128, 61, 0.25);
 }
 
 .fa-tab-btn.active i {

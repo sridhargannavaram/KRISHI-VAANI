@@ -614,10 +614,101 @@ async function run() {
         assert(dashSrc.includes('if (!promptUser && hasVerifiedProfile)'), 'Background GPS must not overwrite verified dashboard profile');
         assert(dashSrc.includes('krishi_hero_weather_cache_${wxScopeId}'), 'Hero weather cache must be scoped by farmer ID');
         assert(dashSrc.includes('if (waitingForProfileCoords && !force)'), 'Dashboard must avoid fetching fallback Bengaluru weather before verified profile coordinates sync');
-        assert(dashSrc.includes('if (movedKm > 2 || prevCity !== currentCity || !lastWeatherData)'), 'Profile sync must refresh weather telemetry');
+        assert(dashSrc.includes('let telemetryInFlight = null;') && dashSrc.includes('telemetryActive = Boolean(lastWeatherData || telemetryInFlight)'), 'Dashboard must support in-flight telemetry deduplication without breaking profile sync');
+        assert(dashSrc.includes('if (movedKm > 2 || prevCity !== currentCity || !telemetryActive)'), 'Profile sync must refresh weather telemetry when location changes or telemetry is inactive');
         assert(mktSrc.includes('if (!hasVerifiedProfileLoc && navigator.geolocation)'), 'Marketplace must not silently overwrite verified profile location');
         assert(dashSrc.includes('chatbotAssistant.js?v=20261229-chat3') && footerSrc.includes('chatbotAssistant.js?v=20261229-chat3'));
         assert(swSrc.includes("KV_STATIC_CACHE = 'krishi-vaani-shell-v4'"));
+
+        // Functional behavioral check of dashboard.html telemetry deduplication + krishi:farmerProfileSynced handler
+        {
+            const startMark = '        let telemetryInFlight = null;';
+            const endMark = '        window.refreshAgriculturalTelemetry = refreshAgriculturalTelemetry;';
+            const syncStartMark = "        window.addEventListener('krishi:farmerProfileSynced', (e) => {";
+            const syncEndMark = '            window.kvChatContext = window.getKvChatContext();\n        });';
+            const telemetryBlock = dashSrc.slice(dashSrc.indexOf(startMark), dashSrc.indexOf(endMark) + endMark.length);
+            const syncBlock = dashSrc.slice(dashSrc.indexOf(syncStartMark), dashSrc.indexOf(syncEndMark) + syncEndMark.length);
+            assert(telemetryBlock.length > 200 && syncBlock.length > 200, 'Extracted real telemetry & profile-sync handlers from dashboard.html');
+
+            const telemetryFetchUrls = [];
+            const locUiUpdates = [];
+            const eventMap = {};
+            const sandbox = {
+                console,
+                Promise,
+                Date,
+                Math,
+                Number,
+                String,
+                Boolean,
+                JSON,
+                isNaN,
+                encodeURIComponent,
+                localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+                document: { getElementById: () => null },
+                window: {
+                    addEventListener(ev, fn) { (eventMap[ev] = eventMap[ev] || []).push(fn); },
+                    dispatchEvent(ev) { (eventMap[ev.type] || []).forEach(fn => fn(ev)); },
+                    getScopedFarmerGpsLocation: () => ({}),
+                    getKvChatContext: () => ({})
+                },
+                CustomEvent: function (type, init) { return { type, detail: init?.detail }; },
+                API_BASE_URL: '/api',
+                farmer: { id: 'farmer-sync-test', name: 'Sync Farmer', city: 'Bengaluru', district: 'Bengaluru Urban', state: 'Karnataka', latitude: 12.9716, longitude: 77.5946 },
+                currentLat: 12.9716,
+                currentLon: 77.5946,
+                currentCity: 'Bengaluru',
+                currentDistrict: 'Bengaluru Urban',
+                currentState: 'Karnataka',
+                currentAccuracy: 20,
+                hasExplicitChatLocation: true,
+                lastWeatherData: null,
+                lastForecastData: null,
+                getAppLanguage: () => 'en',
+                hasVerifiedFarmerCoords: () => true,
+                getCoordsDistanceKm: (aLat, aLon, bLat, bLon) => Math.hypot((bLat - aLat) * 111, (bLon - aLon) * 111),
+                renderAdvisoryCardsFromPayload() {},
+                renderCurrentWeatherBox() {},
+                renderForecastBox() {},
+                updateLocationUI(c, s, d, la, lo) { locUiUpdates.push({ c, s, d, la, lo }); },
+                showAvatar() {},
+                t: (k) => k,
+                fetch: async (url) => {
+                    telemetryFetchUrls.push(url);
+                    await new Promise(r => setTimeout(r, 25));
+                    if (url.includes('/weather/current')) return { ok: true, status: 200, json: async () => ({ main: { temp: 27, feels_like: 28, humidity: 60, pressure: 1012 }, weather: [{ description: 'clear sky', icon: '01d' }] }) };
+                    if (url.includes('/weather/forecast')) return { ok: true, status: 200, json: async () => ({ list: [{ dt_txt: '2026-12-30 12:00:00', main: { temp: 27 }, weather: [{ main: 'Clear', icon: '01d' }] }] }) };
+                    return { ok: false, status: 404, json: async () => ({}) };
+                },
+                apiFetch: async (url) => {
+                    telemetryFetchUrls.push(url);
+                    await new Promise(r => setTimeout(r, 25));
+                    return { ok: true, status: 200, json: async () => ({ success: true, location: { district: sandbox.currentDistrict }, cards: { en: {} } }) };
+                }
+            };
+            sandbox.window.window = sandbox.window;
+            vm.runInNewContext(`${telemetryBlock}\n${syncBlock}`, sandbox);
+
+            // 1. Trigger initial telemetry load and immediate same-location profile sync -> must deduplicate to 1x each
+            const initialP = sandbox.window.refreshAgriculturalTelemetry(false);
+            sandbox.window.dispatchEvent({
+                type: 'krishi:farmerProfileSynced',
+                detail: { farmer: { id: 'farmer-sync-test', name: 'Sync Farmer', city: 'Bengaluru', district: 'Bengaluru Urban', state: 'Karnataka', latitude: 12.9716, longitude: 77.5946 } }
+            });
+            await initialP;
+            assert.strictEqual(telemetryFetchUrls.length, 3, `Same-location in-flight profile sync must NOT duplicate telemetry requests (got ${telemetryFetchUrls.length}: ${telemetryFetchUrls.join(', ')})`);
+
+            // 2. Now trigger profile sync with a genuinely different location (>2 km away) -> MUST refresh telemetry with new coords
+            telemetryFetchUrls.length = 0;
+            sandbox.window.dispatchEvent({
+                type: 'krishi:farmerProfileSynced',
+                detail: { farmer: { id: 'farmer-sync-test', name: 'Sync Farmer', city: 'Polanahalli', district: 'Bengaluru North', state: 'Karnataka', latitude: 13.19, longitude: 77.61 } }
+            });
+            await new Promise(r => setTimeout(r, 60));
+            assert.strictEqual(telemetryFetchUrls.length, 3, `Moved-location profile sync must refresh all 3 telemetry endpoints (got ${telemetryFetchUrls.length})`);
+            assert(telemetryFetchUrls.every(u => u.includes('lat=13.19')), `Moved-location telemetry must use updated Polanahalli coordinates: ${telemetryFetchUrls.join(', ')}`);
+            assert(locUiUpdates.some(u => u.c === 'Polanahalli'), 'Profile sync with moved location must update location UI');
+        }
         passed.push('location_weather_and_cache_tests_26_to_30');
 
         console.log('PASS [CHATBOT_PHASE2_STABILIZATION]', JSON.stringify({ totalGroups: passed.length, passed }, null, 2));

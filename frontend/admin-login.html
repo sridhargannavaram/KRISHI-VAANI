@@ -18,8 +18,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
-            --primary: #16a34a;
-            --primary-hover: #15803d;
+            --primary: #15803d;
+            --primary-hover: #166534;
             --primary-dark: #0f172a;
             --bg-body: #0b1329;
             --bg-card: #111e38;
@@ -150,10 +150,13 @@
         }
 
         .form-control:focus {
-            outline: none;
             border-color: var(--primary);
             background: rgba(15, 23, 42, 0.9);
             box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+        }
+
+        .form-control:focus:not(:focus-visible) {
+            outline: none;
         }
 
         .toggle-password-btn {
@@ -231,6 +234,32 @@
         .footer-note a:hover {
             text-decoration: underline;
         }
+        .skip-link {
+            position: fixed;
+            top: -120px;
+            left: 16px;
+            z-index: 10000;
+            background: #15803d;
+            color: #ffffff;
+            padding: 0.6rem 1rem;
+            border-radius: 8px;
+            font-weight: 700;
+            text-decoration: none;
+        }
+        .skip-link:focus,
+        .skip-link:focus-visible {
+            top: 12px;
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        .form-control:focus-visible,
+        main:focus {
+            outline: 2px solid #4ade80;
+            outline-offset: 2px;
+        }
     </style>
     <meta name="description" content="Secure administration sign-in for KRISHI VAANI portal management, system monitoring, and mandi data synchronizations.">
     <meta name="theme-color" content="#2E7D32">
@@ -244,8 +273,9 @@
     <meta name="robots" content="noindex">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
 
-    <div class="login-card">
+    <main id="main-content" class="login-card" tabindex="-1">
         <div class="brand-header">
             <div class="brand-logo-badge">
                 <i class="fas fa-shield-halved"></i>
@@ -272,7 +302,6 @@
                         placeholder="Email (e.g. admin@...) or 10-digit mobile" 
                         required 
                         autocomplete="username"
-                        autofocus
                     >
                 </div>
             </div>
@@ -289,7 +318,7 @@
                         required 
                         autocomplete="current-password"
                     >
-                    <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password">
+                    <button type="button" class="toggle-password-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Show or hide password">
                         <i class="fas fa-eye" id="pwdToggleIcon"></i>
                     </button>
                 </div>
@@ -303,7 +332,7 @@
         <div class="footer-note">
             Farmer login? <a href="index.html">Farmer Portal</a>
         </div>
-    </div>
+    </main>
 
     <script>
         var API_BASE_URL = window.API_BASE_URL || ((window.location.protocol === 'file:' || ['5500', '5501', '5173', '3000'].includes(window.location.port))

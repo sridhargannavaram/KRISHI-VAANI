@@ -361,6 +361,28 @@ async function main() {
     if (failed > 0) process.exitCode = 1;
   } finally {
     await new Promise(resolve => server.close(resolve));
+    const c = await db.pool.connect().catch(() => null);
+    if (c) {
+      try {
+        const ids = [f1.id, f2.id];
+        const faTbls = [
+          'farm_accounts_payments', 'farm_accounts_stock_allocations',
+          'farm_accounts_stock_uses', 'farm_accounts_sales',
+          'farm_accounts_expenses', 'farm_accounts_harvests'
+        ];
+        await c.query('BEGIN');
+        for (const t of faTbls) await c.query(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
+        for (const t of faTbls) await c.query(`DELETE FROM ${t} WHERE farmer_id = ANY($1::uuid[])`, [ids]);
+        for (const t of faTbls) await c.query(`ALTER TABLE ${t} ENABLE TRIGGER USER`);
+        await c.query('DELETE FROM farm_plots WHERE farmer_id = ANY($1::uuid[])', [ids]);
+        await c.query('DELETE FROM farmers WHERE id = ANY($1::uuid[])', [ids]);
+        await c.query('COMMIT');
+      } catch (_) {
+        await c.query('ROLLBACK').catch(() => {});
+      } finally {
+        c.release();
+      }
+    }
     await db.pool.end();
   }
 }

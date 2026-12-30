@@ -67,6 +67,7 @@ async function initDb() {
         geom GEOMETRY(Point, 4326),
         is_verified BOOLEAN DEFAULT TRUE,
         is_active BOOLEAN DEFAULT TRUE,
+        token_version INTEGER NOT NULL DEFAULT 1,
         alert_preferences JSONB DEFAULT '{"temperatureThreshold": 35, "humidityThreshold": 80, "windSpeedThreshold": 15, "rainAlert": true, "windAlert": true}'::jsonb,
         profile_image TEXT DEFAULT '',
         login_count INTEGER DEFAULT 1,
@@ -95,6 +96,7 @@ async function initDb() {
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(10) DEFAULT 'en';
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS failed_login_attempts INTEGER DEFAULT 0;
       ALTER TABLE farmers ADD COLUMN IF NOT EXISTS locked_until TIMESTAMPTZ DEFAULT NULL;
+      ALTER TABLE farmers ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;
     `);
 
     // Indexes on Farmers

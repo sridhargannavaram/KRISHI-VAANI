@@ -66,8 +66,7 @@ router.get('/alerts', verifyCronSecret, async (req, res) => {
         console.error('Error in /api/cron/alerts:', err);
         res.status(500).json({
             success: false,
-            error: 'Failed to complete AlertGuard check',
-            message: err.message
+            error: 'Failed to complete AlertGuard check'
         });
     }
 });
@@ -86,9 +85,10 @@ router.post('/alerts', verifyCronSecret, async (req, res) => {
             stats
         });
     } catch (err) {
+        console.error('Error in POST /api/cron/alerts:', err);
         res.status(500).json({
             success: false,
-            error: err.message
+            error: 'Failed to complete AlertGuard check'
         });
     }
 });
@@ -115,8 +115,7 @@ router.get('/weather-alerts', verifyCronSecret, async (req, res) => {
         console.error('Error in /api/cron/weather-alerts:', err);
         res.status(500).json({
             success: false,
-            error: 'Failed to complete weather alert check',
-            message: err.message
+            error: 'Failed to complete weather alert check'
         });
     }
 });

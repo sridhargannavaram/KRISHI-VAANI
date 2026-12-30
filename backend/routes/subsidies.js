@@ -1,7 +1,9 @@
 const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
+const { ipKeyGenerator } = require('express-rate-limit');
 const { query } = require('../config/db');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { requireAdminAuth } = require('../middleware/adminAuth');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
@@ -83,10 +85,10 @@ router.all('/sync-cron', verifyCronSecret, async (req, res) => {
             ...result
         });
     } catch (err) {
+        console.error('Subsidies Sync-Cron Error:', err);
         return res.status(500).json({
             success: false,
-            error: 'Failed to execute Farmer Subsidies sync',
-            message: err?.message || 'Unknown error'
+            error: 'Failed to execute Farmer Subsidies sync'
         });
     }
 });
@@ -266,8 +268,19 @@ router.get('/assistant-context', requireFarmerAuth, async (req, res) => {
     }
 });
 
+// Shared rate limiter for subsidies AI assistant: strictly caps anonymous IPs while keeping authenticated farmers responsive
+const subsidiesAskLimiter = createSharedRateLimiter('rl_v1_subsidies_ask:', {
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: (req) => (req.farmerId ? 60 : 15),
+    keyGenerator: (req) => (req.farmerId ? `farmer_${req.farmerId}` : `anon_${ipKeyGenerator(req.ip || '0.0.0.0')}`),
+    message: {
+        success: false,
+        error: 'Too many subsidy assistant requests. Please sign in or wait 15 minutes before trying again.'
+    }
+});
+
 // POST /api/subsidies/ask (Grounded AI Subsidies & Schemes Q&A Assistant; supports 6 languages only)
-router.post('/ask', optionalFarmerAuth, async (req, res) => {
+router.post('/ask', optionalFarmerAuth, subsidiesAskLimiter, async (req, res) => {
     try {
         res.set('Cache-Control', 'no-store');
         const body = req.body || {};

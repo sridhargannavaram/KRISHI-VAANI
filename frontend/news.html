@@ -25,6 +25,7 @@
             text-align: center;
             margin-bottom: 2rem;
         }
+        .news-header h1,
         .news-header h2 {
             font-size: 2rem;
             margin-bottom: 0.5rem;
@@ -130,7 +131,7 @@
             letter-spacing: 0.4px;
             backdrop-filter: blur(8px);
         }
-        .badge-crops { background: #16a34a; color: white; }
+        .badge-crops { background: #15803d; color: white; }
         .badge-weather { background: #2563eb; color: white; }
         .badge-schemes { background: #ea580c; color: white; }
         .badge-technology { background: #9333ea; color: white; }
@@ -540,10 +541,10 @@
         }
 
         [data-theme='dark'] .category-tab.active {
-            background: #16A34A;
+            background: #15803d;
             color: #FFFFFF;
-            border-color: #16A34A;
-            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+            border-color: #15803d;
+            box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
         }
 
         [data-theme='dark'] .news-card {
@@ -566,9 +567,9 @@
         }
 
         [data-theme='dark'] .read-more-btn:hover {
-            background: #16A34A;
+            background: #15803d;
             color: #FFFFFF;
-            border-color: #16A34A;
+            border-color: #15803d;
         }
 
         [data-theme='dark'] .news-icon-placeholder {
@@ -591,6 +592,7 @@
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
         <!-- Modern AgriTech / SaaS Navbar -->
     <header class="app-header">
         <!-- ROW 1: Main Header (Logo on Left, Controls on Right) -->
@@ -698,6 +700,9 @@
                     <a href="news.html" class="nav-tab active">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
                     </a>
+                    <a href="farm-accounts.html" class="nav-tab ">
+                        <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -786,6 +791,9 @@
             <a href="news.html" class="mobile-drawer-link active">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
             </a>
+            <a href="farm-accounts.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+            </a>
         </div>
 
         <div class="popover-divider" style="margin-top: auto;"></div>
@@ -796,9 +804,9 @@
     </div>
     </header>
 
-    <div class="container">
+    <main id="main-content" class="container">
         <div class="news-header">
-            <h2><img src="/assets/icons/news.png" alt="Farmer News" class="kv-icon kv-icon-md"> Farmer News & Updates</h2>
+            <h1><img src="/assets/icons/news.png" alt="Farmer News" class="kv-icon kv-icon-md"> Farmer News & Updates</h1>
             <p>Stay informed with the latest agricultural news, government schemes, weather alerts & farming technology</p>
             <div class="news-section-switcher" role="navigation" aria-label="Knowledge sections">
                 <a href="news.html" class="news-switch-pill active"><i class="fas fa-newspaper"></i> <span data-i18n="nav_agri_news">Agri-News</span></a>
@@ -810,7 +818,7 @@
         <div style="display: flex; justify-content: center; margin-bottom: 1.2rem;">
             <div style="position: relative; width: 100%; max-width: 520px;">
                 <i class="fas fa-search" style="position: absolute; left: 1.1rem; top: 50%; transform: translateY(-50%); color: var(--text-secondary); font-size: 0.9rem;"></i>
-                <input type="text" id="newsSearchInput" placeholder="Search Indian agriculture, crops, schemes, monsoon, ICAR..." style="width: 100%; padding: 0.65rem 1rem 0.65rem 2.7rem; border-radius: 25px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.88rem; outline: none; box-shadow: var(--shadow-sm); font-family: 'Inter', sans-serif; transition: border-color 0.2s;">
+                <input type="text" id="newsSearchInput" aria-label="Search agricultural news" placeholder="Search Indian agriculture, crops, schemes, monsoon, ICAR..." style="width: 100%; padding: 0.65rem 1rem 0.65rem 2.7rem; border-radius: 25px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.88rem; outline: none; box-shadow: var(--shadow-sm); font-family: 'Inter', sans-serif; transition: border-color 0.2s;">
             </div>
         </div>
 
@@ -821,7 +829,7 @@
             <button class="category-tab" data-cat="weather"><img src="/assets/icons/cloud-sun.png" alt="Weather" class="kv-icon kv-icon-xs"> Weather</button>
             <button class="category-tab" data-cat="schemes"><img src="/assets/icons/shield.png" alt="Schemes" class="kv-icon kv-icon-xs"> Govt Schemes</button>
             <button class="category-tab" data-cat="technology"><img src="/assets/icons/tractor.png" alt="Agri-Tech" class="kv-icon kv-icon-xs"> Agri-Tech</button>
-            <button class="category-tab" data-cat="saved" id="savedNewsTabBtn"><i class="fas fa-bookmark" style="color: var(--primary);"></i> Saved (<span id="savedNewsCount">0</span>)</button>
+            <button class="category-tab" data-cat="saved" id="savedNewsTabBtn"><i class="fas fa-bookmark" style="color: var(--primary);"></i> <span id="savedNewsLabelText">Saved</span> (<span id="savedNewsCount">0</span>)</button>
         </div>
 
         <div class="news-sync-bar" id="newsSyncStatusBar">
@@ -834,7 +842,7 @@
         <div class="news-grid" id="newsBox">
             <p><i class="fas fa-spinner fa-spin"></i> Loading farmer news...</p>
         </div>
-    </div>
+    </main>
 
     <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
@@ -1430,8 +1438,8 @@
             const lang = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en')).toLowerCase();
             const langSel = document.getElementById('langSelect');
             if (langSel && langSel.value !== lang) langSel.value = lang;
-            const h2 = document.querySelector('.news-header h2');
-            if (h2 && typeof t === 'function') h2.innerHTML = `<i class="fas fa-tractor" style="color: var(--accent-color);"></i> ${t('news_title')}`;
+            const h1 = document.querySelector('.news-header h1, .news-header h2');
+            if (h1 && typeof t === 'function') h1.innerHTML = `<i class="fas fa-tractor" style="color: var(--accent-color);"></i> ${t('news_title')}`;
             const p = document.querySelector('.news-header p');
             if (p && typeof t === 'function') p.innerText = t('news_subtitle');
 
@@ -1456,11 +1464,13 @@
                 };
                 searchInput.placeholder = placeholders[lang] || placeholders.en;
             }
-            const savedLbl = document.getElementById('savedNewsTabBtn');
-            if (savedLbl) {
+            const savedLblText = document.getElementById('savedNewsLabelText');
+            const savedCountEl = document.getElementById('savedNewsCount');
+            if (savedLblText || savedCountEl) {
                 const cnt = getSavedNewsList().length;
                 const sWord = (NEWS_MODAL_UI[lang] && NEWS_MODAL_UI[lang].savedLabel) || 'Saved';
-                savedLbl.innerHTML = `<i class="fas fa-bookmark" style="color: var(--primary);"></i> ${escapeHtml(sWord)} (<span id="savedNewsCount">${cnt}</span>)`;
+                if (savedLblText) savedLblText.textContent = sWord;
+                if (savedCountEl) savedCountEl.textContent = String(cnt);
             }
 
             const searchVal = document.getElementById('newsSearchInput')?.value.trim() || '';
@@ -1494,7 +1504,7 @@
     </div>
 
     <!-- Hidden Profile Upload Input -->
-    <input type="file" id="profileUploadInput" accept="image/*" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
+    <input type="file" id="profileUploadInput" accept="image/*" aria-label="Upload profile photo" style="display: none;" onchange="if(typeof handleGlobalProfilePhotoUpload === 'function') handleGlobalProfilePhotoUpload(event)">
 
     <!-- In-App Notification Center Modal -->
     <div id="notificationCenterModal" class="loc-modal-backdrop notif-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="notifCenterTitle" style="display: none;"></div>

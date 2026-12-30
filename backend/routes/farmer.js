@@ -258,7 +258,8 @@ router.get('/location/search', optionalFarmerAuth, locationSearchLimiter, async 
             results
         });
     } catch (err) {
-        res.status(502).json({ success: false, error: 'Location search provider temporarily unavailable: ' + err.message, results: [] });
+        console.error('Location Search Route Error:', err);
+        res.status(502).json({ success: false, error: 'Location search provider temporarily unavailable.', results: [] });
     }
 });
 router.get('/location/reverse-geocode', optionalFarmerAuth, async (req, res) => {
@@ -285,7 +286,8 @@ router.get('/location/reverse-geocode', optionalFarmerAuth, async (req, res) => 
             }
         });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Reverse Geocode Route Error:', err);
+        res.status(500).json({ success: false, error: 'Failed to resolve location coordinates.' });
     }
 });
 
@@ -314,7 +316,8 @@ router.get('/location', requireFarmerAuth, async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ success: false, error: err.message });
+        console.error('Get Farmer Location Route Error:', err);
+        res.status(500).json({ success: false, error: 'Failed to load farmer location.' });
     }
 });
 
@@ -397,7 +400,7 @@ router.put('/location', requireFarmerAuth, async (req, res) => {
         });
     } catch (err) {
         console.error('Location Update Route Error:', err);
-        res.status(500).json({ success: false, error: 'Internal server error updating location: ' + err.message });
+        res.status(500).json({ success: false, error: 'Internal server error updating location.' });
     }
 });
 
@@ -582,7 +585,7 @@ const handleCheckInstant = async (req, res) => {
         res.json({ success: true, farmer, triggered: false, suppressed: Boolean(evalRes.suppressed), message: 'Weather is currently within your safe thresholds.' });
     } catch (e) {
         console.error('Instant check error:', e);
-        res.status(500).json({ success: false, error: 'Instant check failed: ' + e.message });
+        res.status(500).json({ success: false, error: 'Instant check failed. Please try again later.' });
     }
 };
 

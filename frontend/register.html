@@ -36,6 +36,7 @@
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <nav class="glass">
         <a href="index.html" class="logo"><img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="32" height="32" class="kv-icon kv-icon-sm"> KRISHI VAANI</a>
         <div class="nav-links" style="display:flex; align-items:center; gap:0.75rem;">
@@ -51,14 +52,14 @@
                 </select>
                 <i class="fas fa-chevron-down nav-lang-arrow"></i>
             </div>
-            <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i></button>
+            <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle color theme" title="Toggle color theme"><i class="fas fa-moon"></i></button>
             <a href="login.html" id="navLoginLink" class="btn btn-glass">Login</a>
         </div>
     </nav>
 
-    <div class="container flex-center">
+    <main id="main-content" class="container flex-center">
         <div class="glass glass-card" style="width: 100%; max-width: 500px;">
-            <h2 id="regHeading" style="text-align: center; margin-bottom: 0.5rem;">Create Account</h2>
+            <h1 id="regHeading" style="text-align: center; margin-bottom: 0.5rem; font-size: 1.5rem;">Create Account</h1>
             <p id="regSubheading" style="text-align: center; color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 1.5rem;">Get local weather alerts, AI crop advice, and nearby mandi prices.</p>
             <form id="registerForm">
                 <div class="form-group">
@@ -108,8 +109,8 @@
                     <details style="margin-top: 8px;">
                         <summary style="font-size: 0.78rem; color: var(--text-secondary); cursor: pointer;">Manual GPS Coordinates (Optional)</summary>
                         <div style="display: flex; gap: 0.5rem; margin-top: 6px;">
-                            <input type="text" id="lat" class="form-control" placeholder="Latitude (optional)">
-                            <input type="text" id="lng" class="form-control" placeholder="Longitude (optional)">
+                            <input type="text" id="lat" class="form-control" aria-label="Latitude (optional)" placeholder="Latitude (optional)">
+                            <input type="text" id="lng" class="form-control" aria-label="Longitude (optional)" placeholder="Longitude (optional)">
                         </div>
                     </details>
                 </div>
@@ -118,7 +119,7 @@
                 <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%;">Sign Up</button>
             </form>
         </div>
-    </div>
+    </main>
 
     <script src="assets/js/app.js"></script>
     <script>

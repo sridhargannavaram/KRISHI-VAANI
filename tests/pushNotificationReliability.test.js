@@ -223,10 +223,11 @@ async function main() {
     assert.strictEqual(farmerAAfterLogout.includes(tokRefreshed), false, 'Logged-out current device token must be deactivated');
     assert.strictEqual(farmerAAfterLogout.includes(tokTempErr), true, 'Second device of same farmer must remain active');
 
-    // Already-removed or absent token on logout still returns 200
+    // Already-removed or absent token on logout (with a fresh post-logout session token) still returns 200
+    const tokA_v2 = jwt.sign({ id: farmerA, role: 'FARMER', tokenVersion: 2 }, process.env.JWT_SECRET, { expiresIn: '1h' });
     const logoutAbsent = await fetch(`${baseUrl}/api/auth/logout`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokA}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokA_v2}` },
       body: JSON.stringify({ fcmToken: `nonexistent_${RUN_ID}` })
     });
     assert.strictEqual(logoutAbsent.status, 200);
@@ -242,6 +243,7 @@ async function main() {
     const logoutTokenForBrowser = `fcm_${RUN_ID}_browser_logout`;
     await notificationService.registerDeviceToken(farmerA, logoutTokenForBrowser, 'web', 'Chrome-E2E');
 
+    const tokA_v3 = jwt.sign({ id: farmerA, role: 'FARMER', tokenVersion: 3 }, process.env.JWT_SECRET, { expiresIn: '1h' });
     await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
     await page.evaluate((fid, authTok, fcmTok) => {
       localStorage.setItem('token', authTok);
@@ -250,7 +252,7 @@ async function main() {
       if (window.krishiFCM) {
         window.krishiFCM.currentFCMToken = fcmTok;
       }
-    }, farmerA, tokA, logoutTokenForBrowser);
+    }, farmerA, tokA_v3, logoutTokenForBrowser);
 
     // Load dashboard & trigger logout
     await page.goto(`${baseUrl}/dashboard.html`, { waitUntil: 'domcontentloaded' });
@@ -268,12 +270,13 @@ async function main() {
 
     // Simulated cleanup failure (500 on /api/auth/logout) -> browser logout STILL clears state & redirects cleanly!
     const page2 = await ctx.newPage();
+    const tokA_v4 = jwt.sign({ id: farmerA, role: 'FARMER', tokenVersion: 4 }, process.env.JWT_SECRET, { expiresIn: '1h' });
     await page2.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded' });
     await page2.evaluate((fid, authTok, fcmTok) => {
       localStorage.setItem('token', authTok);
       localStorage.setItem('farmer', JSON.stringify({ id: fid, name: 'Test Farmer' }));
       localStorage.setItem(`krishi_notif_${fid}_last_fcm_token`, fcmTok);
-    }, farmerA, tokA, tokTempErr);
+    }, farmerA, tokA_v4, tokTempErr);
 
     await page2.setRequestInterception(true);
     page2.on('request', (req) => {

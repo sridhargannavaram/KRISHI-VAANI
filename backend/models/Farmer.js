@@ -48,6 +48,7 @@ function formatFarmer(row) {
     },
     isVerified: !!row.is_verified,
     isActive: row.is_active !== false,
+    tokenVersion: Number.isFinite(Number(row.token_version)) ? Number(row.token_version) : 1,
     preferred_language: resolveEffectiveLanguage(row.preferred_language),
     alertPreferences: { ...defaultPrefs, ...alertPrefs },
     profileImage: safeProfileImg,
@@ -270,18 +271,64 @@ const Farmer = {
     return formatFarmer(res.rows[0]);
   },
 
-  // Update password with secure bcrypt hashing
+  _hasTokenVersionColumn: async () => {
+    if (Farmer._hasTokenVersionCol === true) return true;
+    try {
+      const res = await query(`
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = current_schema()
+          AND table_name = 'farmers'
+          AND column_name = 'token_version'
+        LIMIT 1
+      `);
+      const exists = res.rows.length > 0;
+      if (exists) Farmer._hasTokenVersionCol = true;
+      return exists;
+    } catch (_) {
+      return false;
+    }
+  },
+
+  // Update password with secure bcrypt hashing and revoke all active farmer JWTs
   updatePassword: async (id, newPassword) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
-    const res = await query(`
-      UPDATE farmers
-      SET password = $1, last_activity_at = NOW(), updated_at = NOW()
-      WHERE id = $2
-      RETURNING *
-    `, [hashedPassword, id]);
+    const hasTokenVer = await Farmer._hasTokenVersionColumn();
+    const res = hasTokenVer
+      ? await query(`
+          UPDATE farmers
+          SET password = $1,
+              token_version = COALESCE(token_version, 1) + 1,
+              last_activity_at = NOW(),
+              updated_at = NOW()
+          WHERE id = $2
+          RETURNING *
+        `, [hashedPassword, id])
+      : await query(`
+          UPDATE farmers
+          SET password = $1, last_activity_at = NOW(), updated_at = NOW()
+          WHERE id = $2
+          RETURNING *
+        `, [hashedPassword, id]);
 
     return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
+  },
+
+  // Increment farmer token_version to immediately invalidate previously issued JWT sessions (e.g. on logout)
+  incrementTokenVersion: async (id) => {
+    const hasTokenVer = await Farmer._hasTokenVersionColumn();
+    if (!hasTokenVer) return null;
+    const res = await query(`
+      UPDATE farmers
+      SET token_version = COALESCE(token_version, 1) + 1,
+          updated_at = NOW()
+      WHERE id = $1
+      RETURNING token_version
+    `, [id]);
+    if (res.rows.length === 0) return null;
+    const ver = Number(res.rows[0].token_version);
+    return Number.isFinite(ver) ? ver : null;
   },
 
   _getAvatarColumnSupport: async () => {

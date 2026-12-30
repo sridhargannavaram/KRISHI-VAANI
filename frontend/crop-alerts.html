@@ -25,6 +25,7 @@
             text-align: center;
             margin-bottom: 2rem;
         }
+        .page-header h1,
         .page-header h2 { font-size: 2rem; margin-bottom: 0.5rem; }
         .page-header p { color: var(--text-secondary); }
 
@@ -117,9 +118,9 @@
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
-        .badge-HIGH { background: #ef4444; color: white; }
-        .badge-MEDIUM { background: #f59e0b; color: white; }
-        .badge-LOW { background: #16a34a; color: white; }
+        .badge-HIGH { background: #dc2626; color: white; }
+        .badge-MEDIUM { background: #b45309; color: white; }
+        .badge-LOW { background: #15803d; color: white; }
 
         .alert-actions {
             display: flex;
@@ -213,10 +214,10 @@
         }
 
         [data-theme='dark'] .crop-btn.active {
-            background: #16A34A;
+            background: #15803d;
             color: #FFFFFF;
-            border-color: #16A34A;
-            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+            border-color: #15803d;
+            box-shadow: 0 4px 12px rgba(21, 128, 61, 0.3);
         }
 
         [data-theme='dark'] .alert-card {
@@ -634,8 +635,8 @@
             color: var(--primary-dark, #15803d);
         }
         .alerts-listen-btn.active-speaking {
-            background: #16a34a;
-            border-color: #16a34a;
+            background: #15803d;
+            border-color: #15803d;
             color: #ffffff;
         }
         .five-day-timeline-grid {
@@ -810,6 +811,7 @@
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
         <!-- Modern AgriTech / SaaS Navbar -->
     <header class="app-header">
         <!-- ROW 1: Main Header (Logo on Left, Controls on Right) -->
@@ -917,6 +919,9 @@
                     <a href="news.html" class="nav-tab ">
                         <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
                     </a>
+                    <a href="farm-accounts.html" class="nav-tab ">
+                        <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+                    </a>
                 </nav>
             </div>
         </div>
@@ -1005,6 +1010,9 @@
             <a href="news.html" class="mobile-drawer-link ">
                 <img src="/assets/icons/news.png" alt="Agri-News" class="kv-icon kv-icon-sm"> <span data-i18n="nav_agri_news">Agri-News</span>
             </a>
+            <a href="farm-accounts.html" class="mobile-drawer-link ">
+                <img src="/assets/icons/tractor.png" alt="Farm Accounts" class="kv-icon kv-icon-sm"> <span data-i18n="nav_farm_accounts">Farm Accounts</span>
+            </a>
         </div>
 
         <div class="popover-divider" style="margin-top: auto;"></div>
@@ -1015,9 +1023,9 @@
     </div>
     </header>
 
-    <div class="container">
+    <main id="main-content" class="container">
         <div class="page-header">
-            <h2 id="caMainTitle"><img src="/assets/icons/shield.png" alt="Crop Alert Engine" class="kv-icon kv-icon-md"> Smart Crop Alerts &amp; Guard</h2>
+            <h1 id="caMainTitle"><img src="/assets/icons/shield.png" alt="Crop Alert Engine" class="kv-icon kv-icon-md"> Smart Crop Alerts &amp; Guard</h1>
             <p id="caMainSubtitle">Select your crop to get weather-based alerts, forecast charts, and automatic SMS &amp; Voice protection</p>
         </div>
 
@@ -1116,7 +1124,7 @@
                 <!-- Crop Input with Autocomplete -->
                 <div class="crop-input-wrap">
                     <i class="fas fa-seedling crop-icon-left"></i>
-                    <input type="text" id="cropNameInput" class="form-control" data-i18n-placeholder="ag_crop_placeholder" placeholder="Type crop name (e.g., Tomato, Rice, Ragi, Cotton...)" autocomplete="off">
+                    <input type="text" id="cropNameInput" class="form-control" aria-label="Search crop for AlertGuard thresholds" data-i18n-placeholder="ag_crop_placeholder" placeholder="Type crop name (e.g., Tomato, Rice, Ragi, Cotton...)" autocomplete="off">
                     <div class="crop-suggestions" id="cropSuggestions"></div>
                 </div>
 
@@ -1127,29 +1135,29 @@
                         <div class="crop-name" id="cropBadgeName">--</div>
                         <div class="crop-tolerance" id="cropBadgeInfo">--</div>
                     </div>
-                    <button type="button" class="clear-crop-btn" onclick="clearCrop()" title="Clear crop"><i class="fas fa-times-circle"></i></button>
+                    <button type="button" class="clear-crop-btn" onclick="clearCrop()" title="Clear crop" aria-label="Clear crop"><i class="fas fa-times-circle"></i></button>
                 </div>
 
                 <form id="alertForm">
                     <!-- Threshold Cards -->
                     <div class="threshold-grid">
                         <div class="threshold-card" id="tempCard">
-                            <label><img src="/assets/icons/temp.png" alt="Temperature" class="kv-icon kv-icon-sm"> <span data-i18n="ca_temp">Temperature (°C)</span></label>
+                            <label for="tempThreshold"><img src="/assets/icons/temp.png" alt="Temperature" class="kv-icon kv-icon-sm"> <span data-i18n="ca_temp">Temperature (°C)</span></label>
                             <input type="number" id="tempThreshold" class="form-control" value="35">
                             <div class="threshold-help" id="tempHelp" data-i18n="ag_temp_help">Alert if temp exceeds this</div>
                         </div>
                         <div class="threshold-card" id="humidityCard">
-                            <label><img src="/assets/icons/humidity.png" alt="Humidity" class="kv-icon kv-icon-sm"> <span data-i18n="ca_humidity">Humidity (%)</span></label>
+                            <label for="humidityThreshold"><img src="/assets/icons/humidity.png" alt="Humidity" class="kv-icon kv-icon-sm"> <span data-i18n="ca_humidity">Humidity (%)</span></label>
                             <input type="number" id="humidityThreshold" class="form-control" value="80">
                             <div class="threshold-help" id="humidityHelp" data-i18n="ag_humidity_help">Alert if humidity exceeds this</div>
                         </div>
                         <div class="threshold-card" id="windCard">
-                            <label><img src="/assets/icons/wind.png" alt="Wind Speed" class="kv-icon kv-icon-sm"> <span data-i18n="ca_wind">Wind Speed (m/s)</span></label>
+                            <label for="windSpeedThreshold"><img src="/assets/icons/wind.png" alt="Wind Speed" class="kv-icon kv-icon-sm"> <span data-i18n="ca_wind">Wind Speed (m/s)</span></label>
                             <input type="number" id="windSpeedThreshold" class="form-control" value="15">
                             <div class="threshold-help" id="windHelp" data-i18n="ag_wind_help">Alert if wind exceeds this</div>
                         </div>
                         <div class="threshold-card">
-                            <label><img src="/assets/icons/rain.png" alt="Rain Alert" class="kv-icon kv-icon-sm"> <span data-i18n="ag_rain_label">Rain Alert</span></label>
+                            <label for="rainAlert"><img src="/assets/icons/rain.png" alt="Rain Alert" class="kv-icon kv-icon-sm"> <span data-i18n="ag_rain_label">Rain Alert</span></label>
                             <div class="rain-toggle" style="height: 42px; display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0; border: none; margin: 0; background: none;">
                                 <input type="checkbox" id="rainAlert" style="width: 20px; height: 20px; cursor: pointer;" checked>
                                 <span style="font-size: 0.9rem; font-weight: 500; color: var(--text-primary);" data-i18n="ag_heavy_rain">Heavy Rain Alerts</span>
@@ -1200,7 +1208,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </main>
 
     <script src="assets/js/app.js?v=20261202-i18n2"></script>
     <script src="assets/js/krishiVoice.js?v=20261202-voice-v1"></script>
@@ -1332,8 +1340,9 @@
             const cropLabel = window.CropAlertsHub ? window.CropAlertsHub.getCropName(selectedCrop, lang) : selectedCrop;
 
             const listenBtn = document.getElementById('alertsListenBtn');
-            if (listenBtn && !listenBtn.classList.contains('active-speaking')) {
-                listenBtn.innerHTML = `<i class="fas fa-volume-high"></i> <span id="alertsListenTxt">${escapeHtml(copy.listen)}</span>`;
+            const listenTxt = document.getElementById('alertsListenTxt');
+            if (listenBtn && !listenBtn.classList.contains('active-speaking') && listenTxt) {
+                listenTxt.textContent = copy.listen;
             }
 
             const box = document.getElementById('alertsBox');
@@ -1814,7 +1823,10 @@
                 if (smsL) smsL.innerText = copy.smsChan;
                 if (voiceL) voiceL.innerText = copy.voiceChan;
                 if (testL) testL.innerText = copy.testBtn;
-                window.CropAlertsHub.loadAlertHistory(lang);
+                const guardSecEl = document.getElementById('guardSection');
+                if (guardSecEl && guardSecEl.style.display !== 'none') {
+                    window.CropAlertsHub.loadAlertHistory(lang);
+                }
             }
 
             syncCropSelectorChips();
@@ -2268,7 +2280,8 @@
             }
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = `<i class="fas fa-paper-plane"></i> <span id="sendTestAlertLbl">${escapeHtml(copy.testBtn)}</span>`;
+                const lbl = document.getElementById('sendTestAlertLbl');
+                if (lbl) lbl.textContent = copy.testBtn;
             }
         };
 

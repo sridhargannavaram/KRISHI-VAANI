@@ -37,6 +37,7 @@
     <meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
     <!-- Compact Professional Sticky Header -->
     <header class="home-header" id="homeHeader">
         <div class="home-nav-container">
@@ -110,7 +111,7 @@
                     <i class="fas fa-language"></i>
                     <span>Language</span>
                 </div>
-                <select class="nav-lang-select" style="padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem;" onchange="if(typeof setAppLanguage==='function')setAppLanguage(this.value)">
+                <select class="nav-lang-select" aria-label="Select Language" style="padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem;" onchange="if(typeof setAppLanguage==='function')setAppLanguage(this.value)">
                     <option value="en">English</option>
                     <option value="hi">हिंदी (Hindi)</option>
                     <option value="kn">ಕನ್ನಡ (Kannada)</option>
@@ -137,6 +138,7 @@
     </div>
 
     <!-- Hero Section -->
+    <main id="main-content">
     <section class="home-hero">
         <div class="home-hero-content">
             <div class="home-hero-badge">
@@ -434,6 +436,7 @@
             </div>
         </div>
     </section>
+    </main>
 
     <!-- Application Scripts -->
     <script src="assets/js/app.js"></script>

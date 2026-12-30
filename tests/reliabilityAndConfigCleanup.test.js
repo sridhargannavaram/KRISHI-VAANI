@@ -197,7 +197,11 @@ async function run() {
             if (typeof window.trendsSetCrop === 'function') window.trendsSetCrop('Onion');
             if (typeof window.trendsUseGPS === 'function') window.trendsUseGPS();
         });
-        await new Promise((r) => setTimeout(r, 1200));
+        await page.waitForFunction(
+            (idA) => Boolean(sessionStorage.getItem(`kv_mandi_gps_loc_${idA}`)),
+            { timeout: 10000 },
+            farmerA.id
+        );
 
         const storageA = await page.evaluate((idA) => ({
             unscopedGps: sessionStorage.getItem('farmer_gps_loc'),

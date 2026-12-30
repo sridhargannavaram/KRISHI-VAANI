@@ -174,14 +174,29 @@ async function runWorkspaceTests() {
 
         // --- 5. Test Data Updates Tab (#updates) ---
         console.log('\n--- Phase 5: Data Updates Tab (#updates) Verification ---');
-        await page.click('.mandi-subnav-tab[data-subtab="updates"]');
-        await new Promise(r => setTimeout(r, 1000));
+        const updatesTabDisplay = await page.$eval('.mandi-subnav-tab[data-subtab="updates"]', el => getComputedStyle(el).display);
+        if (updatesTabDisplay !== 'none') {
+            await page.evaluate(() => {
+                const tab = document.querySelector('.mandi-subnav-tab[data-subtab="updates"]');
+                if (tab) tab.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+            });
+            await page.click('.mandi-subnav-tab[data-subtab="updates"]');
+            await new Promise(r => setTimeout(r, 1000));
 
-        const updatesPaneVisible = await page.$eval('#mandiSubtabContent_updates', el => el.style.display !== 'none');
-        assert(updatesPaneVisible, 'Data Updates pane is visible when updates tab is active');
+            const updatesPaneVisible = await page.$eval('#mandiSubtabContent_updates', el => el.style.display !== 'none');
+            assert(updatesPaneVisible, 'Data Updates pane is visible when updates tab is active');
 
-        const syncTableRows = await page.$$eval('#mandiSubtabContent_updates .workspace-table tbody tr', els => els.length);
-        assert(syncTableRows > 0, 'Sync logs table renders at least one recent sync record', `Rows: ${syncTableRows}`);
+            const syncTableRows = await page.$$eval('#mandiSubtabContent_updates .workspace-table tbody tr', els => els.length);
+            assert(syncTableRows > 0, 'Sync logs table renders at least one recent sync record', `Rows: ${syncTableRows}`);
+        } else {
+            // Admin-only restriction: verify non-admin cannot view updates pane even via #updates hash
+            await page.goto(`${BASE_URL}/marketplace.html#updates`, { waitUntil: 'networkidle2' });
+            await new Promise(r => setTimeout(r, 600));
+            const updatesPaneHidden = await page.$eval('#mandiSubtabContent_updates', el => el.style.display === 'none');
+            assert(updatesPaneHidden, 'Admin-only Data Updates pane stays hidden for non-admin sessions');
+            const redirectedActive = await page.$eval('.mandi-subnav-tab.active', el => el.getAttribute('data-subtab'));
+            assert(redirectedActive === 'prices', 'Non-admin #updates redirects safely back to Market Prices', `Active: ${redirectedActive}`);
+        }
 
         // --- 6. Isolation Check: No Subnav on Other Pages ---
         console.log('\n--- Phase 6: Page Isolation Verification ---');
