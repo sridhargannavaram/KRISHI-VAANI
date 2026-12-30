@@ -1,6 +1,6 @@
 {
   "name": "krishi-vaani-monorepo",
-  "version": "1.0.0",
+  "version": "1.11.0",
   "private": true,
   "scripts": {
     "start": "node backend/server.js",

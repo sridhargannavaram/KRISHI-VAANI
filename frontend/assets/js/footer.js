@@ -48,7 +48,7 @@
             supportAddressLabel: "Office",
             dataSourcesLabel: "Data sources:",
             disclaimerText: "Advisory for informational purposes only. Consult local agriculture department officers for critical farming decisions.",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         },
         hi: {
             langSectionLabel: "भाषा",
@@ -73,7 +73,7 @@
             supportAddressLabel: "कार्यालय",
             dataSourcesLabel: "डेटा स्रोत:",
             disclaimerText: "कृषि सलाह केवल सूचनात्मक उद्देश्यों के लिए है। महत्वपूर्ण निर्णयों से पूर्व स्थानीय कृषि अधिकारी से परामर्श लें।",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         },
         kn: {
             langSectionLabel: "ಭಾಷೆ",
@@ -98,7 +98,7 @@
             supportAddressLabel: "ಕಚೇರಿ",
             dataSourcesLabel: "ಡೇಟಾ ಮೂಲಗಳು:",
             disclaimerText: "ಕೃಷಿ ಸಲಹೆಗಳು ಮಾಹಿತಿ ಉದ್ದೇಶಗಳಿಗಾಗಿ ಮಾತ್ರ. ನಿರ್ಣಾಯಕ ನಿರ್ಧಾರಗಳಿಗೂ ಮುನ್ನ ಸ್ಥಳೀಯ ಕೃಷಿ ಅಧಿಕಾರಿಯನ್ನು ಸಂಪರ್ಕಿಸಿ.",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         },
         te: {
             langSectionLabel: "భాష",
@@ -123,7 +123,7 @@
             supportAddressLabel: "కార్యాలయం",
             dataSourcesLabel: "డేటా మూలాలు:",
             disclaimerText: "వ్యవసాయ సలహాలు సమాచార ప్రయోజనాల కొరకు మాత్రమే. కీలక నిర్ణయాలకు ముందు స్థానిక వ్యవసాయ అధికారిని సంప్రదించండి.",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         },
         ta: {
             langSectionLabel: "மொழி",
@@ -148,7 +148,7 @@
             supportAddressLabel: "அலுவலகம்",
             dataSourcesLabel: "தரவு மூலங்கள்:",
             disclaimerText: "வேளாண் ஆலோசனைகள் தகவலுக்காக மட்டுமே. முக்கிய முடிவுகளுக்கு முன் உள்ளூர் வேளாண் அலுவலரிடம் சரிபார்க்கவும்.",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         },
         ml: {
             langSectionLabel: "ഭാഷ",
@@ -173,7 +173,7 @@
             supportAddressLabel: "ഓഫീസ്",
             dataSourcesLabel: "ഡാറ്റാ ഉറവിടങ്ങൾ:",
             disclaimerText: "കാർഷിക ഉപദേശങ്ങൾ വിവരങ്ങൾക്കായി മാത്രം. പ്രധാന തീരുമാനങ്ങൾക്ക് മുമ്പ് പ്രാദേശിക കൃഷി ഉദ്യോഗസ്ഥരുമായി ബന്ധപ്പെടുക.",
-            versionLabel: "v1.0.0"
+            versionLabel: "KRISHI VAANI v1.11"
         }
     };
 

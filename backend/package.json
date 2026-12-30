@@ -1,6 +1,6 @@
 {
   "name": "krishi-vaani-backend",
-  "version": "1.0.0",
+  "version": "1.11.0",
   "description": "Smart Weather Alert System for Farmers",
   "main": "server.js",
   "scripts": {
