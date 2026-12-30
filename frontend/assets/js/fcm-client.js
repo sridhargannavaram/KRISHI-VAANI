@@ -839,27 +839,31 @@ class KrishiNotificationClient {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                padding: 1rem 1.25rem;
+                flex-wrap: wrap;
+                padding: 0.95rem 1.25rem;
                 border-bottom: 1px solid var(--notif-border);
-                gap: 0.75rem;
+                gap: 0.6rem 0.75rem;
                 background: var(--notif-panel-bg);
                 flex-shrink: 0;
             }
             .notif-header-left {
                 display: flex;
                 align-items: center;
-                gap: 0.6rem;
+                flex-wrap: wrap;
+                gap: 0.5rem 0.6rem;
                 min-width: 0;
-                flex: 1;
+                flex: 1 1 200px;
             }
             .notif-title {
                 margin: 0;
-                font-size: 1.1rem;
+                font-size: 1.05rem;
                 font-weight: 700;
                 color: var(--notif-text);
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+                white-space: normal;
+                line-height: 1.25;
+                overflow-wrap: break-word;
+                overflow: visible;
+                text-overflow: clip;
             }
             .notif-unread-count {
                 background: var(--notif-primary);
@@ -869,6 +873,7 @@ class KrishiNotificationClient {
                 border-radius: 9999px;
                 padding: 0.15rem 0.55rem;
                 line-height: 1.2;
+                flex-shrink: 0;
             }
             .notif-push-on-label {
                 display: inline-flex;
@@ -881,12 +886,16 @@ class KrishiNotificationClient {
                 padding: 0.2rem 0.55rem;
                 border-radius: 9999px;
                 border: 1px solid rgba(22, 163, 74, 0.25);
+                flex-shrink: 0;
             }
             .notif-header-right {
                 display: flex;
                 align-items: center;
+                flex-wrap: wrap;
+                justify-content: flex-end;
                 gap: 0.5rem;
-                flex-shrink: 0;
+                flex: 0 1 auto;
+                max-width: 100%;
             }
             .notif-btn-ghost {
                 background: transparent;
@@ -894,14 +903,20 @@ class KrishiNotificationClient {
                 color: var(--notif-subtext);
                 font-size: 0.78rem;
                 font-weight: 600;
-                padding: 0.5rem 0.85rem;
+                padding: 0.45rem 0.75rem;
                 border-radius: 8px;
                 cursor: pointer;
                 display: inline-flex;
                 align-items: center;
+                justify-content: center;
                 gap: 0.4rem;
                 min-height: 44px;
                 min-width: 44px;
+                max-width: 100%;
+                white-space: normal;
+                text-align: center;
+                line-height: 1.25;
+                box-sizing: border-box;
                 transition: background 0.15s, color 0.15s;
             }
             .notif-btn-ghost:hover {
@@ -935,7 +950,8 @@ class KrishiNotificationClient {
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                gap: 0.75rem;
+                flex-wrap: wrap;
+                gap: 0.65rem 0.85rem;
                 border-bottom: 1px solid var(--notif-border);
                 font-size: 0.8rem;
                 flex-shrink: 0;
@@ -962,8 +978,14 @@ class KrishiNotificationClient {
                 display: flex;
                 align-items: center;
                 gap: 0.6rem;
-                line-height: 1.35;
+                flex: 1 1 210px;
+                min-width: 0;
+                line-height: 1.38;
                 font-weight: 500;
+                overflow-wrap: break-word;
+            }
+            .notif-push-banner-text > i {
+                flex-shrink: 0;
             }
             .notif-push-hint {
                 font-size: 0.72rem;
@@ -975,14 +997,19 @@ class KrishiNotificationClient {
                 color: #ffffff;
                 border: none;
                 border-radius: 8px;
-                padding: 0.5rem 0.95rem;
-                font-size: 0.78rem;
+                padding: 0.55rem 1rem;
+                font-size: 0.8rem;
                 font-weight: 600;
                 cursor: pointer;
-                white-space: nowrap;
+                flex-shrink: 0;
+                max-width: 100%;
+                white-space: normal;
+                text-align: center;
+                line-height: 1.25;
                 min-height: 44px;
                 min-width: 44px;
                 display: inline-flex;
+                box-sizing: border-box;
                 align-items: center;
                 justify-content: center;
                 transition: background 0.15s, transform 0.1s;
@@ -1015,6 +1042,7 @@ class KrishiNotificationClient {
                 font-weight: 600;
                 cursor: pointer;
                 white-space: nowrap;
+                flex-shrink: 0;
                 min-height: 44px;
                 min-width: 44px;
                 display: inline-flex;
@@ -1256,6 +1284,30 @@ class KrishiNotificationClient {
                     min-height: 44px;
                     min-width: 44px;
                 }
+                .notif-header {
+                    padding: 0.85rem 1rem;
+                }
+                .notif-header-right {
+                    width: 100%;
+                    flex-wrap: nowrap;
+                    justify-content: space-between;
+                    gap: 0.45rem;
+                }
+                .notif-btn-ghost {
+                    flex: 1 1 0;
+                    min-width: 0;
+                }
+                .notif-push-banner {
+                    padding: 0.75rem 1rem;
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+                .notif-push-banner-text {
+                    flex: 0 0 auto;
+                }
+                .notif-push-banner .notif-btn-primary {
+                    width: 100%;
+                }
                 .notif-card {
                     padding: 0.95rem;
                 }
@@ -1426,8 +1478,10 @@ class KrishiNotificationClient {
         if (modal) {
             modal.classList.remove('active');
             setTimeout(() => {
-                modal.style.display = 'none';
-                document.body.style.overflow = '';
+                if (!modal.classList.contains('active')) {
+                    modal.style.display = 'none';
+                    document.body.style.overflow = '';
+                }
             }, 220);
         }
         if (this.previousFocusedElement && typeof this.previousFocusedElement.focus === 'function') {

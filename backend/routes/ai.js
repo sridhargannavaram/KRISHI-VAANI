@@ -1102,6 +1102,19 @@ router.post('/seasonal', async (req, res) => {
         const seasonKey = seasonName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
         const seasonalCacheKey = `seasonal_${districtKey}_${stateKey}_${seasonKey}_${lang}_t${tempBucket}_h${humBucket}_${wxCond}`;
 
+        // Fast instant non-AI path when caller explicitly requests non-AI advice first (always bypasses AI and AI cache)
+        if (skipAi === true || mode === 'fallback') {
+            res.setHeader('X-Seasonal-Cache', 'BYPASS');
+            const instantFallback = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
+            return res.json({
+                success: true,
+                summary: instantFallback.summary,
+                crops: instantFallback.crops,
+                recommendation: instantFallback.summary,
+                source: 'non_ai_fallback'
+            });
+        }
+
         // 1. Check fast in-memory cache first, then database 12-hour cache. Cache hits bypass rate limiter completely.
         const cachedPayload = getSeasonalMemCache(seasonalCacheKey) || await getSeasonalDbCache(seasonalCacheKey);
         if (cachedPayload && cachedPayload.crops && cachedPayload.crops.length >= 6 && cachedPayload.source !== 'non_ai_fallback') {
@@ -1120,19 +1133,6 @@ router.post('/seasonal', async (req, res) => {
                 source: cachedPayload.source || 'ai',
                 _cached: true,
                 _cacheTTL: '12h'
-            });
-        }
-
-        // Fast instant non-AI path when caller explicitly requests non-AI advice first
-        if (skipAi === true || mode === 'fallback') {
-            res.setHeader('X-Seasonal-Cache', 'BYPASS');
-            const instantFallback = getBuiltinSeasonalFallback(monthNum, safeState, safeDistrict, lang);
-            return res.json({
-                success: true,
-                summary: instantFallback.summary,
-                crops: instantFallback.crops,
-                recommendation: instantFallback.summary,
-                source: 'non_ai_fallback'
             });
         }
 
@@ -2065,7 +2065,20 @@ STRICT RULES:
 4. Accuracy, PHI & Chemical Safety: Distinguish general preventive/IPM guidance from uncertain field diagnosis. NEVER invent chemical pesticide brand names, dosages (ml, g, kg per litre or acre), or fixed waiting-period / Pre-Harvest Interval (PHI) day counts (never say "7-10 days"). If asked about harvest waiting time after spraying, ask for the pesticide/product name, crop, and application date, check the CIBRC-registered label, and advise confirming with a local Agriculture Officer or KVK. Whenever sprays or chemicals are discussed, explicitly tell the farmer to confirm with a local Agriculture Officer or KVK before spraying.
 5. Clarification & Format: Give 3 concise, practical bullet points (prevention, organic/IPM action, monitoring). If crop stage, weather, or symptom details are missing, end with 1 short clarifying question.`;
 
-            const messages = [{ role: 'system', content: systemPrompt }, ...validHistory, { role: 'user', content: cleanMsg }];
+            const isStandaloneTopicSwitch = Boolean(
+                hasHistory && (
+                    (!activeCrop && (
+                        isGeneralWeatherQuestion(cleanMsg)
+                        || STANDALONE_TOPIC_SWITCH_RE.test(cleanMsg)
+                        || isGeneralPpeQuery
+                        || (!FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg) && !isWaitingPeriodQuery)
+                    ))
+                    || (isPriceQuery && !FOLLOWUP_CONTEXT_CUE_RE.test(cleanMsg))
+                    || Boolean(directCrop)
+                )
+            );
+            const llmHistory = isStandaloneTopicSwitch ? [] : validHistory;
+            const messages = [{ role: 'system', content: systemPrompt }, ...llmHistory, { role: 'user', content: cleanMsg }];
 
             let chatResult = null;
             let usedLiveAi = false;

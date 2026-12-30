@@ -1143,7 +1143,7 @@ async function sendCropAlert(farmerId, {
     });
 }
 
-const { formatTemplate, validateTemplateVariables, getTemplateSeverity, SUPPORTED_LANGUAGES, resolveEffectiveLanguage, evaluateRainAlert, RAIN_THRESHOLDS } = require('./notificationTemplates');
+const { formatTemplate, formatCustomNotification, validateTemplateVariables, getTemplateSeverity, SUPPORTED_LANGUAGES, resolveEffectiveLanguage, evaluateRainAlert, RAIN_THRESHOLDS } = require('./notificationTemplates');
 
 // -------------------------------------------------------------
 // 6. Farmer Notification Preferences & Language Management
@@ -1672,12 +1672,13 @@ async function sendSmartNotification(farmerId, {
         };
 
         // 2. Resolve Farmer Language & Template (done before quiet check so priority is exact)
+        const lang = await getFarmerPreferredLanguage(farmerId);
+        mergedMeta.lang = lang;
+
         let finalTitle = title;
         let finalMessage = message;
 
         if (templateKey) {
-            const lang = await getFarmerPreferredLanguage(farmerId);
-            mergedMeta.lang = lang;
             const validation = validateTemplateVariables(templateKey, templateVars);
             if (validation.missing.length > 0) {
                 console.warn(`⚠️ Template ${templateKey} missing variables: ${validation.missing.join(', ')}`);
@@ -1691,6 +1692,19 @@ async function sendSmartNotification(farmerId, {
                 const severityToPriority = { CRITICAL: 'CRITICAL', WARNING: 'HIGH', ADVISORY: 'MEDIUM', INFO: 'LOW' };
                 priority = severityToPriority[tplSeverity] || priority;
             }
+        } else {
+            const customLocalized = formatCustomNotification({
+                lang,
+                type,
+                priority,
+                crop: mergedMeta.crop || null,
+                district: mergedMeta.district || null,
+                schemeName: mergedMeta.schemeName || null,
+                title,
+                message
+            });
+            finalTitle = customLocalized.title || title;
+            finalMessage = customLocalized.body || message;
         }
 
         // 3. Check Quiet Hours

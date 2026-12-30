@@ -835,6 +835,37 @@ const NOTIFICATION_TEMPLATES = {
             title: '🙏 കൃഷി വാണിയിലേക്ക് സ്വാഗതം',
             body: 'നിങ്ങളുടെ കാർഷിക ഉപദേശം തയ്യാർ. വ്യക്തിഗത അലേർട്ടുകൾക്ക് ക്രമീകരണത്തിൽ സ്ഥലവും വിളയും സജ്ജമാക്കുക.'
         }
+    },
+
+    // ---------------------------------------------------------
+    // 7. Generic Safe Fallback (Never Weather-Specific or Empty)
+    // ---------------------------------------------------------
+    GENERIC_ALERT: {
+        severity: 'INFO',
+        en: {
+            title: '🔔 Krishi Vaani Update',
+            body: 'You have a new farming advisory update. Open Krishi Vaani to view full details.'
+        },
+        hi: {
+            title: '🔔 कृषि वाणी अपडेट',
+            body: 'आपकी खेती से जुड़ी नई जानकारी उपलब्ध है। पूरा विवरण देखने के लिए कृषि वाणी खोलें।'
+        },
+        kn: {
+            title: '🔔 ಕೃಷಿ ವಾಣಿ ಅಪ್‌ಡೇಟ್',
+            body: 'ನಿಮ್ಮ ಕೃಷಿ ಸಲಹೆಗೆ ಹೊಸ ಮಾಹಿತಿ ಲಭ್ಯವಿದೆ. ವಿವರಗಳನ್ನು ನೋಡಲು ಕೃಷಿ ವಾಣಿ ತೆರೆಯಿರಿ.'
+        },
+        te: {
+            title: '🔔 కృషి వాణి అప్‌డేట్',
+            body: 'మీ వ్యవసాయ సలహాకు కొత్త సమాచారం అందుబాటులో ఉంది. వివరాల కోసం కృషి వాణి తెరవండి.'
+        },
+        ta: {
+            title: '🔔 கிருஷி வாணி புதுப்பிப்பு',
+            body: 'உங்கள் விவசாய ஆலோசனையில் புதிய தகவல் உள்ளது. முழு விவரங்களை கிருஷி வாணியில் பார்க்கவும்.'
+        },
+        ml: {
+            title: '🔔 കൃഷി വാണി അപ്‌ഡേറ്റ്',
+            body: 'നിങ്ങളുടെ കാർഷിക ഉപദേശത്തിൽ പുതിയ വിവരം ലഭ്യമാണ്. വിശദാംശങ്ങൾ കൃഷി വാണിയിൽ കാണുക.'
+        }
     }
 };
 
@@ -889,8 +920,10 @@ function fixSentenceCapitalization(str) {
  * 4. Safe advice wording ("See recommended steps in the app")
  */
 function formatTemplate(templateKey, lang = 'en', variables = {}) {
-    const validLang = SUPPORTED_LANGUAGES.includes(lang) ? lang : 'en';
-    const group = NOTIFICATION_TEMPLATES[templateKey] || NOTIFICATION_TEMPLATES.WEATHER_RAIN;
+    const validLang = resolveEffectiveLanguage(lang);
+    const isKnownTemplate = Boolean(templateKey && Object.prototype.hasOwnProperty.call(NOTIFICATION_TEMPLATES, templateKey));
+    const effectiveKey = isKnownTemplate ? templateKey : 'GENERIC_ALERT';
+    const group = NOTIFICATION_TEMPLATES[effectiveKey];
     const tpl = group[validLang] || group.en;
     const severity = group.severity || 'INFO';
 
@@ -942,8 +975,8 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
     let title = '';
     let body = '';
 
-    // Select variant based on presence of numeric data, crop, and district
-    switch (templateKey) {
+    // Switch on effectiveKey (unknown keys already routed cleanly to GENERIC_ALERT)
+    switch (effectiveKey) {
         case 'WEATHER_RAIN':
         case 'WEATHER_RAIN_MODERATE':
         case 'WEATHER_RAIN_EXTREME':
@@ -1030,6 +1063,7 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
         case 'SUBSIDY_OFFICIAL_ANNOUNCEMENT':
         case 'TEST_NOTIFICATION':
         case 'WELCOME':
+        case 'GENERIC_ALERT':
         default:
             title = tpl.title || 'Krishi Vaani Alert';
             body = tpl.body || '';
@@ -1072,6 +1106,12 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
     // Fix sentence capitalization (never start with lowercase word)
     title = fixSentenceCapitalization(title);
     body = fixSentenceCapitalization(body);
+
+    // Guarantee non-empty localized title and body on any fallback path
+    const fallbackGroup = NOTIFICATION_TEMPLATES.GENERIC_ALERT;
+    const safeFallback = fallbackGroup[validLang] || fallbackGroup.en;
+    if (!title) title = safeFallback.title;
+    if (!body) body = safeFallback.body;
 
     // Normalize Malayalam chillus if Malayalam
     if (validLang === 'ml') {
@@ -1175,6 +1215,220 @@ function evaluateRainAlert(rainfallMm) {
     }
 }
 
+const LANG_NATIVE_SCRIPT_RE = {
+    hi: /[\u0900-\u097F]/,
+    kn: /[\u0C80-\u0CFF]/,
+    te: /[\u0C00-\u0C7F]/,
+    ta: /[\u0B80-\u0BFF]/,
+    ml: /[\u0D00-\u0D7F]/
+};
+
+const CUSTOM_ALERT_I18N = {
+    en: {
+        priorities: { CRITICAL: 'CRITICAL', HIGH: 'HIGH', MEDIUM: 'MEDIUM', LOW: 'LOW' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} Alert` : '🌾 Crop Alert'),
+            WEATHER: (crop, district) => (district ? `🌦️ Weather Alert (${district})` : '🌦️ Weather Alert'),
+            MARKET: (crop) => (crop ? `📈 ${crop} Market Alert` : '📈 Mandi Alert'),
+            MANDI: (crop) => (crop ? `📈 ${crop} Market Alert` : '📈 Mandi Alert'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ Scheme Update: ${scheme}` : '🏛️ Government Scheme Alert'),
+            GENERAL: () => '🔔 Krishi Vaani Update'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} crop advisory:` : 'Crop advisory:'),
+            WEATHER: (crop, district) => (district ? `Weather advisory for ${district}:` : 'Weather advisory:'),
+            MARKET: (crop) => (crop ? `${crop} market update:` : 'Market update:'),
+            MANDI: (crop) => (crop ? `${crop} market update:` : 'Market update:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `Scheme update (${scheme}):` : 'Scheme update:'),
+            GENERAL: () => 'Farming advisory:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `AlertGuard check for ${crop} in ${area} — delivery active.`
+            : `AlertGuard check in ${area} — delivery active.`)
+    },
+    hi: {
+        priorities: { CRITICAL: 'गंभीर', HIGH: 'उच्च', MEDIUM: 'मध्यम', LOW: 'कम' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} फसल अलर्ट` : '🌾 फसल अलर्ट'),
+            WEATHER: (crop, district) => (district ? `🌦️ मौसम अलर्ट (${district})` : '🌦️ मौसम अलर्ट'),
+            MARKET: (crop) => (crop ? `📈 ${crop} मंडी अलर्ट` : '📈 मंडी अलर्ट'),
+            MANDI: (crop) => (crop ? `📈 ${crop} मंडी अलर्ट` : '📈 मंडी अलर्ट'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ योजना अपडेट: ${scheme}` : '🏛️ सरकारी योजना अलर्ट'),
+            GENERAL: () => '🔔 कृषि वाणी अपडेट'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} फसल सलाह:` : 'फसल सलाह:'),
+            WEATHER: (crop, district) => (district ? `${district} के लिए मौसम सलाह:` : 'मौसम सलाह:'),
+            MARKET: (crop) => (crop ? `${crop} बाज़ार अपडेट:` : 'बाज़ार अपडेट:'),
+            MANDI: (crop) => (crop ? `${crop} बाज़ार अपडेट:` : 'बाज़ार अपडेट:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `योजना जानकारी (${scheme}):` : 'योजना जानकारी:'),
+            GENERAL: () => 'कृषि सूचना:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `${area} में ${crop} के लिए AlertGuard जांच सक्रिय है।`
+            : `${area} में AlertGuard जांच सक्रिय है।`)
+    },
+    kn: {
+        priorities: { CRITICAL: 'ತುರ್ತು', HIGH: 'ಹೆಚ್ಚು', MEDIUM: 'ಮಧ್ಯಮ', LOW: 'ಕಡಿಮೆ' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} ಬೆಳೆ ಅಲರ್ಟ್` : '🌾 ಬೆಳೆ ಅಲರ್ಟ್'),
+            WEATHER: (crop, district) => (district ? `🌦️ ಹವಾಮಾನ ಅಲರ್ಟ್ (${district})` : '🌦️ ಹವಾಮಾನ ಅಲರ್ಟ್'),
+            MARKET: (crop) => (crop ? `📈 ${crop} ಮಾರುಕಟ್ಟೆ ಅಲರ್ಟ್` : '📈 ಮಾರುಕಟ್ಟೆ ಅಲರ್ಟ್'),
+            MANDI: (crop) => (crop ? `📈 ${crop} ಮಾರುಕಟ್ಟೆ ಅಲರ್ಟ್` : '📈 ಮಾರುಕಟ್ಟೆ ಅಲರ್ಟ್'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ ಯೋಜನೆ ಅಪ್‌ಡೇಟ್: ${scheme}` : '🏛️ ಸರ್ಕಾರಿ ಯೋಜನೆ ಅಲರ್ಟ್'),
+            GENERAL: () => '🔔 ಕೃಷಿ ವಾಣಿ ಅಪ್‌ಡೇಟ್'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} ಬೆಳೆ ಸಲಹೆ:` : 'ಬೆಳೆ ಸಲಹೆ:'),
+            WEATHER: (crop, district) => (district ? `${district} ಹವಾಮಾನ ಸಲಹೆ:` : 'ಹವಾಮಾನ ಸಲಹೆ:'),
+            MARKET: (crop) => (crop ? `${crop} ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:` : 'ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:'),
+            MANDI: (crop) => (crop ? `${crop} ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:` : 'ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `ಯೋಜನೆ ಮಾಹಿತಿ (${scheme}):` : 'ಯೋಜನೆ ಮಾಹಿತಿ:'),
+            GENERAL: () => 'ಕೃಷಿ ಮಾಹಿತಿ:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `${area} ನಲ್ಲಿ ${crop} ಗಾಗಿ AlertGuard ಪರಿಶೀಲನೆ ಸಕ್ರಿಯವಾಗಿದೆ.`
+            : `${area} ನಲ್ಲಿ AlertGuard ಪರಿಶೀಲನೆ ಸಕ್ರಿಯವಾಗಿದೆ.`)
+    },
+    te: {
+        priorities: { CRITICAL: 'అత్యవసర', HIGH: 'అధిక', MEDIUM: 'మధ్యస్థ', LOW: 'తక్కువ' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} పంట హెచ్చరిక` : '🌾 పంట హెచ్చరిక'),
+            WEATHER: (crop, district) => (district ? `🌦️ వాతావరణ హెచ్చరిక (${district})` : '🌦️ వాతావరణ హెచ్చరిక'),
+            MARKET: (crop) => (crop ? `📈 ${crop} మార్కెట్ హెచ్చరిక` : '📈 మార్కెట్ హెచ్చరిక'),
+            MANDI: (crop) => (crop ? `📈 ${crop} మార్కెట్ హెచ్చరిక` : '📈 మార్కెట్ హెచ్చరిక'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ పథకం అప్‌డేట్: ${scheme}` : '🏛️ ప్రభుత్వ పథకం హెచ్చరిక'),
+            GENERAL: () => '🔔 కృషి వాణి అప్‌డేట్'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} పంట సలహా:` : 'పంట సలహా:'),
+            WEATHER: (crop, district) => (district ? `${district} వాతావరణ సలహా:` : 'వాతావరణ సలహా:'),
+            MARKET: (crop) => (crop ? `${crop} మార్కెట్ సమాచారం:` : 'మార్కెట్ సమాచారం:'),
+            MANDI: (crop) => (crop ? `${crop} మార్కెట్ సమాచారం:` : 'మార్కెట్ సమాచారం:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `పథకం సమాచారం (${scheme}):` : 'పథకం సమాచారం:'),
+            GENERAL: () => 'వ్యవసాయ సమాచారం:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `${area} లో ${crop} కోసం AlertGuard తనిఖీ సక్రియంగా ఉంది.`
+            : `${area} లో AlertGuard తనిఖీ సక్రియంగా ఉంది.`)
+    },
+    ta: {
+        priorities: { CRITICAL: 'அவசரம்', HIGH: 'அதிகம்', MEDIUM: 'நடுத்தரம்', LOW: 'குறைவு' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} பயிர் எச்சரிக்கை` : '🌾 பயிர் எச்சரிக்கை'),
+            WEATHER: (crop, district) => (district ? `🌦️ வானிலை எச்சரிக்கை (${district})` : '🌦️ வானிலை எச்சரிக்கை'),
+            MARKET: (crop) => (crop ? `📈 ${crop} சந்தை எச்சரிக்கை` : '📈 சந்தை எச்சரிக்கை'),
+            MANDI: (crop) => (crop ? `📈 ${crop} சந்தை எச்சரிக்கை` : '📈 சந்தை எச்சரிக்கை'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ திட்டம் புதுப்பிப்பு: ${scheme}` : '🏛️ அரசு திட்ட எச்சரிக்கை'),
+            GENERAL: () => '🔔 கிருஷி வாணி புதுப்பிப்பு'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} பயிர் ஆலோசனை:` : 'பயிர் ஆலோசனை:'),
+            WEATHER: (crop, district) => (district ? `${district} வானிலை ஆலோசனை:` : 'வானிலை ஆலோசனை:'),
+            MARKET: (crop) => (crop ? `${crop} சந்தை தகவல்:` : 'சந்தை தகவல்:'),
+            MANDI: (crop) => (crop ? `${crop} சந்தை தகவல்:` : 'சந்தை தகவல்:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `திட்ட தகவல் (${scheme}):` : 'திட்ட தகவல்:'),
+            GENERAL: () => 'விவசாய தகவல்:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `${area} பகுதியில் ${crop} பயிருக்கான AlertGuard சோதனை செயலில் உள்ளது.`
+            : `${area} பகுதியில் AlertGuard சோதனை செயலில் உள்ளது.`)
+    },
+    ml: {
+        priorities: { CRITICAL: 'അടിയന്തരം', HIGH: 'ഉയർന്ന', MEDIUM: 'മിതമായ', LOW: 'കുറഞ്ഞ' },
+        titleByType: {
+            CROP: (crop) => (crop ? `🌾 ${crop} വിള മുന്നറിയിപ്പ്` : '🌾 വിള മുന്നറിയിപ്പ്'),
+            WEATHER: (crop, district) => (district ? `🌦️ കാലാവസ്ഥ മുന്നറിയിപ്പ് (${district})` : '🌦️ കാലാവസ്ഥ മുന്നറിയിപ്പ്'),
+            MARKET: (crop) => (crop ? `📈 ${crop} വിപണി മുന്നറിയിപ്പ്` : '📈 വിപണി മുന്നറിയിപ്പ്'),
+            MANDI: (crop) => (crop ? `📈 ${crop} വിപണി മുന്നറിയിപ്പ്` : '📈 വിപണി മുന്നറിയിപ്പ്'),
+            SCHEME: (crop, district, scheme) => (scheme ? `🏛️ പദ്ധതി അപ്‌ഡേറ്റ്: ${scheme}` : '🏛️ സർക്കാർ പദ്ധതി മുന്നറിയിപ്പ്'),
+            GENERAL: () => '🔔 കൃഷി വാണി അപ്‌ഡേറ്റ്'
+        },
+        bodyLeadByType: {
+            CROP: (crop) => (crop ? `${crop} വിള നിർദ്ദേശം:` : 'വിള നിർദ്ദേശം:'),
+            WEATHER: (crop, district) => (district ? `${district} കാലാവസ്ഥ നിർദ്ദേശം:` : 'കാലാവസ്ഥ നിർദ്ദേശം:'),
+            MARKET: (crop) => (crop ? `${crop} വിപണി വിവരം:` : 'വിപണി വിവരം:'),
+            MANDI: (crop) => (crop ? `${crop} വിപണി വിവരം:` : 'വിപണി വിവരം:'),
+            SCHEME: (crop, district, scheme) => (scheme ? `പദ്ധതി വിവരം (${scheme}):` : 'പദ്ധതി വിവരം:'),
+            GENERAL: () => 'കാർഷിക വിവരം:'
+        },
+        alertGuardCheck: (crop, area) => (crop
+            ? `${area} പ്രദേശത്ത് ${crop} വിളയ്ക്കായുള്ള AlertGuard പരിശോധന സജീവമാണ്.`
+            : `${area} പ്രദേശത്ത് AlertGuard പരിശോധന സജീവമാണ്.`)
+    }
+};
+
+/**
+ * Localize custom notification title/message according to farmer's saved language
+ * without altering dynamic entity names (crop, district, schemeName) or native text.
+ */
+function formatCustomNotification({
+    lang = 'en',
+    type = 'GENERAL',
+    priority = 'MEDIUM',
+    crop = null,
+    district = null,
+    schemeName = null,
+    title = '',
+    message = ''
+} = {}) {
+    const validLang = resolveEffectiveLanguage(lang);
+    const dict = CUSTOM_ALERT_I18N[validLang] || CUSTOM_ALERT_I18N.en;
+    const normType = String(type || 'GENERAL').toUpperCase();
+    const normPriority = String(priority || 'MEDIUM').toUpperCase();
+
+    const cleanCrop = (crop && String(crop).trim().toLowerCase() !== 'crop') ? String(crop).trim() : null;
+    const cleanDistrict = (district && String(district).trim()) ? String(district).trim() : null;
+    const cleanScheme = (schemeName && String(schemeName).trim()) ? String(schemeName).trim() : null;
+    const rawTitle = String(title || '').trim();
+    const rawMessage = String(message || '').trim();
+
+    if (validLang === 'en') {
+        const titleFn = dict.titleByType[normType] || dict.titleByType.GENERAL;
+        const fallbackTitle = `${titleFn(cleanCrop, cleanDistrict, cleanScheme)} [${normPriority}]`;
+        const fallbackMsg = NOTIFICATION_TEMPLATES.GENERIC_ALERT.en.body;
+        return {
+            title: rawTitle || fallbackTitle,
+            body: rawMessage || fallbackMsg
+        };
+    }
+
+    const nativeRe = LANG_NATIVE_SCRIPT_RE[validLang];
+    const titleHasNative = Boolean(nativeRe && rawTitle && nativeRe.test(rawTitle));
+    const msgHasNative = Boolean(nativeRe && rawMessage && nativeRe.test(rawMessage));
+
+    const prioLabel = dict.priorities[normPriority] || normPriority;
+    const titleFn = dict.titleByType[normType] || dict.titleByType.GENERAL;
+    const localizedTitle = titleHasNative
+        ? rawTitle
+        : `${titleFn(cleanCrop, cleanDistrict, cleanScheme)} [${prioLabel}]`;
+
+    let localizedBody = rawMessage;
+    const checkMatch = rawMessage.match(/^AlertGuard test check for (.+?) in (.+?)\s*[—-]\s*delivery active\.?$/i);
+    if (checkMatch) {
+        const matchedCrop = cleanCrop || (checkMatch[1] && checkMatch[1].trim().toLowerCase() !== 'your crop' ? checkMatch[1].trim() : null);
+        const matchedArea = cleanDistrict || checkMatch[2].trim();
+        localizedBody = dict.alertGuardCheck(matchedCrop, matchedArea);
+    } else if (!rawMessage) {
+        localizedBody = (NOTIFICATION_TEMPLATES.GENERIC_ALERT[validLang] || NOTIFICATION_TEMPLATES.GENERIC_ALERT.en).body;
+    } else if (!msgHasNative) {
+        const leadFn = dict.bodyLeadByType[normType] || dict.bodyLeadByType.GENERAL;
+        const lead = leadFn(cleanCrop, cleanDistrict, cleanScheme);
+        localizedBody = `${lead} ${rawMessage}`;
+    }
+
+    if (validLang === 'ml') {
+        return {
+            title: normalizeMalayalam(localizedTitle),
+            body: normalizeMalayalam(localizedBody)
+        };
+    }
+    return {
+        title: localizedTitle,
+        body: localizedBody
+    };
+}
+
 module.exports = {
     NOTIFICATION_TEMPLATES,
     SUPPORTED_LANGUAGES,
@@ -1184,6 +1438,7 @@ module.exports = {
     RAIN_THRESHOLDS,
     evaluateRainAlert,
     formatTemplate,
+    formatCustomNotification,
     validateTemplateVariables,
     getTemplateSeverity,
     normalizeMalayalam,

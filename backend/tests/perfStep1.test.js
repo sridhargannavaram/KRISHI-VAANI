@@ -23,6 +23,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'test_jwt_secret_minimum_32_c
 
 const db = require('../config/db');
 const app = require('../server');
+const llmProvider = require('../services/llmProviderService');
 
 assert.strictEqual(db.pool.options.connectionString, testUrl, 'perfStep1.test MUST run strictly against TEST_DATABASE_URL');
 
@@ -99,15 +100,39 @@ async function main() {
     // ---------------------------------------------------------
     // 2. Seasonal AI: 3s timeout -> non-AI fallback & 4-part cache key
     // ---------------------------------------------------------
-    // Stub axios.post for OpenRouter calls only
+    // Isolate provider environment deterministically to stubbed OpenRouter only
+    // (prevents .env GEMINI_API_KEY / GROQ_API_KEY from hitting real external APIs)
+    if (typeof llmProvider.__resetLlmStateForTests === 'function') {
+      llmProvider.__resetLlmStateForTests();
+    }
+    const savedLlmEnv = {
+      OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
+      GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+      GOOGLE_AI_API_KEY: process.env.GOOGLE_AI_API_KEY,
+      GROQ_API_KEY: process.env.GROQ_API_KEY,
+      LLM_API_URL: process.env.LLM_API_URL,
+      LLM_API_KEY: process.env.LLM_API_KEY,
+      CHAT_AI_PROVIDER_ORDER: process.env.CHAT_AI_PROVIDER_ORDER,
+      CHAT_AI_PRIMARY_PROVIDER: process.env.CHAT_AI_PRIMARY_PROVIDER,
+      CHAT_AI_FALLBACK_PROVIDERS: process.env.CHAT_AI_FALLBACK_PROVIDERS
+    };
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_AI_API_KEY;
+    delete process.env.GROQ_API_KEY;
+    delete process.env.LLM_API_URL;
+    delete process.env.LLM_API_KEY;
+    process.env.CHAT_AI_PROVIDER_ORDER = 'openrouter';
+    process.env.OPENROUTER_API_KEY = 'test-key-for-stubbed-fetch';
+
     let openRouterCalls = 0;
     let mockMode = 'slow_succeeds'; // 'slow_succeeds' (3.8s), 'timeout_18s', 'fail_500', 'fast_ok'
     const origAxiosPost = axios.post;
-    const origKey = process.env.OPENROUTER_API_KEY;
-    process.env.OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY || 'test-key-for-stubbed-fetch';
 
     axios.post = async (url, data, config = {}) => {
       const urlStr = String(url || '');
+      if (urlStr.includes('generativelanguage.googleapis.com') || urlStr.includes('api.groq.com')) {
+        throw new Error(`Unexpected unmocked external LLM request in perfStep1.test: ${urlStr}`);
+      }
       if (urlStr.includes('openrouter.ai/api/v1/chat/completions')) {
         openRouterCalls += 1;
         if (mockMode === 'fail_500') {
@@ -317,8 +342,13 @@ async function main() {
     assert.ok(!cDiffWeather._cached);
     assert.strictEqual(openRouterCalls, 4);
 
-    if (origKey === undefined) delete process.env.OPENROUTER_API_KEY;
-    else process.env.OPENROUTER_API_KEY = origKey;
+    for (const [k, v] of Object.entries(savedLlmEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    if (typeof llmProvider.__resetLlmStateForTests === 'function') {
+      llmProvider.__resetLlmStateForTests();
+    }
     axios.post = origAxiosPost;
     console.log(`TEST 2 PASS: Slow 3.8s AI succeeded (${slowOkMs}ms), 15s cutoff (${slowMs}ms), failures uncached, 4-part cache verified`);
 
