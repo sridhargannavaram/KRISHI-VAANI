@@ -174,31 +174,6 @@
             dataSourcesLabel: "ഡാറ്റാ ഉറവിടങ്ങൾ:",
             disclaimerText: "കാർഷിക ഉപദേശങ്ങൾ വിവരങ്ങൾക്കായി മാത്രം. പ്രധാന തീരുമാനങ്ങൾക്ക് മുമ്പ് പ്രാദേശിക കൃഷി ഉദ്യോഗസ്ഥരുമായി ബന്ധപ്പെടുക.",
             versionLabel: "v1.0.0"
-        },
-        mr: {
-            langSectionLabel: "भाषा",
-            tagline: "शेतकऱ्यांसाठी हवामान, बाजारभाव आणि पीक सल्ला.",
-            exploreHeading: "विभाग",
-            exploreNavAria: "कृषी वाणी विभाग",
-            supportHeading: "मदत व सेवा",
-            supportNavAria: "मदत आणि सेवा",
-            linkDashboard: "डॅशबोर्ड",
-            linkMarket: "बाजारभाव",
-            linkNews: "कृषी बातम्या",
-            linkCropAlerts: "पीक सूचना",
-            linkAlertGuard: "अलर्ट गार्ड",
-            askAssistant: "कृषी सहाय्यकाला विचारा",
-            installApp: "अ‍ॅप इन्स्टॉल करा",
-            farmerLogin: "शेतकरी लॉगिन",
-            linkPrivacy: "गोपनीयता धोरण",
-            linkTerms: "वापराच्या अटी",
-            supportPhoneLabel: "फोन",
-            supportWhatsAppLabel: "WhatsApp",
-            supportEmailLabel: "ईमेल",
-            supportAddressLabel: "कार्यालय",
-            dataSourcesLabel: "माहिती स्रोत:",
-            disclaimerText: "कृषी सल्ला केवळ माहितीसाठी आहे. महत्त्वाच्या निर्णयांपूर्वी स्थानिक कृषी अधिकाऱ्यांशी संपर्क साधावा.",
-            versionLabel: "v1.0.0"
         }
     };
 
@@ -208,8 +183,7 @@
         { code: 'kn', native: 'ಕನ್ನಡ', english: 'Kannada' },
         { code: 'te', native: 'తెలుగు', english: 'Telugu' },
         { code: 'ta', native: 'தமிழ்', english: 'Tamil' },
-        { code: 'ml', native: 'മലയാളം', english: 'Malayalam' },
-        { code: 'mr', native: 'मराठी', english: 'Marathi' }
+        { code: 'ml', native: 'മലയാളം', english: 'Malayalam' }
     ];
 
     let deferredPrompt = null;

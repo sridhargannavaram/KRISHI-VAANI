@@ -1,6 +1,12 @@
 const { query } = require('../config/db');
 const bcrypt = require('bcrypt');
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isValidUuid(id) {
+  return typeof id === 'string' && UUID_RE.test(id.trim());
+}
+
 /**
  * Format raw database row into clean Admin object
  */
@@ -69,9 +75,11 @@ const Admin = {
   /**
    * Find admin by UUID ID
    */
+  isValidUuid,
+
   findById: async (id, includeHash = false) => {
-    if (!id) return null;
-    const res = await query('SELECT * FROM admins WHERE id = $1 LIMIT 1', [id]);
+    if (!isValidUuid(id)) return null;
+    const res = await query('SELECT * FROM admins WHERE id = $1 LIMIT 1', [id.trim()]);
     return res.rows.length > 0 ? formatAdmin(res.rows[0], includeHash) : null;
   },
 
@@ -87,6 +95,7 @@ const Admin = {
    * Update last login timestamp and reset failed login attempts
    */
   updateLastLogin: async (id) => {
+    if (!isValidUuid(id)) return;
     await query(`
       UPDATE admins
       SET last_login_at = NOW(),
@@ -94,20 +103,21 @@ const Admin = {
           locked_until = NULL,
           updated_at = NOW()
       WHERE id = $1
-    `, [id]);
+    `, [id.trim()]);
   },
 
   /**
    * Record failed login attempt and optional lockout
    */
   recordFailedLogin: async (id, count, lockedUntil = null) => {
+    if (!isValidUuid(id)) return;
     await query(`
       UPDATE admins
       SET failed_login_attempts = $1,
           locked_until = $2,
           updated_at = NOW()
       WHERE id = $3
-    `, [count, lockedUntil, id]);
+    `, [count, lockedUntil, id.trim()]);
   },
 
   /**

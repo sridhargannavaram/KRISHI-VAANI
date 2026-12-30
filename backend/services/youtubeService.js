@@ -17,40 +17,39 @@ const SUPPORTED_YT_LANGS = {
     hi: { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', scriptRegex: /[\u0900-\u097F]/g },
     en: { code: 'en', label: 'English', nativeLabel: 'English', scriptRegex: /[A-Za-z]/g },
     ta: { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்', scriptRegex: /[\u0B80-\u0BFF]/g },
-    ml: { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', scriptRegex: /[\u0D00-\u0D7F]/g },
-    mr: { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी', scriptRegex: /[\u0900-\u097F]/g }
+    ml: { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', scriptRegex: /[\u0D00-\u0D7F]/g }
 };
 
 // Localized crop search terms for concise YouTube agricultural queries
 const CROP_LOCALIZED_TERMS = {
-    tomato: { en: 'tomato', kn: 'ಟೊಮೆಟೊ', te: 'టమోటా', hi: 'टमाटर', ta: 'தக்காளி', ml: 'തക്കാളി', mr: 'टोमॅटो' },
-    paddy: { en: 'paddy rice', kn: 'ಭತ್ತ', te: 'వరి', hi: 'धान', ta: 'நெல்', ml: 'നെല്ല്', mr: 'भात' },
-    rice: { en: 'paddy rice', kn: 'ಭತ್ತ', te: 'వరి', hi: 'धान', ta: 'நெல்', ml: 'നെല്ല്', mr: 'भात' },
-    wheat: { en: 'wheat crop', kn: 'ಗೋಧಿ', te: 'గోధుమ', hi: 'गेहूं', ta: 'கோதுமை', ml: 'ഗോതമ്പ്', mr: 'गहू' },
-    onion: { en: 'onion crop', kn: 'ಈರುಳ್ಳಿ', te: 'ఉల్లిపాయ', hi: 'प्याज', ta: 'வெங்காயம்', ml: 'ഉള്ളി', mr: 'कांदा' },
-    potato: { en: 'potato crop', kn: 'ಆಲೂಗಡ್ಡೆ', te: 'బంగాళాదుంప', hi: 'आलू', ta: 'உருளைக்கிழங்கு', ml: 'ഉരുളക്കിഴങ്ങ്', mr: 'बटाटा' },
-    chilli: { en: 'chilli crop', kn: 'ಮೆಣಸಿನಕಾಯಿ', te: 'మిరప', hi: 'मिर्च', ta: 'மிளகாய்', ml: 'മുളക്', mr: 'मिरची' },
-    cotton: { en: 'cotton crop', kn: 'ಹತ್ತಿ', te: 'పత్తి', hi: 'कपास', ta: 'பருத்தி', ml: 'പരുത്തി', mr: 'कापूस' },
-    maize: { en: 'maize corn', kn: 'ಮೆಕ್ಕೆಜೋಳ', te: 'మొక్కజొన్న', hi: 'मक्का', ta: 'மக்காச்சோளம்', ml: 'ചോളം', mr: 'मका' },
-    sugarcane: { en: 'sugarcane', kn: 'ಕಬ್ಬು', te: 'చెరకు', hi: 'गन्ना', ta: 'கரும்பு', ml: 'കரும்பு', mr: 'ऊस' },
-    ragi: { en: 'ragi finger millet', kn: 'ರಾಗಿ', te: 'రాగులు', hi: 'रागी', ta: 'கேழ்வரகு', ml: 'രാഗി', mr: 'नाचणी' },
-    groundnut: { en: 'groundnut peanut', kn: 'ಕಡಲೆಕಾಯಿ', te: 'వేరుశనగ', hi: 'मूंगफली', ta: 'நிலக்கடலை', ml: 'നിലക്കടല', mr: 'भुईमूग' },
-    banana: { en: 'banana farming', kn: 'ಬಾಳೆ', te: 'అరటి', hi: 'केला खेती', ta: 'வாழை', ml: 'വാഴ', mr: 'केळी' },
-    turmeric: { en: 'turmeric', kn: 'ಅರಿಶಿನ', te: 'పసుపు', hi: 'हल्दी', ta: 'மஞ்சள்', ml: 'മഞ്ഞൾ', mr: 'हळद' },
-    soybean: { en: 'soybean crop', kn: 'ಸೋಯಾಬೀನ್', te: 'సోయాబీన్', hi: 'सोयाबीन', ta: 'சோயாபீன்', ml: 'സോയാബീൻ', mr: 'सोयाबीन' },
-    brinjal: { en: 'brinjal eggplant', kn: 'ಬದನೆಕಾಯಿ', te: 'వంకాయ', hi: 'बैंगन', ta: 'கத்திரிக்காய்', ml: 'വഴുതന', mr: 'वांगी' },
-    okra: { en: 'okra bhindi', kn: 'ಬೆಂಡೆಕಾಯಿ', te: 'బెండకాయ', hi: 'भिंडी', ta: 'வெண்டைக்காய்', ml: 'വെണ്ടയ്ക്ക', mr: 'भेंडी' },
-    redgram: { en: 'red gram toor dal', kn: 'ತೊಗರಿ', te: 'కంది', hi: 'अरहर तुअर', ta: 'துவரை', ml: 'തുവര', mr: 'तूर' },
-    mustard: { en: 'mustard crop', kn: 'ಸಾಸಿವೆ', te: 'ఆవాలు', hi: 'सरसों', ta: 'கடுகு', ml: 'കടുക്', mr: 'मोहरी' },
-    mango: { en: 'mango orchard', kn: 'ಮಾವು', te: 'మామిడి', hi: 'आम बागवानी', ta: 'மாம்பழம்', ml: 'മാങ്ങ', mr: 'आंबा' },
-    coconut: { en: 'coconut farming', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल खेती', ta: 'தென்னை', ml: 'തെങ്ങ്', mr: 'नारळ' },
-    dragonfruit: { en: 'dragon fruit farming', kn: 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಕೃಷಿ', te: 'డ్రాగన్ ఫ్రూట్ సాగు', hi: 'ड्रैगन फ्रूट की खेती', ta: 'டிராகன் பழம் சாகுபடி', ml: 'ഡ്രാഗൺ ഫ്രൂട്ട് കൃഷി', mr: 'ड्रॅगन फ्रूट लागवड' },
-    avocado: { en: 'avocado cultivation farming', kn: 'ಅವಕಾಡೊ ಕೃಷಿ', te: 'అవకాడో సాగు', hi: 'एवोकाडो की खेती', mr: 'अ‍ॅव्होकॅडो लागवड' },
-    strawberry: { en: 'strawberry farming cultivation', kn: 'ಸ್ಟ್ರಾಬೆರಿ ಕೃಷಿ', te: 'స్ట్రాబెర్రీ సాగు', hi: 'स्ट्रॉबेरी की खेती', mr: 'स्ट्रॉबेरी लागवड' },
+    tomato: { en: 'tomato', kn: 'ಟೊಮೆಟೊ', te: 'టమోటా', hi: 'टमाटर', ta: 'தக்காளி', ml: 'തക്കാളി' },
+    paddy: { en: 'paddy rice', kn: 'ಭತ್ತ', te: 'వరి', hi: 'धान', ta: 'நெல்', ml: 'നെല്ല്' },
+    rice: { en: 'paddy rice', kn: 'ಭತ್ತ', te: 'వరి', hi: 'धान', ta: 'நெல்', ml: 'നെല്ല്' },
+    wheat: { en: 'wheat crop', kn: 'ಗೋಧಿ', te: 'గోధుమ', hi: 'गेहूं', ta: 'கோதுமை', ml: 'ഗോതമ്പ്' },
+    onion: { en: 'onion crop', kn: 'ಈರುಳ್ಳಿ', te: 'ఉల్లిపాయ', hi: 'प्याज', ta: 'வெங்காயம்', ml: 'ഉള്ളി' },
+    potato: { en: 'potato crop', kn: 'ಆಲೂಗಡ್ಡೆ', te: 'బంగాళాదుంప', hi: 'आलू', ta: 'உருளைக்கிழங்கு', ml: 'ഉരുളക്കിഴങ്ങ്' },
+    chilli: { en: 'chilli crop', kn: 'ಮೆಣಸಿನಕಾಯಿ', te: 'మిరప', hi: 'मिर्च', ta: 'மிளகாய்', ml: 'മുളക്' },
+    cotton: { en: 'cotton crop', kn: 'ಹತ್ತಿ', te: 'పత్తి', hi: 'कपास', ta: 'பருத்தி', ml: 'പരുത്തി' },
+    maize: { en: 'maize corn', kn: 'ಮೆಕ್ಕೆಜೋಳ', te: 'మొక్కజొన్న', hi: 'मक्का', ta: 'மக்காச்சோளம்', ml: 'ചോളം' },
+    sugarcane: { en: 'sugarcane', kn: 'ಕಬ್ಬು', te: 'చెరకు', hi: 'गन्ना', ta: 'கரும்பு', ml: 'കரும்பு' },
+    ragi: { en: 'ragi finger millet', kn: 'ರಾಗಿ', te: 'రాగులు', hi: 'रागी', ta: 'கேழ்வரகு', ml: 'രാഗി' },
+    groundnut: { en: 'groundnut peanut', kn: 'ಕಡಲೆಕಾಯಿ', te: 'వేరుశనగ', hi: 'मूंगफली', ta: 'நிலக்கடலை', ml: 'നിലക്കടല' },
+    banana: { en: 'banana farming', kn: 'ಬಾಳೆ', te: 'అరటి', hi: 'केला खेती', ta: 'வாழை', ml: 'വാഴ' },
+    turmeric: { en: 'turmeric', kn: 'ಅರಿಶಿನ', te: 'పసుపు', hi: 'हल्दी', ta: 'மஞ்சள்', ml: 'മഞ്ഞൾ' },
+    soybean: { en: 'soybean crop', kn: 'ಸೋಯಾಬೀನ್', te: 'సోయాబీన్', hi: 'सोयाबीन', ta: 'சோயாபீன்', ml: 'സോയാബീൻ' },
+    brinjal: { en: 'brinjal eggplant', kn: 'ಬದನೆಕಾಯಿ', te: 'వంకాయ', hi: 'बैंगन', ta: 'கத்திரிக்காய்', ml: 'വഴുതന' },
+    okra: { en: 'okra bhindi', kn: 'ಬೆಂಡೆಕಾಯಿ', te: 'బెండకాయ', hi: 'भिंडी', ta: 'வெண்டைக்காய்', ml: 'വെണ്ടയ്ക്ക' },
+    redgram: { en: 'red gram toor dal', kn: 'ತೊಗರಿ', te: 'కంది', hi: 'अरहर तुअर', ta: 'துவரை', ml: 'തുവര' },
+    mustard: { en: 'mustard crop', kn: 'ಸಾಸಿವೆ', te: 'ఆవాలు', hi: 'सरसों', ta: 'கடுகு', ml: 'കടുക്' },
+    mango: { en: 'mango orchard', kn: 'ಮಾವು', te: 'మామిడి', hi: 'आम बागवानी', ta: 'மாம்பழம்', ml: 'മാങ്ങ' },
+    coconut: { en: 'coconut farming', kn: 'ತೆಂಗು', te: 'కొబ్బరి', hi: 'नारियल खेती', ta: 'தென்னை', ml: 'തെങ്ങ്' },
+    dragonfruit: { en: 'dragon fruit farming', kn: 'ಡ್ರ್ಯಾಗನ್ ಫ್ರೂಟ್ ಕೃಷಿ', te: 'డ్రాగన్ ఫ్రూట్ సాగు', hi: 'ड्रैगन फ्रूट की खेती', ta: 'டிராகன் பழம் சாகுபடி', ml: 'ഡ്രാഗൺ ഫ്രൂട്ട് കൃഷി' },
+    avocado: { en: 'avocado cultivation farming', kn: 'ಅವಕಾಡೊ ಕೃಷಿ', te: 'అవకాడో సాగు', hi: 'एवोकाडो की खेती' },
+    strawberry: { en: 'strawberry farming cultivation', kn: 'ಸ್ಟ್ರಾಬೆರಿ ಕೃಷಿ', te: 'స్ట్రాబెర్రీ సాగు', hi: 'स्ट्रॉबेरी की खेती' },
     kiwi: { en: 'kiwi fruit farming cultivation', kn: 'ಕಿವಿ ಹಣ್ಣು ಕೃಷಿ', te: 'కివీ సాగు', hi: 'कीवी की खेती' },
-    garlic: { en: 'garlic cultivation farming', kn: 'ಬೆಳ್ಳುಳ್ಳಿ ಕೃಷಿ', te: 'వెల్లుల్లి సాగు', hi: 'लहसुन की खेती', mr: 'लसूण लागवड' },
-    grapes: { en: 'grapevine farming vineyard', kn: 'ದ್ರಾಕ್ಷಿ ಕೃಷಿ', te: 'ద్రాక్ష సాగు', hi: 'अंगूर की खेती', mr: 'द्राक्ष लागवड' },
-    pomegranate: { en: 'pomegranate farming', kn: 'ದಾಳಿಂಬೆ ಕೃಷಿ', te: 'దానిమ్మ సాగు', hi: 'अनार की खेती', mr: 'डाळिंब लागवड' },
+    garlic: { en: 'garlic cultivation farming', kn: 'ಬೆಳ್ಳುಳ್ಳಿ ಕೃಷಿ', te: 'వెల్లుల్లి సాగు', hi: 'लहसुन की खेती' },
+    grapes: { en: 'grapevine farming vineyard', kn: 'ದ್ರಾಕ್ಷಿ ಕೃಷಿ', te: 'ద్రాక్ష సాగు', hi: 'अंगूर की खेती' },
+    pomegranate: { en: 'pomegranate farming', kn: 'ದಾಳಿಂಬೆ ಕೃಷಿ', te: 'దానిమ్మ సాగు', hi: 'अनार की खेती' },
     apple: { en: 'apple orchard farming', kn: 'ಸೇಬು ಕೃಷಿ', te: 'ఆపిల్ సాగు', hi: 'सेब की खेती' }
 };
 
@@ -59,42 +58,42 @@ const TOPIC_RULES = [
     {
         key: 'pesticide_safety',
         pattern: /(cibrc|label\s*(?:safety|instructions?|waiting|phi)?|pre[\s-]*harvest|\bphi\b|waiting\s*period|safety\s*gear|\bppe\b|protective\s*(?:gear|clothing|equipment)|pesticide\s*safety|chemical\s*safety|safe\s*(?:spray|spraying|harvest|handl)|(?:wear|use).{0,20}(?:while|when).{0,20}spray|(?:precautions?|safety|care).{0,35}(?:after|during|when|while)\s*spray|కీటకనాశని\s*సురక్ష|మందు\s*లేబుల్|ಕೀಟನಾಶಕ\s*ಸುರಕ್ಷ|कीटनाशक\s*सुरक्षा|लेबल|பூச்சிக்கொல்லி\s*பாதுகாப்பு|കീടനാശിനി\s*സുരക്ഷ|कीटकनाशक\s*सुरक्षा)/i,
-        terms: { en: 'pesticide spraying PPE safety gear precautions agriculture', kn: 'ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಸುರಕ್ಷತೆ PPE ಕೃಷಿ', te: 'పురుగుమందు పిచికారీ భద్రతా జాగ్రత్తలు PPE', hi: 'कीटनाशक छिड़काव सुरक्षा सावधानियां PPE', ta: 'பூச்சிக்கொல்லி தெளிப்பு பாதுகாப்பு PPE', ml: 'കീടനാശിനി തളിക്കൽ സുരക്ഷാ മുൻകരുതൽ', mr: 'कीटकनाशक फवारणी सुरक्षा साधने PPE' }
+        terms: { en: 'pesticide spraying PPE safety gear precautions agriculture', kn: 'ಕೀಟನಾಶಕ ಸಿಂಪಡಣೆ ಸುರಕ್ಷತೆ PPE ಕೃಷಿ', te: 'పురుగుమందు పిచికారీ భద్రతా జాగ్రత్తలు PPE', hi: 'कीटनाशक छिड़काव सुरक्षा सावधानियां PPE', ta: 'பூச்சிக்கொல்லி தெளிப்பு பாதுகாப்பு PPE', ml: 'കീടനാശിനി തളിക്കൽ സുരക്ഷാ മുൻകരുതൽ' }
     },
     {
         key: 'leaf_curl',
         pattern: /(leaf\s*curl|curl|ಆಕು\s*ಮುದುರು|ಎಲೆ\s*ಮುದುರು|ఆకుముడత|ఆకు\s*ముడత|पत्ता\s*मरोड़|लीफ\s*कर्ल|कुंचन)/i,
-        terms: { en: 'leaf curl disease management', kn: 'ಎಲೆ ಮುದುರು ರೋಗ ನಿಯಂತ್ರಣ', te: 'ఆకుముడత వైరస్ నివారణ', hi: 'पत्ता मरोड़ रोग नियंत्रण', mr: 'पर्णगुच्छ रोग नियंत्रण' }
+        terms: { en: 'leaf curl disease management', kn: 'ಎಲೆ ಮುದುರು ರೋಗ ನಿಯಂತ್ರಣ', te: 'ఆకుముడత వైరస్ నివారణ', hi: 'पत्ता मरोड़ रोग नियंत्रण' }
     },
     {
         key: 'blight',
         pattern: /(blight|fungal|spot|rust|wilt|rot|ಮಚ್ಚೆ|ಬೂದು|ಅಂಗಮಾರಿ|రొ|కుళ్ళు|ఆకు\s*మచ్చ|झुलसा|फफूंद|गलन)/i,
-        terms: { en: 'disease blight fungus control', kn: 'ರೋಗ ಬೂದು ಮಚ್ಚೆ ನಿಯಂತ್ರಣ', te: 'ఆకు మచ్చ తెగులు నివారణ', hi: 'झुलसा रोग फफूंद नियंत्रण', mr: 'करपा रोग नियंत्रण' }
+        terms: { en: 'disease blight fungus control', kn: 'ರೋಗ ಬೂದು ಮಚ್ಚೆ ನಿಯಂತ್ರಣ', te: 'ఆకు మచ్చ తెగులు నివారణ', hi: 'झुलसा रोग फफूंद नियंत्रण' }
     },
     {
         key: 'pest',
         pattern: /(\bpests?\b|insect|worm|borer|aphid|thrips|whitefly|mite|ಕೀಟ|ಹುಳು|ಹೇನು|ನುಸಿ|ರೋಗ|తెగుల|తెగుళ్ల|తెగులు|పురుగు|దోమ|నల్లి|రసం\s*పీల్చే|कीट|सुंडी|सफेद\s*मक्खी|माहू|इल्ली|कीड़े)/i,
-        terms: { en: 'pest control management', kn: 'ಕೀಟ ನಿಯಂತ್ರಣ ಕ್ರಮಗಳು', te: 'తెగుళ్ల నివారణ పురుగు సస్యరక్షణ', hi: 'कीट नियंत्रण उपाय', mr: 'कीड नियंत्रण उपाय' }
+        terms: { en: 'pest control management', kn: 'ಕೀಟ ನಿಯಂತ್ರಣ ಕ್ರಮಗಳು', te: 'తెగుళ్ల నివారణ పురుగు సస్యరక్షణ', hi: 'कीट नियंत्रण उपाय' }
     },
     {
         key: 'fertilizer',
         pattern: /(fertilizer|urea|dap|potash|npk|nutrient|deficiency|yellow|ಗೊಬ್ಬರ|ಪೋಷಕಾಂಶ|ಹಳದಿ|ఎరువు|బలం|పసుపు|खाद|उर्वरक|पीलापन)/i,
-        terms: { en: 'fertilizer nutrient management', kn: 'ಗೊಬ್ಬರ ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆ', te: 'ఎరువులు పోషక యాజమాన్యం', hi: 'खाद उर्वरक प्रबंधन', mr: 'खत व्यवस्थापन' }
+        terms: { en: 'fertilizer nutrient management', kn: 'ಗೊಬ್ಬರ ಪೋಷಕಾಂಶ ನಿರ್ವಹಣೆ', te: 'ఎరువులు పోషక యాజమాన్యం', hi: 'खाद उर्वरक प्रबंधन' }
     },
     {
         key: 'irrigation',
         pattern: /(irrigat|water|drip|sprinkler|moisture|drought|ನೀರಾವರಿ|ನೀರು|నీటిపారుదల|తడి|నీరు|సిం|सिंचाई|पानी|टपक)/i,
-        terms: { en: 'irrigation water management', kn: 'ನೀರಾವರಿ ನಿರ್ವಹಣೆ ಕೃಷಿ', te: 'నీటి యాజమాన్యం డ్రిప్', hi: 'सिंचाई जल प्रबंधन खेती', mr: 'सिंचन व्यवस्थापन' }
+        terms: { en: 'irrigation water management', kn: 'ನೀರಾವರಿ ನಿರ್ವಹಣೆ ಕೃಷಿ', te: 'నీటి యాజమాన్యం డ్రిప్', hi: 'सिंचाई जल प्रबंधन खेती' }
     },
     {
         key: 'mandi',
         pattern: /(mandi|market|price|rate|sell|storage|ಬೆಲೆ|ಮಾರುಕಟ್ಟೆ|ధర|మార్కెట్|मंडी|भाव|दाम|बाजार)/i,
-        terms: { en: 'mandi price harvesting storage', kn: 'ಕೃಷಿ ಮಾರುಕಟ್ಟೆ ಕೊಯ್ಲು', te: 'మార్కెట్ ధరలు కోత తర్వాత', hi: 'मंडी भाव फसल भंडारण', mr: 'बाजारभाव साठवणूक' }
+        terms: { en: 'mandi price harvesting storage', kn: 'ಕೃಷಿ ಮಾರುಕಟ್ಟೆ ಕೊಯ್ಲು', te: 'మార్కెట్ ధరలు కోత తర్వాత', hi: 'मंडी भाव फसल भंडारण' }
     },
     {
         key: 'farming_general',
         pattern: /(grow|sow|plant|seed|cultivat|harvest|organic|crop|ಬಿತ್ತನೆ|ಬೆಳೆ|ಸಾವಯವ|సాగు|విత్తన|పంట|సేంద్రీయ|खेती|बुवाई|बीज|फसल|कटाई)/i,
-        terms: { en: 'farming cultivation guide', kn: 'ಕೃಷಿ ಬೇಸಾಯ ಮಾರ್ಗದರ್ಶಿ', te: 'సాగు పద్ధతులు వ్యవసాయం', hi: 'खेती की जानकारी तरीका', mr: 'शेती माहिती लागवड' }
+        terms: { en: 'farming cultivation guide', kn: 'ಕೃಷಿ ಬೇಸಾಯ ಮಾರ್ಗದರ್ಶಿ', te: 'సాగు పద్ధతులు వ్యవసాయం', hi: 'खेती की जानकारी तरीका' }
     }
 ];
 
@@ -225,8 +224,7 @@ function buildAgriSearchQuery(question, lang, matchedCrop) {
         hi: 'खेती',
         en: 'agriculture farming India',
         ta: 'விவசாயம்',
-        ml: 'കൃഷി',
-        mr: 'शेती'
+        ml: 'കൃഷി'
     }[safeLang] || 'farming India';
 
     if (localizedCrop && topicPhrase) {
@@ -244,8 +242,7 @@ function buildAgriSearchQuery(question, lang, matchedCrop) {
             hi: 'खेती और रोग नियंत्रण',
             en: 'crop farming management guide',
             ta: 'சாகுபடி மற்றும் பயிர் பாதுகாப்பு',
-            ml: 'കൃഷി രീതിയും സംരക്ഷണവും',
-            mr: 'लागवड आणि पीक संरक्षण'
+            ml: 'കൃഷി രീതിയും സംരക്ഷണവും'
         }[safeLang] || 'farming guide';
         return {
             query: `${localizedCrop} ${defaultCropSuffix}`.trim().slice(0, 90),

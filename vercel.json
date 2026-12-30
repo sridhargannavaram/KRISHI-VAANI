@@ -23,15 +23,28 @@
       "destination": "/backend/server.js"
     },
     {
-      "source": "/((?!api/|api-status).*)",
-      "destination": "/frontend/$1"
-    },
-    {
       "source": "/",
       "destination": "/frontend/index.html"
+    },
+    {
+      "source": "/((?!api/|api-status).*)",
+      "destination": "/frontend/$1"
     }
   ],
   "headers": [
+    {
+      "source": "/sw.js",
+      "headers": [
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
     {
       "source": "/firebase-messaging-sw.js",
       "headers": [

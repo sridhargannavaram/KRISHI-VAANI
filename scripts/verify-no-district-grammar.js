@@ -6,7 +6,7 @@
 
 const { formatTemplate, NOTIFICATION_TEMPLATES } = require('../backend/services/notificationTemplates');
 
-const LANGUAGES = ['hi', 'kn', 'te', 'ta', 'ml', 'mr', 'en'];
+const LANGUAGES = ['hi', 'kn', 'te', 'ta', 'ml', 'en'];
 
 const TEMPLATES_TO_CHECK = [
     'WEATHER_RAIN',
@@ -22,7 +22,6 @@ const DETACHED_PATTERNS = [
     { lang: 'kn', regex: /ಪ್ರದೇಶ\s+(ನಲ್ಲಿ|ಗೆ|ಯಿಂದ|ದ)/, label: 'Kannada detached suffix after ಪ್ರದೇಶ (e.g. "ಪ್ರದೇಶ ನಲ್ಲಿ" or "ಪ್ರದೇಶ ಗೆ")' },
     { lang: 'ta', regex: /பகுதி\s+(இல்|க்கு|பகுதியில்|யால்)/, label: 'Tamil detached suffix after பகுதி (e.g. "பகுதி இல்" or "பகுதி பகுதியில்")' },
     { lang: 'ml', regex: /പ്രദേശ(ം)?\s+(ൽ|ത്ത്|ലേക്ക്)/, label: 'Malayalam detached suffix after പ്രദേശം (e.g. "പ്രദേശം ൽ")' },
-    { lang: 'mr', regex: /भागात\s+(मध्ये|जवळ|हून)/, label: 'Marathi redundant postposition after भागात (e.g. "भागात मध्ये" or "भागात जवळ")' },
     { lang: 'te', regex: /ప్రాంతం\s+(లో|కు|నుంచి)/, label: 'Telugu detached suffix after ప్రాంతం (e.g. "ప్రాంతం లో" or "ప్రాంతం కు")' }
 ];
 
@@ -76,7 +75,7 @@ if (violations.length > 0) {
     process.exit(1);
 } else {
     console.log(`✅ PASSED: All ${totalChecks} permutation checks passed with 0 grammar violations.`);
-    console.log('   ✓ No detached suffixes found in any language (hi, kn, te, ta, ml, mr, en).');
+    console.log('   ✓ No detached suffixes found in any language (hi, kn, te, ta, ml, en).');
     console.log('   ✓ All 6 missing-district templates use natural inflected sentence forms.\n');
     process.exit(0);
 }

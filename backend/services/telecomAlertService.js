@@ -10,8 +10,7 @@ const NEURAL_VOICE_MAP = {
     kn: 'kn-IN-SapnaNeural',
     hi: 'hi-IN-SwaraNeural',
     ta: 'ta-IN-PallaviNeural',
-    ml: 'ml-IN-SobhanaNeural',
-    mr: 'mr-IN-AarohiNeural'
+    ml: 'ml-IN-SobhanaNeural'
 };
 
 // Short-lived in-memory signed audio store (10 minute TTL) for IVR TwiML <Play>

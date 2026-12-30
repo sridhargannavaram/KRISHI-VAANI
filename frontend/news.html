@@ -622,7 +622,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -1022,13 +1021,6 @@
                 headline_only: 'തലക്കെട്ട് മാത്രം',
                 summary_only: 'സംഗ്രഹം ലഭ്യമാണ്',
                 full_article: 'പൂർണ്ണ ലേഖനം ലഭ്യമാണ്'
-            },
-            mr: {
-                native: 'मूळ भाषेतील बातमी',
-                translated: 'अनुवादित बातमी',
-                headline_only: 'फक्त मथळा',
-                summary_only: 'सारांश उपलब्ध आहे',
-                full_article: 'संपूर्ण लेख उपलब्ध आहे'
             }
         };
 
@@ -1087,8 +1079,7 @@
             kn: 'ಕನ್ನಡ',
             hi: 'हिन्दी',
             ta: 'தமிழ்',
-            ml: 'മലയാളം',
-            mr: 'मराठी'
+            ml: 'മലയാളം'
         };
 
         const NEWS_MODAL_UI = {
@@ -1097,8 +1088,7 @@
             kn: { openOriginal: 'ಮೂಲ ಲೇಖನ ತೆರೆಯಿರಿ', close: 'ಮುಚ್ಚಿ', savedLabel: 'ಉಳಿಸಿದವು', summaryNote: 'ಪ್ರಕಾಶಕರ ಫೀಡ್‌ನ ಸಾರಾಂಶ. ಪೂರ್ಣ ಸುದ್ದಿಗಾಗಿ ಮೂಲ ಲೇಖನ ತೆರೆಯಿರಿ.' },
             hi: { openOriginal: 'मूल लेख खोलें', close: 'बंद करें', savedLabel: 'सहेजे गए', summaryNote: 'प्रकाशक फ़ीड से संक्षिप्त विवरण। पूरी खबर के लिए मूल लेख खोलें।' },
             ta: { openOriginal: 'மூல கட்டுரை திறக்க', close: 'மூடு', savedLabel: 'சேமித்தவை', summaryNote: 'வெளியீட்டாளர் சுருக்கம். முழுச் செய்திக்கு மூல கட்டுரையைத் திறக்கவும்.' },
-            ml: { openOriginal: 'യഥാർത്ഥ ലേഖനം തുറക്കുക', close: 'അടയ്ക്കുക', savedLabel: 'സംരക്ഷിച്ചവ', summaryNote: 'പ്രസാധക സംഗ്രഹം. പൂർണ്ണ വാർത്തയ്ക്കായി യഥാർത്ഥ ലേഖനം തുറക്കുക.' },
-            mr: { openOriginal: 'मूळ बातमी उघडा', close: 'बंद करा', savedLabel: 'जतन केलेल्या', summaryNote: 'प्रकाशक फीडमधील सारांश. संपूर्ण बातमीसाठी मूळ लेख उघडा.' }
+            ml: { openOriginal: 'യഥാർത്ഥ ലേഖനം തുറക്കുക', close: 'അടയ്ക്കുക', savedLabel: 'സംരക്ഷിച്ചവ', summaryNote: 'പ്രസാധക സംഗ്രഹം. പൂർണ്ണ വാർത്തയ്ക്കായി യഥാർത്ഥ ലേഖനം തുറക്കുക.' }
         };
 
         const categoryFallbackAsset = {
@@ -1339,8 +1329,14 @@
                 return;
             }
 
-            newsAbortController = new AbortController();
-            const activeSignal = newsAbortController.signal;
+            const localAbort = new AbortController();
+            newsAbortController = localAbort;
+            const activeSignal = localAbort.signal;
+            let didTimeout = false;
+            const fetchTimeoutId = setTimeout(() => {
+                didTimeout = true;
+                try { localAbort.abort(); } catch (_) {}
+            }, 18000);
 
             const newsBox = document.getElementById('newsBox');
             const loadingText = typeof t === 'function' ? t('news_loading') : 'Loading farmer news...';
@@ -1386,10 +1382,15 @@
                 }
                 renderNewsArticles(data.articles || []);
             } catch(e) {
-                if (e && e.name === 'AbortError') return;
                 if (reqId !== newsRequestSeq) return;
+                if (e && e.name === 'AbortError' && !didTimeout) return;
                 latestFetchedArticles = [];
-                newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-triangle-exclamation" style="font-size: 1.8rem; color: #ff6b6b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: #ff6b6b;">${escapeHtml(unavailableText || failedText)}</p></div>`;
+                const msg = didTimeout
+                    ? 'News translation timed out. Please try again in a moment.'
+                    : (unavailableText || failedText);
+                newsBox.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem 1.25rem; color: var(--text-secondary);"><i class="fas fa-triangle-exclamation" style="font-size: 1.8rem; color: #ff6b6b; margin-bottom: 0.65rem; display: block;"></i><p style="margin: 0; font-weight: 600; color: #ff6b6b;">${escapeHtml(msg)}</p></div>`;
+            } finally {
+                clearTimeout(fetchTimeoutId);
             }
         }
 
@@ -1451,8 +1452,7 @@
                     te: 'వ్యవసాయ వార్తలు, పంటలు, పథకాలు, వర్షం శోధించండి...',
                     ta: 'விவசாய செய்திகள், பயிர்கள், திட்டங்கள், மழை தேடவும்...',
                     ml: 'കാർഷിക വാർത്തകൾ, വിളകൾ, പദ്ധതികൾ തിരയുക...',
-                    hi: 'कृषि समाचार, फसलें, सरकारी योजनाएं, मानसून खोजें...',
-                    mr: 'शेती बातम्या, पिके, योजना, हवामान शोधा...'
+                    hi: 'कृषि समाचार, फसलें, सरकारी योजनाएं, मानसून खोजें...'
                 };
                 searchInput.placeholder = placeholders[lang] || placeholders.en;
             }

@@ -188,23 +188,58 @@ function isTestTargetingProductionDb({
 async function fetchWithRetry(url, options = {}, maxRetries = 3) {
   const httpGet = typeof options.httpGet === 'function' ? options.httpGet : axios.get;
   const backoffBaseMs = Number.isFinite(options.backoffBaseMs) ? options.backoffBaseMs : 1000;
+  const baseTimeoutMs = Number.isFinite(options.timeout) && options.timeout > 0 ? options.timeout : 12000;
+  const deadlineMs = Number.isFinite(options.deadlineMs) ? options.deadlineMs : null;
   const telemetry = Array.isArray(options.retryDetails) ? options.retryDetails : [];
   let attempt = 0;
   let lastError;
   let lastStatusCode = null;
 
   while (attempt < maxRetries) {
+    if (deadlineMs) {
+      const remainingBeforeAttempt = deadlineMs - Date.now();
+      const minRequiredMs = attempt === 0 ? 10 : 500;
+      if (remainingBeforeAttempt < minRequiredMs) {
+        const budgetErr = new Error('Mandi sync fetch aborted: remaining serverless execution budget too low');
+        budgetErr.code = 'ETIMEDOUT';
+        budgetErr.apiStatusCode = lastStatusCode;
+        budgetErr.retryCount = Math.max(0, attempt);
+        budgetErr.retryDetails = telemetry;
+        throw budgetErr;
+      }
+    }
+
     attempt++;
     try {
-      const axiosOpts = { ...(options.axiosOptions || {}), timeout: options.timeout || 20000 };
+      const remainingNow = deadlineMs ? (deadlineMs - Date.now()) : baseTimeoutMs;
+      const safetyPad = deadlineMs ? Math.min(250, Math.floor(remainingNow * 0.15)) : 0;
+      const attemptTimeout = deadlineMs
+        ? Math.max(50, Math.min(baseTimeoutMs, remainingNow - safetyPad))
+        : baseTimeoutMs;
+      const axiosOpts = { ...(options.axiosOptions || {}), timeout: attemptTimeout };
       const response = await httpGet(url, axiosOpts);
       lastStatusCode = response?.status ?? 200;
 
-      if (response?.data && response.data.status === 'error') {
-        const msg = typeof response.data.message === 'string' ? response.data.message : 'Unknown provider error';
+      const payload = response?.data;
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+        const malformedErr = new Error('Data.gov.in returned malformed non-object payload');
+        malformedErr.apiStatusCode = lastStatusCode;
+        malformedErr.isMalformedPayload = true;
+        throw malformedErr;
+      }
+
+      if (payload.status === 'error') {
+        const msg = typeof payload.message === 'string' ? payload.message : 'Unknown provider error';
         const providerErr = new Error(`Data.gov.in returned error status: ${msg.slice(0, 200)}`);
         providerErr.apiStatusCode = lastStatusCode;
         throw providerErr;
+      }
+
+      if (!Array.isArray(payload.records)) {
+        const missingRecordsErr = new Error('Data.gov.in returned payload without a valid records array');
+        missingRecordsErr.apiStatusCode = lastStatusCode;
+        missingRecordsErr.isMalformedPayload = true;
+        throw missingRecordsErr;
       }
 
       return { response, statusCode: lastStatusCode, retryCount: attempt - 1, retryDetails: telemetry };
@@ -212,10 +247,12 @@ async function fetchWithRetry(url, options = {}, maxRetries = 3) {
       lastError = err;
       const status = err.response?.status || err.apiStatusCode || null;
       if (status) lastStatusCode = status;
-      const isTransient = !status || status === 429 || (status >= 500 && status <= 599) ||
+      const isTransient = !err.isMalformedPayload && (
+        !status || status === 429 || (status >= 500 && status <= 599) ||
         err.code === 'ECONNABORTED' || err.code === 'ETIMEDOUT' ||
         err.code === 'ECONNRESET' || err.code === 'ECONNREFUSED' ||
-        err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN';
+        err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN'
+      );
 
       if (!isTransient || attempt >= maxRetries) {
         err.apiStatusCode = lastStatusCode;
@@ -224,7 +261,14 @@ async function fetchWithRetry(url, options = {}, maxRetries = 3) {
         break;
       }
 
-      const backoffMs = Math.min(8000, Math.pow(2, attempt) * backoffBaseMs + Math.floor(Math.random() * Math.min(500, backoffBaseMs)));
+      const backoffMs = Math.min(4000, Math.pow(2, attempt) * backoffBaseMs + Math.floor(Math.random() * Math.min(500, backoffBaseMs)));
+      if (deadlineMs && (Date.now() + backoffMs >= deadlineMs - 500)) {
+        err.apiStatusCode = lastStatusCode;
+        err.retryCount = attempt - 1;
+        err.retryDetails = telemetry;
+        break;
+      }
+
       telemetry.push({
         attempt,
         statusCode: status,
@@ -300,7 +344,6 @@ async function acquireSyncLease(dbQuery, { triggerSource, scheduledAt, nextSched
         FROM market_sync_logs
         WHERE started_at >= $4::timestamptz
           AND status = 'SUCCESS'
-          AND COALESCE(next_offset, 0) > 0
         ORDER BY started_at DESC
         LIMIT 1
       ),
@@ -363,7 +406,7 @@ async function acquireSyncLease(dbQuery, { triggerSource, scheduledAt, nextSched
 
   const ckptRes = await dbQuery(`
     SELECT next_offset FROM market_sync_logs
-    WHERE started_at >= $1::timestamptz AND status = 'SUCCESS' AND COALESCE(next_offset, 0) > 0
+    WHERE started_at >= $1::timestamptz AND status = 'SUCCESS'
     ORDER BY started_at DESC LIMIT 1
   `, [todayIstStartIso]).catch(() => ({ rows: [] }));
 
@@ -446,6 +489,11 @@ async function syncMandiData(options = 10000) {
   }
 
   const softDeadlineMs = Number.isFinite(opts.softDeadlineMs) ? opts.softDeadlineMs : null;
+  const hardDeadlineMs = Number.isFinite(opts.hardDeadlineMs)
+    ? opts.hardDeadlineMs
+    : (softDeadlineMs ? softDeadlineMs + 8000 : null);
+  const fetchDeadlineAt = hardDeadlineMs ? (runStartMs + hardDeadlineMs) : null;
+  const maxRetries = Number.isFinite(opts.maxRetries) ? Math.max(1, Math.min(opts.maxRetries, 5)) : 3;
   const apiKey = opts.apiKey !== undefined ? opts.apiKey : process.env.DATA_GOV_API_KEY;
   if (!apiKey) {
     console.warn('⚠️ DATA_GOV_API_KEY is not defined. Mandi sync skipped.');
@@ -474,6 +522,8 @@ async function syncMandiData(options = 10000) {
   let offset = startOffset;
   let resumedFromOffset = 0;
   let pageNum = 0;
+  let pagesProcessed = 0;
+  let totalAvailable = null;
   let pageFailed = false;
   let stoppedAtSoftDeadline = false;
   let moreAvailable = false;
@@ -522,8 +572,9 @@ async function syncMandiData(options = 10000) {
         httpGet: opts.httpGet,
         backoffBaseMs: opts.backoffBaseMs,
         timeout: opts.timeout,
+        deadlineMs: fetchDeadlineAt,
         retryDetails
-      });
+      }, maxRetries);
     };
 
     let prefetchedPromise = null;
@@ -545,7 +596,17 @@ async function syncMandiData(options = 10000) {
       const fetchRes = await activeFetchPromise;
       apiStatusCode = fetchRes.statusCode;
       retryCount = retryDetails.length;
-      const records = fetchRes.response?.data?.records || [];
+      const payloadData = fetchRes.response?.data || {};
+      const records = payloadData.records || [];
+
+      const rawTotal = payloadData.total ?? payloadData.count;
+      const parsedTotal = Number(rawTotal);
+      const pageApiTotal = (rawTotal !== undefined && rawTotal !== null && rawTotal !== '' && Number.isFinite(parsedTotal) && parsedTotal >= 0)
+        ? parsedTotal
+        : null;
+      if (pageApiTotal !== null) {
+        totalAvailable = pageApiTotal;
+      }
 
       if (!Array.isArray(records) || records.length === 0) {
         console.log(`ℹ️ No more records returned at offset ${offset} (page ${pageNum}). Ending pagination.`);
@@ -553,11 +614,16 @@ async function syncMandiData(options = 10000) {
         break;
       }
 
+      pagesProcessed = pageNum;
       const nextPageOffset = offset + records.length;
-      const hasMoreUpstream = records.length >= currentLimit && nextPageOffset < endOffset && pageNum < maxPages;
+      const reachedApiTotal = totalAvailable !== null
+        ? nextPageOffset >= totalAvailable
+        : records.length < currentLimit;
+      const hasMoreRecordsUpstream = !reachedApiTotal && records.length > 0;
+      const hasMoreUpstream = hasMoreRecordsUpstream && nextPageOffset < endOffset && pageNum < maxPages;
 
       totalReceived += records.length;
-      console.log(`📦 Page ${pageNum}: Received ${records.length} records at offset ${offset} (cumulative: ${totalReceived}).`);
+      console.log(`📦 Page ${pageNum}: Received ${records.length} records at offset ${offset} (cumulative: ${totalReceived}${totalAvailable !== null ? ` / ${totalAvailable}` : ''}).`);
 
       if (dryRun) {
         for (const item of records) {
@@ -677,7 +743,7 @@ async function syncMandiData(options = 10000) {
       }
 
       if (!hasMoreUpstream) {
-        moreAvailable = records.length >= currentLimit && nextPageOffset >= endOffset;
+        moreAvailable = hasMoreRecordsUpstream && (nextPageOffset >= endOffset || pageNum >= maxPages);
         break;
       }
       moreAvailable = true;
@@ -685,7 +751,53 @@ async function syncMandiData(options = 10000) {
 
     const durationMs = Date.now() - runStartMs;
     const executedAt = new Date().toISOString();
-    const savedNextOffset = stoppedAtSoftDeadline && moreAvailable ? offset : 0;
+    const shouldSaveCheckpoint = (stoppedAtSoftDeadline || (moreAvailable && !(totalAvailable !== null && offset >= totalAvailable)));
+    const savedNextOffset = shouldSaveCheckpoint ? offset : 0;
+
+    if (resumedFromOffset > 0 && totalReceived === 0 && !totalFailed) {
+      dbStatus = dryRun ? 'DRY_RUN' : 'SUCCESS';
+      const endNote = `Pagination completed after checkpoint resume at offset=${resumedFromOffset}; resetting next_offset=0`;
+      if (logId && !dryRun) {
+        await dbQuery(`
+          UPDATE market_sync_logs
+          SET status = 'SUCCESS', completed_at = NOW(), error_message = $1,
+              records_received = 0, records_inserted = 0, records_updated = 0, records_failed = 0,
+              records_skipped = 0, api_status_code = $2, db_status = 'SUCCESS', retry_count = $3, retry_details = $4::jsonb,
+              next_scheduled_at = $5, duration_ms = $6, next_offset = $7
+          WHERE id = $8
+        `, [
+          endNote, apiStatusCode, retryCount, JSON.stringify(retryDetails), nextScheduledAt, durationMs, 0, logId
+        ]).catch(() => {});
+      }
+      return {
+        success: true,
+        resumedEndReached: true,
+        logId,
+        dryRun,
+        triggerSource,
+        scheduledAt,
+        executedAt,
+        nextScheduledAt,
+        apiStatusCode,
+        dbStatus,
+        received: 0,
+        inserted: 0,
+        updated: 0,
+        processed: 0,
+        failed: 0,
+        skipped: 0,
+        skippedInvalid: 0,
+        pagesProcessed,
+        totalAvailable,
+        startOffset,
+        nextOffset: 0,
+        resumedFromOffset,
+        stoppedAtSoftDeadline: false,
+        retryCount,
+        retryDetails,
+        durationMs
+      };
+    }
 
     if (totalReceived === 0 || totalProcessed === 0) {
       dbStatus = totalFailed > 0 ? 'FAILED' : 'SKIPPED';
@@ -724,6 +836,8 @@ async function syncMandiData(options = 10000) {
         failed: totalFailed,
         skipped: totalSkippedInvalid,
         skippedInvalid: totalSkippedInvalid,
+        pagesProcessed,
+        totalAvailable,
         startOffset,
         nextOffset: 0,
         resumedFromOffset,
@@ -766,6 +880,8 @@ async function syncMandiData(options = 10000) {
         failed: totalFailed,
         skipped: totalSkippedInvalid,
         skippedInvalid: totalSkippedInvalid,
+        pagesProcessed,
+        totalAvailable,
         startOffset,
         nextOffset: offset,
         resumedFromOffset,
@@ -777,8 +893,10 @@ async function syncMandiData(options = 10000) {
 
     dbStatus = dryRun ? 'DRY_RUN' : 'SUCCESS';
     const noteMsg = stoppedAtSoftDeadline
-      ? `Partial pages saved within serverless budget; next run resumes at offset=${savedNextOffset}`
-      : (resumedFromOffset > 0 ? `Resumed cleanly from offset=${resumedFromOffset}` : null);
+      ? `Partial pages saved within serverless budget (${pagesProcessed} page(s)); next run resumes at offset=${savedNextOffset}`
+      : (savedNextOffset > 0
+        ? `Page batch limit reached (${pagesProcessed} page(s), ${totalReceived} records${totalAvailable !== null ? ` of ${totalAvailable}` : ''}); next run resumes at offset=${savedNextOffset}`
+        : (resumedFromOffset > 0 ? `Resumed cleanly from offset=${resumedFromOffset} (${pagesProcessed} page(s))` : null));
 
     if (logId && !dryRun) {
       await dbQuery(`
@@ -796,7 +914,7 @@ async function syncMandiData(options = 10000) {
       ]);
     }
 
-    console.log(`✅ Mandi Sync Completed [${triggerSource}]: Received ${totalReceived} | Inserted ${totalInserted} | Updated ${totalUpdated} | Skipped ${totalSkippedInvalid} | NextOffset ${savedNextOffset} | Retries ${retryCount} | ${durationMs}ms`);
+    console.log(`✅ Mandi Sync Completed [${triggerSource}]: Pages ${pagesProcessed} | Received ${totalReceived}${totalAvailable !== null ? `/${totalAvailable}` : ''} | Inserted ${totalInserted} | Updated ${totalUpdated} | Skipped ${totalSkippedInvalid} | NextOffset ${savedNextOffset} | Retries ${retryCount} | ${durationMs}ms`);
 
     const enoughBudgetForAlerts = !softDeadlineMs || (!stoppedAtSoftDeadline && (softDeadlineMs - (Date.now() - runStartMs)) > 3500);
     if (!dryRun && !opts.skipAlertEvaluation && enoughBudgetForAlerts) {
@@ -831,6 +949,8 @@ async function syncMandiData(options = 10000) {
       failed: 0,
       skipped: totalSkippedInvalid,
       skippedInvalid: totalSkippedInvalid,
+      pagesProcessed,
+      totalAvailable,
       startOffset,
       nextOffset: savedNextOffset,
       resumedFromOffset,
@@ -890,6 +1010,8 @@ async function syncMandiData(options = 10000) {
       failed: totalFailed,
       skipped: totalSkippedInvalid,
       skippedInvalid: totalSkippedInvalid,
+      pagesProcessed,
+      totalAvailable,
       startOffset,
       nextOffset: offset,
       resumedFromOffset,

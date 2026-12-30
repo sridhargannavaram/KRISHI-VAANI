@@ -94,7 +94,7 @@ function sanitizeUrl(url) {
 }
 window.sanitizeUrl = sanitizeUrl;
 
-const SUPPORTED_LANGUAGES = ['en', 'kn', 'ta', 'te', 'ml', 'hi', 'mr'];
+const SUPPORTED_LANGUAGES = ['en', 'kn', 'ta', 'te', 'ml', 'hi'];
 
 const I18N_DICT = {
     en: {
@@ -1504,55 +1504,6 @@ const I18N_DICT = {
         common_save: "सहेजें",
         common_cancel: "रद्द करें",
         common_close: "बंद करें"
-    },
-    mr: {
-        // Nav & Common
-        nav_dashboard: "डॅशबोर्ड",
-        nav_marketplace: "बाजारभाव",
-        nav_crop_alerts: "पीक सूचना",
-        nav_alert_guard: "अलर्ट गार्ड",
-        nav_agri_news: "कृषी बातम्या",
-        nav_subsidies: "शेतकरी अनुदान",
-        nav_farm_accounts: "शेतकरी खाते",
-        dash_fa_title: "शेतकरी हिशोब वही",
-        dash_fa_desc: "कापणी, विक्री, मिळालेले पैसे, खर्च आणि पीकनिहाय शिल्लक रक्कम नोंदवा.",
-        dash_fa_cta: "शेतकरी खाते उघडा",
-        mkt_reported_daily: "संपूर्ण भारतातील दैनंदिन बाजारभाव",
-        nav_menu: "मेनू",
-        nav_profile: "प्रोफाइल",
-        nav_appearance: "थीम",
-        nav_notifications: "सूचना",
-        nav_settings: "सेटिंग्ज",
-        nav_logout: "लॉगआउट",
-        nav_install_app: "अॅप इन्स्टॉल करा",
-        profile_my_profile: "माझे प्रोफाइल",
-        dash_welcome: "पुन्हा स्वागत आहे",
-        dash_loading_loc: "स्थान लोड होत आहे...",
-        dash_gps_verified: "GPS सत्यापित",
-        dash_manual_loc: "मॅन्युअल स्थान",
-        dash_loading_weather: "हवामान लोड होत आहे...",
-        dash_humidity: "आर्द्रता",
-        dash_wind: "वारा",
-        dash_pressure: "दाब",
-        dash_visibility: "दृश्यमानता",
-        dash_feels_like: "जाणवणारे तापमान",
-        dash_forecast_24h: "२४ तास अंदाज",
-        dash_seasonal_title: "हंगामी पिके",
-        dash_advisor_title: "AI कृषी सल्लागार",
-        dash_recent_alerts: "अलीकडील हवामान सूचना",
-        dash_no_news: "या क्षणी कोणतीही कृषी बातमी उपलब्ध नाही.",
-        dash_failed_news: "बातम्यांचे पूर्वावलोकन लोड होऊ शकले नाही.",
-        dash_unavailable_news: "थेट कृषी बातम्या सध्या उपलब्ध नाहीत. कृपया काही वेळाने पुन्हा प्रयत्न करा.",
-        news_read_more: "अधिक वाचा",
-        news_no_news: "या श्रेणीसाठी कोणतीही कृषी बातमी आढळली नाही.",
-        news_failed: "बातम्या लोड करण्यात अयशस्वी. कृपया नंतर पुन्हा प्रयत्न करा.",
-        news_unavailable: "थेट कृषी बातम्या सध्या उपलब्ध नाहीत. कृपया काही वेळाने पुन्हा प्रयत्न करा.",
-        common_loading: "लोड होत आहे...",
-        common_error: "त्रुटी",
-        common_success: "यशस्वी",
-        common_save: "जतन करा",
-        common_cancel: "रद्द करा",
-        common_close: "बंद करा"
     }
 };
 
@@ -2149,22 +2100,51 @@ function getCurrentFarmerScopeId() {
     }
 }
 
+function clearPwaApiCachesSafe() {
+    try {
+        if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+            caches.keys().then((keys) => {
+                keys
+                    .filter((k) => k.startsWith('krishi-vaani-api-'))
+                    .forEach((k) => caches.delete(k).catch(() => {}));
+            }).catch(() => {});
+        }
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({ type: 'KV_CLEAR_USER_CACHES' });
+        }
+    } catch (_) {}
+}
+
 function clearScopedFarmerGpsLocation() {
     try {
         localStorage.removeItem('farmer_gps_location');
         localStorage.removeItem('kv_active_gps_farmer_id');
+        if (typeof sessionStorage !== 'undefined') {
+            sessionStorage.removeItem('farmer_gps_loc');
+            const toDelete = [];
+            for (let i = 0; i < sessionStorage.length; i++) {
+                const k = sessionStorage.key(i);
+                if (k && k.startsWith('kv_mandi_')) toDelete.push(k);
+            }
+            toDelete.forEach((k) => sessionStorage.removeItem(k));
+        }
     } catch (_) {}
+    clearPwaApiCachesSafe();
 }
 
 function ensureFarmerLocationScope() {
     try {
         const activeId = getCurrentFarmerScopeId();
+        const prevActiveId = localStorage.getItem('kv_active_gps_farmer_id') || '';
         const raw = localStorage.getItem('farmer_gps_location');
         if (!activeId) {
-            if (raw || localStorage.getItem('kv_active_gps_farmer_id')) {
+            if (raw || prevActiveId) {
                 clearScopedFarmerGpsLocation();
             }
             return;
+        }
+        if (prevActiveId && prevActiveId !== activeId) {
+            clearPwaApiCachesSafe();
         }
         if (raw) {
             let parsed = null;
@@ -2176,8 +2156,38 @@ function ensureFarmerLocationScope() {
             }
         }
         localStorage.setItem('kv_active_gps_farmer_id', activeId);
+        // Clear any stale cross-farmer scoped crop caches
+        try {
+            const keysToDrop = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('kv_db_crops_cache_') && k !== `kv_db_crops_cache_${activeId}`) {
+                    keysToDrop.push(k);
+                }
+            }
+            keysToDrop.forEach(k => localStorage.removeItem(k));
+        } catch (_) {}
     } catch (_) {}
 }
+
+window.getScopedFarmerCropsCache = function () {
+    try {
+        const activeId = getCurrentFarmerScopeId();
+        if (!activeId) return [];
+        const raw = JSON.parse(localStorage.getItem(`kv_db_crops_cache_${activeId}`) || '[]');
+        return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+        return [];
+    }
+};
+
+window.setScopedFarmerCropsCache = function (crops) {
+    try {
+        const activeId = getCurrentFarmerScopeId();
+        if (!activeId || !Array.isArray(crops)) return;
+        localStorage.setItem(`kv_db_crops_cache_${activeId}`, JSON.stringify(crops));
+    } catch (_) {}
+};
 
 window.getScopedFarmerGpsLocation = function () {
     ensureFarmerLocationScope();
@@ -2214,8 +2224,32 @@ window.setScopedFarmerGpsLocation = function (locData) {
 
 ensureFarmerLocationScope();
 
-function logout(e) {
+async function logout(e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    if (window.__krishiLoggingOut) return;
+    window.__krishiLoggingOut = true;
+
+    const authToken = localStorage.getItem('token') || '';
+    const fcmToken = (window.krishiFCM && typeof window.krishiFCM.getStoredOrActiveFCMToken === 'function')
+        ? window.krishiFCM.getStoredOrActiveFCMToken()
+        : null;
+
+    if (authToken) {
+        try {
+            const logoutReq = fetch(`${API_BASE_URL}/auth/logout`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: JSON.stringify(fcmToken ? { fcmToken } : {}),
+                keepalive: true
+            }).catch(() => null);
+            const timeoutGuard = new Promise((resolve) => setTimeout(resolve, 1200));
+            await Promise.race([logoutReq, timeoutGuard]);
+        } catch (_) {}
+    }
+
     if (window.krishiFCM && typeof window.krishiFCM.clearUserState === 'function') {
         window.krishiFCM.clearUserState();
     }
@@ -2295,6 +2329,64 @@ function getFarmerInitials(name) {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
+const _avatarBlobCache = new Map();
+const _avatarInFlight = new Map();
+
+function clearAvatarBlobCache() {
+    for (const url of _avatarBlobCache.values()) {
+        try { if (url && url.startsWith('blob:')) URL.revokeObjectURL(url); } catch (_) {}
+    }
+    _avatarBlobCache.clear();
+    _avatarInFlight.clear();
+}
+
+function isProtectedAvatarEndpoint(url) {
+    return typeof url === 'string' && /\/api\/profile\/avatar\/[0-9a-f-]{36}/i.test(url);
+}
+
+async function fetchAuthenticatedAvatarBlobUrl(rawUrl) {
+    const tok = localStorage.getItem('token') || '';
+    if (!tok || !rawUrl) return null;
+    const cacheKey = `${tok.slice(-12)}|${rawUrl}`;
+    if (_avatarBlobCache.has(cacheKey)) return _avatarBlobCache.get(cacheKey);
+    if (_avatarInFlight.has(cacheKey)) return _avatarInFlight.get(cacheKey);
+
+    const reqPromise = (async () => {
+        try {
+            const res = await fetch(rawUrl, { headers: { 'Authorization': `Bearer ${tok}` } });
+            if (!res.ok) return null;
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            _avatarBlobCache.set(cacheKey, objUrl);
+            return objUrl;
+        } catch (_) {
+            return null;
+        } finally {
+            _avatarInFlight.delete(cacheKey);
+        }
+    })();
+    _avatarInFlight.set(cacheKey, reqPromise);
+    return reqPromise;
+}
+
+window.loadAuthenticatedAvatarIntoImg = function (imgEl, rawUrl, onFallback) {
+    if (!imgEl || !rawUrl) {
+        if (typeof onFallback === 'function') onFallback();
+        return;
+    }
+    if (!isProtectedAvatarEndpoint(rawUrl)) {
+        imgEl.src = rawUrl;
+        return;
+    }
+    fetchAuthenticatedAvatarBlobUrl(rawUrl).then((blobUrl) => {
+        if (blobUrl) {
+            imgEl.src = blobUrl;
+        } else if (typeof onFallback === 'function') {
+            onFallback();
+        }
+    });
+};
+
 // Helper to get safe profile image URL
 function getSafeProfileImageUrl(img) {
     if (!img || typeof img !== 'string') return null;
@@ -2339,20 +2431,20 @@ function syncUserProfileDisplay() {
         if (navAvatarChip) {
             const existingImg = navAvatarChip.querySelector('img');
             if (profileImgUrl) {
-                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('data-raw-avatar') !== profileImgUrl) {
                     navAvatarChip.innerHTML = '';
                     const img = document.createElement('img');
-                    img.src = profileImgUrl;
                     img.alt = fullName;
                     img.className = 'nav-avatar-img';
+                    img.setAttribute('data-raw-avatar', profileImgUrl);
                     img.style.width = '22px';
                     img.style.height = '22px';
                     img.style.borderRadius = '50%';
                     img.style.objectFit = 'cover';
-                    img.onerror = function () {
-                        navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
-                    };
+                    const fallbackChip = () => { navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>'; };
+                    img.onerror = fallbackChip;
                     navAvatarChip.appendChild(img);
+                    window.loadAuthenticatedAvatarIntoImg(img, profileImgUrl, fallbackChip);
                 }
             } else if (!navAvatarChip.querySelector('.nav-profile-icon')) {
                 navAvatarChip.innerHTML = '<i class="fas fa-circle-user nav-profile-icon"></i>';
@@ -2374,19 +2466,19 @@ function syncUserProfileDisplay() {
         if (mDrawerAvatar) {
             const existingImg = mDrawerAvatar.querySelector('img');
             if (profileImgUrl) {
-                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('data-raw-avatar') !== profileImgUrl) {
                     mDrawerAvatar.innerHTML = '';
                     const dImg = document.createElement('img');
-                    dImg.src = profileImgUrl;
                     dImg.alt = fullName || 'Profile';
+                    dImg.setAttribute('data-raw-avatar', profileImgUrl);
                     dImg.style.width = '100%';
                     dImg.style.height = '100%';
                     dImg.style.borderRadius = '50%';
                     dImg.style.objectFit = 'cover';
-                    dImg.onerror = function () {
-                        mDrawerAvatar.textContent = initials;
-                    };
+                    const fallbackDrawer = () => { mDrawerAvatar.textContent = initials; };
+                    dImg.onerror = fallbackDrawer;
                     mDrawerAvatar.appendChild(dImg);
+                    window.loadAuthenticatedAvatarIntoImg(dImg, profileImgUrl, fallbackDrawer);
                 }
             } else if (mDrawerAvatar.textContent !== initials) {
                 mDrawerAvatar.textContent = initials;
@@ -2395,16 +2487,16 @@ function syncUserProfileDisplay() {
         if (popoverAvatar) {
             const existingImg = popoverAvatar.querySelector('img');
             if (profileImgUrl) {
-                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('data-raw-avatar') !== profileImgUrl) {
                     popoverAvatar.innerHTML = '';
                     const img = document.createElement('img');
-                    img.src = profileImgUrl;
                     img.alt = fullName;
                     img.className = 'popover-avatar-img';
-                    img.onerror = function () {
-                        popoverAvatar.innerText = initials;
-                    };
+                    img.setAttribute('data-raw-avatar', profileImgUrl);
+                    const fallbackPopover = () => { popoverAvatar.innerText = initials; };
+                    img.onerror = fallbackPopover;
                     popoverAvatar.appendChild(img);
+                    window.loadAuthenticatedAvatarIntoImg(img, profileImgUrl, fallbackPopover);
                 }
             } else if (popoverAvatar.innerText !== initials) {
                 popoverAvatar.innerText = initials;
@@ -2429,21 +2521,23 @@ function syncUserProfileDisplay() {
         if (modalAvatar) {
             const existingImg = modalAvatar.querySelector('img');
             if (profileImgUrl) {
-                if (!existingImg || existingImg.getAttribute('src') !== profileImgUrl) {
+                if (!existingImg || existingImg.getAttribute('data-raw-avatar') !== profileImgUrl) {
                     modalAvatar.innerHTML = '';
                     const img = document.createElement('img');
-                    img.src = profileImgUrl;
                     img.alt = fullName;
                     img.className = 'modal-avatar-img';
-                    img.onerror = function () {
+                    img.setAttribute('data-raw-avatar', profileImgUrl);
+                    const fallbackModalAvatar = () => {
                         modalAvatar.innerHTML = `${escapeHtml(initials)}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
                     };
+                    img.onerror = fallbackModalAvatar;
                     const badge = document.createElement('span');
                     badge.className = 'profile-avatar-badge';
                     badge.title = 'Change Photo';
                     badge.innerHTML = '<i class="fas fa-camera"></i>';
                     modalAvatar.appendChild(img);
                     modalAvatar.appendChild(badge);
+                    window.loadAuthenticatedAvatarIntoImg(img, profileImgUrl, fallbackModalAvatar);
                 }
             } else if (!modalAvatar.querySelector('.profile-avatar-badge') || modalAvatar.textContent.trim() !== initials) {
                 modalAvatar.innerHTML = `${escapeHtml(initials)}<span class="profile-avatar-badge" title="Change Photo"><i class="fas fa-camera"></i></span>`;
@@ -2466,61 +2560,130 @@ function syncUserProfileDisplay() {
     }
 }
 
-// Global photo upload handler
-async function handleGlobalProfilePhotoUpload(e) {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
+const MAX_PROFILE_PHOTO_BYTES = 1 * 1024 * 1024; // 1 MB — matches backend MAX_AVATAR_BYTES
+const ALLOWED_PROFILE_PHOTO_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const ALLOWED_PROFILE_PHOTO_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+let _uploadingProfilePhoto = false;
 
-    if (file.size > 5 * 1024 * 1024) {
-        alert('Image must be less than 5MB');
+function showProfileModalAlert(type, message) {
+    const alertBox = document.getElementById('profileStatusAlert');
+    if (alertBox) {
+        if (!message) {
+            alertBox.style.display = 'none';
+            alertBox.className = 'cp-alert-box';
+            alertBox.textContent = '';
+            return;
+        }
+        const cls = type === 'error' ? 'cp-alert-error' : 'cp-alert-success';
+        const icon = type === 'error' ? 'fa-circle-exclamation' : (type === 'info' ? 'fa-spinner fa-spin' : 'fa-circle-check');
+        alertBox.className = `cp-alert-box ${cls}`;
+        if (type === 'info') {
+            alertBox.style.background = 'rgba(59, 130, 246, 0.14)';
+            alertBox.style.border = '1px solid rgba(59, 130, 246, 0.35)';
+            alertBox.style.color = '#93c5fd';
+        } else {
+            alertBox.style.background = '';
+            alertBox.style.border = '';
+            alertBox.style.color = '';
+        }
+        alertBox.innerHTML = `<i class="fas ${icon}"></i> <span>${escapeHtml(message)}</span>`;
+        alertBox.style.display = 'flex';
+        return;
+    }
+    if (message && typeof showNotification === 'function') {
+        showNotification(message, type === 'error' ? 'error' : 'success');
+    } else if (message && type === 'error') {
+        alert(message);
+    }
+}
+
+// Global photo upload handler (consistent 1 MB JPEG/PNG/WEBP validation & authenticated upload)
+async function handleGlobalProfilePhotoUpload(e) {
+    const inputEl = e && e.target;
+    const file = inputEl && inputEl.files && inputEl.files[0];
+    if (!file || _uploadingProfilePhoto) return;
+
+    const resetInput = () => {
+        try { if (inputEl) inputEl.value = ''; } catch (_) {}
+    };
+
+    const fileNameLower = String(file.name || '').toLowerCase();
+    const dotIdx = fileNameLower.lastIndexOf('.');
+    const ext = dotIdx >= 0 ? fileNameLower.slice(dotIdx) : '';
+    const mimeOk = ALLOWED_PROFILE_PHOTO_MIMES.has(String(file.type || '').toLowerCase());
+    const extOk = !ext || ALLOWED_PROFILE_PHOTO_EXTS.has(ext);
+    if (!mimeOk || !extOk) {
+        showProfileModalAlert('error', 'Unsupported image format. Please choose a JPEG, PNG, or WEBP file.');
+        resetInput();
         return;
     }
 
+    if (file.size > MAX_PROFILE_PHOTO_BYTES) {
+        showProfileModalAlert('error', 'Image file is too large. Maximum allowed size is 1 MB.');
+        resetInput();
+        return;
+    }
+
+    const tok = localStorage.getItem('token') || '';
     let farmer = {};
-    try {
-        farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
-    } catch (err) { farmer = {}; }
-
-    // 1. Immediate local Preview via Base64 FileReader (0ms latency UI update)
-    const reader = new FileReader();
-    reader.onload = function (evt) {
-        const base64Data = evt.target.result;
-        farmer.profileImage = base64Data;
-        localStorage.setItem('farmer', JSON.stringify(farmer));
-        syncUserProfileDisplay();
-    };
-    reader.readAsDataURL(file);
-
-    // 2. Persist to server if farmer ID is available
+    try { farmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) { farmer = {}; }
     const farmerId = farmer.id || farmer._id;
-    if (farmerId) {
+
+    if (!tok || !farmerId) {
+        showProfileModalAlert('error', 'Please sign in to upload a profile photo.');
+        resetInput();
+        return;
+    }
+
+    _uploadingProfilePhoto = true;
+    const changeBtn = document.getElementById('btnChangePhoto');
+    const origBtnHtml = changeBtn ? changeBtn.innerHTML : '';
+    if (changeBtn) {
+        changeBtn.disabled = true;
+        changeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Uploading...</span>';
+    }
+    showProfileModalAlert('info', 'Uploading profile photo...');
+
+    try {
         const formData = new FormData();
         formData.append('profileImage', file);
 
-        const endpoints = [
-            `/api/profile/upload/${farmerId}`,
-            `${API_BASE_URL}/profile/upload/${farmerId}`,
-            `/profile/upload/${farmerId}`,
-            `/api/farmer/profile/upload/${farmerId}`
-        ];
+        const apiRoot = (typeof window !== 'undefined' && window.API_BASE_URL) ? window.API_BASE_URL : '/api';
+        const res = await fetch(`${apiRoot}/profile/upload/${encodeURIComponent(farmerId)}`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${tok}` },
+            body: formData
+        });
+        const data = await res.json().catch(() => ({}));
 
-        for (const ep of endpoints) {
-            try {
-                const res = await apiFetch(ep, {
-                    method: 'POST',
-                    body: formData
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data.success && data.profileImage) {
-                        farmer.profileImage = data.profileImage;
-                        localStorage.setItem('farmer', JSON.stringify(farmer));
-                        syncUserProfileDisplay();
-                        break;
-                    }
-                }
-            } catch (err) { }
+        if (res.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('farmer');
+            showProfileModalAlert('error', 'Session expired. Please sign in again.');
+            return;
         }
+        if (!res.ok || !data.success || !data.profileImage) {
+            showProfileModalAlert('error', data.error || `Failed to upload profile photo (HTTP ${res.status}).`);
+            return;
+        }
+
+        clearAvatarBlobCache();
+        const freshUrl = `${data.profileImage}${data.profileImage.includes('?') ? '&' : '?'}v=${Date.now()}`;
+        farmer.profileImage = freshUrl;
+        farmer.profileImageUrl = freshUrl;
+        localStorage.setItem('farmer', JSON.stringify(farmer));
+        syncUserProfileDisplay();
+        window.dispatchEvent(new CustomEvent('krishi:farmerProfileSynced', { detail: { farmer } }));
+        showProfileModalAlert('success', 'Profile photo updated successfully.');
+    } catch (err) {
+        showProfileModalAlert('error', 'Network error while uploading profile photo. Please try again.');
+    } finally {
+        _uploadingProfilePhoto = false;
+        if (changeBtn) {
+            changeBtn.disabled = false;
+            changeBtn.innerHTML = origBtnHtml;
+        }
+        resetInput();
     }
 }
 window.handleGlobalProfilePhotoUpload = handleGlobalProfilePhotoUpload;
@@ -2558,13 +2721,24 @@ function ensureFarmerModalsInDOM() {
 
                 <!-- Modal Body -->
                 <div class="profile-modal-body">
+                    <div id="profileStatusAlert" class="cp-alert-box" style="display: none;"></div>
+                    <div id="profileAuthGateNote" class="cp-alert-box" style="display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; justify-content: space-between; flex-wrap: wrap;">
+                        <span id="profileAuthGateText">Sign in to edit your profile or upload a photo.</span>
+                        <a href="login.html" style="color: #4ade80; font-weight: 700; text-decoration: underline;">Go to Login</a>
+                    </div>
+
                     <!-- Section 1: Personal Information -->
                     <div class="profile-section">
-                        <div class="profile-section-title">
-                            <i class="fas fa-user"></i>
-                            <span data-i18n="profile_personal_info">Personal Information</span>
+                        <div class="profile-section-title" style="justify-content: space-between;">
+                            <span style="display:inline-flex;align-items:center;gap:0.45rem;">
+                                <i class="fas fa-user"></i>
+                                <span data-i18n="profile_personal_info">Personal Information</span>
+                            </span>
+                            <button type="button" id="btnToggleEditProfile" class="btn-profile-change-pw" onclick="toggleProfileEditMode(true)">
+                                <i class="fas fa-pen"></i> <span>Edit</span>
+                            </button>
                         </div>
-                        <div class="profile-info-grid">
+                        <div class="profile-info-grid" id="profileInfoDisplayGrid">
                             <div class="profile-info-card">
                                 <div class="profile-info-icon"><i class="fas fa-id-card"></i></div>
                                 <div class="profile-info-content">
@@ -2594,6 +2768,20 @@ function ensureFarmerModalsInDOM() {
                                 </div>
                             </div>
                         </div>
+                        <form id="profileEditForm" onsubmit="saveFarmerProfileInfo(event)" style="display: none; margin-top: 0.75rem; background: #1B2B33; border: 1px solid #2E404B; border-radius: 10px; padding: 0.85rem;">
+                            <div class="cp-input-group">
+                                <label class="cp-label" for="editProfileName">Full Name</label>
+                                <input type="text" id="editProfileName" class="cp-input" required minlength="2" maxlength="100" placeholder="Enter your full name" style="padding-right: 0.85rem;">
+                            </div>
+                            <div class="cp-input-group">
+                                <label class="cp-label" for="editProfilePhone">Mobile Number (10-digit or +91)</label>
+                                <input type="tel" id="editProfilePhone" class="cp-input" required placeholder="+919876543210" style="padding-right: 0.85rem;">
+                            </div>
+                            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                                <button type="button" id="btnCancelProfileInfo" class="btn-profile-secondary" onclick="toggleProfileEditMode(false)">Cancel</button>
+                                <button type="submit" id="btnSaveProfileInfo" class="btn-profile-primary"><i class="fas fa-check"></i> <span>Save Changes</span></button>
+                            </div>
+                        </form>
                     </div>
 
                     <!-- Section 2: Farm Location -->
@@ -2734,12 +2922,82 @@ function ensureFarmerModalsInDOM() {
         document.body.appendChild(cpDiv);
     }
 
-    // 3. Hidden File Upload Input
+    // 3. Shared Farmer Settings Modal
+    if (!document.getElementById('farmerSettingsModal')) {
+        const settingsDiv = document.createElement('div');
+        settingsDiv.className = 'profile-modal-backdrop';
+        settingsDiv.id = 'farmerSettingsModal';
+        settingsDiv.style.display = 'none';
+        settingsDiv.innerHTML = `
+            <div class="profile-modal-card" style="max-width: 480px;" role="dialog" aria-labelledby="settingsModalTitle" aria-modal="true">
+                <div class="profile-modal-header">
+                    <div class="profile-header-user">
+                        <div class="profile-info-icon" style="width: 40px; height: 40px; font-size: 1.1rem;"><i class="fas fa-gear" style="color: #60a5fa;"></i></div>
+                        <div>
+                            <h3 class="profile-header-name" id="settingsModalTitle" data-i18n="nav_settings">Settings &amp; Preferences</h3>
+                            <p style="margin: 2px 0 0 0; font-size: 0.78rem; color: #94a3b8;">Language, refresh &amp; alert channels</p>
+                        </div>
+                    </div>
+                    <button type="button" class="profile-modal-close" onclick="closeFarmerSettingsModal()" aria-label="Close modal">&times;</button>
+                </div>
+
+                <div class="profile-modal-body">
+                    <div id="settingsStatusAlert" class="cp-alert-box" style="display: none;"></div>
+                    <div id="settingsAuthGateNote" class="cp-alert-box" style="display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; justify-content: space-between; flex-wrap: wrap;">
+                        <span id="settingsAuthGateText">Sign in to load and save your account alert settings.</span>
+                        <a href="login.html" style="color: #4ade80; font-weight: 700; text-decoration: underline;">Go to Login</a>
+                    </div>
+
+                    <div class="cp-input-group">
+                        <label class="cp-label" for="settingsLangSelect">Language Preference</label>
+                        <select class="cp-input" id="settingsLangSelect" style="padding-right: 0.85rem;">
+                            <option value="en">English</option>
+                            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                            <option value="ta">தமிழ் (Tamil)</option>
+                            <option value="te">తెలుగు (Telugu)</option>
+                            <option value="ml">മലയാളം (Malayalam)</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                        </select>
+                    </div>
+
+                    <div class="cp-input-group">
+                        <label class="cp-label" for="settingsRefreshInterval">Telemetry &amp; Weather Refresh Interval</label>
+                        <select class="cp-input" id="settingsRefreshInterval" style="padding-right: 0.85rem;">
+                            <option value="auto">Automatic (Every 30 mins)</option>
+                            <option value="hourly">Hourly</option>
+                            <option value="manual">Manual Refresh Only</option>
+                        </select>
+                    </div>
+
+                    <div class="cp-input-group" id="settingsChannelsGroup" style="margin-bottom: 0;">
+                        <label class="cp-label">Notification Channels</label>
+                        <div style="font-size: 0.86rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.35rem; background: #1B2B33; border: 1px solid #2E404B; border-radius: 8px; padding: 0.75rem 0.85rem;">
+                            <label style="display:flex;align-items:center;gap:0.55rem;font-weight:500;cursor:pointer;"><input type="checkbox" checked id="settingAlertToggle" style="accent-color: #4CAF50;"> Weather Alerts</label>
+                            <label style="display:flex;align-items:center;gap:0.55rem;font-weight:500;cursor:pointer;"><input type="checkbox" checked id="settingCropAlertsToggle" style="accent-color: #4CAF50;"> Crop &amp; Disease Alerts</label>
+                            <label style="display:flex;align-items:center;gap:0.55rem;font-weight:500;cursor:pointer;"><input type="checkbox" id="settingMandiAlertsToggle" style="accent-color: #4CAF50;"> Mandi Price Alerts</label>
+                            <label style="display:flex;align-items:center;gap:0.55rem;font-weight:500;cursor:pointer;"><input type="checkbox" id="settingSmsToggle" style="accent-color: #4CAF50;"> SMS Alerts (High/Critical)</label>
+                            <label style="display:flex;align-items:center;gap:0.55rem;font-weight:500;cursor:pointer;"><input type="checkbox" id="settingVoiceToggle" style="accent-color: #4CAF50;"> Automated Voice Calls (IVR)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="profile-modal-footer">
+                    <button type="button" class="btn-profile-secondary" id="cancelSettingsPrefBtn" onclick="closeFarmerSettingsModal()">Cancel</button>
+                    <button type="button" class="btn-profile-primary" id="saveSettingsPrefBtn" onclick="saveFarmerSettingsModal()">
+                        <i class="fas fa-check"></i> <span>Save Preferences</span>
+                    </button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(settingsDiv);
+    }
+
+    // 4. Hidden File Upload Input
     if (!document.getElementById('profileUploadInputGlobal')) {
         const fileInp = document.createElement('input');
         fileInp.type = 'file';
         fileInp.id = 'profileUploadInputGlobal';
-        fileInp.accept = 'image/*';
+        fileInp.accept = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
         fileInp.style.display = 'none';
         fileInp.addEventListener('change', handleGlobalProfilePhotoUpload);
         document.body.appendChild(fileInp);
@@ -2754,6 +3012,97 @@ if (typeof document !== 'undefined') {
     }
 }
 
+window.toggleProfileEditMode = function (editOn) {
+    const grid = document.getElementById('profileInfoDisplayGrid');
+    const form = document.getElementById('profileEditForm');
+    const toggleBtn = document.getElementById('btnToggleEditProfile');
+    if (editOn) {
+        let farmer = {};
+        try { farmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
+        const nameInp = document.getElementById('editProfileName');
+        const phoneInp = document.getElementById('editProfilePhone');
+        if (nameInp) nameInp.value = farmer.name || farmer.fullName || '';
+        if (phoneInp) phoneInp.value = farmer.phone || farmer.mobile || '';
+        if (grid) grid.style.display = 'none';
+        if (form) form.style.display = 'block';
+        if (toggleBtn) toggleBtn.style.display = 'none';
+        showProfileModalAlert('', '');
+    } else {
+        if (form) form.style.display = 'none';
+        if (grid) grid.style.display = '';
+        if (toggleBtn) toggleBtn.style.display = '';
+    }
+};
+
+window.saveFarmerProfileInfo = async function (e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const tok = localStorage.getItem('token') || '';
+    if (!tok) {
+        showProfileModalAlert('error', 'Please sign in to update your profile.');
+        return;
+    }
+
+    const nameVal = (document.getElementById('editProfileName')?.value || '').trim();
+    const phoneVal = (document.getElementById('editProfilePhone')?.value || '').trim();
+
+    if (nameVal.length < 2 || nameVal.length > 100 || /[<>\x00-\x1f]/.test(nameVal)) {
+        showProfileModalAlert('error', 'Please enter a valid full name (2 to 100 characters).');
+        return;
+    }
+    const stripped = phoneVal.replace(/[\s()-]/g, '');
+    let digits = stripped.replace(/^\+91/, '');
+    if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
+    if (!/^\d{10}$/.test(digits)) {
+        showProfileModalAlert('error', 'Please enter a valid 10-digit mobile number.');
+        return;
+    }
+    const normalizedPhone = `+91${digits}`;
+
+    const saveBtn = document.getElementById('btnSaveProfileInfo');
+    const origHtml = saveBtn ? saveBtn.innerHTML : '';
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Saving...</span>';
+    }
+
+    try {
+        const apiRoot = (typeof window !== 'undefined' && window.API_BASE_URL) ? window.API_BASE_URL : '/api';
+        const res = await fetch(`${apiRoot}/profile`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${tok}`
+            },
+            body: JSON.stringify({ name: nameVal, phone: normalizedPhone })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (res.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('farmer');
+            showProfileModalAlert('error', 'Session expired. Please sign in again.');
+            return;
+        }
+        if (!res.ok || !data.success || !data.farmer) {
+            showProfileModalAlert('error', data.error || `Failed to update profile (HTTP ${res.status}).`);
+            return;
+        }
+
+        localStorage.setItem('farmer', JSON.stringify(data.farmer));
+        syncUserProfileDisplay();
+        window.toggleProfileEditMode(false);
+        window.dispatchEvent(new CustomEvent('krishi:farmerProfileSynced', { detail: { farmer: data.farmer } }));
+        showProfileModalAlert('success', 'Profile information updated successfully.');
+    } catch (_) {
+        showProfileModalAlert('error', 'Network error while updating profile. Please try again.');
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = origHtml;
+        }
+    }
+};
+
 // Toggle password visibility helper
 window.togglePasswordVisibility = function (inputId, btn) {
     const input = document.getElementById(inputId);
@@ -2767,7 +3116,7 @@ window.togglePasswordVisibility = function (inputId, btn) {
 };
 
 // Open Farmer Profile Modal
-window.openFarmerProfileModal = function (e) {
+window.openFarmerProfileModal = async function (e) {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
     // Close dropdown menu
@@ -2777,31 +3126,55 @@ window.openFarmerProfileModal = function (e) {
     if (btn) btn.classList.remove('active');
 
     ensureFarmerModalsInDOM();
+    window.toggleProfileEditMode(false);
+    showProfileModalAlert('', '');
+
+    const authGate = document.getElementById('profileAuthGateNote');
+    const authGateText = document.getElementById('profileAuthGateText');
+    const editToggleBtn = document.getElementById('btnToggleEditProfile');
+    const changePhotoBtn = document.getElementById('btnChangePhoto');
+    const changePwBtn = document.querySelector('#farmerProfileModal .btn-profile-change-pw[onclick*="openChangePasswordModal"]');
+
+    const tok = localStorage.getItem('token') || '';
+    if (!tok) {
+        if (authGateText) authGateText.textContent = 'Sign in to view or edit your personal profile details.';
+        if (authGate) authGate.style.display = 'flex';
+        if (editToggleBtn) editToggleBtn.style.display = 'none';
+        if (changePhotoBtn) changePhotoBtn.disabled = true;
+        if (changePwBtn) changePwBtn.disabled = true;
+        const modal = document.getElementById('farmerProfileModal');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        return;
+    }
+
+    if (authGate) authGate.style.display = 'none';
+    if (editToggleBtn) editToggleBtn.style.display = '';
+    if (changePhotoBtn) changePhotoBtn.disabled = false;
+    if (changePwBtn) changePwBtn.disabled = false;
 
     let farmer = {};
     try {
         farmer = JSON.parse(localStorage.getItem('farmer') || '{}');
     } catch (err) { farmer = {}; }
 
-    const rawName = farmer.name || farmer.fullName || 'Farmer';
-    const fullName = rawName.trim();
-    const phone = farmer.phone || farmer.mobile || farmer.phoneNumber;
-    const formattedPhone = phone ? (String(phone).startsWith('+91') ? String(phone) : '+91 ' + String(phone).replace(/^0+/, '')) : 'Not available';
+    const applyModalFields = (f) => {
+        const city = f.city || window.currentCity || 'Not set';
+        const state = f.state || window.currentState || '';
+        const locationStr = state ? `${city}, ${state}` : city;
+        const lat = window.currentLat || (f.location?.coordinates ? f.location.coordinates[1] : null);
+        const lon = window.currentLon || (f.location?.coordinates ? f.location.coordinates[0] : null);
+        const coordsStr = (lat && lon) ? `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}` : 'Not available';
+        const locEl = document.getElementById('modalProfileLocation');
+        if (locEl) locEl.innerText = locationStr;
+        const coordsEl = document.getElementById('modalProfileCoords');
+        if (coordsEl) coordsEl.innerText = coordsStr;
+    };
 
-    const city = farmer.city || window.currentCity || 'Manipal';
-    const state = farmer.state || window.currentState || 'Karnataka';
-    const locationStr = `${city}, ${state}`;
-
-    const lat = window.currentLat || (farmer.location?.coordinates ? farmer.location.coordinates[1] : 13.3478);
-    const lon = window.currentLon || (farmer.location?.coordinates ? farmer.location.coordinates[0] : 74.7944);
-    const coordsStr = (lat && lon) ? `${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)}` : 'Not available';
-
-    const locEl = document.getElementById('modalProfileLocation');
-    if (locEl) locEl.innerText = locationStr;
-
-    const coordsEl = document.getElementById('modalProfileCoords');
-    if (coordsEl) coordsEl.innerText = coordsStr;
-
+    applyModalFields(farmer);
     syncUserProfileDisplay();
 
     const modal = document.getElementById('farmerProfileModal');
@@ -2810,6 +3183,30 @@ window.openFarmerProfileModal = function (e) {
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
     }
+
+    try {
+        const apiRoot = (typeof window !== 'undefined' && window.API_BASE_URL) ? window.API_BASE_URL : '/api';
+        const meRes = await fetch(`${apiRoot}/auth/me`, { headers: { 'Authorization': `Bearer ${tok}` } });
+        if (meRes.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('farmer');
+            if (authGateText) authGateText.textContent = 'Session expired. Please log in again to manage your profile.';
+            if (authGate) authGate.style.display = 'flex';
+            if (editToggleBtn) editToggleBtn.style.display = 'none';
+            if (changePhotoBtn) changePhotoBtn.disabled = true;
+            if (changePwBtn) changePwBtn.disabled = true;
+            return;
+        }
+        if (meRes.ok) {
+            const meData = await meRes.json().catch(() => ({}));
+            const liveF = meData.farmer || meData;
+            if (liveF && liveF.id) {
+                localStorage.setItem('farmer', JSON.stringify(liveF));
+                applyModalFields(liveF);
+                syncUserProfileDisplay();
+            }
+        }
+    } catch (_) {}
 };
 
 // Close Farmer Profile Modal
@@ -2861,6 +3258,320 @@ window.closeChangePasswordModal = function () {
     }
     const form = document.getElementById('changePasswordForm');
     if (form) form.reset();
+};
+
+function setSettingsChannelControlsEnabled(enabled) {
+    const ids = ['settingAlertToggle', 'settingCropAlertsToggle', 'settingMandiAlertsToggle', 'settingSmsToggle', 'settingVoiceToggle'];
+    ids.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !enabled;
+    });
+}
+
+function showSettingsAlert(type, msg) {
+    const box = document.getElementById('settingsStatusAlert');
+    if (!box) return;
+    if (!msg) {
+        box.style.display = 'none';
+        box.className = 'cp-alert-box';
+        box.textContent = '';
+        return;
+    }
+    box.className = `cp-alert-box ${type === 'error' ? 'cp-alert-error' : 'cp-alert-success'}`;
+    box.innerHTML = `<i class="fas ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i> <span>${String(msg).replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>`;
+    box.style.display = 'flex';
+}
+
+function getScopedRefreshIntervalKey(farmerId) {
+    return farmerId ? `kv_refresh_interval_${String(farmerId).trim()}` : 'kv_refresh_interval_guest';
+}
+
+window.openFarmerSettingsModal = async function (e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+
+    const dd = document.getElementById('navProfileDropdown');
+    const btn = document.getElementById('profileDropdownBtn');
+    if (dd) dd.classList.remove('show');
+    if (btn) btn.classList.remove('active');
+
+    ensureFarmerModalsInDOM();
+
+    const modal = document.getElementById('farmerSettingsModal');
+    if (!modal) return;
+
+    showSettingsAlert('', '');
+    const authGate = document.getElementById('settingsAuthGateNote');
+    const authGateText = document.getElementById('settingsAuthGateText');
+    const langSel = document.getElementById('settingsLangSelect');
+    const intervalSel = document.getElementById('settingsRefreshInterval');
+    const alertToggle = document.getElementById('settingAlertToggle');
+    const cropToggle = document.getElementById('settingCropAlertsToggle');
+    const mandiToggle = document.getElementById('settingMandiAlertsToggle');
+    const smsToggle = document.getElementById('settingSmsToggle');
+    const voiceToggle = document.getElementById('settingVoiceToggle');
+
+    // Reset to clean defaults before loading authenticated farmer settings (prevents cross-farmer state leaks)
+    if (langSel && typeof getAppLanguage === 'function') langSel.value = getAppLanguage();
+    if (intervalSel) intervalSel.value = 'auto';
+    if (alertToggle) alertToggle.checked = true;
+    if (cropToggle) cropToggle.checked = true;
+    if (mandiToggle) mandiToggle.checked = false;
+    if (smsToggle) smsToggle.checked = false;
+    if (voiceToggle) voiceToggle.checked = false;
+
+    const tok = localStorage.getItem('token') || '';
+    if (!tok) {
+        if (authGateText) authGateText.textContent = 'Sign in to load and save your account alert settings.';
+        if (authGate) authGate.style.display = 'flex';
+        setSettingsChannelControlsEnabled(false);
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        return;
+    }
+
+    if (authGate) authGate.style.display = 'none';
+    setSettingsChannelControlsEnabled(true);
+
+    let scopedFarmerId = '';
+    try {
+        const storedF = JSON.parse(localStorage.getItem('farmer') || '{}');
+        scopedFarmerId = storedF && (storedF.id || storedF._id) ? String(storedF.id || storedF._id) : '';
+        if (intervalSel) {
+            const savedInt = localStorage.getItem(getScopedRefreshIntervalKey(scopedFarmerId));
+            if (savedInt && ['auto', 'hourly', 'manual'].includes(savedInt)) intervalSel.value = savedInt;
+        }
+        if (storedF?.alertPreferences) {
+            if (alertToggle && storedF.alertPreferences.weatherAlertsEnabled !== undefined) {
+                alertToggle.checked = storedF.alertPreferences.weatherAlertsEnabled !== false;
+            } else if (alertToggle && storedF.alertPreferences.rainAlert !== undefined) {
+                alertToggle.checked = storedF.alertPreferences.rainAlert !== false;
+            }
+            if (cropToggle && storedF.alertPreferences.cropAlertsEnabled !== undefined) {
+                cropToggle.checked = storedF.alertPreferences.cropAlertsEnabled !== false;
+            }
+            if (mandiToggle && storedF.alertPreferences.mandiAlertsEnabled !== undefined) {
+                mandiToggle.checked = storedF.alertPreferences.mandiAlertsEnabled !== false;
+            }
+            if (smsToggle && storedF.alertPreferences.channels?.sms !== undefined) {
+                smsToggle.checked = Boolean(storedF.alertPreferences.channels.sms);
+            }
+            if (voiceToggle && storedF.alertPreferences.channels?.voice !== undefined) {
+                voiceToggle.checked = Boolean(storedF.alertPreferences.channels.voice);
+            }
+        }
+    } catch (_) {}
+
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+
+    try {
+        const [prefRes, meRes] = await Promise.all([
+            fetch(`${API_BASE_URL}/notifications/preferences`, {
+                headers: { 'Authorization': `Bearer ${tok}` }
+            }),
+            fetch(`${API_BASE_URL}/auth/me`, {
+                headers: { 'Authorization': `Bearer ${tok}` }
+            }).catch(() => null)
+        ]);
+
+        if (prefRes.status === 401 || (meRes && meRes.status === 401)) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('farmer');
+            if (authGateText) authGateText.textContent = 'Session expired. Please log in again to load or save account settings.';
+            if (authGate) authGate.style.display = 'flex';
+            setSettingsChannelControlsEnabled(false);
+            return;
+        }
+
+        if (meRes && meRes.ok) {
+            const meData = await meRes.json().catch(() => ({}));
+            const f = meData.farmer || meData;
+            if (f && f.id) {
+                scopedFarmerId = String(f.id);
+                localStorage.setItem('farmer', JSON.stringify(f));
+                if (intervalSel) {
+                    const savedInt = localStorage.getItem(getScopedRefreshIntervalKey(scopedFarmerId));
+                    if (savedInt && ['auto', 'hourly', 'manual'].includes(savedInt)) intervalSel.value = savedInt;
+                }
+                if (langSel && f.preferred_language && SUPPORTED_LANGUAGES.includes(f.preferred_language)) {
+                    langSel.value = f.preferred_language;
+                }
+            }
+        }
+
+        if (!prefRes.ok) {
+            const errData = await prefRes.json().catch(() => ({}));
+            showSettingsAlert('error', errData.error || `Unable to load saved alert preferences (HTTP ${prefRes.status}).`);
+            return;
+        }
+
+        const d = await prefRes.json().catch(() => ({}));
+        const p = d.preferences || {};
+        if (alertToggle) alertToggle.checked = p.weather_alerts !== false;
+        if (cropToggle) cropToggle.checked = p.crop_alerts !== false;
+        if (mandiToggle) mandiToggle.checked = Boolean(p.mandi_alerts);
+        if (smsToggle) smsToggle.checked = Boolean(p.sms_enabled);
+        if (voiceToggle) voiceToggle.checked = Boolean(p.voice_call_enabled);
+        if (intervalSel && p.refresh_interval && ['auto', 'hourly', 'manual'].includes(p.refresh_interval)) {
+            intervalSel.value = p.refresh_interval;
+        }
+        if (langSel && d.preferredLanguage && SUPPORTED_LANGUAGES.includes(d.preferredLanguage)) {
+            langSel.value = d.preferredLanguage;
+        }
+    } catch (err) {
+        showSettingsAlert('error', 'Network error while loading preferences. Please check your connection.');
+    }
+};
+
+window.closeFarmerSettingsModal = function () {
+    const modal = document.getElementById('farmerSettingsModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.display = 'none';
+        document.body.style.overflow = '';
+    }
+};
+
+window.saveFarmerSettingsModal = async function () {
+    const saveBtn = document.getElementById('saveSettingsPrefBtn');
+    const langSel = document.getElementById('settingsLangSelect');
+    const intervalSel = document.getElementById('settingsRefreshInterval');
+    const alertToggle = document.getElementById('settingAlertToggle');
+    const cropToggle = document.getElementById('settingCropAlertsToggle');
+    const mandiToggle = document.getElementById('settingMandiAlertsToggle');
+    const smsToggle = document.getElementById('settingSmsToggle');
+    const voiceToggle = document.getElementById('settingVoiceToggle');
+
+    const selectedLang = langSel ? langSel.value : (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
+    const selectedInterval = intervalSel ? intervalSel.value : 'auto';
+    const weatherEnabled = alertToggle ? Boolean(alertToggle.checked) : true;
+    const cropEnabled = cropToggle ? Boolean(cropToggle.checked) : true;
+    const mandiEnabled = mandiToggle ? Boolean(mandiToggle.checked) : false;
+    const smsEnabled = smsToggle ? Boolean(smsToggle.checked) : false;
+    const voiceEnabled = voiceToggle ? Boolean(voiceToggle.checked) : false;
+
+    showSettingsAlert('', '');
+
+    const tok = localStorage.getItem('token') || '';
+    if (!tok) {
+        if (typeof setAppLanguage === 'function') setAppLanguage(selectedLang);
+        else localStorage.setItem('krishiLang', selectedLang);
+        localStorage.setItem(getScopedRefreshIntervalKey(''), selectedInterval);
+        window.closeFarmerSettingsModal();
+        return;
+    }
+
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span>Saving...</span>';
+    }
+
+    try {
+        let storedF = {};
+        try { storedF = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
+        const existingAlertPrefs = (storedF.alertPreferences && typeof storedF.alertPreferences === 'object') ? storedF.alertPreferences : {};
+        const existingChannels = (existingAlertPrefs.channels && typeof existingAlertPrefs.channels === 'object') ? existingAlertPrefs.channels : {};
+        const updatedAlertPrefs = Object.assign({}, existingAlertPrefs, {
+            rainAlert: weatherEnabled,
+            windAlert: weatherEnabled,
+            weatherAlertsEnabled: weatherEnabled,
+            cropAlertsEnabled: cropEnabled,
+            mandiAlertsEnabled: mandiEnabled,
+            refreshInterval: selectedInterval,
+            channels: Object.assign({}, existingChannels, {
+                push: existingChannels.push !== false,
+                sms: smsEnabled,
+                voice: voiceEnabled
+            })
+        });
+
+        const profRes = await fetch(`${API_BASE_URL}/farmer/profile`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${tok}`
+            },
+            body: JSON.stringify({
+                preferredLanguage: selectedLang,
+                alertPreferences: updatedAlertPrefs
+            })
+        });
+        const prefRes = await fetch(`${API_BASE_URL}/notifications/preferences`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${tok}`
+            },
+            body: JSON.stringify({
+                weather_alerts: weatherEnabled,
+                crop_alerts: cropEnabled,
+                mandi_alerts: mandiEnabled,
+                sms_enabled: smsEnabled,
+                voice_call_enabled: voiceEnabled,
+                preferred_language: selectedLang,
+                refreshInterval: selectedInterval
+            })
+        });
+
+        if (profRes.status === 401 || prefRes.status === 401) {
+            localStorage.removeItem('token');
+            localStorage.removeItem('farmer');
+            const authGate = document.getElementById('settingsAuthGateNote');
+            const authGateText = document.getElementById('settingsAuthGateText');
+            if (authGateText) authGateText.textContent = 'Session expired. Please log in again to save settings.';
+            if (authGate) authGate.style.display = 'flex';
+            setSettingsChannelControlsEnabled(false);
+            showSettingsAlert('error', 'Session expired. Please sign in again.');
+            return;
+        }
+
+        if (!profRes.ok || !prefRes.ok) {
+            const badRes = !prefRes.ok ? prefRes : profRes;
+            const errJson = await badRes.json().catch(() => ({}));
+            showSettingsAlert('error', errJson.error || `Failed to save settings (HTTP ${badRes.status}).`);
+            return;
+        }
+
+        const prefPayload = await prefRes.json().catch(() => ({}));
+        const profPayload = await profRes.json().catch(() => ({}));
+        const canonicalAlertPrefs = prefPayload.alertPreferences || profPayload.farmer?.alertPreferences || updatedAlertPrefs;
+
+        if (typeof setAppLanguage === 'function') {
+            setAppLanguage(selectedLang);
+        } else {
+            localStorage.setItem('krishiLang', selectedLang);
+        }
+
+        storedF.preferred_language = selectedLang;
+        storedF.preferredLanguage = selectedLang;
+        storedF.alertPreferences = canonicalAlertPrefs;
+        localStorage.setItem('farmer', JSON.stringify(storedF));
+        localStorage.setItem(getScopedRefreshIntervalKey(storedF.id || storedF._id), selectedInterval);
+
+        if (typeof window.farmer !== 'undefined' && window.farmer && typeof window.farmer === 'object') {
+            window.farmer.preferred_language = selectedLang;
+            window.farmer.preferredLanguage = selectedLang;
+            window.farmer.alertPreferences = canonicalAlertPrefs;
+        }
+        window.dispatchEvent(new CustomEvent('krishi:settingsSaved', {
+            detail: {
+                preferredLanguage: selectedLang,
+                refreshInterval: selectedInterval,
+                preferences: prefPayload.preferences || null,
+                alertPreferences: canonicalAlertPrefs
+            }
+        }));
+        window.closeFarmerSettingsModal();
+    } catch (err) {
+        showSettingsAlert('error', 'Network error while saving settings. Please try again.');
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fas fa-check"></i> <span>Save Preferences</span>';
+        }
+    }
 };
 
 // Submit Change Password Form
@@ -2973,6 +3684,19 @@ document.addEventListener('click', (e) => {
     const cpModal = document.getElementById('changePasswordModal');
     if (cpModal && cpModal.classList.contains('active') && e.target === cpModal) {
         closeChangePasswordModal();
+    }
+    const settingsModal = document.getElementById('farmerSettingsModal');
+    if (settingsModal && settingsModal.classList.contains('active') && e.target === settingsModal) {
+        closeFarmerSettingsModal();
+    }
+});
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const settingsModal = document.getElementById('farmerSettingsModal');
+        if (settingsModal && settingsModal.classList.contains('active')) {
+            closeFarmerSettingsModal();
+        }
     }
 });
 
@@ -3099,10 +3823,6 @@ const IOS_BANNER_TEXT = {
     ml: {
         title: 'കൃഷി വാണി ഇന്‍സ്റ്റാള്‍ ചെയ്യുക',
         instruction: '<strong>ഷെയർ (Share)</strong> ⎋ അമർത്തി <strong>ഹോം സ്ക്രീനിലേക്ക് ചേർക്കുക</strong> ➕'
-    },
-    mr: {
-        title: 'कृषी वाणी इन्स्टॉल करा',
-        instruction: '<strong>शेअर (Share)</strong> ⎋ दाबा आणि <strong>होम स्क्रीनवर जोडा</strong> ➕'
     }
 };
 window.IOS_BANNER_TEXT = IOS_BANNER_TEXT;
@@ -3362,11 +4082,18 @@ window.normalizeCategory = normalizeCategory;
     if ('serviceWorker' in navigator && !window.location.pathname.includes('admin')) {
         window.addEventListener('load', async () => {
             try {
-                // Only register standalone /sw.js if FCM SW isn't already controlling/registering root scope
-                // (When FCM is active, firebase-messaging-sw.js imports /sw.js cleanly)
-                const existingReg = await navigator.serviceWorker.getRegistration('/');
-                if (!existingReg && !window.krishiFCM) {
-                    await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                // Allow FCM client a brief window to register /firebase-messaging-sw.js (which imports /sw.js);
+                // otherwise fall back to registering standalone /sw.js so offline app-shell coverage works everywhere.
+                let existingReg = await navigator.serviceWorker.getRegistration('/');
+                if (!existingReg && window.krishiFCM) {
+                    await new Promise((resolve) => setTimeout(resolve, 1500));
+                    existingReg = await navigator.serviceWorker.getRegistration('/');
+                }
+                if (!existingReg) {
+                    existingReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+                }
+                if (existingReg && typeof existingReg.update === 'function') {
+                    existingReg.update().catch(() => {});
                 }
             } catch (err) {
                 // Non-fatal in unsupported/private contexts

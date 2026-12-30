@@ -433,6 +433,7 @@
 
         .filter-chip-group {
             display: inline-flex;
+            flex-wrap: wrap;
             background: rgba(0, 0, 0, 0.25);
             padding: 0.25rem;
             border-radius: var(--radius-sm);
@@ -1401,6 +1402,7 @@
                         <button class="filter-chip" data-status="recent" onclick="applyStatusFilter('recent')"><span class="status-dot recent"></span> Recent</button>
                         <button class="filter-chip" data-status="offline" onclick="applyStatusFilter('offline')"><span class="status-dot offline"></span> Offline</button>
                         <button class="filter-chip" data-status="active" onclick="applyStatusFilter('active')"><i class="fas fa-user-check"></i> Active (30d)</button>
+                        <button class="filter-chip" data-status="disabled" onclick="applyStatusFilter('disabled')"><i class="fas fa-ban"></i> Disabled</button>
                     </div>
 
                     <!-- Period Filter Dropdown -->
@@ -1410,6 +1412,9 @@
                         <option value="week">Registered: This Week</option>
                         <option value="month">Registered: This Month</option>
                     </select>
+
+                    <!-- Independent City Filter -->
+                    <input type="text" id="userCityFilterInput" class="filter-select" style="min-width: 140px; cursor: text;" placeholder="Filter by city..." oninput="handleUserCityFilterInput(this.value)">
 
                     <button class="filter-chip" style="border: 1px solid var(--border-color);" onclick="resetAllFilters()"><i class="fas fa-rotate-left"></i> Reset</button>
                 </div>
@@ -1665,7 +1670,8 @@
             limit: 20,
             search: '',
             status: 'all',
-            period: 'all'
+            period: 'all',
+            city: ''
         };
 
         let cachedGrowthData = null;
@@ -1828,7 +1834,10 @@
         // -------------------------------------------------------------
         // 3. USER MANAGEMENT LIST & SERVER-SIDE FILTERING
         // -------------------------------------------------------------
+        let usersRequestSeq = 0;
+
         async function loadUsersList() {
+            const reqSeq = ++usersRequestSeq;
             const tbody = document.getElementById('farmersTableBody');
             const mobileContainer = document.getElementById('userCardsMobile');
             
@@ -1841,12 +1850,14 @@
                     limit: currentUserFilter.limit,
                     search: currentUserFilter.search,
                     status: currentUserFilter.status,
-                    period: currentUserFilter.period
+                    period: currentUserFilter.period,
+                    city: currentUserFilter.city || ''
                 });
 
                 const res = await apiFetch(`${API_BASE_URL}/admin/users?${queryParams.toString()}`);
 
                 const data = await res.json();
+                if (reqSeq !== usersRequestSeq) return;
                 const users = data.users || [];
                 const total = data.total || 0;
                 const totalPages = data.totalPages || 1;
@@ -1978,10 +1989,19 @@
         }
 
         function handleUserSearchInput(val) {
+            currentUserFilter.search = val.trim();
+            currentUserFilter.page = 1;
             clearTimeout(searchDebounceTimer);
             searchDebounceTimer = setTimeout(() => {
-                currentUserFilter.search = val.trim();
-                currentUserFilter.page = 1;
+                loadUsersList();
+            }, 350);
+        }
+
+        function handleUserCityFilterInput(val) {
+            currentUserFilter.city = val.trim();
+            currentUserFilter.page = 1;
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(() => {
                 loadUsersList();
             }, 350);
         }
@@ -2010,9 +2030,12 @@
                 limit: 20,
                 search: '',
                 status: 'all',
-                period: 'all'
+                period: 'all',
+                city: ''
             };
             document.getElementById('userSearchInput').value = '';
+            const cityInp = document.getElementById('userCityFilterInput');
+            if (cityInp) cityInp.value = '';
             document.getElementById('periodFilterSelect').value = 'all';
             document.querySelectorAll('#statusFilterGroup .filter-chip').forEach(btn => {
                 btn.classList.toggle('active', btn.getAttribute('data-status') === 'all');

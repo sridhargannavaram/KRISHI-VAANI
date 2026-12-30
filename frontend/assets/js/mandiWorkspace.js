@@ -54,6 +54,140 @@
         availableDistricts: []
     };
 
+    let lastMandiAccountScope = null;
+
+    function parseJwtPayloadSafe(rawToken) {
+        try {
+            if (!rawToken || typeof rawToken !== 'string') return null;
+            const parts = rawToken.split('.');
+            if (parts.length !== 3) return null;
+            const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+            const json = decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join(''));
+            const payload = JSON.parse(json);
+            if (!payload || typeof payload !== 'object') return null;
+            if (typeof payload.exp === 'number' && (payload.exp * 1000) <= Date.now()) return null;
+            return payload;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function getMandiActiveFarmerId() {
+        try {
+            if (typeof window.getCurrentFarmerScopeId === 'function') {
+                const sid = String(window.getCurrentFarmerScopeId() || '').trim();
+                if (sid) return sid;
+            }
+            const rawToken = localStorage.getItem('token') || localStorage.getItem('farmer_token') || '';
+            const jwtPayload = parseJwtPayloadSafe(rawToken);
+            if (!jwtPayload) return '';
+            const storedFarmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+            const profileId = String(storedFarmer?.id || storedFarmer?._id || '').trim();
+            if (!profileId) return '';
+            const tokenId = String(jwtPayload.id || jwtPayload.farmerId || jwtPayload.sub || '').trim();
+            if (tokenId && tokenId !== profileId) return '';
+            return profileId;
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function getMandiScopeKey() {
+        return getMandiActiveFarmerId() || 'anon';
+    }
+
+    function getMandiGpsStorageKey(scopeKey) {
+        return `kv_mandi_gps_loc_${scopeKey || 'anon'}`;
+    }
+
+    function getMandiFiltersStorageKey(scopeKey) {
+        return `kv_mandi_filters_${scopeKey || 'anon'}`;
+    }
+
+    function purgeForeignMandiStorage(activeScopeKey) {
+        const expectedGpsKey = getMandiGpsStorageKey(activeScopeKey);
+        const expectedFilterKey = getMandiFiltersStorageKey(activeScopeKey);
+        try {
+            sessionStorage.removeItem('farmer_gps_loc');
+            const keysToRemove = [];
+            for (let i = 0; i < sessionStorage.length; i++) {
+                const k = sessionStorage.key(i);
+                if (!k) continue;
+                if (k.startsWith('kv_mandi_gps_loc_') && k !== expectedGpsKey) keysToRemove.push(k);
+                if (k.startsWith('kv_mandi_filters_') && k !== expectedFilterKey) keysToRemove.push(k);
+            }
+            keysToRemove.forEach((k) => sessionStorage.removeItem(k));
+        } catch (_) {}
+    }
+
+    function saveMandiFilterPreferences() {
+        try {
+            const scopeKey = getMandiScopeKey();
+            sessionStorage.setItem(getMandiFiltersStorageKey(scopeKey), JSON.stringify({
+                ownerScope: scopeKey,
+                commodity: trendsState.commodity || 'Tomato',
+                state: trendsState.state || '',
+                district: trendsState.district || '',
+                marketSort: trendsState.marketSort === 'distance' ? 'distance' : 'price',
+                freshOnly: Boolean(trendsState.freshOnly)
+            }));
+        } catch (_) {}
+    }
+
+    function restoreMandiFilterPreferences(scopeKey) {
+        try {
+            const raw = sessionStorage.getItem(getMandiFiltersStorageKey(scopeKey));
+            if (!raw) return;
+            const parsed = JSON.parse(raw);
+            if (!parsed || parsed.ownerScope !== scopeKey) {
+                sessionStorage.removeItem(getMandiFiltersStorageKey(scopeKey));
+                return;
+            }
+            if (typeof parsed.commodity === 'string' && parsed.commodity.trim()) trendsState.commodity = parsed.commodity.trim();
+            if (typeof parsed.state === 'string') trendsState.state = parsed.state;
+            if (typeof parsed.district === 'string') trendsState.district = parsed.district;
+            trendsState.marketSort = parsed.marketSort === 'distance' ? 'distance' : 'price';
+            trendsState.freshOnly = Boolean(parsed.freshOnly);
+        } catch (_) {}
+    }
+
+    function syncMandiAccountScope() {
+        const currentScope = getMandiScopeKey();
+        if (lastMandiAccountScope !== null && lastMandiAccountScope !== currentScope) {
+            trendsState.commodity = 'Tomato';
+            trendsState.state = '';
+            trendsState.district = '';
+            trendsState.selectedMarket = null;
+            trendsState.pinnedCompareMarkets = [];
+            trendsState.farmerLocation = null;
+            trendsState.hasAppliedInitialLocation = false;
+            trendsState.locationAutoApplied = false;
+            trendsState.autoFallbackNote = '';
+            trendsState.freshOnly = false;
+            trendsState.marketSort = 'price';
+            trendsState.availableDistricts = [];
+            if (typeof cropAlertsState === 'object' && cropAlertsState) {
+                cropAlertsState.selectedCrops = [];
+                cropAlertsState.liveRatesByCrop = {};
+                cropAlertsState.alertHistory = [];
+            }
+            purgeForeignMandiStorage(currentScope);
+            restoreMandiFilterPreferences(currentScope);
+        } else if (lastMandiAccountScope === null) {
+            purgeForeignMandiStorage(currentScope);
+            restoreMandiFilterPreferences(currentScope);
+        }
+        lastMandiAccountScope = currentScope;
+        return currentScope;
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (!e || ['token', 'farmer_token', 'farmer', 'kv_active_gps_farmer_id', 'admin_token'].includes(e.key)) {
+            syncMandiAccountScope();
+            syncAdminTabVisibility();
+        }
+    });
+
     const TRENDS_I18N = {
         en: {
             title: 'Price Trends',
@@ -757,11 +891,13 @@
     // 2. Farmer-First Mandi Dashboard inside Price Trends
     // -------------------------------------------------------------
 
-    // Resolve farmer location in required order: Profile -> Geolocation (if granted) -> Manual
+    // Resolve farmer location in required order: Profile -> Scoped Geolocation (if granted) -> Manual
     function resolveInitialFarmerLocation() {
+        const currentScope = syncMandiAccountScope();
+        const activeFarmerId = getMandiActiveFarmerId();
         try {
-            const storedFarmer = JSON.parse(localStorage.getItem('farmer') || 'null');
-            if (storedFarmer) {
+            const storedFarmer = activeFarmerId ? JSON.parse(localStorage.getItem('farmer') || 'null') : null;
+            if (storedFarmer && String(storedFarmer.id || storedFarmer._id || '').trim() === activeFarmerId) {
                 let lat = null, lon = null;
                 if (storedFarmer.location && storedFarmer.location.coordinates) {
                     lon = parseFloat(storedFarmer.location.coordinates[0]);
@@ -798,11 +934,16 @@
 
         trendsState.hasAppliedInitialLocation = true;
 
-        // Check if GPS was permitted previously in this session
-        const sessionGps = sessionStorage.getItem('farmer_gps_loc');
+        // Check if GPS was permitted previously in this session for the same scope
+        const sessionGps = sessionStorage.getItem(getMandiGpsStorageKey(currentScope));
         if (sessionGps) {
             try {
-                trendsState.farmerLocation = JSON.parse(sessionGps);
+                const parsedGps = JSON.parse(sessionGps);
+                if (parsedGps && parsedGps.ownerScope === currentScope) {
+                    trendsState.farmerLocation = parsedGps;
+                } else {
+                    sessionStorage.removeItem(getMandiGpsStorageKey(currentScope));
+                }
             } catch (e) { }
         }
     }
@@ -2326,6 +2467,7 @@
         trendsState.autoFallbackNote = '';
         trendsState.showAllBars = false;
         trendsState.showAllStates = false;
+        saveMandiFilterPreferences();
         fetchTrendsMarketData();
     };
 
@@ -2336,6 +2478,7 @@
         trendsState.autoFallbackNote = '';
         trendsState.showAllBars = false;
         trendsState.showAllStates = false;
+        saveMandiFilterPreferences();
         await fetchDistrictSuggestions(state);
         fetchTrendsMarketData();
     };
@@ -2346,6 +2489,7 @@
         trendsState.autoFallbackNote = '';
         trendsState.showAllBars = false;
         trendsState.showAllStates = false;
+        saveMandiFilterPreferences();
         fetchTrendsMarketData();
     };
 
@@ -2362,6 +2506,7 @@
         trendsState.autoFallbackNote = '';
         trendsState.showAllBars = false;
         trendsState.showAllStates = false;
+        saveMandiFilterPreferences();
         fetchTrendsMarketData();
     };
 
@@ -2382,18 +2527,21 @@
         trendsState.showAllBars = false;
         trendsState.showAllStates = false;
         trendsState.stateSortOrder = 'desc';
+        saveMandiFilterPreferences();
         fetchTrendsMarketData();
     };
 
     window.trendsToggleFreshOnly = function () {
         trendsState.freshOnly = !trendsState.freshOnly;
         trendsState.showAllBars = false;
+        saveMandiFilterPreferences();
         renderFullPriceTrendsView();
     };
 
     window.trendsSetMarketSort = function (sortMode) {
         trendsState.marketSort = sortMode === 'distance' ? 'distance' : 'price';
         trendsState.showAllBars = false;
+        saveMandiFilterPreferences();
         renderFullPriceTrendsView();
     };
 
@@ -2741,9 +2889,15 @@
                     }
                 } catch (e) { }
 
+                const currentScope = syncMandiAccountScope();
+                locObj.ownerScope = currentScope;
                 trendsState.farmerLocation = locObj;
                 trendsState.marketSort = 'distance';
-                sessionStorage.setItem('farmer_gps_loc', JSON.stringify(trendsState.farmerLocation));
+                try {
+                    sessionStorage.removeItem('farmer_gps_loc');
+                    sessionStorage.setItem(getMandiGpsStorageKey(currentScope), JSON.stringify(trendsState.farmerLocation));
+                } catch (_) {}
+                saveMandiFilterPreferences();
                 fetchTrendsMarketData();
             },
             err => {
@@ -2979,26 +3133,6 @@
                 noHistory: 'സമീപകാല അലർട്ടുകൾ ഇല്ല. "ടെസ്റ്റ് അലർട്ട്" അമർത്തുക.',
                 targetHit: 'ലക്ഷ്യം എത്തി!',
                 openTrends: 'ട്രെൻഡ് കാണുക'
-            },
-            mr: {
-                title: 'मंडी भाव अलर्ट स्टुडिओ',
-                subtitle: 'तुमच्या पिकांसाठी टार्गेट भाव सेट करा आणि थेट बाजारभावांशी तुलना करा.',
-                listen: 'सारांश ऐका',
-                stop: 'थांबवा',
-                testAlert: 'टेस्ट अलर्ट',
-                checkRates: 'लाइव्ह दर तपासा',
-                pinnedSuggest: 'तुमची पिन केलेली पिके:',
-                savePrefs: 'सर्व सेटिंग्ज सेव्ह करा',
-                alertsOn: 'अलर्ट सुरू',
-                alertsPaused: 'थांबवलेले',
-                quietTitle: 'शांत वेळ (10 PM – 6 AM)',
-                quietDesc: 'रात्रीच्या वेळी नियमित अलर्ट बंद ठेवा.',
-                dailyTitle: 'दैनिक मंडी भाव अलर्ट',
-                dailyDesc: 'भाव वाढल्यास किंवा टार्गेट पूर्ण झाल्यास त्वरित सूचना मिळवा.',
-                historyTitle: 'अलीकडील प्राइस अलर्ट इतिहास',
-                noHistory: 'अद्याप कोणतेही अलर्ट नाहीत. तपासण्यासाठी "टेस्ट अलर्ट" दाबा.',
-                targetHit: 'टार्गेट पूर्ण!',
-                openTrends: 'ट्रेंड पहा'
             }
         };
         return dict[lang] || dict.en;
@@ -3101,10 +3235,21 @@
 
     function getPinnedWatchSuggestions() {
         try {
-            const pinned = JSON.parse(localStorage.getItem('kv_pinned_crops') || '[]');
-            if (!Array.isArray(pinned)) return [];
+            const activeFarmerId = getMandiActiveFarmerId();
+            if (!activeFarmerId) return [];
+            let names = [];
+            if (typeof window.getScopedFarmerCropsCache === 'function') {
+                const scopedCrops = window.getScopedFarmerCropsCache();
+                if (Array.isArray(scopedCrops) && scopedCrops.length > 0) {
+                    names = scopedCrops.map(c => c?.crop_name || c?.cropName || c).filter(Boolean);
+                }
+            }
+            if (names.length === 0) {
+                const scopedRaw = JSON.parse(localStorage.getItem(`kv_pinned_crops_${activeFarmerId}`) || 'null');
+                if (Array.isArray(scopedRaw)) names = scopedRaw;
+            }
             const selectedLower = new Set(cropAlertsState.selectedCrops.map(c => c.crop.toLowerCase()));
-            return pinned.map(s => String(s || '').trim()).filter(s => s && !selectedLower.has(s.toLowerCase()));
+            return [...new Set(names.map(s => String(s || '').trim()).filter(s => s && !selectedLower.has(s.toLowerCase())))];
         } catch (_) {
             return [];
         }

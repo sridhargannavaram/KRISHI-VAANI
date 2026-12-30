@@ -1,11 +1,11 @@
 // =============================================================
 // KRISHI VAANI — Multi-Language In-App Notification Center & FCM Client
 // Redesigned with unified accessible component, group deduplication,
-// multi-language support (en, hi, kn, te, ta, ml, mr), and strict sanitization.
+// multi-language support (en, hi, kn, te, ta, ml), and strict sanitization.
 // =============================================================
 
 // -------------------------------------------------------------
-// 1. Translations Dictionary (7 Languages)
+// 1. Translations Dictionary (6 Languages)
 // -------------------------------------------------------------
 const NOTIF_I18N = {
     en: {
@@ -181,35 +181,6 @@ const NOTIF_I18N = {
         justNow: 'ഇപ്പോൾ',
         mAgo: '{min} മിനിറ്റ് മുൻപ്',
         hAgo: '{hours} മണിക്കൂർ മുൻപ്'
-    },
-    mr: {
-        title: 'इशारे आणि सूचना',
-        markAllRead: 'सर्व वाचलेले चिन्हांकित करा',
-        alertsOn: 'अलर्ट चालू आहेत',
-        turnOnAlerts: 'अलर्ट चालू करा',
-        pushOffText: 'हवामान आणि बाजार भावांच्या सूचनांसाठी थेट अलर्ट चालू करा.',
-        pushBlockedText: 'ब्राउझरमध्ये अलर्ट ब्लॉक केले आहेत.',
-        pushBlockedHint: 'ब्राउझर सेटिंग्जमध्ये सक्षम करा',
-        all: 'सर्व',
-        weather: 'हवामान',
-        crops: 'पिके',
-        market: 'बाजार',
-        schemes: 'योजना',
-        critical: 'गंभीर',
-        warning: 'इशारा',
-        advisory: 'सल्ला',
-        info: 'माहिती',
-        noAlerts: 'अद्याप कोणतीही सूचना नाही',
-        noAlertsSub: 'सर्व अपडेट्स पाहिले आहेत!',
-        emptyTitle: 'अद्याप कोणतीही सूचना नाही',
-        emptySub: 'सर्व अपडेट्स पाहिले आहेत!',
-        loadMore: 'आणखी लोड करा',
-        retry: 'पुन्हा प्रयत्न करा',
-        errorLoading: 'सूचना लोड करण्यात अयशस्वी.',
-        timesLatest: '{count} वेळा, नवीनतम {time}',
-        justNow: 'आत्ताच',
-        mAgo: '{min} मिनिटांपूर्वी',
-        hAgo: '{hours} तासांपूर्वी'
     }
 };
 
@@ -319,6 +290,42 @@ class KrishiNotificationClient {
         return 'anonymous';
     }
 
+    getStoredOrActiveFCMToken() {
+        if (this.currentFCMToken && typeof this.currentFCMToken === 'string') {
+            return this.currentFCMToken.trim();
+        }
+        try {
+            const fid = this.getFarmerId();
+            if (fid && fid !== 'anonymous') {
+                const stored = localStorage.getItem(`krishi_notif_${fid}_last_fcm_token`);
+                if (stored && stored.trim()) return stored.trim();
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    async unregisterCurrentDevice({ authToken = null, fcmToken = null } = {}) {
+        const cleanAuth = authToken || localStorage.getItem('token') || '';
+        const cleanFcm = fcmToken || this.getStoredOrActiveFCMToken();
+        if (!cleanAuth || !cleanFcm) {
+            return { attempted: false, ok: true };
+        }
+        try {
+            const res = await fetch('/api/notifications/unregister-device', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${cleanAuth}`
+                },
+                body: JSON.stringify({ fcmToken: cleanFcm }),
+                keepalive: true
+            });
+            return { attempted: true, ok: res.ok, status: res.status };
+        } catch (err) {
+            return { attempted: true, ok: false, error: err.message };
+        }
+    }
+
     clearUserState() {
         this.notifications = [];
         this.currentFarmerId = null;
@@ -423,6 +430,16 @@ class KrishiNotificationClient {
 
                     if (Notification.permission === 'granted' && localStorage.getItem('token')) {
                         this.syncTokenSilently();
+                    }
+
+                    if (typeof this.messaging.onTokenRefresh === 'function') {
+                        this.messaging.onTokenRefresh(() => {
+                            if (localStorage.getItem('token')) {
+                                const fid = this.getFarmerId();
+                                sessionStorage.removeItem(`krishi_notif_${fid}_fcm_registered`);
+                                this.obtainAndRegisterToken().catch(() => {});
+                            }
+                        });
                     }
                 }
             }

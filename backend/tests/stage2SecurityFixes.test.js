@@ -60,7 +60,7 @@ async function run() {
     let browser = null;
 
     try {
-        // 1. Notifications: /test-weather-alert remains 403 in prod, while /test-mandi-alert (Option B) preserves farmer feature safely
+        // 1. Notifications: /test-weather-alert and /test-mandi-alert both enforce requireFarmerAuth, farmerActionLimiter, and 403 in production
         process.env.NODE_ENV = 'production';
         const prodWeather = await fetch(`${baseUrl}/api/notifications/test-weather-alert`, {
             method: 'POST',
@@ -81,8 +81,19 @@ async function run() {
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
             body: JSON.stringify({ crop: 'Tomato', mandi: 'Mysuru APMC', price: 2400, change: 12 })
         });
-        assert.strictEqual(prodMandi.status, 200, 'Option B: authenticated /test-mandi-alert must work in production');
+        assert.strictEqual(prodMandi.status, 403, '/test-mandi-alert must return 403 when NODE_ENV=production');
         assert.ok(prodMandi.headers.get('ratelimit-limit'), '/test-mandi-alert must apply farmerActionLimiter');
+
+        // Verify local/test environment still allows authenticated /test-mandi-alert safely
+        process.env.NODE_ENV = 'test';
+        const testMandi = await fetch(`${baseUrl}/api/notifications/test-mandi-alert`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ crop: 'Tomato', mandi: 'Mysuru APMC', price: 2400, change: 12 })
+        });
+        assert.strictEqual(testMandi.status, 200, 'Authenticated /test-mandi-alert must work in test/local environment');
+        assert.ok(testMandi.headers.get('ratelimit-limit'), '/test-mandi-alert must apply farmerActionLimiter in test/local');
+        process.env.NODE_ENV = 'production';
 
         // 2. weather /check-alerts must reject ?secret= query parameter
         process.env.CRON_SECRET = 'stage2_test_cron_secret_123456';

@@ -116,19 +116,34 @@ initializeFirebaseAdmin();
 // 2. Token & Device Management (PostgreSQL)
 // -------------------------------------------------------------
 
+const PERMANENT_INVALID_FCM_CODES = new Set([
+    'messaging/registration-token-not-registered',
+    'messaging/invalid-registration-token',
+    'messaging/mismatched-credential'
+]);
+
+function maskTokenForLog(token) {
+    const clean = String(token || '').trim();
+    if (!clean) return '[empty]';
+    if (clean.length <= 12) return `${clean.slice(0, 4)}...[REDACTED]`;
+    return `${clean.slice(0, 8)}...${clean.slice(-4)}[REDACTED]`;
+}
+
 /**
- * Register or update an FCM device token for an authenticated farmer
+ * Register or update an FCM device token for an authenticated farmer.
+ * Deduplicates by unique `fcm_token`, handles token rotation via `previousToken`,
+ * and preserves all other registered devices for the same farmer.
  */
-async function registerDeviceToken(farmerId, fcmToken, deviceType = 'web', browserInfo = '', previousToken = null) {
+async function registerDeviceToken(farmerId, fcmToken, deviceType = 'web', browserInfo = '', previousToken = null, dbQuery = query) {
     if (!farmerId || !fcmToken) throw new Error('farmerId and fcmToken are required');
 
-    const cleanToken = fcmToken.trim();
-    if (cleanToken.length < 10) throw new Error('Invalid FCM token format');
+    const cleanToken = String(fcmToken).trim();
+    if (cleanToken.length < 10 || cleanToken.length > 4096) throw new Error('Invalid FCM token format');
 
     if (previousToken && typeof previousToken === 'string') {
         const cleanPrev = previousToken.trim();
         if (cleanPrev.length >= 10 && cleanPrev !== cleanToken) {
-            await query(
+            await dbQuery(
                 `UPDATE notification_devices
                  SET is_active = FALSE, updated_at = NOW()
                  WHERE fcm_token = $1 AND farmer_id = $2`,
@@ -150,45 +165,64 @@ async function registerDeviceToken(farmerId, fcmToken, deviceType = 'web', brows
             last_used_at = NOW()
         RETURNING id, farmer_id, fcm_token, device_type, is_active, created_at, updated_at;
     `;
-    const res = await query(sql, [farmerId, cleanToken, deviceType, browserInfo || '']);
+    const res = await dbQuery(sql, [farmerId, cleanToken, deviceType, browserInfo || '']);
     return res.rows[0];
 }
 
 /**
- * Deactivate an FCM device token (e.g. on logout or permission revoke)
+ * Deactivate ONLY the specified device FCM token for the owning authenticated farmer.
+ * Rejects cross-farmer deletion attempts and handles absent/already-inactive tokens safely.
  */
-async function unregisterDeviceToken(farmerId, fcmToken) {
-    if (!fcmToken) return false;
-    const sql = `
-        UPDATE notification_devices
-        SET is_active = FALSE, updated_at = NOW()
-        WHERE fcm_token = $1 AND (farmer_id = $2 OR $2 IS NULL);
-    `;
-    await query(sql, [fcmToken.trim(), farmerId]);
-    return true;
+async function unregisterDeviceToken(farmerId, fcmToken, dbQuery = query) {
+    if (!farmerId) throw new Error('Authenticated farmerId is required');
+    const cleanToken = typeof fcmToken === 'string' ? fcmToken.trim() : '';
+    if (!cleanToken) return { unregistered: false, missingToken: true };
+
+    const ownerRes = await dbQuery(
+        `SELECT id, farmer_id, is_active FROM notification_devices WHERE fcm_token = $1 LIMIT 1`,
+        [cleanToken]
+    );
+    const existing = ownerRes?.rows?.[0];
+    if (!existing) {
+        return { unregistered: true, alreadyRemoved: true };
+    }
+    if (String(existing.farmer_id) !== String(farmerId)) {
+        return { unregistered: false, forbidden: true };
+    }
+
+    await dbQuery(
+        `UPDATE notification_devices
+         SET is_active = FALSE, updated_at = NOW()
+         WHERE fcm_token = $1 AND farmer_id = $2`,
+        [cleanToken, farmerId]
+    );
+    return { unregistered: true, alreadyRemoved: existing.is_active === false };
 }
 
 /**
- * Mark a token inactive when Firebase reports it invalid/unregistered
+ * Mark a confirmed invalid/unregistered FCM token inactive in PostgreSQL.
  */
-async function markTokenInactive(fcmToken) {
-    if (!fcmToken) return;
+async function markTokenInactive(fcmToken, dbQuery = query) {
+    const clean = typeof fcmToken === 'string' ? fcmToken.trim() : '';
+    if (!clean) return false;
     try {
-        await query(
-            `UPDATE notification_devices SET is_active = FALSE, updated_at = NOW() WHERE fcm_token = $1`,
-            [fcmToken.trim()]
+        const res = await dbQuery(
+            `UPDATE notification_devices SET is_active = FALSE, updated_at = NOW() WHERE fcm_token = $1 AND is_active = TRUE`,
+            [clean]
         );
+        return (res?.rowCount || 0) > 0;
     } catch (e) {
         console.error('Error marking token inactive:', e.message);
+        return false;
     }
 }
 
 /**
  * Retrieve all active FCM tokens for a farmer
  */
-async function getFarmerActiveTokens(farmerId) {
+async function getFarmerActiveTokens(farmerId, dbQuery = query) {
     if (!farmerId) return [];
-    const res = await query(
+    const res = await dbQuery(
         `SELECT fcm_token FROM notification_devices WHERE farmer_id = $1 AND is_active = TRUE`,
         [farmerId]
     );
@@ -433,7 +467,9 @@ async function sendNotificationToUser(farmerId, {
     preventSpamHours = 6,
     icon = '/assets/images/logo.png',
     dailyCap = 4,
-    tag = null
+    tag = null,
+    skipPush = false,
+    fcmMessaging = null
 }) {
     if (!farmerId || !title || !message) return null;
 
@@ -552,10 +588,27 @@ async function sendNotificationToUser(farmerId, {
     const eventCrop = (metadata?.crop || '').toLowerCase().replace(/[^a-z0-9]/g, '-');
     const computedTag = tag || metadata?.tag || `krishi-${type.toLowerCase()}-${eventDistrict || 'all'}-${eventCrop || 'all'}`;
 
-    // 5. Dispatch FCM Web Push Notification if Firebase is Configured
-    let fcmResult = { sent: false, attemptedTokens: 0, successfulTokens: 0, reason: 'Firebase not configured' };
+    const hasMockFcm = Boolean(fcmMessaging && typeof fcmMessaging.sendEachForMulticast === 'function');
+    const isDryRunPush = process.env.ALERTGUARD_DRY_RUN === 'true';
+    const effectiveSkipPush = skipPush || (isDryRunPush && !hasMockFcm);
 
-    if (isFirebaseConfigured && firebaseApp) {
+    // 5. Dispatch FCM Web Push Notification if Firebase (or injected mock) is configured and Push is enabled
+    let fcmResult = skipPush
+        ? {
+            sent: false,
+            suppressedByPreference: true,
+            ...(isDryRunPush ? { simulatedDryRun: true } : {}),
+            attemptedTokens: 0,
+            successfulTokens: 0,
+            deactivatedTokensCount: 0,
+            cleanupAwaited: false,
+            reason: 'Push notifications disabled in farmer preferences'
+        }
+        : (isDryRunPush && !hasMockFcm)
+            ? { sent: false, simulatedDryRun: true, attemptedTokens: 0, successfulTokens: 0, deactivatedTokensCount: 0, cleanupAwaited: false, reason: 'ALERTGUARD_DRY_RUN active' }
+            : { sent: false, attemptedTokens: 0, successfulTokens: 0, deactivatedTokensCount: 0, cleanupAwaited: false, reason: 'Firebase not configured' };
+
+    if (!effectiveSkipPush && ((isFirebaseConfigured && firebaseApp) || hasMockFcm)) {
         const tokens = await getFarmerActiveTokens(farmerId);
         fcmResult.attemptedTokens = tokens.length;
 
@@ -619,20 +672,27 @@ async function sendNotificationToUser(farmerId, {
             };
 
             try {
-                const messaging = getMessaging(firebaseApp);
+                const messaging = hasMockFcm ? fcmMessaging : getMessaging(firebaseApp);
                 const response = await messaging.sendEachForMulticast(fcmPayload);
+                const responses = Array.isArray(response?.responses) ? response.responses : [];
+                const successCount = Number.isFinite(response?.successCount) ? response.successCount : 0;
+                const failureCount = Number.isFinite(response?.failureCount)
+                    ? response.failureCount
+                    : responses.filter(r => r && !r.success).length;
+
                 fcmResult.sent = true;
-                fcmResult.successfulTokens = response.successCount;
+                fcmResult.successfulTokens = successCount;
+                fcmResult.failedTokens = failureCount;
                 fcmResult.reason = null;
 
                 // Update database record to mark push as sent and clear in-flight reservation
-                if (response.successCount > 0) {
+                if (successCount > 0) {
                     await query(
                         `UPDATE in_app_notifications 
                          SET metadata = COALESCE(metadata, '{}'::jsonb) || '{"push_sent":true,"push_reserved":false}'::jsonb
                          WHERE id = $1`,
                         [record.id]
-                    );
+                    ).catch(() => {});
                     record.metadata = { ...record.metadata, push_sent: true, push_reserved: false };
                 } else {
                     await query(
@@ -644,33 +704,46 @@ async function sendNotificationToUser(farmerId, {
                     record.metadata = { ...record.metadata, push_reserved: false };
                 }
 
-                // Inspect failures & clean invalid tokens
-                if (response.failureCount > 0) {
+                // Inspect per-token failures, preserve tokens on transient/server errors,
+                // and await cleanup ONLY for Firebase-confirmed permanent invalid-token errors.
+                if (failureCount > 0 && responses.length > 0) {
                     const failureCodes = [];
-                    response.responses.forEach((resp, idx) => {
-                        if (!resp.success) {
+                    const cleanupTasks = [];
+                    responses.forEach((resp, idx) => {
+                        if (resp && !resp.success) {
                             const errCode = resp.error?.code || 'unknown';
                             const errMsg = resp.error?.message || 'Push delivery failed';
                             failureCodes.push(`${errCode} (${errMsg})`);
                             const failedToken = tokens[idx];
-                            if (
-                                errCode === 'messaging/registration-token-not-registered' ||
-                                errCode === 'messaging/invalid-registration-token' ||
-                                errCode === 'messaging/mismatched-credential'
-                            ) {
-                                console.log(`🧹 Deactivating expired/invalid FCM token: ${failedToken?.substring(0, 12)}...`);
-                                markTokenInactive(failedToken);
+                            if (PERMANENT_INVALID_FCM_CODES.has(errCode) && failedToken) {
+                                console.log(`🧹 Deactivating confirmed invalid FCM token (${errCode}): ${maskTokenForLog(failedToken)}`);
+                                cleanupTasks.push(markTokenInactive(failedToken));
+                            } else {
+                                console.warn(`⚠️ Preserving FCM token (${maskTokenForLog(failedToken)}) after transient/non-token error: ${errCode}`);
                             }
                         }
                     });
+
+                    if (cleanupTasks.length > 0) {
+                        const cleanupOutcomes = await Promise.allSettled(cleanupTasks);
+                        fcmResult.deactivatedTokensCount = cleanupOutcomes.filter(o => o.status === 'fulfilled' && o.value === true).length;
+                        fcmResult.cleanupAwaited = true;
+                    }
                     fcmResult.failureDetails = failureCodes;
-                    if (response.successCount === 0 && failureCodes.length > 0) {
+                    if (successCount === 0 && failureCodes.length > 0) {
                         fcmResult.reason = failureCodes.join('; ');
                     }
                 }
             } catch (fcmErr) {
-                console.error('❌ FCM Multicast Dispatch Error:', fcmErr.message);
+                console.error('❌ FCM Multicast Dispatch Error (tokens preserved):', fcmErr.message);
                 fcmResult.reason = fcmErr.message;
+                await query(
+                    `UPDATE in_app_notifications
+                     SET metadata = COALESCE(metadata, '{}'::jsonb) || '{"push_reserved":false}'::jsonb
+                     WHERE id = $1`,
+                    [record.id]
+                ).catch(() => {});
+                record.metadata = { ...record.metadata, push_reserved: false };
             }
         } else {
             fcmResult.reason = 'No active FCM tokens registered for farmer';
@@ -700,9 +773,175 @@ async function sendNotificationToUsers(farmerIds, payload) {
     return results;
 }
 
+function parseFiniteWeatherValue(val) {
+    if (val === undefined || val === null || val === '') return null;
+    const num = Number(val);
+    return Number.isFinite(num) ? num : null;
+}
+
 /**
- * Helper: Send Weather Alert to a Farmer (Smart & Multi-Language)
- * Guarantees NO invented numbers (temp, wind, rainfall). Missing numbers use non-numeric template variants.
+ * Resolve effective weather alert thresholds and hazard toggles from farmer preferences
+ * without hardcoded overrides or schema invention.
+ */
+function resolveEffectiveWeatherPreferences(alertPrefs = {}, notifPrefs = {}) {
+    const raw = parseAlertPreferencesJson(alertPrefs);
+    const nPrefs = (notifPrefs && typeof notifPrefs === 'object') ? notifPrefs : {};
+    const tempVal = parseFiniteWeatherValue(raw.temperatureThreshold);
+    const humVal = parseFiniteWeatherValue(raw.humidityThreshold);
+    const windVal = parseFiniteWeatherValue(raw.windSpeedThreshold);
+
+    const weatherAlertsEnabled = nPrefs.weather_alerts !== undefined
+        ? nPrefs.weather_alerts !== false
+        : (raw.weatherAlertsEnabled !== false);
+
+    return {
+        weatherAlertsEnabled,
+        temperatureThreshold: (tempVal !== null && tempVal >= -30 && tempVal <= 100)
+            ? tempVal
+            : DEFAULT_ALERT_THRESHOLDS.temperatureThreshold,
+        humidityThreshold: (humVal !== null && humVal >= 1 && humVal <= 105)
+            ? humVal
+            : DEFAULT_ALERT_THRESHOLDS.humidityThreshold,
+        windSpeedThreshold: (windVal !== null && windVal >= 0.5 && windVal <= 150)
+            ? windVal
+            : DEFAULT_ALERT_THRESHOLDS.windSpeedThreshold,
+        rainAlert: raw.rainAlert !== false,
+        windAlert: raw.windAlert !== false,
+        heatAlert: raw.heatAlert !== false && raw.temperatureAlert !== false,
+        humidityAlert: raw.humidityAlert !== false
+    };
+}
+
+/**
+ * Evaluate each weather condition independently against farmer preferences and IMD rain thresholds.
+ * Light rain (< 2.5 mm/h) never suppresses heavy-rain, heat, wind, or humidity evaluation.
+ */
+function evaluateWeatherConditions(metrics = {}, alertPrefs = {}, notifPrefs = {}) {
+    const src = (metrics && typeof metrics === 'object') ? metrics : {};
+    const temp = parseFiniteWeatherValue(src.temp);
+    const humidity = parseFiniteWeatherValue(src.humidity);
+    const wind = parseFiniteWeatherValue(src.wind);
+    const rawRain = parseFiniteWeatherValue(src.rainfall);
+    const rainfall = (rawRain !== null && rawRain >= 0) ? rawRain : null;
+    const isRaining = Boolean(src.isRaining);
+
+    const effectivePrefs = resolveEffectiveWeatherPreferences(alertPrefs, notifPrefs);
+
+    if (temp === null && humidity === null && wind === null && rainfall === null && !isRaining) {
+        return {
+            suppressed: true,
+            reason: 'Missing or invalid weather metrics',
+            conditions: [],
+            lightRainSuppressed: false,
+            effectivePrefs
+        };
+    }
+
+    if (!effectivePrefs.weatherAlertsEnabled) {
+        return {
+            suppressed: true,
+            reason: 'weather_alerts disabled in preferences',
+            conditions: [],
+            lightRainSuppressed: false,
+            effectivePrefs
+        };
+    }
+
+    const conditions = [];
+    let lightRainSuppressed = false;
+
+    // 1. Rain condition (IMD mm/h thresholds take precedence over coarse weather[].main flag)
+    if (effectivePrefs.rainAlert) {
+        if (rainfall !== null) {
+            const rainEval = evaluateRainAlert(rainfall);
+            if (rainEval.sendAlert) {
+                const condName = rainEval.classification === 'MODERATE' ? 'moderate_rain' : 'heavy_rain';
+                const label = rainEval.classification === 'EXTREME'
+                    ? `Torrential rain (${rainfall}mm)`
+                    : (rainEval.classification === 'HEAVY'
+                        ? `Heavy rain (${rainfall}mm)`
+                        : `Rain (${rainfall}mm)`);
+                conditions.push({
+                    condition: condName,
+                    hazardType: 'rain',
+                    templateKey: rainEval.templateKey,
+                    priority: rainEval.priority,
+                    classification: rainEval.classification,
+                    measuredValue: rainfall,
+                    summary: `${label} detected in your area.`
+                });
+            } else {
+                lightRainSuppressed = true;
+            }
+        } else if (isRaining) {
+            conditions.push({
+                condition: 'heavy_rain',
+                hazardType: 'rain',
+                templateKey: 'WEATHER_RAIN',
+                priority: 'HIGH',
+                classification: 'OBSERVED_RAIN',
+                measuredValue: null,
+                summary: 'Rain is detected in your area.'
+            });
+        }
+    }
+
+    // 2. Heat condition (strictly honors farmer's configured temperatureThreshold & heatAlert flag)
+    if (effectivePrefs.heatAlert && temp !== null && temp > effectivePrefs.temperatureThreshold) {
+        const isExtremeHeat = temp >= Math.max(45, effectivePrefs.temperatureThreshold + 8);
+        conditions.push({
+            condition: 'temp_high',
+            hazardType: 'heat',
+            templateKey: 'WEATHER_HEAT',
+            priority: isExtremeHeat ? 'CRITICAL' : 'HIGH',
+            measuredValue: temp,
+            threshold: effectivePrefs.temperatureThreshold,
+            summary: `Temperature ${temp}°C exceeds your ${effectivePrefs.temperatureThreshold}°C threshold.`
+        });
+    }
+
+    // 3. Wind condition (strictly honors farmer's windAlert flag & windSpeedThreshold)
+    if (effectivePrefs.windAlert && wind !== null && wind >= effectivePrefs.windSpeedThreshold) {
+        const isSevereWind = wind >= Math.max(25, effectivePrefs.windSpeedThreshold + 10);
+        conditions.push({
+            condition: 'wind_high',
+            hazardType: 'wind',
+            templateKey: 'WEATHER_WIND',
+            priority: isSevereWind ? 'CRITICAL' : 'HIGH',
+            measuredValue: wind,
+            threshold: effectivePrefs.windSpeedThreshold,
+            summary: `Wind ${wind} m/s meets or exceeds your ${effectivePrefs.windSpeedThreshold} m/s threshold.`
+        });
+    }
+
+    // 4. High Humidity condition (strictly honors farmer's humidityAlert flag & humidityThreshold)
+    if (effectivePrefs.humidityAlert && humidity !== null && humidity >= effectivePrefs.humidityThreshold) {
+        conditions.push({
+            condition: 'humidity_high',
+            hazardType: 'humidity',
+            templateKey: 'CROP_DISEASE_RISK',
+            priority: 'MEDIUM',
+            measuredValue: humidity,
+            threshold: effectivePrefs.humidityThreshold,
+            summary: `Humidity ${humidity}% meets or exceeds your ${effectivePrefs.humidityThreshold}% threshold.`
+        });
+    }
+
+    return {
+        suppressed: false,
+        reason: conditions.length === 0
+            ? (lightRainSuppressed ? 'Light rain (< 2.5 mm/h) with no other hazard thresholds exceeded' : 'No configured weather thresholds exceeded')
+            : null,
+        conditions,
+        lightRainSuppressed,
+        effectivePrefs
+    };
+}
+
+/**
+ * Helper: Send Weather Alert to a Farmer (Preference-Aware, Multi-Condition & Multi-Language)
+ * Evaluates each weather hazard independently against farmer's saved preferences and defaults.
+ * Never lets light rain (< 2.5 mm/h) suppress other conditions or one failed dispatch abort others.
  */
 async function sendWeatherAlert(farmerId, {
     temp = null,
@@ -712,63 +951,136 @@ async function sendWeatherAlert(farmerId, {
     isRaining = false,
     alertText = null,
     district = '',
-    priority = null
-}) {
-    let templateKey = null;
-    let computedPriority = priority;
-
-    // Check non-rain meteorological hazards independently so light drizzle never suppresses heat/wind alerts
-    const hasHeatHazard = temp != null && Number(temp) > 35;
-    const hasWindHazard = wind != null && Number(wind) > 15;
-    const hasHumidityHazard = humidity != null && Number(humidity) >= 80;
-
-    // Evaluate rainfall against documented IMD thresholds if numeric rainfall is present
-    if (rainfall != null && !isNaN(rainfall)) {
-        const rainEval = evaluateRainAlert(rainfall);
-        if (rainEval.sendAlert) {
-            templateKey = rainEval.templateKey;
-            computedPriority = priority || rainEval.priority;
-        } else if (!hasHeatHazard && !hasWindHazard && !hasHumidityHazard && !isRaining) {
-            console.log(`ℹ️ Weather alert suppressed for farmer ${farmerId}: rainfall ${rainfall} mm/h is light (< 2.5 mm/h).`);
-            return { suppressed: true, reason: rainEval.reason };
-        }
-    }
-    if (!templateKey) {
-        if (isRaining) {
-            templateKey = 'WEATHER_RAIN';
-            computedPriority = priority || 'HIGH';
-        } else if (hasHeatHazard) {
-            templateKey = 'WEATHER_HEAT';
-            computedPriority = priority || 'HIGH';
-        } else if (hasWindHazard) {
-            templateKey = 'WEATHER_WIND';
-            computedPriority = priority || 'HIGH';
-        } else if (hasHumidityHazard) {
-            templateKey = 'CROP_DISEASE_RISK';
-            computedPriority = priority || 'MEDIUM';
-        }
+    priority = null,
+    alertPreferences = undefined,
+    notificationPreferences = undefined,
+    conditions = null,
+    preventSpamHours = 6,
+    source = 'ALERT_GUARD'
+} = {}) {
+    let resolvedAlertPrefs = alertPreferences;
+    let resolvedNotifPrefs = notificationPreferences;
+    if (resolvedAlertPrefs === undefined || resolvedNotifPrefs === undefined) {
+        const unified = await getUnifiedPreferences(farmerId);
+        if (resolvedAlertPrefs === undefined) resolvedAlertPrefs = unified.alertPreferences;
+        if (resolvedNotifPrefs === undefined) resolvedNotifPrefs = unified.preferences;
     }
 
     const cleanDistrict = district && String(district).trim() ? String(district).trim() : null;
+    const districtSlug = (cleanDistrict || 'all').toLowerCase().replace(/[^a-z0-9]/g, '-');
 
-    return await sendSmartNotification(farmerId, {
-        templateKey,
-        templateVars: {
+    const evalOut = Array.isArray(conditions)
+        ? {
+            suppressed: resolvedNotifPrefs?.weather_alerts === false,
+            reason: resolvedNotifPrefs?.weather_alerts === false ? 'weather_alerts disabled in preferences' : null,
+            conditions,
+            lightRainSuppressed: false
+        }
+        : evaluateWeatherConditions({ temp, humidity, wind, rainfall, isRaining }, resolvedAlertPrefs, resolvedNotifPrefs);
+
+    if (evalOut.suppressed || !Array.isArray(evalOut.conditions) || evalOut.conditions.length === 0) {
+        const reason = evalOut.reason || 'No weather conditions met configured thresholds';
+        if (evalOut.lightRainSuppressed) {
+            console.log(`ℹ️ Weather alert suppressed for farmer ${farmerId}: ${reason}`);
+        }
+        return {
+            suppressed: true,
+            reason,
+            conditionResults: [],
+            triggeredCount: 0,
+            suppressedCount: 1,
+            failedCount: 0
+        };
+    }
+
+    const conditionResults = [];
+    let primarySuccess = null;
+    let firstSuppressed = null;
+    let triggeredCount = 0;
+    let suppressedCount = 0;
+    let failedCount = 0;
+
+    for (const cond of evalOut.conditions) {
+        const condPriority = priority || cond.priority || 'MEDIUM';
+        const condRainfall = (cond.hazardType === 'rain' && cond.measuredValue != null)
+            ? String(cond.measuredValue)
+            : ((rainfall != null && !isNaN(rainfall) && Number(rainfall) > 0) ? String(rainfall) : null);
+
+        const templateVars = {
             district: cleanDistrict,
             hours: '3',
             temp: temp != null ? String(temp) : null,
             wind: wind != null ? String(wind) : null,
-            rainfall: (rainfall != null && !isNaN(rainfall) && Number(rainfall) > 0) ? String(rainfall) : null,
-            humidity: humidity != null ? String(humidity) : null
-        },
-        title: alertText || 'Weather Alert',
-        message: alertText || 'Weather conditions require attention in your area.',
-        type: 'WEATHER',
-        priority: computedPriority || 'MEDIUM',
-        source: 'ALERT_GUARD',
-        actionUrl: '/dashboard.html#weather',
-        metadata: { temp, humidity, wind, rainfall, isRaining, district: cleanDistrict }
-    });
+            rainfall: condRainfall,
+            humidity: humidity != null ? String(humidity) : null,
+            ...(cond.templateKey === 'CROP_DISEASE_RISK' ? { risk: 'fungal disease risk' } : {})
+        };
+
+        try {
+            const res = await sendSmartNotification(farmerId, {
+                templateKey: cond.templateKey,
+                templateVars,
+                title: cond.summary || alertText || 'Weather Alert',
+                message: cond.summary || alertText || 'Weather conditions require attention in your area.',
+                type: 'WEATHER',
+                priority: condPriority,
+                source,
+                actionUrl: '/dashboard.html#weather',
+                preventSpamHours,
+                tag: `krishi-weather-${districtSlug}-${cond.condition}`,
+                metadata: {
+                    condition: cond.condition,
+                    hazardType: cond.hazardType,
+                    temp,
+                    humidity,
+                    wind,
+                    rainfall,
+                    isRaining,
+                    district: cleanDistrict
+                }
+            });
+
+            conditionResults.push({ condition: cond.condition, ...res });
+            if (res?.suppressed) {
+                suppressedCount++;
+                if (!firstSuppressed) firstSuppressed = res;
+            } else {
+                triggeredCount++;
+                if (!primarySuccess) primarySuccess = res;
+            }
+        } catch (condErr) {
+            failedCount++;
+            conditionResults.push({
+                condition: cond.condition,
+                failed: true,
+                error: condErr?.message || 'Weather notification dispatch failed'
+            });
+            console.warn(`⚠️ Weather condition (${cond.condition}) dispatch warning for farmer ${farmerId}:`, condErr.message);
+        }
+    }
+
+    if (primarySuccess) {
+        return {
+            ...primarySuccess,
+            suppressed: false,
+            triggeredCount,
+            suppressedCount,
+            failedCount,
+            triggeredConditions: conditionResults.filter(r => !r.suppressed && !r.failed).map(r => r.condition),
+            conditionResults
+        };
+    }
+
+    return {
+        suppressed: suppressedCount > 0 || failedCount === 0,
+        reason: firstSuppressed?.reason || (failedCount > 0 ? 'All weather condition dispatches failed' : 'Suppressed'),
+        notification: firstSuppressed?.notification || null,
+        fcm: firstSuppressed?.fcm || null,
+        triggeredCount: 0,
+        suppressedCount,
+        failedCount,
+        conditionResults
+    };
 }
 
 /**
@@ -831,7 +1143,7 @@ async function sendCropAlert(farmerId, {
     });
 }
 
-const { formatTemplate, validateTemplateVariables, getTemplateSeverity, SUPPORTED_LANGUAGES, evaluateRainAlert, RAIN_THRESHOLDS } = require('./notificationTemplates');
+const { formatTemplate, validateTemplateVariables, getTemplateSeverity, SUPPORTED_LANGUAGES, resolveEffectiveLanguage, evaluateRainAlert, RAIN_THRESHOLDS } = require('./notificationTemplates');
 
 // -------------------------------------------------------------
 // 6. Farmer Notification Preferences & Language Management
@@ -971,6 +1283,223 @@ async function updateFarmerNotificationPreferences(farmerId, prefs = {}) {
     return res.rows[0];
 }
 
+const DEFAULT_ALERT_THRESHOLDS = {
+    temperatureThreshold: 35,
+    humidityThreshold: 80,
+    windSpeedThreshold: 15,
+    rainAlert: true,
+    windAlert: true
+};
+
+function parseAlertPreferencesJson(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+        try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+    }
+    return (typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+}
+
+/**
+ * Unified Preferences Reader:
+ * Combines authoritative `notification_preferences` delivery flags with
+ * `farmers.alert_preferences` weather/crop thresholds and `preferred_language`,
+ * without silently mutating existing farmer records.
+ */
+async function getUnifiedPreferences(farmerId) {
+    const notifPrefs = await getFarmerNotificationPreferences(farmerId);
+    let rawAlertPrefs = {};
+    let preferredLanguage = 'en';
+
+    if (farmerId) {
+        try {
+            const fRes = await query(
+                `SELECT alert_preferences, preferred_language FROM farmers WHERE id = $1 LIMIT 1`,
+                [farmerId]
+            );
+            if (fRes.rows.length > 0) {
+                rawAlertPrefs = parseAlertPreferencesJson(fRes.rows[0].alert_preferences);
+                if (fRes.rows[0].preferred_language) {
+                    preferredLanguage = resolveEffectiveLanguage(fRes.rows[0].preferred_language);
+                }
+            }
+        } catch (err) {
+            console.warn('⚠️ Could not fetch farmer alert_preferences:', err.message);
+        }
+    }
+
+    const existingChannels = (rawAlertPrefs.channels && typeof rawAlertPrefs.channels === 'object')
+        ? rawAlertPrefs.channels
+        : {};
+    const pushEnabled = existingChannels.push !== undefined
+        ? Boolean(existingChannels.push)
+        : (rawAlertPrefs.push_enabled !== undefined ? Boolean(rawAlertPrefs.push_enabled) : true);
+
+    const preferences = {
+        ...notifPrefs,
+        push_enabled: pushEnabled,
+        refresh_interval: rawAlertPrefs.refreshInterval || 'auto'
+    };
+
+    const alertPreferences = {
+        ...DEFAULT_ALERT_THRESHOLDS,
+        ...rawAlertPrefs,
+        weatherAlertsEnabled: preferences.weather_alerts !== false,
+        cropAlertsEnabled: preferences.crop_alerts !== false,
+        mandiAlertsEnabled: preferences.mandi_alerts !== false,
+        channels: {
+            push: pushEnabled,
+            sms: Boolean(preferences.sms_enabled),
+            voice: Boolean(preferences.voice_call_enabled)
+        }
+    };
+
+    return { preferences, alertPreferences, preferredLanguage };
+}
+
+/**
+ * Sync changes saved via `/api/notifications/preferences` back into `farmers.alert_preferences`
+ * (shallow-merged so existing weather thresholds and selectedCrop are never overwritten).
+ */
+async function syncFromNotificationPreferences(farmerId, incomingBody = {}, updatedNotifPrefs = null) {
+    if (!farmerId) return null;
+    const body = (incomingBody && typeof incomingBody === 'object') ? incomingBody : {};
+    const notif = updatedNotifPrefs || await getFarmerNotificationPreferences(farmerId);
+
+    const fRes = await query(
+        `SELECT alert_preferences, preferred_language FROM farmers WHERE id = $1 LIMIT 1`,
+        [farmerId]
+    );
+    if (fRes.rows.length === 0) return null;
+
+    const existingAlert = parseAlertPreferencesJson(fRes.rows[0].alert_preferences);
+    const existingChannels = (existingAlert.channels && typeof existingAlert.channels === 'object')
+        ? existingAlert.channels
+        : {};
+
+    const nextPush = body.push_enabled !== undefined
+        ? Boolean(body.push_enabled)
+        : (existingChannels.push !== undefined ? Boolean(existingChannels.push) : true);
+
+    const mergedAlert = {
+        ...DEFAULT_ALERT_THRESHOLDS,
+        ...existingAlert,
+        weatherAlertsEnabled: notif.weather_alerts !== false,
+        cropAlertsEnabled: notif.crop_alerts !== false,
+        mandiAlertsEnabled: notif.mandi_alerts !== false,
+        channels: {
+            ...existingChannels,
+            push: nextPush,
+            sms: Boolean(notif.sms_enabled),
+            voice: Boolean(notif.voice_call_enabled)
+        }
+    };
+
+    if (body.weather_alerts !== undefined && body.rainAlert === undefined) {
+        mergedAlert.rainAlert = Boolean(notif.weather_alerts);
+        mergedAlert.windAlert = Boolean(notif.weather_alerts);
+    }
+    if (typeof body.refreshInterval === 'string' && ['auto', 'hourly', 'manual'].includes(body.refreshInterval)) {
+        mergedAlert.refreshInterval = body.refreshInterval;
+    } else if (typeof body.refresh_interval === 'string' && ['auto', 'hourly', 'manual'].includes(body.refresh_interval)) {
+        mergedAlert.refreshInterval = body.refresh_interval;
+    }
+
+    await query(
+        `UPDATE farmers SET alert_preferences = $1, last_activity_at = NOW(), updated_at = NOW() WHERE id = $2`,
+        [JSON.stringify(mergedAlert), farmerId]
+    );
+
+    return mergedAlert;
+}
+
+/**
+ * Sync changes saved via `/api/profile`, `/api/farmer/profile`, or `/api/farmer/alerts/:id`
+ * safely into both `farmers.alert_preferences` (merged, never overwriting unrelated keys)
+ * and authoritative `notification_preferences`.
+ */
+async function syncFromAlertPreferences(farmerId, incomingAlertPrefs = {}, options = {}) {
+    if (!farmerId) return null;
+    const incoming = parseAlertPreferencesJson(incomingAlertPrefs);
+
+    const fRes = await query(
+        `SELECT alert_preferences, preferred_language FROM farmers WHERE id = $1 LIMIT 1`,
+        [farmerId]
+    );
+    if (fRes.rows.length === 0) return null;
+
+    const existingAlert = parseAlertPreferencesJson(fRes.rows[0].alert_preferences);
+    const existingChannels = (existingAlert.channels && typeof existingAlert.channels === 'object')
+        ? existingAlert.channels
+        : {};
+    const incomingChannels = (incoming.channels && typeof incoming.channels === 'object')
+        ? incoming.channels
+        : {};
+
+    // Build patch for authoritative notification_preferences (only explicit fields)
+    const notifPatch = {};
+    if (incoming.weatherAlertsEnabled !== undefined) notifPatch.weather_alerts = Boolean(incoming.weatherAlertsEnabled);
+    else if (incoming.weather_alerts !== undefined) notifPatch.weather_alerts = Boolean(incoming.weather_alerts);
+
+    if (incoming.cropAlertsEnabled !== undefined) notifPatch.crop_alerts = Boolean(incoming.cropAlertsEnabled);
+    else if (incoming.crop_alerts !== undefined) notifPatch.crop_alerts = Boolean(incoming.crop_alerts);
+
+    if (incoming.mandiAlertsEnabled !== undefined) notifPatch.mandi_alerts = Boolean(incoming.mandiAlertsEnabled);
+    else if (incoming.mandi_alerts !== undefined) notifPatch.mandi_alerts = Boolean(incoming.mandi_alerts);
+
+    if (incomingChannels.sms !== undefined) notifPatch.sms_enabled = Boolean(incomingChannels.sms);
+    else if (incoming.sms_enabled !== undefined) notifPatch.sms_enabled = Boolean(incoming.sms_enabled);
+
+    if (incomingChannels.voice !== undefined) notifPatch.voice_call_enabled = Boolean(incomingChannels.voice);
+    else if (incoming.voice_call_enabled !== undefined) notifPatch.voice_call_enabled = Boolean(incoming.voice_call_enabled);
+
+    const updatedNotif = await updateFarmerNotificationPreferences(farmerId, notifPatch);
+
+    let preferredLanguage = resolveEffectiveLanguage(fRes.rows[0].preferred_language);
+    const reqLang = options.preferredLanguage || options.preferred_language || incoming.preferredLanguage;
+    if (typeof reqLang === 'string' && SUPPORTED_LANGUAGES.includes(reqLang.trim().toLowerCase())) {
+        const cleanLang = reqLang.trim().toLowerCase();
+        await updateFarmerPreferredLanguage(farmerId, cleanLang);
+        preferredLanguage = cleanLang;
+    }
+
+    const pushEnabled = incomingChannels.push !== undefined
+        ? Boolean(incomingChannels.push)
+        : (incoming.push_enabled !== undefined
+            ? Boolean(incoming.push_enabled)
+            : (existingChannels.push !== undefined ? Boolean(existingChannels.push) : true));
+
+    const mergedAlert = {
+        ...DEFAULT_ALERT_THRESHOLDS,
+        ...existingAlert,
+        ...incoming,
+        weatherAlertsEnabled: updatedNotif.weather_alerts !== false,
+        cropAlertsEnabled: updatedNotif.crop_alerts !== false,
+        mandiAlertsEnabled: updatedNotif.mandi_alerts !== false,
+        channels: {
+            ...existingChannels,
+            ...incomingChannels,
+            push: pushEnabled,
+            sms: Boolean(updatedNotif.sms_enabled),
+            voice: Boolean(updatedNotif.voice_call_enabled)
+        }
+    };
+
+    await query(
+        `UPDATE farmers SET alert_preferences = $1, last_activity_at = NOW(), updated_at = NOW() WHERE id = $2`,
+        [JSON.stringify(mergedAlert), farmerId]
+    );
+
+    return {
+        alertPreferences: mergedAlert,
+        preferences: {
+            ...updatedNotif,
+            push_enabled: pushEnabled,
+            refresh_interval: mergedAlert.refreshInterval || 'auto'
+        },
+        preferredLanguage
+    };
+}
+
 /**
  * Fetch a farmer's preferred language
  */
@@ -979,7 +1508,7 @@ async function getFarmerPreferredLanguage(farmerId) {
     try {
         const res = await query(`SELECT preferred_language FROM farmers WHERE id = $1`, [farmerId]);
         if (res.rows.length > 0 && res.rows[0].preferred_language) {
-            return res.rows[0].preferred_language;
+            return resolveEffectiveLanguage(res.rows[0].preferred_language);
         }
     } catch (err) {
         console.warn('⚠️ Could not fetch farmer preferred language:', err.message);
@@ -988,13 +1517,16 @@ async function getFarmerPreferredLanguage(farmerId) {
 }
 
 /**
- * Update a farmer's preferred language in PostgreSQL
+ * Update a farmer's preferred language in PostgreSQL (strictly enforces supported languages)
  */
 async function updateFarmerPreferredLanguage(farmerId, lang = 'en') {
     if (!farmerId) return false;
-    const validLang = SUPPORTED_LANGUAGES.includes(lang) ? lang : 'en';
+    const cleanLang = String(lang || '').trim().toLowerCase();
+    if (!SUPPORTED_LANGUAGES.includes(cleanLang)) {
+        return false;
+    }
     try {
-        await query(`UPDATE farmers SET preferred_language = $1, updated_at = NOW() WHERE id = $2`, [validLang, farmerId]);
+        await query(`UPDATE farmers SET preferred_language = $1, updated_at = NOW() WHERE id = $2`, [cleanLang, farmerId]);
         return true;
     } catch (err) {
         console.error('Failed to update farmer preferred language:', err.message);
@@ -1007,11 +1539,14 @@ async function updateFarmerPreferredLanguage(farmerId, lang = 'en') {
  */
 function isNotificationAllowed(prefs, type = 'GENERAL', priority = 'MEDIUM', crop = null) {
     const p = (priority || 'MEDIUM').toUpperCase();
+    const t = (type || 'GENERAL').toUpperCase();
     if (p === 'CRITICAL' && prefs.critical_always !== false) {
-        return true; // Critical disaster & safety alerts always bypass filters
+        // Explicit crop or mandi opt-out still suppresses non-disaster category alerts
+        if (t === 'CROP' && prefs.crop_alerts === false) return false;
+        if ((t === 'MANDI' || t === 'MARKET') && prefs.mandi_alerts === false) return false;
+        return true; // Critical weather & safety alerts bypass non-explicit filters
     }
 
-    const t = (type || 'GENERAL').toUpperCase();
     switch (t) {
         case 'WEATHER':
             return prefs.weather_alerts !== false;
@@ -1111,18 +1646,21 @@ async function sendSmartNotification(farmerId, {
     preventSpamHours = 6,
     icon = '/assets/images/logo.png',
     dailyCap = 4,
-    tag = null
+    tag = null,
+    skipPush: explicitSkipPush = false
 }) {
     if (!farmerId) return null;
 
     try {
-        // 1. Check Farmer Preferences
+        // 1. Check Unified Farmer Preferences (authoritative delivery gates + push channel opt-in)
         const alertCrop = templateVars?.crop || metadata?.crop || null;
-        const prefs = await getFarmerNotificationPreferences(farmerId);
+        const unified = await getUnifiedPreferences(farmerId);
+        const prefs = unified.preferences;
         if (!isNotificationAllowed(prefs, type, priority, alertCrop)) {
             console.log(`ℹ️ Suppressed notification (${type}/${priority}${alertCrop ? ' for ' + alertCrop : ''}) for farmer ${farmerId} based on preferences.`);
             return { suppressed: true, reason: 'Suppressed based on farmer preferences' };
         }
+        const skipPush = Boolean(explicitSkipPush) || prefs.push_enabled === false;
 
         // Merge templateVars into metadata for dedupe & tag generation
         const mergedMeta = {
@@ -1192,11 +1730,12 @@ async function sendSmartNotification(farmerId, {
             preventSpamHours,
             icon,
             dailyCap,
-            tag
+            tag,
+            skipPush
         });
 
         // 5. Optional High-Severity Telecom Escalation (SMS & Voice Call IVR only; WhatsApp excluded)
-        if ((priority === 'HIGH' || priority === 'CRITICAL') && (prefs.sms_enabled || prefs.voice_call_enabled)) {
+        if ((priority === 'HIGH' || priority === 'CRITICAL') && (prefs.sms_enabled || prefs.voice_call_enabled) && process.env.ALERTGUARD_DRY_RUN !== 'true') {
             try {
                 const { dispatchSmsAndVoiceAlert } = require('./telecomAlertService');
                 const fRes = await query('SELECT phone, preferred_language FROM farmers WHERE id = $1 LIMIT 1', [farmerId]);
@@ -1320,6 +1859,9 @@ module.exports = {
     triggerMandiPriceAlert,
     getFarmerNotificationPreferences,
     updateFarmerNotificationPreferences,
+    getUnifiedPreferences,
+    syncFromNotificationPreferences,
+    syncFromAlertPreferences,
     getFarmerPreferredLanguage,
     updateFarmerPreferredLanguage,
     isNotificationAllowed,
@@ -1327,6 +1869,9 @@ module.exports = {
     shouldBypassQuietHours,
     isDuplicateRecentAlert,
     isDuplicateEventAlert,
+    resolveEffectiveWeatherPreferences,
+    evaluateWeatherConditions,
+    PERMANENT_INVALID_FCM_CODES,
     getPublicFirebaseWebConfig,
     getIsFirebaseConfigured: () => isFirebaseConfigured
 };

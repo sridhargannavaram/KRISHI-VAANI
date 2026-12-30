@@ -1,8 +1,8 @@
 /**
  * backend/services/advisoryTemplateService.js
  * 
- * Generates fully calibrated agricultural status card text in 7 Indian languages:
- * en, hi, kn, te, ta, ml, mr.
+ * Generates fully calibrated agricultural status card text in 6 Indian languages:
+ * en, hi, kn, te, ta, ml.
  * Integrates measured numbers into every description.
  * Adheres strictly to non-chemical advisory standards.
  * NO Latin words in non-English output other than units (mm, km/h, C, °C, %) and crop names.
@@ -10,12 +10,12 @@
 
 const DICTIONARY = {
     badges: {
-        LOW: { en: 'LOW', hi: 'निम्न', kn: 'ಕಡಿಮೆ', te: 'తక్కువ', ta: 'குறைவு', ml: 'കുറഞ്ഞത്', mr: 'कमी' },
-        MODERATE: { en: 'MODERATE', hi: 'मध्यम', kn: 'ಮಧ್ಯಮ', te: 'మధ్యస్థం', ta: 'மிதமான', ml: 'മിതമായത്', mr: 'मध्यम' },
-        HIGH: { en: 'HIGH', hi: 'उच्च', kn: 'ಹೆಚ್ಚು', te: 'అధికం', ta: 'அதிகம்', ml: 'ഉയർന്നത്', mr: 'उच्च' },
-        RECOMMENDED: { en: 'RECOMMENDED', hi: 'अनुशंसित', kn: 'ಶಿಫಾರಸು', te: 'సిఫార్సు', ta: 'பரிந்துரை', ml: 'നിർദ്ദേശം', mr: 'शिफारस' },
-        CAUTION: { en: 'CAUTION', hi: 'सावधानी', kn: 'ಎಚ್ಚರಿಕೆ', te: 'హెచ్చరిక', ta: 'எச்சரிக்கை', ml: 'ജാഗ്രത', mr: 'सावधान' },
-        URGENT: { en: 'URGENT', hi: 'अति आवश्यक', kn: 'ತುರ್ತು', te: 'అత్యవసరం', ta: 'அவசரம்', ml: 'അടിയന്തിരം', mr: 'तातडीचे' }
+        LOW: { en: 'LOW', hi: 'निम्न', kn: 'ಕಡಿಮೆ', te: 'తక్కువ', ta: 'குறைவு', ml: 'കുറഞ്ഞത്' },
+        MODERATE: { en: 'MODERATE', hi: 'मध्यम', kn: 'ಮಧ್ಯಮ', te: 'మధ్యస్థం', ta: 'மிதமான', ml: 'മിതമായത്' },
+        HIGH: { en: 'HIGH', hi: 'उच्च', kn: 'ಹೆಚ್ಚು', te: 'అధికం', ta: 'அதிகம்', ml: 'ഉയർന്നത്' },
+        RECOMMENDED: { en: 'RECOMMENDED', hi: 'अनुशंसित', kn: 'ಶಿಫಾರಸು', te: 'సిఫార్సు', ta: 'பரிந்துரை', ml: 'നിർദ്ദേശം' },
+        CAUTION: { en: 'CAUTION', hi: 'सावधानी', kn: 'ಎಚ್ಚರಿಕೆ', te: 'హెచ్చరిక', ta: 'எச்சரிக்கை', ml: 'ജാഗ്രത' },
+        URGENT: { en: 'URGENT', hi: 'अति आवश्यक', kn: 'ತುರ್ತು', te: 'అత్యవసరం', ta: 'அவசரம்', ml: 'അടിയന്തിരം' }
     },
     titles: {
         cropAlerts: {
@@ -24,8 +24,7 @@ const DICTIONARY = {
             kn: 'ಬೆಳೆ ಮತ್ತು ರೋಗದ ಅಪಾಯ',
             te: 'పంట హెచ్చరికలు',
             ta: 'பயிர் எச்சரிக்கைகள்',
-            ml: 'വിള മുന്നറിയിപ്പുകൾ',
-            mr: 'पीक सावधानता'
+            ml: 'വിള മുന്നറിയിപ്പുകൾ'
         },
         weatherRisk: {
             en: 'Rain & Weather Risk',
@@ -33,8 +32,7 @@ const DICTIONARY = {
             kn: 'ಹವಾಮಾನ ಮತ್ತು ಮಳೆಯ ಅಪಾಯ',
             te: 'వర్షం & వాతావరణ ముప్పు',
             ta: 'மழை மற்றும் வானிலை ஆபத்து',
-            ml: 'മഴയും കാലാവസ്ഥാ അപകടസാധ്യതയും',
-            mr: 'पाऊस आणि हवामान धोका'
+            ml: 'മഴയും കാലാവസ്ഥാ അപകടസാധ്യതയും'
         },
         recAction: {
             en: 'Recommended Action',
@@ -42,33 +40,31 @@ const DICTIONARY = {
             kn: 'ಶಿಫಾರಸು ಮಾಡಿದ ಕ್ರಮಗಳು',
             te: 'సిఫార్సు చేసిన పనులు',
             ta: 'பரிந்துரைக்கப்பட்ட பணிகள்',
-            ml: 'നിർദ്ദേശിച്ച കൃഷിപ്പണികൾ',
-            mr: 'शिफारस केलेल्या कृती'
+            ml: 'നിർദ്ദേശിച്ച കൃഷിപ്പണികൾ'
         }
     },
     days: {
-        Sun: { en: 'Sun', hi: 'रविवार', kn: 'ಭಾನುವಾರ', te: 'ఆదివారం', ta: 'ஞாயிறு', ml: 'ഞായർ', mr: 'रविवार' },
-        Mon: { en: 'Mon', hi: 'सोमवार', kn: 'ಸೋಮವಾರ', te: 'సోమవారం', ta: 'திங்கள்', ml: 'തിങ്കൾ', mr: 'सोमवार' },
-        Tue: { en: 'Tue', hi: 'मंगलवार', kn: 'ಮಂಗಳವಾರ', te: 'మంగళవారం', ta: 'செவ்வாய்', ml: 'ചൊവ്വ', mr: 'मंगळवार' },
-        Wed: { en: 'Wed', hi: 'बुधवार', kn: 'ಬುಧವಾರ', te: 'బుధవారం', ta: 'புதன்', ml: 'ബുധൻ', mr: 'बुधवार' },
-        Thu: { en: 'Thu', hi: 'गुरुवार', kn: 'ಗುರುವಾರ', te: 'గురువారం', ta: 'வியாழன்', ml: 'വ്യാഴം', mr: 'गुरुवार' },
-        Fri: { en: 'Fri', hi: 'शुक्रवार', kn: 'ಶುಕ್ರವಾರ', te: 'శుక్రవారం', ta: 'வெள்ளி', ml: 'വെള്ളി', mr: 'शुक्रवार' },
-        Sat: { en: 'Sat', hi: 'शनिवार', kn: 'ಶನಿವಾರ', te: 'శనివారం', ta: 'சனி', ml: 'ശനി', mr: 'शनिवार' },
-        Today: { en: 'Today', hi: 'आज', kn: 'ಇಂದು', te: 'ఈరోజు', ta: 'இன்று', ml: 'ഇന്ന്', mr: 'आज' }
+        Sun: { en: 'Sun', hi: 'रविवार', kn: 'ಭಾನುವಾರ', te: 'ఆదివారం', ta: 'ஞாயிறு', ml: 'ഞായർ' },
+        Mon: { en: 'Mon', hi: 'सोमवार', kn: 'ಸೋಮವಾರ', te: 'సోమవారం', ta: 'திங்கள்', ml: 'തിങ്കൾ' },
+        Tue: { en: 'Tue', hi: 'मंगलवार', kn: 'ಮಂಗಳವಾರ', te: 'మంగళవారం', ta: 'செவ்வாய்', ml: 'ചൊവ്വ' },
+        Wed: { en: 'Wed', hi: 'बुधवार', kn: 'ಬುಧವಾರ', te: 'బుధవారం', ta: 'புதன்', ml: 'ബുധൻ' },
+        Thu: { en: 'Thu', hi: 'गुरुवार', kn: 'ಗುರುವಾರ', te: 'గురువారం', ta: 'வியாழன்', ml: 'വ്യാഴം' },
+        Fri: { en: 'Fri', hi: 'शुक्रवार', kn: 'ಶುಕ್ರವಾರ', te: 'శుక్రవారం', ta: 'வெள்ளி', ml: 'വെള്ളി' },
+        Sat: { en: 'Sat', hi: 'शनिवार', kn: 'ಶನಿವಾರ', te: 'శనివారం', ta: 'சனி', ml: 'ശനി' },
+        Today: { en: 'Today', hi: 'आज', kn: 'ಇಂದು', te: 'ఈరోజు', ta: 'இன்று', ml: 'ഇന്ന്' }
     },
     terms: {
-        wind: { en: 'Wind', hi: 'हवा', kn: 'ಗಾಳಿ', te: 'గాలి', ta: 'காற்று', ml: 'കാറ്റ്', mr: 'वारा' },
-        dry: { en: 'Dry', hi: 'शुष्क', kn: 'ಒಣ', te: 'పొడి', ta: 'உலர்', ml: 'വരണ്ട', mr: 'कोरडे' },
-        now: { en: 'Now', hi: 'वर्तमान', kn: 'ಪ್ರಸ್ತುತ', te: 'ప్రస్తుతం', ta: 'தற்போது', ml: 'ഇപ്പോൾ', mr: 'सध्या' },
-        todayHigh: { en: "today's high", hi: 'आज का अधिकतम', kn: 'ಇಂದಿನ ಗರಿಷ್ಠ', te: 'నేటి గరిష్టం', ta: 'இன்றைய உச்சம்', ml: 'ഇന്നത്തെ ഉയർന്ന താപനില', mr: 'आजचे कमाल' },
+        wind: { en: 'Wind', hi: 'हवा', kn: 'ಗಾಳಿ', te: 'గాలి', ta: 'காற்று', ml: 'കാറ്റ്' },
+        dry: { en: 'Dry', hi: 'शुष्क', kn: 'ಒಣ', te: 'పొడి', ta: 'உலர்', ml: 'വരണ്ട' },
+        now: { en: 'Now', hi: 'वर्तमान', kn: 'ಪ್ರಸ್ತುತ', te: 'ప్రస్తుతం', ta: 'தற்போது', ml: 'ഇപ്പോൾ' },
+        todayHigh: { en: "today's high", hi: 'आज का अधिकतम', kn: 'ಇಂದಿನ ಗರಿಷ್ಠ', te: 'నేటి గరిష్టం', ta: 'இன்றைய உச்சம்', ml: 'ഇന്നത്തെ ഉയർന്ന താപനില' },
         standingCrops: {
             en: 'standing crops',
             hi: 'खड़ी फसलों',
             kn: 'ಬೆಳೆಗಳಿಗೆ',
             te: 'పంటలకు',
             ta: 'பயிர்களுக்கு',
-            ml: 'വിളകൾക്ക്',
-            mr: 'पिकांना'
+            ml: 'വിളകൾക്ക്'
         }
     }
 };
@@ -91,8 +87,7 @@ function formatLocalizedSpraySummary(spw, lang) {
                 kn: `${locDay} 6:00 AM - 8:00 AM (ಮುಂಜಾನೆ ಮಾತ್ರ; ಬಿಸಿಲು ${spw.summary.match(/\d+°C/)?.[0] || ''})`,
                 te: `${locDay} 6:00 AM - 8:00 AM (ఉదయం మాత్రమే; వేడి ${spw.summary.match(/\d+°C/)?.[0] || ''})`,
                 ta: `${locDay} 6:00 AM - 8:00 AM (அதிகாலை மட்டும்; வெப்பம் ${spw.summary.match(/\d+°C/)?.[0] || ''})`,
-                ml: `${locDay} 6:00 AM - 8:00 AM (അതിരാവിലെ മാത്രം; ചൂട് ${spw.summary.match(/\d+°C/)?.[0] || ''})`,
-                mr: `${locDay} 6:00 AM - 8:00 AM (फक्त पहाटे; उष्णता ${spw.summary.match(/\d+°C/)?.[0] || ''})`
+                ml: `${locDay} 6:00 AM - 8:00 AM (അതിരാവിലെ മാത്രം; ചൂട് ${spw.summary.match(/\d+°C/)?.[0] || ''})`
             };
             return heatNote[lang] || heatNote.en;
         }
@@ -113,8 +108,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: `ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ಬಿರುಗಾಳಿ (${numMatch})`,
             te: `సురక్షిత సమయం లేదు: బలమైన గాలి (${numMatch})`,
             ta: `பாதுகாப்பான நேரம் இல்லை: பலத்த காற்று (${numMatch})`,
-            ml: `സുരക്ഷിതമായ സമയമില്ല: ശക്തമായ കാറ്റ് (${numMatch})`,
-            mr: `सुरक्षित वेळ नाही: जोरदार वारा (${numMatch})`
+            ml: `സുരക്ഷിതമായ സമയമില്ല: ശക്തമായ കാറ്റ് (${numMatch})`
         },
         heavy_rain: {
             en: `No safe window: heavy rain (${numMatch})`,
@@ -122,8 +116,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: `ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ಭಾರೀ ಮಳೆ (${numMatch})`,
             te: `సురక్షిత సమయం లేదు: భారీ వర్షం (${numMatch})`,
             ta: `பாதுகாப்பான நேரம் இல்லை: கனமழை (${numMatch})`,
-            ml: `സുരക്ഷിതമായ സമയമില്ല: കനത്ത മഴ (${numMatch})`,
-            mr: `सुरक्षित वेळ नाही: मुसळधार पाऊस (${numMatch})`
+            ml: `സുരക്ഷിതമായ സമയമില്ല: കനത്ത മഴ (${numMatch})`
         },
         active_rain: {
             en: 'No safe window: rainfall active',
@@ -131,8 +124,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: 'ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ಮಳೆ ಬೀಳುತ್ತಿದೆ',
             te: 'సురక్షిత సమయం లేదు: వర్షం పడుతోంది',
             ta: 'பாதுகாப்பான நேரம் இல்லை: மழை பெய்கிறது',
-            ml: 'സുരക്ഷിതമായ സമയമില്ല: മഴ പെയ്യുന്നു',
-            mr: 'सुरक्षित वेळ नाही: पाऊस सुरू आहे'
+            ml: 'സുരക്ഷിതമായ സമയമില്ല: മഴ പെയ്യുന്നു'
         },
         extreme_heat: {
             en: `No safe window: extreme heat (${numMatch})`,
@@ -140,8 +132,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: `ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ತೀವ್ರ ಬಿಸಿಲು (${numMatch})`,
             te: `సురక్షిత సమయం లేదు: తీవ్రమైన ఎండ (${numMatch})`,
             ta: `பாதுகாப்பான நேரம் இல்லை: கடும் வெப்பம் (${numMatch})`,
-            ml: `സുരക്ഷിതമായ സമയമില്ല: കഠിനമായ ചൂട് (${numMatch})`,
-            mr: `सुरक्षित वेळ नाही: तीव्र उष्णता (${numMatch})`
+            ml: `സുരക്ഷിതമായ സമയമില്ല: കഠിനമായ ചൂട് (${numMatch})`
         },
         rain_expected: {
             en: `No safe window: rain expected (${numMatch})`,
@@ -149,8 +140,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: `ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ಮಳೆಯ ಸಾಧ್ಯತೆ (${numMatch})`,
             te: `సురక్షిత సమయం లేదు: వర్ష సూచన (${numMatch})`,
             ta: `பாதுகாப்பான நேரம் இல்லை: மழை வாய்ப்பு (${numMatch})`,
-            ml: `സുരക്ഷിതമായ സമയമില്ല: മഴ സാധ്യത (${numMatch})`,
-            mr: `सुरक्षित वेळ नाही: पावसाची शक्यता (${numMatch})`
+            ml: `സുരക്ഷിതമായ സമയമില്ല: മഴ സാധ്യത (${numMatch})`
         },
         outside_hours: {
             en: 'No safe window: outside safe hours (6-10 AM / 4-6 PM)',
@@ -158,8 +148,7 @@ function formatLocalizedSpraySummary(spw, lang) {
             kn: 'ಯಾವುದೇ ಸುರಕ್ಷಿತ ಸಮಯವಿಲ್ಲ: ಸೂಕ್ತ ಸಮಯವಲ್ಲ (6-10 AM / 4-6 PM)',
             te: 'సురక్షిత సమయం లేదు: సురక్షిత సమయం కాదు (6-10 AM / 4-6 PM)',
             ta: 'பாதுகாப்பான நேரம் இல்லை: தகுதியற்ற நேரம் (6-10 AM / 4-6 PM)',
-            ml: 'സുരക്ഷിതമായ സമയമില്ല: അനുവദനീയമായ സമയമല്ല (6-10 AM / 4-6 PM)',
-            mr: 'सुरक्षित वेळ नाही: सुरक्षित वेळेबाहेर (6-10 AM / 4-6 PM)'
+            ml: 'സുരക്ഷിതമായ സമയമില്ല: അനുവദനീയമായ സമയമല്ല (6-10 AM / 4-6 PM)'
         }
     };
 
@@ -195,14 +184,12 @@ function buildCropAlertCard(rules, lang) {
                lang === 'te' ? `వరుసగా ${humHours} గంటల పాటు ${avgHum}% అధిక తేమతో` :
                lang === 'ta' ? `தொடர்ந்து ${humHours} மணி நேரம் ${avgHum}% அதிக ஈரப்பதத்தால்` :
                lang === 'ml' ? `തുടർച്ചയായി ${humHours} മണിക്കൂർ ${avgHum}% ഈർപ്പം കാരണം` :
-               lang === 'mr' ? `सलग ${humHours} तास ${avgHum}% जास्त आर्द्रतेमुळे` :
                `Prolonged humidity (${avgHum}%) for ${humHours}h creates severe spore germination conditions for ${cropTarget}.`)
             : (lang === 'kn' ? `ಪ್ರಸ್ತುತ ${avgHum}% ರಷ್ಟು ಹೆಚ್ಚಿನ ತೇವಾಂಶವಿದ್ದು` :
                lang === 'hi' ? `वर्तमान ${avgHum}% उच्च नमी से` :
                lang === 'te' ? `ప్రస్తుత ${avgHum}% అధిక తేమతో` :
                lang === 'ta' ? `தற்போதைய ${avgHum}% அதிக ஈரப்பதத்தால்` :
                lang === 'ml' ? `നിലവിലെ ${avgHum}% ഉയർന്ന ഈർപ്പം കാരണം` :
-               lang === 'mr' ? `सध्याच्या ${avgHum}% जास्त आर्द्रतेमुळे` :
                `High atmospheric moisture (${avgHum}%) creates spore germination conditions for ${cropTarget}.`);
 
         if (lang === 'kn') {
@@ -225,10 +212,6 @@ function buildCropAlertCard(rules, lang) {
             sub = 'കുമിൾ രോഗ സാധ്യത';
             desc = `${humText}, ${cropTarget} രോഗം പടരാൻ സാധ്യതയുണ്ട്.`;
             action = 'ഇലകളുടെ അടിഭാഗം പരിശോധിക്കുക. കൂടുതൽ വിവരങ്ങൾക്ക് വിള ഉപദേശം കാണുക.';
-        } else if (lang === 'mr') {
-            sub = 'बुरशीजन्य रोगाचा मोठा धोका';
-            desc = `${humText}, ${cropTarget} बुरशीजन्य बीजाणू वाढण्याचा गंभीर धोका आहे.`;
-            action = 'पानांच्या खालच्या बाजूची तपासणी करा. उपायांसाठी पीक सल्लागार पहा.';
         } else {
             sub = crop.specificDisease ? `${crop.specificDisease} Risk` : 'High Fungal Spore Risk';
             desc = `${humText}`;
@@ -257,10 +240,6 @@ function buildCropAlertCard(rules, lang) {
             sub = 'കഠിനമായ ചൂട്';
             desc = `ഇപ്പോൾ ${curT}°C, ഇന്നത്തെ ഉയർന്ന താപനില ${maxT}°C. ${cropTarget} ഈർപ്പക്കുറവ് ഉണ്ടാകാം.`;
             action = 'രാവിലെ 8:00 മണിക്ക് മുൻപായി നനയ്ക്കുകയും പുതയിടൽ നിലനിർത്തുകയും ചെയ്യുക.';
-        } else if (lang === 'mr') {
-            sub = 'अतिउष्णतेचा ताण';
-            desc = `सध्या ${curT}°C, आजचे कमाल ${maxT}°C. ${cropTarget} सुकण्याचा धोका.`;
-            action = 'सकाळी 8:00 पूर्वी हलके पाणी द्या आणि आच्छादन राखून ठेवा.';
         } else {
             sub = 'Severe Thermal Stress';
             desc = `Now ${curT}°C, today's high ${maxT}°C. Desiccation risk for ${cropTarget}.`;
@@ -289,10 +268,6 @@ function buildCropAlertCard(rules, lang) {
             sub = 'ഈർപ്പവും താപനിലയും നിരീക്ഷിക്കുക';
             desc = `ഇപ്പോൾ ${curT}°C, ഇന്നത്തെ ഉയർന്ന താപനില ${maxT}°C (ഈർപ്പം ${avgHum}%)। നിരീക്ഷണം തുടരുക.`;
             action = `മണ്ണിലെ ഈർപ്പം പരിശോധിക്കുക; ${maxT}°C ചൂടിൽ മുകൾമണ്ണ് ഉണങ്ങിയാൽ ലഘുവായി നനയ്ക്കുക.`;
-        } else if (lang === 'mr') {
-            sub = 'ओलावा व तापमान निरीक्षण';
-            desc = `सध्या ${curT}°C, आजचे कमाल ${maxT}°C (आर्द्रता ${avgHum}%)। नियमित लक्ष ठेवा.`;
-            action = `मातीतील ओलावा तपासा; कमाल ${maxT}°C तापमानात वरची माती कोरडी असल्यास हलके सिंचन करा.`;
         } else {
             sub = 'Moisture & Temperature Watch';
             desc = `Now ${curT}°C, today's high ${maxT}°C (humidity ${avgHum}%). Regular crop monitoring warranted.`;
@@ -321,10 +296,6 @@ function buildCropAlertCard(rules, lang) {
             sub = 'സാധാരണ വിള ആരോഗ്യം';
             desc = `ഇപ്പോൾ ${curT}°C, ഇന്നത്തെ ഉയർന്ന താപനില ${maxT}°C, ഈർപ്പം ${avgHum}% വളർച്ചയ്ക്ക് അനുകൂലമാണ്.`;
             action = `മണ്ണിലെ ഈർപ്പം പരിശോധിക്കുക; ${maxT}°C ചൂടിൽ മുകൾമണ്ണ് ഉണങ്ങിയാൽ ലഘുവായി നനയ്ക്കുക.`;
-        } else if (lang === 'mr') {
-            sub = 'सामान्य पीक आरोग्य';
-            desc = `सध्या ${curT}°C, आजचे कमाल ${maxT}°C, आर्द्रता ${avgHum}% पीक वाढीसाठी पोषक आहे.`;
-            action = `मातीतील ओलावा तपासा; कमाल ${maxT}°C तापमानात वरची माती कोरडी असल्यास हलके सिंचन करा.`;
         } else {
             sub = 'Normal Crop Health';
             desc = `Now ${curT}°C, today's high ${maxT}°C, humidity ${avgHum}% supporting steady growth.`;
@@ -381,10 +352,6 @@ function buildWeatherRiskCard(rules, lang) {
             sub = 'കനത്ത മഴ മുന്നറിയിപ്പ്';
             desc = `പ്രതീക്ഷിക്കുന്ന മഴ: ${r24.totalMm} മി.മീ (${r24.maxProb}% സാധ്യത). ഇപ്പോൾ ${curT}°C, ഉയർന്നത് ${maxT}°C.`;
             action = 'വേരുകളിൽ വെള്ളം കെട്ടിനിൽക്കാതിരിക്കാൻ ഉടൻ തന്നെ നീരൊഴുക്ക് ചാലുകൾ വൃത്തിയാക്കുക.';
-        } else if (lang === 'mr') {
-            sub = 'मुसळधार पावसाचा इशारा';
-            desc = `अंदाजित पाऊस: ${r24.totalMm} मिमी (${r24.maxProb}% शक्यता). सध्या ${curT}°C, कमाल ${maxT}°C.`;
-            action = 'मुळांजवळ पाणी साचू नये म्हणून तातडीने शेतातील पाण्याचे चर स्वच्छ करा.';
         } else {
             sub = 'Heavy Rain Alert';
             desc = `Rainfall projected: ${r24.totalMm} mm (peak probability ${r24.maxProb}% expected ${r24.timeWindow}).`;
@@ -413,10 +380,6 @@ function buildWeatherRiskCard(rules, lang) {
             sub = 'ശക്തമായ കാറ്റ് മുന്നറിയിപ്പ്';
             desc = `അടുത്ത 24-48 മണിക്കൂറിൽ ${wind.max48hKmH} കി.മീ/മണിക്കൂറിൽ കൂടുതൽ വേഗതയുള്ള കാറ്റിന് സാധ്യത.`;
             action = 'മരുന്ന് തളിക്കുന്നത് നിർത്തിവെക്കുക, വിളകൾക്ക് താങ്ങ് നൽകുക.';
-        } else if (lang === 'mr') {
-            sub = 'जोरदार वाऱ्याचा इशारा';
-            desc = `पुढील 24-48 तासांत ${wind.max48hKmH} किमी/तासापेक्षा जास्त वेगाने वारे वाहण्याचा अंदाज आहे.`;
-            action = 'फवारणीची कामे स्थगित करा आणि पिकांना आधार द्या.';
         } else {
             sub = 'High Wind Warning';
             desc = `Strong winds exceeding ${wind.max48hKmH} km/h forecast across the next 24-48 hours.`;
@@ -445,10 +408,6 @@ function buildWeatherRiskCard(rules, lang) {
             sub = 'ഉഷ്ണതരംഗ സാഹചര്യം';
             desc = `ഉയർന്ന താപനില ${heat.dayMaxTemp}°C വരെ ഉയരാൻ സാധ്യതയുണ്ട്.`;
             action = 'ഉച്ചയ്ക്ക് 12 മുതൽ 3 മണി വരെയുള്ള കഠിനമായ വെയിലിൽ ജോലി ചെയ്യുന്നത് ഒഴിവാക്കുക.';
-        } else if (lang === 'mr') {
-            sub = 'उष्णतेची लाट';
-            desc = `कमाल तापमान ${heat.dayMaxTemp}°C पर्यंत जाण्याची शक्यता असून हवामान कोरडे राहील.`;
-            action = 'दुपारी 12 ते 3 दरम्यान उन्हात शेतीची कामे करणे टाळा.';
         } else {
             sub = 'Heatwave Conditions';
             desc = `Maximum temperature reaching ${heat.dayMaxTemp}°C with dry atmospheric conditions.`;
@@ -477,10 +436,6 @@ function buildWeatherRiskCard(rules, lang) {
             sub = 'മിതമായ മഴ സാധ്യത';
             desc = `പ്രതീക്ഷിക്കുന്ന മഴ: ${r24.totalMm} മി.മീ (${r24.maxProb}% സാധ്യത). 24-48 മണിക്കൂർ: ${r48.totalMm} മി.മീ.`;
             action = 'മഴയില്ലാത്ത വരണ്ട സമയങ്ങളിൽ മാത്രം മരുന്ന് തളിക്കലും വളപ്രയോഗവും നടത്തുക.';
-        } else if (lang === 'mr') {
-            sub = 'मध्यम पावसाचा अंदाज';
-            desc = `अंदाजित पाऊस: ${r24.totalMm} मिमी (${r24.maxProb}% शक्यता). 24-48 तास: ${r48.totalMm} मिमी.`;
-            action = 'फक्त कोरड्या हवामानातच फवारणी आणि खत देण्याचे नियोजन करा.';
         } else {
             sub = 'Light to Moderate Showers';
             desc = `Rainfall expected: ${r24.totalMm} mm (${r24.maxProb}% chance during ${r24.timeWindow}). 24-48h rain: ${r48.totalMm} mm.`;
@@ -509,10 +464,6 @@ function buildWeatherRiskCard(rules, lang) {
             sub = 'തെളിഞ്ഞ കാലാവസ്ഥ';
             desc = `കുറഞ്ഞ മഴ സാധ്യത (<1 മി.മീ, ${r24.maxProb}% സാധ്യത). താപനില ${maxT}°C ആയിരിക്കും.`;
             action = 'വിളവെടുപ്പ്, കളപറിക്കൽ എന്നിവയ്ക്ക് ഏറ്റവും അനുയോജ്യമായ കാലാവസ്ഥ.';
-        } else if (lang === 'mr') {
-            sub = 'निरभ्र व स्थिर हवामान';
-            desc = `अत्यल्प पावसाची शक्यता (<1 मिमी, ${r24.maxProb}% शक्यता). तापमान ${maxT}°C स्थिर राहील.`;
-            action = 'पीक कापणी, खुरपणी आणि वाहतूक कामांसाठी अतिशय अनुकूल हवामान.';
         } else {
             sub = 'Clear & Stable Skies';
             desc = `Dry conditions with minimal rain (<1 mm, ${r24.maxProb}% prob). Next 48h stable at ${maxT}°C.`;
@@ -567,10 +518,6 @@ function buildRecActionCard(rules, lang) {
             sub = 'നീരൊഴുക്കും വിള സംരക്ഷണവും';
             desc = `24 മണിക്കൂറിൽ ${rain.next24h.totalMm} മി.മീ മഴ പ്രവചിക്കുന്നു. നനയ്ക്കൽ നിർത്തുക.`;
             action = 'മരുന്ന് തളിക്കാൻ സമയമില്ല. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ തുറക്കുക.';
-        } else if (lang === 'mr') {
-            sub = 'पाण्याचा निचरा व पीक संरक्षण';
-            desc = `24 तासांत ${rain.next24h.totalMm} मिमी पावसाचा अंदाज आहे. सिंचन पूर्ण थांबवा.`;
-            action = 'फवारणीसाठी सुरक्षित वेळ नाही. शेतात पाणी साचू नये म्हणून निचरा चर उघडा.';
         } else {
             sub = 'Drainage & Sheltering';
             desc = `Heavy rainfall forecasted (${rain.next24h.totalMm} mm). Suspend all irrigation immediately.`;
@@ -599,10 +546,6 @@ function buildRecActionCard(rules, lang) {
             sub = 'കാറ്റിൽ നിന്നുള്ള സംരക്ഷണം';
             desc = `കാറ്റിന്റെ വേഗത ${wind.max48hKmH} കി.മീ/മണിക്കൂർ കവിയും.`;
             action = 'മരുന്ന് തളിക്കാൻ സമയമില്ല. ശക്തമായ കാറ്റ് കാരണം മരുന്ന് തളിക്കൽ മാറ്റിവെക്കുക.';
-        } else if (lang === 'mr') {
-            sub = 'वाऱ्यापासून संरक्षण';
-            desc = `वाऱ्याचा वेग ${wind.max48hKmH} किमी/तास ओलांडेल.`;
-            action = 'सुरक्षित फवारणी वेळ नाही. सर्व रासायनिक फवारण्या तात्काळ पुढे ढकला.';
         } else {
             sub = 'Wind Protection & Staking';
             desc = `High wind speeds peaking at ${wind.max48hKmH} km/h.`;
@@ -641,12 +584,6 @@ function buildRecActionCard(rules, lang) {
             action = hasSpray
                 ? `രാവിലെ 8:00 ന് മുൻപ് നനയ്ക്കുക. മരുന്ന് തളിക്കൽ സമയം: ${spraySummary}.`
                 : 'രാവിലെ 8:00 ന് മുൻപ് നനയ്ക്കുക. കഠിനമായ ചൂടിൽ മരുന്ന് തളിക്കാൻ സമയമില്ല.';
-        } else if (lang === 'mr') {
-            sub = 'उष्णता व्यवस्थापन';
-            desc = `तापमान ${heat.dayMaxTemp}°C पर्यंत पोहोचेल.`;
-            action = hasSpray
-                ? `सकाळी 8:00 पूर्वी हलके सिंचन करा. फवारणी वेळ: ${spraySummary}.`
-                : 'सकाळी 8:00 पूर्वी हलके सिंचन करा. कडक उन्हात फवारणीसाठी सुरक्षित वेळ नाही.';
         } else {
             sub = 'Heat & Moisture Preservation';
             desc = `Elevated thermal stress with daytime highs of ${heat.dayMaxTemp}°C.`;
@@ -687,12 +624,6 @@ function buildRecActionCard(rules, lang) {
             action = hasSpray
                 ? `അനുകൂല സമയം (${spraySummary}) പ്രയോജനപ്പെടുത്തി പ്രതിരോധ മരുന്ന് തളിക്കുക.`
                 : 'രോഗസാധ്യത കൂടുതൽ. ഇലകളുടെ അടിഭാഗം പരിശോധിക്കുക.';
-        } else if (lang === 'mr') {
-            sub = 'रोग नियंत्रण आणि फवारणी';
-            desc = `बुरशीजन्य रोगाचा धोका (${humidity_disease.avgHumidity}% आर्द्रता).`;
-            action = hasSpray
-                ? `अनुकूल वेळेचा (${spraySummary}) वापर करून प्रतिबंधक फवारणी करा.`
-                : 'रोगाचा धोका जास्त. खालच्या पानांची तपासणी करा.';
         } else {
             sub = 'Disease Prevention & Interculture';
             desc = `Elevated fungal spore risk (${humidity_disease.avgHumidity}% humidity).`;
@@ -743,14 +674,6 @@ function buildRecActionCard(rules, lang) {
             action = hasSpray
                 ? `അനുകൂല സമയം (${spraySummary}) പ്രയോജനപ്പെടുത്തി ആവശ്യമായ മരുന്ന് തളിക്കലും കളപറിക്കലും നടത്തുക.`
                 : 'മരുന്ന് തളിക്കരുത്. ഉണങ്ങിയ മണ്ണിൽ കളപറിക്കലും മറ്റ് കൃഷിപ്പണികളും ചെയ്യുക.';
-        } else if (lang === 'mr') {
-            sub = 'कृषी कार्ये आणि फवारणी';
-            desc = hasSpray
-                ? `फवारणीसाठी अनुकूल वेळ: ${spraySummary}`
-                : `स्थिर हवामान, पण ${spraySummary}.`;
-            action = hasSpray
-                ? `अनुकूल वेळेचा (${spraySummary}) वापर करून आवश्यक फवारणी आणि खुरपणी करा.`
-                : 'फवारणी करू नका. कोरड्या जमिनीत खुरपणी आणि मशाగतीची कामे करा.';
         } else {
             sub = 'Interculture & Spray Operations';
             desc = hasSpray
@@ -782,17 +705,17 @@ function buildLocalizedMiniRow(rules, lang) {
 
     const lbl24 = {
         en: '24h Rain:', hi: '24 घंटे में बारिश:', kn: '24 ಗಂಟೆ ಮಳೆ:',
-        te: '24 గంటల వర్షం:', ta: '24 மணி நேர மழை:', ml: '24 മണിക്കൂർ മഴ:', mr: '24 तासांतील पाऊस:'
+        te: '24 గంటల వర్షం:', ta: '24 மணி நேர மழை:', ml: '24 മണിക്കൂർ മഴ:'
     }[lang] || '24h Rain:';
 
     const lbl48 = {
         en: '24-48h Rain:', hi: '24-48 घंटे में बारिश:', kn: '24-48 ಗಂಟೆ ಮಳೆ:',
-        te: '24-48 గంటల వర్షం:', ta: '24-48 மணி நேர மழை:', ml: '24-48 മണിക്കൂർ മഴ:', mr: '24-48 तासांतील पाऊस:'
+        te: '24-48 గంటల వర్షం:', ta: '24-48 மணி நேர மழை:', ml: '24-48 മണിക്കൂർ മഴ:'
     }[lang] || '24-48h Rain:';
 
     const lblSpw = {
         en: 'Spray Window:', hi: 'छिड़काव विंडो:', kn: 'ಸಿಂಪಡಣೆ ಸಮಯ:',
-        te: 'స్ప్రేయింగ్ సమయం:', ta: 'தெளிப்பு நேரம்:', ml: 'മരുന്ന് തളിക്കൽ സമയം:', mr: 'फवारणी वेळ:'
+        te: 'స్ప్రేయింగ్ సమయం:', ta: 'தெளிப்பு நேரம்:', ml: 'മരുന്ന് തളിക്കൽ സമയം:'
     }[lang] || 'Spray Window:';
 
     return {
@@ -806,10 +729,10 @@ function buildLocalizedMiniRow(rules, lang) {
 }
 
 /**
- * Generate full localized cards bundle for all 7 languages
+ * Generate full localized cards bundle for all 6 languages
  */
 function generateAdvisoryCards(rules) {
-    const languages = ['en', 'hi', 'kn', 'te', 'ta', 'ml', 'mr'];
+    const languages = ['en', 'hi', 'kn', 'te', 'ta', 'ml'];
     const bundle = {};
 
     languages.forEach(lang => {

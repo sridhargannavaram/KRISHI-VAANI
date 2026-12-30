@@ -18,14 +18,13 @@ const {
   _clearInMemoryCacheForTests
 } = require('../backend/services/subsidiesSyncService');
 
-const ALL_SEVEN_LANGS = ['en', 'hi', 'te', 'kn', 'ta', 'ml', 'mr'];
+const ALL_SIX_LANGS = ['en', 'hi', 'te', 'kn', 'ta', 'ml'];
 const LANG_SAMPLES = {
   hi: ['प्रधानमंत्री किसान सम्मान निधि', 'किसानों को वार्षिक ₹6,000 सहायता', 'भूमिधारक किसान परिवार', '₹6,000 प्रति वर्ष', 'आधिकारिक पोर्टल पर पंजीकरण', 'निरंतर नामांकन', 'संपूर्ण भारत', 'आधार कार्ड | भूमि अभिलेख'],
   te: ['ప్రధాన మంత్రి కిసాన్ సమ్మాన్ నిధి', 'రైతులకు వార్షిక ₹6,000 ఆర్థిక సహాయం', 'భూమి ఉన్న రైతు కుటుంబాలు', 'సంవత్సరానికి ₹6,000', 'అధికారిక పోర్టల్‌లో నమోదు', 'నిరంతర నమోదు', 'భారతదేశం అంతటా', 'ఆధార్ కార్డు | భూమి రికార్డు'],
   kn: ['ಪ್ರಧಾನ ಮಂತ್ರಿ ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ', 'ರೈತರಿಗೆ ವಾರ್ಷಿಕ ₹6,000 ನೆರವು', 'ಭೂಮಿ ಹೊಂದಿರುವ ರೈತ ಕುಟುಂಬಗಳು', 'ವರ್ಷಕ್ಕೆ ₹6,000', 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ನೋಂದಣಿ', 'ನಿರಂತರ ನೋಂದಣಿ', 'ಭಾರತದಾದ್ಯಂತ', 'ಆಧಾರ್ ಕಾರ್ಡ್ | ಭೂ ದಾಖಲೆ'],
   ta: ['பிரதம மந்திரி கிசான் சம்மான் நிதி', 'விவசாயிகளுக்கு ஆண்டுக்கு ₹6,000 உதவி', 'நிலம் வைத்திருக்கும் விவசாய குடும்பங்கள்', 'ஆண்டுக்கு ₹6,000', 'அதிகாரப்பூர்வ தளத்தில் பதிவு', 'தொடர் பதிவு', 'இந்தியா முழுவதும்', 'ஆதார் அட்டை | நில ஆவணம்'],
-  ml: ['പ്രധാനമന്ത്രി കിസാൻ സമ്മാൻ നിധി', 'കർഷകർക്ക് വാർഷിക ₹6,000 സഹായം', 'കൃഷിഭൂമിയുള്ള കർഷക കുടുംബങ്ങൾ', 'വർഷം ₹6,000', 'ഔദ്യോഗിക പോർട്ടലിൽ രജിസ്ട്രേഷൻ', 'തുടർച്ചയായ രജിസ്ട്രേഷൻ', 'ഇന്ത്യയിലുടനീളം', 'ആധാർ കാർഡ് | ഭൂമി രേഖ'],
-  mr: ['प्रधानमंत्री किसान सन्मान निधी', 'शेतकऱ्यांना वार्षिक ₹6,000 मदत', 'शेती जमीन धारक शेतकरी कुटुंबे', 'दरवर्षी ₹6,000', 'अधिकृत पोर्टलवर नोंदणी', 'सुरू असलेली नोंदणी', 'संपूर्ण भारत', 'आधार कार्ड | जमीन उतारा']
+  ml: ['പ്രധാനമന്ത്രി കിസാൻ സമ്മാൻ നിധി', 'കർഷകർക്ക് വാർഷിക ₹6,000 സഹായം', 'കൃഷിഭൂമിയുള്ള കർഷക കുടുംബങ്ങൾ', 'വർഷം ₹6,000', 'ഔദ്യോഗിക പോർട്ടലിൽ രജിസ്ട്രേഷൻ', 'തുടർച്ചയായ രജിസ്ട്രേഷൻ', 'ഇന്ത്യയിലുടനീളം', 'ആധാർ കാർഡ് | ഭൂമി രേഖ']
 };
 
 function detectPromptLang(prompt) {
@@ -35,7 +34,6 @@ function detectPromptLang(prompt) {
   if (lower.includes('kannada script')) return 'kn';
   if (lower.includes('tamil script')) return 'ta';
   if (lower.includes('malayalam script')) return 'ml';
-  if (lower.includes('marathi script')) return 'mr';
   return 'hi';
 }
 
@@ -358,21 +356,24 @@ async function runTests() {
     portalPageVariant = 'v1';
     results.push({ test: 'subsidies_serverless_5min_ttl_and_006_crud_fallback', pass: true });
 
-    // 6. All 7 languages + translation cache reuse
+    // 6. All 6 supported languages + explicit Marathi (mr) rejection + translation cache reuse
     const callsBefore = translationPostCalls;
-    for (const lang of ALL_SEVEN_LANGS) {
+    for (const lang of ALL_SIX_LANGS) {
       const rLang = await axios.get(`${base}/api/subsidies?category=central&lang=${lang}`);
       assert.strictEqual(rLang.status, 200);
       assert.strictEqual(rLang.data.language, lang);
       assert(rLang.data.schemes.length >= 2);
     }
+    const rMrRejected = await axios.get(`${base}/api/subsidies?category=central&lang=mr`, { validateStatus: () => true });
+    assert.strictEqual(rMrRejected.status, 400);
+    assert.strictEqual(rMrRejected.data.unsupportedLanguage, true);
     const callsAfterFirstSweep = translationPostCalls;
-    assert(callsAfterFirstSweep > callsBefore, 'Expected translation calls on first 6-language sweep');
+    assert(callsAfterFirstSweep > callsBefore, 'Expected translation calls on first 5-regional-language sweep');
 
     const rReplay = await axios.get(`${base}/api/subsidies?category=central&lang=te`);
     assert.strictEqual(rReplay.status, 200);
     assert.strictEqual(translationPostCalls, callsAfterFirstSweep, 'Cached translations must prevent repeated API calls');
-    results.push({ test: 'subsidies_all_7_languages_and_cache_reuse', pass: true });
+    results.push({ test: 'subsidies_all_6_languages_mr_rejected_and_cache_reuse', pass: true });
 
     // 7. Browser mobile (390x844) & desktop (1280x800) responsiveness for news.html and subsidies.html
     const candidates = [

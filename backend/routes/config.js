@@ -1,13 +1,11 @@
 const express = require('express');
 const router = express.Router();
-const rateLimit = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 
-// Rate limit: 60 per minute per IP
-const mapConfigLimiter = rateLimit({
+// Rate limit: 60 per minute per IP (shared PostgreSQL store)
+const mapConfigLimiter = createSharedRateLimiter('rl_v1_config_map:', {
     windowMs: 60 * 1000,
     max: 60,
-    standardHeaders: true,
-    legacyHeaders: false,
     message: { error: 'Too many map configuration requests.' }
 });
 

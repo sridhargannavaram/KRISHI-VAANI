@@ -89,6 +89,128 @@
             transform: translateY(-1px);
             border-color: var(--primary, #16a34a);
         }
+        .listing-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.22rem 0.55rem;
+            border-radius: 9999px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+        }
+        .listing-status-badge.status-active {
+            background: rgba(22, 163, 74, 0.14);
+            color: #15803d;
+            border: 1px solid rgba(22, 163, 74, 0.3);
+        }
+        [data-theme='dark'] .listing-status-badge.status-active {
+            color: #4ade80;
+        }
+        .listing-status-badge.status-sold,
+        .listing-status-badge.status-fulfilled {
+            background: rgba(37, 99, 235, 0.14);
+            color: #1d4ed8;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+        }
+        [data-theme='dark'] .listing-status-badge.status-sold,
+        [data-theme='dark'] .listing-status-badge.status-fulfilled {
+            color: #60a5fa;
+        }
+        .listing-status-badge.status-closed {
+            background: rgba(239, 68, 68, 0.12);
+            color: #b91c1c;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+        [data-theme='dark'] .listing-status-badge.status-closed {
+            color: #fca5a5;
+        }
+        .listing-owner-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-top: 0.75rem;
+            padding-top: 0.65rem;
+            border-top: 1px dashed var(--border-color, rgba(148, 163, 184, 0.3));
+        }
+        .listing-owner-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.35rem 0.65rem;
+            border-radius: 7px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: 1px solid var(--border-color, #cbd5e1);
+            background: var(--bg-subtle, rgba(15, 23, 42, 0.04));
+            color: var(--text-main, #0f172a);
+            transition: all 0.15s ease;
+        }
+        [data-theme='dark'] .listing-owner-btn {
+            background: rgba(255, 255, 255, 0.06);
+            color: #e2e8f0;
+            border-color: #2E404B;
+        }
+        .listing-owner-btn.btn-lifecycle-primary {
+            background: rgba(37, 99, 235, 0.12);
+            color: #2563eb;
+            border-color: rgba(59, 130, 246, 0.35);
+        }
+        [data-theme='dark'] .listing-owner-btn.btn-lifecycle-primary {
+            color: #93c5fd;
+        }
+        .listing-owner-btn.btn-lifecycle-reopen {
+            background: rgba(22, 163, 74, 0.12);
+            color: #15803d;
+            border-color: rgba(22, 163, 74, 0.35);
+        }
+        [data-theme='dark'] .listing-owner-btn.btn-lifecycle-reopen {
+            color: #4ade80;
+        }
+        .listing-owner-btn.btn-lifecycle-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #dc2626;
+            border-color: rgba(239, 68, 68, 0.35);
+        }
+        [data-theme='dark'] .listing-owner-btn.btn-lifecycle-danger {
+            color: #fca5a5;
+        }
+        .listing-extra-filters-row {
+            display: none;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.75rem;
+            margin-top: 0.85rem;
+            padding-top: 0.85rem;
+            border-top: 1px dashed var(--border-color, rgba(148, 163, 184, 0.25));
+        }
+        .my-listings-filter-bar {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.9rem;
+        }
+        .marketplace-feedback-banner {
+            display: none;
+            margin-bottom: 0.9rem;
+            padding: 0.68rem 0.9rem;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 600;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem;
+        }
+        @media (max-width: 540px) {
+            #postListingForm > div[style*="grid-template-columns"] {
+                grid-template-columns: 1fr !important;
+            }
+            .listing-extra-filters-row {
+                grid-template-columns: 1fr !important;
+            }
+        }
         /* Subtle card fade-in animation for Marketplace only */
         @keyframes mandiCardFadeIn {
             from {
@@ -1823,7 +1945,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -2043,9 +2164,14 @@
                         <div class="val" id="lastUpdatedHeader">--</div>
                     </div>
                 </div>
-                <button type="button" id="btnOpenPostListing" class="btn btn-primary" onclick="openPostListingModal()" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.15rem; background: var(--brand-primary, #16a34a); color: white; border: none; border-radius: 9999px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                    <i class="fas fa-plus-circle"></i> <span>Post Listing</span>
-                </button>
+                <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" id="btnViewMyListings" onclick="switchMarketView('mine')" style="display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.55rem 1rem; background: var(--bg-surface, #fff); color: var(--text-main, #0f172a); border: 1px solid var(--border-color, #cbd5e1); border-radius: 9999px; font-weight: 600; font-size: 0.84rem; cursor: pointer;">
+                        <i class="fas fa-folder-open" style="color: var(--brand-primary, #16a34a);"></i> <span>My Listings</span>
+                    </button>
+                    <button type="button" id="btnOpenPostListing" class="btn btn-primary" onclick="openPostListingModal()" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.15rem; background: var(--brand-primary, #16a34a); color: white; border: none; border-radius: 9999px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        <i class="fas fa-plus-circle"></i> <span>Post Listing</span>
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -2125,6 +2251,7 @@
                         <option value="mandi">Market Prices (Govt)</option>
                         <option value="sell">Farmer Sell Offers</option>
                         <option value="buy">Buyer Requirements</option>
+                        <option value="mine">My Listings &amp; Requests</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -2175,6 +2302,25 @@
                     <button class="btn-filter-reset" onclick="resetAllFilters()" title="Reset Filters"><i class="fas fa-undo"></i></button>
                 </div>
             </div>
+            <!-- Extended Community Marketplace Filters (City, Min/Max Price, Min Quantity) -->
+            <div class="listing-extra-filters-row" id="listingExtraFiltersRow">
+                <div class="form-group">
+                    <label for="listingFilterCity">City / Market</label>
+                    <input type="text" class="form-control" id="listingFilterCity" placeholder="e.g. Tumakuru, Pune" oninput="handleSearchDebounce()">
+                </div>
+                <div class="form-group">
+                    <label for="listingFilterMinPrice">Min Price (₹/Qtl)</label>
+                    <input type="number" class="form-control" id="listingFilterMinPrice" min="0" step="any" placeholder="e.g. 500">
+                </div>
+                <div class="form-group">
+                    <label for="listingFilterMaxPrice">Max Price (₹/Qtl)</label>
+                    <input type="number" class="form-control" id="listingFilterMaxPrice" min="0" step="any" placeholder="e.g. 8000">
+                </div>
+                <div class="form-group">
+                    <label for="listingFilterMinQty">Min Qty (Qtl)</label>
+                    <input type="number" class="form-control" id="listingFilterMinQty" min="0" step="any" placeholder="e.g. 5">
+                </div>
+            </div>
         </div>
 
         <!-- Horizontal Commodity Category Navigation with REAL Photographs -->
@@ -2207,7 +2353,29 @@
                     <button type="button" class="mkt-type-pill" data-market-type="buy" onclick="switchMarketView('buy')">
                         <i class="fas fa-basket-shopping"></i> <span>Buyer Demands</span>
                     </button>
+                    <button type="button" class="mkt-type-pill" data-market-type="mine" onclick="switchMarketView('mine')">
+                        <i class="fas fa-folder-open"></i> <span>My Listings</span>
+                    </button>
                 </div>
+
+                <!-- Owner Lifecycle Sub-Filters (Shown in My Listings view) -->
+                <div class="my-listings-filter-bar" id="myListingsStatusFilters">
+                    <select id="myListingsTypeFilter" class="sort-select" onchange="loadMandiPrices(1)" aria-label="Filter my listing type">
+                        <option value="ALL">All Types (Sell &amp; Buy)</option>
+                        <option value="SELL">My Sell Offers</option>
+                        <option value="BUY">My Buyer Requirements</option>
+                    </select>
+                    <div class="mkt-type-pill-bar" style="margin-bottom: 0; padding: 0.25rem;" id="myStatusFilterPills">
+                        <button type="button" class="mkt-type-pill active" data-mine-status="ALL" onclick="setMyListingsStatusFilter('ALL')">All</button>
+                        <button type="button" class="mkt-type-pill" data-mine-status="ACTIVE" onclick="setMyListingsStatusFilter('ACTIVE')">Active</button>
+                        <button type="button" class="mkt-type-pill" data-mine-status="SOLD" onclick="setMyListingsStatusFilter('SOLD')">Sold</button>
+                        <button type="button" class="mkt-type-pill" data-mine-status="FULFILLED" onclick="setMyListingsStatusFilter('FULFILLED')">Fulfilled</button>
+                        <button type="button" class="mkt-type-pill" data-mine-status="CLOSED" onclick="setMyListingsStatusFilter('CLOSED')">Closed</button>
+                    </div>
+                </div>
+
+                <!-- Action Feedback Banner -->
+                <div id="marketplaceStatusFeedback" class="marketplace-feedback-banner" role="status"></div>
 
                 <div class="section-headline-bar">
                     <div>
@@ -2369,17 +2537,18 @@
         </div>
     </div>
 
-    <!-- Modal for Posting New Listing -->
+    <!-- Modal for Posting / Editing Listing or Buyer Requirement -->
     <div class="app-modal-overlay" id="postListingModal">
-        <div class="app-modal-box" style="max-width: 540px;">
+        <div class="app-modal-box" style="max-width: 560px;">
             <button class="app-modal-close" onclick="closeModal('postListingModal')">&times;</button>
-            <h2 style="font-size: 1.3rem; margin-bottom: 0.4rem;"><i class="fas fa-plus-circle" style="color: var(--brand-primary, #16a34a);"></i> Post New Listing</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem;">Publish your agricultural produce or requirement to the marketplace.</p>
+            <h2 style="font-size: 1.3rem; margin-bottom: 0.4rem;" id="postListingModalTitle"><i class="fas fa-plus-circle" style="color: var(--brand-primary, #16a34a);"></i> Post New Listing</h2>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.2rem;" id="postListingModalSubtitle">Publish your agricultural produce or requirement to the marketplace.</p>
             <form id="postListingForm" onsubmit="handlePostListingSubmit(event)">
+                <input type="hidden" id="listingEditId" value="">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
                     <div>
                         <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Listing Type</label>
-                        <select id="listingType" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                        <select id="listingType" class="form-control" onchange="updateListingFormLabels()" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                             <option value="SELL">Sell Produce</option>
                             <option value="BUY">Buy Requirement</option>
                         </select>
@@ -2399,13 +2568,21 @@
                         <input type="tel" id="listingPhone" required placeholder="10-digit number" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.75rem;">
+                <div style="display: grid; grid-template-columns: 1fr 0.85fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Quantity (Quintals) *</label>
-                        <input type="number" id="listingQuantity" required min="0.1" step="any" placeholder="e.g. 50" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingQty">Quantity *</label>
+                        <input type="number" id="listingQuantity" required min="0.01" step="any" placeholder="e.g. 50" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                     <div>
-                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Price per Quintal (₹) *</label>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Unit</label>
+                        <select id="listingUnit" class="form-control" onchange="updateListingFormLabels()" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
+                            <option value="qtl">Quintals (Qtl)</option>
+                            <option value="kg">Kilograms (kg)</option>
+                            <option value="ton">Metric Tons (Ton)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;" id="lblListingPrice">Price per Unit (₹) *</label>
                         <input type="number" id="listingPrice" required min="1" step="any" placeholder="e.g. 2400" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: var(--card-bg, #fff);">
                     </div>
                 </div>
@@ -2427,10 +2604,23 @@
                 <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                     <button type="button" class="btn" onclick="closeModal('postListingModal')" style="padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); background: transparent; cursor: pointer;">Cancel</button>
                     <button type="submit" id="btnSubmitListing" class="btn btn-primary" style="padding: 0.5rem 1.25rem; background: var(--brand-primary, #16a34a); color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">
-                        <i class="fas fa-paper-plane"></i> Publish Listing
+                        <i class="fas fa-paper-plane"></i> <span id="btnSubmitListingLabel">Publish Listing</span>
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal for Listing Status Change or Delete -->
+    <div class="app-modal-overlay" id="listingActionConfirmModal">
+        <div class="app-modal-box" style="max-width: 440px;">
+            <button class="app-modal-close" onclick="closeModal('listingActionConfirmModal')">&times;</button>
+            <h3 id="listingConfirmTitle" style="font-size: 1.15rem; margin-bottom: 0.5rem;">Confirm Action</h3>
+            <p id="listingConfirmBody" style="font-size: 0.88rem; color: var(--text-muted); line-height: 1.45; margin-bottom: 1.1rem;"></p>
+            <div style="display: flex; justify-content: flex-end; gap: 0.6rem;">
+                <button type="button" id="btnListingConfirmCancel" class="btn" onclick="closeModal('listingActionConfirmModal')" style="padding: 0.45rem 0.95rem; border-radius: 7px; border: 1px solid var(--border-color, #cbd5e1); background: transparent; cursor: pointer;">Cancel</button>
+                <button type="button" id="btnListingConfirmProceed" class="btn btn-primary" onclick="executeConfirmedListingAction()" style="padding: 0.45rem 1rem; border-radius: 7px; border: none; background: var(--brand-primary, #16a34a); color: #fff; font-weight: 700; cursor: pointer;">Confirm</button>
+            </div>
         </div>
     </div>
 
@@ -3132,6 +3322,14 @@
             if (ddCommodity) ddCommodity.setValue('', true);
             const sInput = document.getElementById('filterSearch');
             if (sInput) sInput.value = '';
+            const cInput = document.getElementById('listingFilterCity');
+            if (cInput) cInput.value = '';
+            const minPInput = document.getElementById('listingFilterMinPrice');
+            if (minPInput) minPInput.value = '';
+            const maxPInput = document.getElementById('listingFilterMaxPrice');
+            if (maxPInput) maxPInput.value = '';
+            const minQInput = document.getElementById('listingFilterMinQty');
+            if (minQInput) minQInput.value = '';
             const sortSel = document.getElementById('sortSelect');
             if (sortSel) sortSel.value = 'recent';
             const mType = document.getElementById('marketTypeSelect');
@@ -3142,7 +3340,40 @@
             
             // Reload all commodities
             loadFilterDropdowns();
+            switchMarketView('mandi');
+        }
+
+        let currentMyListingsStatus = 'ALL';
+        const loadedListingsById = new Map();
+        let pendingConfirmAction = null;
+
+        function setMyListingsStatusFilter(statusVal) {
+            currentMyListingsStatus = String(statusVal || 'ALL').toUpperCase();
+            document.querySelectorAll('#myStatusFilterPills .mkt-type-pill').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mineStatus === currentMyListingsStatus);
+            });
             loadMandiPrices(1);
+        }
+
+        function showMarketplaceFeedback(type, msg) {
+            const box = document.getElementById('marketplaceStatusFeedback');
+            if (!box) return;
+            if (!msg) {
+                box.style.display = 'none';
+                box.textContent = '';
+                return;
+            }
+            if (type === 'error') {
+                box.style.background = 'rgba(239, 68, 68, 0.12)';
+                box.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+                box.style.color = '#ef4444';
+            } else {
+                box.style.background = 'rgba(34, 197, 94, 0.12)';
+                box.style.border = '1px solid rgba(34, 197, 94, 0.35)';
+                box.style.color = '#16a34a';
+            }
+            box.innerHTML = `<span><i class="fas ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check'}"></i> ${escapeHtml(msg)}</span><button type="button" onclick="showMarketplaceFeedback('', '')" style="background:none;border:none;color:inherit;cursor:pointer;font-weight:700;">&times;</button>`;
+            box.style.display = 'flex';
         }
 
         function switchMarketView(val) {
@@ -3152,6 +3383,11 @@
             document.querySelectorAll('#mktQuickTypePills .mkt-type-pill').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.marketType === val);
             });
+            const extraRow = document.getElementById('listingExtraFiltersRow');
+            const myBar = document.getElementById('myListingsStatusFilters');
+            if (extraRow) extraRow.style.display = (val === 'sell' || val === 'buy' || val === 'mine') ? 'grid' : 'none';
+            if (myBar) myBar.style.display = (val === 'mine') ? 'flex' : 'none';
+
             const titleEl = document.getElementById('mainSectionTitle');
             const subEl = document.getElementById('mainSectionSubtitle');
             if (val === 'mandi') {
@@ -3161,9 +3397,12 @@
             } else if (val === 'sell') {
                 if (titleEl) titleEl.innerText = "Farmer Sell Offers";
                 if (subEl) subEl.innerText = "Direct agricultural produce listings from verified farmers";
-            } else {
+            } else if (val === 'buy') {
                 if (titleEl) titleEl.innerText = "Buyer Requirements";
                 if (subEl) subEl.innerText = "Active crop purchase requirements from buyers & FPOs";
+            } else if (val === 'mine') {
+                if (titleEl) titleEl.innerText = "My Listings & Buyer Requirements";
+                if (subEl) subEl.innerText = "Manage, edit, mark sold/fulfilled, close, or reopen your own offers & requirements";
             }
             loadMandiPrices(1);
         }
@@ -3221,31 +3460,76 @@
             const search = document.getElementById('filterSearch').value.trim();
             const sort = document.getElementById('sortSelect').value;
 
-            if (currentMarketType === 'sell' || currentMarketType === 'buy') {
-                const listingType = currentMarketType === 'sell' ? 'SELL' : 'BUY';
-                let lUrl = `${API_BASE_URL}/marketplace/listings?type=${listingType}&page=${page}&limit=16`;
-                if (state) lUrl += `&state=${encodeURIComponent(state)}`;
-                if (commodity) lUrl += `&commodity=${encodeURIComponent(commodity)}`;
+            if (currentMarketType === 'sell' || currentMarketType === 'buy' || currentMarketType === 'mine') {
+                const tok = localStorage.getItem('token');
+                const emptyH3 = emptyState.querySelector('h3');
+                const emptyP = emptyState.querySelector('p');
+
+                if (currentMarketType === 'mine' && !tok) {
+                    loader.style.display = 'none';
+                    paginationBar.style.display = 'none';
+                    if (emptyH3) emptyH3.innerText = 'Sign In Required';
+                    if (emptyP) emptyP.innerText = 'Please sign in to view, edit, close, or manage your marketplace listings and buyer requirements.';
+                    emptyState.style.display = 'block';
+                    return;
+                }
+
+                const extraCity = (document.getElementById('listingFilterCity')?.value || district || '').trim();
+                const minPriceVal = (document.getElementById('listingFilterMinPrice')?.value || '').trim();
+                const maxPriceVal = (document.getElementById('listingFilterMaxPrice')?.value || '').trim();
+                const minQtyVal = (document.getElementById('listingFilterMinQty')?.value || '').trim();
+
+                const qs = new URLSearchParams({
+                    page: String(page),
+                    limit: '16',
+                    sort: (sort === 'highest' || sort === 'lowest') ? sort : 'recent'
+                });
+                if (currentMarketType === 'sell') qs.set('type', 'SELL');
+                else if (currentMarketType === 'buy') qs.set('type', 'BUY');
+                else if (currentMarketType === 'mine') {
+                    const myType = document.getElementById('myListingsTypeFilter')?.value || 'ALL';
+                    if (myType && myType !== 'ALL') qs.set('type', myType);
+                    if (currentMyListingsStatus && currentMyListingsStatus !== 'ALL') qs.set('status', currentMyListingsStatus);
+                }
+                if (state) qs.set('state', state);
+                if (extraCity) qs.set('city', extraCity);
+                if (commodity) qs.set('commodity', commodity);
+                if (search) qs.set('search', search);
+                if (minPriceVal !== '') qs.set('minPrice', minPriceVal);
+                if (maxPriceVal !== '') qs.set('maxPrice', maxPriceVal);
+                if (minQtyVal !== '') qs.set('minQty', minQtyVal);
+
+                const endpoint = currentMarketType === 'mine'
+                    ? `${API_BASE_URL}/marketplace/listings/mine?${qs.toString()}`
+                    : `${API_BASE_URL}/marketplace/listings?${qs.toString()}`;
 
                 try {
-                    const token = localStorage.getItem('token');
-                    const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-                    const res = await fetch(lUrl, { signal: mandiAbortController.signal, headers });
-                    const data = await res.json();
+                    const headers = tok ? { 'Authorization': `Bearer ${tok}` } : {};
+                    const res = await fetch(endpoint, { signal: mandiAbortController.signal, headers });
+                    const data = await res.json().catch(() => ({}));
                     loader.style.display = 'none';
 
-                    let items = Array.isArray(data.listings) ? data.listings : [];
-                    if (search) {
-                        const q = search.toLowerCase();
-                        items = items.filter(l =>
-                            (l.commodity || '').toLowerCase().includes(q) ||
-                            (l.city || '').toLowerCase().includes(q) ||
-                            (l.state || '').toLowerCase().includes(q) ||
-                            (l.description || '').toLowerCase().includes(q)
-                        );
+                    if (!res.ok || !data.success) {
+                        if (res.status === 401 && currentMarketType === 'mine') {
+                            if (emptyH3) emptyH3.innerText = 'Session Expired';
+                            if (emptyP) emptyP.innerText = 'Your session has expired. Please sign in again to manage your listings.';
+                        } else {
+                            if (emptyH3) emptyH3.innerText = 'Unable to Load Listings';
+                            if (emptyP) emptyP.innerText = data.error || 'Please adjust your filter inputs and try again.';
+                        }
+                        emptyState.style.display = 'block';
+                        paginationBar.style.display = 'none';
+                        return;
                     }
 
+                    const items = Array.isArray(data.listings) ? data.listings : [];
+                    items.forEach(item => { if (item && item.id) loadedListingsById.set(String(item.id), item); });
+
                     if (items.length === 0) {
+                        if (emptyH3) emptyH3.innerText = currentMarketType === 'mine' ? 'No Listings Found' : 'No Active Listings Matched';
+                        if (emptyP) emptyP.innerText = currentMarketType === 'mine'
+                            ? 'You have not posted any matching sell offers or buyer requirements yet.'
+                            : 'Try clearing some filters or posting a new listing.';
                         emptyState.style.display = 'block';
                         paginationBar.style.display = 'none';
                         return;
@@ -3261,14 +3545,16 @@
                         tableContainer.style.display = 'block';
                     }
 
-                    totalPages = Math.max(1, Math.ceil((data.total || items.length) / 16));
-                    document.getElementById('pageCounterText').innerText = `Page ${page} of ${totalPages} (${(data.total || items.length).toLocaleString()} Listings)`;
+                    totalPages = data.totalPages || Math.max(1, Math.ceil((data.total || items.length) / 16));
+                    document.getElementById('pageCounterText').innerText = `Page ${data.page || page} of ${totalPages} (${(data.total || items.length).toLocaleString()} Listings)`;
                     document.getElementById('btnPagePrev').disabled = page <= 1;
                     document.getElementById('btnPageNext').disabled = page >= totalPages;
                     paginationBar.style.display = totalPages > 1 ? 'flex' : 'none';
                 } catch (err) {
                     if (err.name === 'AbortError') return;
                     loader.style.display = 'none';
+                    if (emptyH3) emptyH3.innerText = 'Error Loading Listings';
+                    if (emptyP) emptyP.innerText = 'Could not reach the marketplace service. Please try again.';
                     emptyState.style.display = 'block';
                 }
                 return;
@@ -3320,20 +3606,49 @@
             }
         }
 
-        // Render Single Community Listing Card (SELL / BUY)
+        // Render Single Community Listing Card (SELL / BUY + Owner Lifecycle Management)
         function renderListingCard(l) {
+            const safeId = escapeHtml(String(l.id || ''));
             const safeComm = escapeHtml(l.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(l.commodity);
             const safeCommodityAttr = (l.commodity || '').replace(/'/g, "\\'");
-            const isSell = String(l.type || '').toUpperCase() === 'SELL';
+            const normType = String(l.type || 'SELL').toUpperCase();
+            const isSell = normType === 'SELL';
+            const normStatus = String(l.status || 'ACTIVE').toUpperCase();
             const badgeText = isSell ? 'Farmer Sell Offer' : 'Buyer Requirement';
+            const statusClass = normStatus === 'ACTIVE'
+                ? 'status-active'
+                : (normStatus === 'SOLD' ? 'status-sold' : (normStatus === 'FULFILLED' ? 'status-fulfilled' : 'status-closed'));
             const postedDate = l.created_at ? String(l.created_at).split('T')[0] : '';
             const rawPhone = String(l.contact_phone || '').replace(/[^\d+]/g, '');
             const waDigits = rawPhone.replace(/^\+/, '');
             const waText = encodeURIComponent(`Namaste, regarding your Krishi Vaani listing for ${l.commodity || 'produce'} (${l.quantity_qtl || 0} Qtl @ Rs.${l.price_per_qtl || 0}/Qtl).`);
 
+            let activeFarmerId = '';
+            try { activeFarmerId = String(JSON.parse(localStorage.getItem('farmer') || '{}')?.id || ''); } catch (_) {}
+            const isOwner = Boolean(l.isOwner || (activeFarmerId && l.farmer_id && String(l.farmer_id) === activeFarmerId));
+
+            let ownerHtml = '';
+            if (isOwner) {
+                const lifecycleButtons = normStatus === 'ACTIVE'
+                    ? (isSell
+                        ? `<button type="button" class="listing-owner-btn btn-lifecycle-primary btn-mark-sold" data-id="${safeId}" onclick="requestListingStatusChange('${safeId}', 'SOLD')"><i class="fas fa-check-double"></i> Mark Sold</button>
+                           <button type="button" class="listing-owner-btn btn-close-listing" data-id="${safeId}" onclick="requestListingStatusChange('${safeId}', 'CLOSED')"><i class="fas fa-lock"></i> Close</button>`
+                        : `<button type="button" class="listing-owner-btn btn-lifecycle-primary btn-mark-fulfilled" data-id="${safeId}" onclick="requestListingStatusChange('${safeId}', 'FULFILLED')"><i class="fas fa-check-double"></i> Mark Fulfilled</button>
+                           <button type="button" class="listing-owner-btn btn-close-listing" data-id="${safeId}" onclick="requestListingStatusChange('${safeId}', 'CLOSED')"><i class="fas fa-lock"></i> Close</button>`)
+                    : `<button type="button" class="listing-owner-btn btn-lifecycle-reopen btn-reopen-listing" data-id="${safeId}" onclick="requestListingStatusChange('${safeId}', 'ACTIVE')"><i class="fas fa-rotate-right"></i> Reopen</button>`;
+
+                ownerHtml = `
+                    <div class="listing-owner-bar" data-owner-listing-id="${safeId}">
+                        <button type="button" class="listing-owner-btn btn-edit-listing" data-id="${safeId}" onclick="openEditListingModal('${safeId}')"><i class="fas fa-pen"></i> Edit</button>
+                        ${lifecycleButtons}
+                        <button type="button" class="listing-owner-btn btn-lifecycle-danger btn-delete-listing" data-id="${safeId}" onclick="requestDeleteListing('${safeId}')"><i class="fas fa-trash"></i> Delete</button>
+                    </div>
+                `;
+            }
+
             return `
-                <div class="commodity-card">
+                <div class="commodity-card" data-listing-id="${safeId}" data-listing-status="${escapeHtml(normStatus)}">
                     <div class="card-image-box">
                         <img class="card-real-img" src="${imgUrl}" alt="${safeComm}" width="280" height="160" loading="lazy" decoding="async" onerror="CommodityImageService.handleImageError(this, '${safeCommodityAttr}')">
                         <div class="card-top-badge">${badgeText}</div>
@@ -3342,7 +3657,10 @@
                     <div class="card-content">
                         <div class="card-title-row">
                             <div class="card-commodity-name">${safeComm}</div>
-                            <span class="card-grade-tag">${escapeHtml(l.quantity_qtl || 0)} Qtl</span>
+                            <div style="display:flex;align-items:center;gap:0.35rem;">
+                                <span class="listing-status-badge ${statusClass}">${escapeHtml(normStatus)}</span>
+                                <span class="card-grade-tag">${Number(l.quantity_qtl || 0).toLocaleString()} Qtl</span>
+                            </div>
                         </div>
                         <div class="card-variety-subtitle">${escapeHtml(l.variety || 'Standard')}${l.farmer_name ? ' • ' + escapeHtml(l.farmer_name) : ''} <span style="display:inline-flex;align-items:center;gap:3px;color:#16a34a;font-weight:700;font-size:0.72rem;margin-left:4px;"><i class="fas fa-circle-check"></i> Verified</span></div>
                         <div class="card-price-headline">
@@ -3359,22 +3677,29 @@
                             <i class="fas fa-phone"></i>
                             <div><strong>${escapeHtml(l.contact_phone || 'N/A')}</strong></div>
                         </div>
-                        ${rawPhone ? `
+                        ${(!isOwner && rawPhone && normStatus === 'ACTIVE') ? `
                             <div class="listing-actions-row">
                                 <a href="tel:${escapeHtml(rawPhone)}" class="listing-action-btn"><i class="fas fa-phone"></i> Call</a>
                                 <a href="https://wa.me/${escapeHtml(waDigits)}?text=${waText}" target="_blank" rel="noopener noreferrer" class="listing-action-btn wa"><i class="fab fa-whatsapp"></i> WhatsApp</a>
                             </div>
                         ` : ''}
+                        ${ownerHtml}
                     </div>
                 </div>
             `;
         }
 
         function renderListingTableRow(l) {
+            const safeId = escapeHtml(String(l.id || ''));
             const safeComm = escapeHtml(l.commodity || '');
             const imgUrl = CommodityImageService.getCommodityImageUrl(l.commodity);
             const safeCommodityAttr = (l.commodity || '').replace(/'/g, "\\'");
             const postedDate = l.created_at ? String(l.created_at).split('T')[0] : '';
+            const normStatus = String(l.status || 'ACTIVE').toUpperCase();
+            let activeFarmerId = '';
+            try { activeFarmerId = String(JSON.parse(localStorage.getItem('farmer') || '{}')?.id || ''); } catch (_) {}
+            const isOwner = Boolean(l.isOwner || (activeFarmerId && l.farmer_id && String(l.farmer_id) === activeFarmerId));
+
             return `
                 <tr>
                     <td>
@@ -3387,11 +3712,15 @@
                         <strong>${escapeHtml(l.city || 'Local')}</strong><br>
                         <span style="color: var(--text-muted); font-size: 0.78rem;">${escapeHtml(l.state || '')}</span>
                     </td>
-                    <td>${escapeHtml(l.variety || 'Standard')} <span class="card-grade-tag">${escapeHtml(l.quantity_qtl || 0)} Qtl</span></td>
+                    <td>${escapeHtml(l.variety || 'Standard')} <span class="card-grade-tag">${Number(l.quantity_qtl || 0).toLocaleString()} Qtl</span></td>
                     <td><strong style="color: var(--primary); font-size: 1rem;">₹${Number(l.price_per_qtl || 0).toLocaleString()}</strong></td>
                     <td style="color: var(--text-muted); font-size: 0.82rem;">${escapeHtml(l.contact_phone || '')}</td>
                     <td>${escapeHtml(postedDate)}</td>
-                    <td><span class="card-grade-tag">${escapeHtml(l.type || 'SELL')}</span></td>
+                    <td>
+                        <span class="card-grade-tag">${escapeHtml(l.type || 'SELL')}</span>
+                        <span class="card-grade-tag">${escapeHtml(normStatus)}</span>
+                        ${isOwner ? `<button type="button" class="listing-owner-btn" style="margin-left:4px;" onclick="openEditListingModal('${safeId}')">Edit</button>` : ''}
+                    </td>
                 </tr>
             `;
         }
@@ -3959,7 +4288,34 @@
             if (el) el.classList.remove('active');
         }
 
+        function updateListingFormLabels() {
+            const unit = document.getElementById('listingUnit')?.value || 'qtl';
+            const unitName = unit === 'kg' ? 'kg' : (unit === 'ton' ? 'Ton' : 'Quintal');
+            const lblQty = document.getElementById('lblListingQty');
+            const lblPrice = document.getElementById('lblListingPrice');
+            if (lblQty) lblQty.innerText = `Quantity (${unitName}) *`;
+            if (lblPrice) lblPrice.innerText = `Price per ${unitName} (₹) *`;
+        }
+
         function openPostListingModal() {
+            const editEl = document.getElementById('listingEditId');
+            if (editEl) editEl.value = '';
+            const formEl = document.getElementById('postListingForm');
+            if (formEl) formEl.reset();
+            const titleEl = document.getElementById('postListingModalTitle');
+            const subEl = document.getElementById('postListingModalSubtitle');
+            const submitLbl = document.getElementById('btnSubmitListingLabel');
+            if (titleEl) titleEl.innerHTML = '<i class="fas fa-plus-circle" style="color: var(--brand-primary, #16a34a);"></i> Post New Listing';
+            if (subEl) subEl.innerText = 'Publish your agricultural produce or requirement to the marketplace.';
+            if (submitLbl) submitLbl.innerText = 'Publish Listing';
+            const msgEl = document.getElementById('listingFormMsg');
+            if (msgEl) msgEl.style.display = 'none';
+
+            const listingTypeEl = document.getElementById('listingType');
+            if (listingTypeEl) listingTypeEl.value = currentMarketType === 'buy' ? 'BUY' : 'SELL';
+            if (document.getElementById('listingUnit')) document.getElementById('listingUnit').value = 'qtl';
+            updateListingFormLabels();
+
             const farmer = JSON.parse(localStorage.getItem('farmer') || 'null');
             if (farmer) {
                 if (farmer.phone && document.getElementById('listingPhone')) {
@@ -3975,7 +4331,103 @@
             openModal('postListingModal');
         }
 
+        function openEditListingModal(listingId) {
+            const item = loadedListingsById.get(String(listingId));
+            if (!item) {
+                showMarketplaceFeedback('error', 'Listing details could not be loaded for editing.');
+                return;
+            }
+            const editEl = document.getElementById('listingEditId');
+            if (editEl) editEl.value = String(item.id);
+            document.getElementById('listingType').value = String(item.type || 'SELL').toUpperCase();
+            document.getElementById('listingCommodity').value = item.commodity || '';
+            document.getElementById('listingVariety').value = item.variety || 'Standard';
+            document.getElementById('listingPhone').value = item.contact_phone || '';
+            document.getElementById('listingUnit').value = 'qtl';
+            document.getElementById('listingQuantity').value = item.quantity_qtl || '';
+            document.getElementById('listingPrice').value = item.price_per_qtl || '';
+            document.getElementById('listingCity').value = item.city || '';
+            document.getElementById('listingState').value = item.state || '';
+            document.getElementById('listingDescription').value = item.description || '';
+            updateListingFormLabels();
+
+            const titleEl = document.getElementById('postListingModalTitle');
+            const subEl = document.getElementById('postListingModalSubtitle');
+            const submitLbl = document.getElementById('btnSubmitListingLabel');
+            const isBuy = String(item.type || '').toUpperCase() === 'BUY';
+            if (titleEl) titleEl.innerHTML = `<i class="fas fa-pen" style="color: var(--brand-primary, #16a34a);"></i> ${isBuy ? 'Edit Buyer Requirement' : 'Edit Seller Listing'}`;
+            if (subEl) subEl.innerText = 'Update commodity, quantity, pricing, or notes and save directly to the marketplace.';
+            if (submitLbl) submitLbl.innerText = 'Update Listing';
+            const msgEl = document.getElementById('listingFormMsg');
+            if (msgEl) msgEl.style.display = 'none';
+            openModal('postListingModal');
+        }
+
+        function requestListingStatusChange(listingId, nextStatus) {
+            const item = loadedListingsById.get(String(listingId));
+            const titleMap = {
+                SOLD: 'Mark Listing as Sold?',
+                FULFILLED: 'Mark Requirement as Fulfilled?',
+                CLOSED: 'Close Listing?',
+                ACTIVE: 'Reopen Listing?'
+            };
+            const bodyMap = {
+                SOLD: `Marking "${item?.commodity || 'this listing'}" as Sold removes it from active marketplace search while keeping it in My Listings history.`,
+                FULFILLED: `Marking your requirement for "${item?.commodity || 'this crop'}" as Fulfilled removes it from active buyer demands while keeping your history.`,
+                CLOSED: `Closing "${item?.commodity || 'this entry'}" hides it from public active listings. You can reopen it later from My Listings.`,
+                ACTIVE: `Reopening "${item?.commodity || 'this entry'}" will publish it back into active marketplace results.`
+            };
+            pendingConfirmAction = { kind: 'status', listingId: String(listingId), status: nextStatus };
+            document.getElementById('listingConfirmTitle').innerText = titleMap[nextStatus] || 'Confirm Status Update';
+            document.getElementById('listingConfirmBody').innerText = bodyMap[nextStatus] || 'Update listing status?';
+            openModal('listingActionConfirmModal');
+        }
+
+        function requestDeleteListing(listingId) {
+            const item = loadedListingsById.get(String(listingId));
+            pendingConfirmAction = { kind: 'delete', listingId: String(listingId) };
+            document.getElementById('listingConfirmTitle').innerText = 'Delete Marketplace Entry?';
+            document.getElementById('listingConfirmBody').innerText = `Are you sure you want to permanently remove "${item?.commodity || 'this listing'}"? If you may need it later, choose Close instead.`;
+            openModal('listingActionConfirmModal');
+        }
+
+        async function executeConfirmedListingAction() {
+            if (!pendingConfirmAction) return;
+            const action = pendingConfirmAction;
+            pendingConfirmAction = null;
+            const btn = document.getElementById('btnListingConfirmProceed');
+            if (btn) btn.disabled = true;
+            try {
+                let res;
+                if (action.kind === 'status') {
+                    res = await apiFetch(`${API_BASE_URL}/marketplace/listings/${encodeURIComponent(action.listingId)}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: action.status })
+                    });
+                } else if (action.kind === 'delete') {
+                    res = await apiFetch(`${API_BASE_URL}/marketplace/listings/${encodeURIComponent(action.listingId)}`, {
+                        method: 'DELETE'
+                    });
+                }
+                const data = await res.json().catch(() => ({}));
+                closeModal('listingActionConfirmModal');
+                if (!res.ok || !data.success) {
+                    showMarketplaceFeedback('error', data.error || 'Action failed.');
+                    return;
+                }
+                showMarketplaceFeedback('success', data.message || 'Updated successfully.');
+                await loadMandiPrices(currentPage || 1);
+            } catch (err) {
+                closeModal('listingActionConfirmModal');
+                showMarketplaceFeedback('error', err.message || 'Network error updating listing.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         async function postNewListing(listingData) {
+            const editId = (document.getElementById('listingEditId')?.value || '').trim();
             let payload = listingData;
             if (!payload || payload instanceof Event) {
                 if (payload && payload.preventDefault) payload.preventDefault();
@@ -3983,6 +4435,7 @@
                     type: document.getElementById('listingType')?.value || 'SELL',
                     commodity: document.getElementById('listingCommodity')?.value?.trim() || '',
                     variety: document.getElementById('listingVariety')?.value?.trim() || 'Standard',
+                    unit: document.getElementById('listingUnit')?.value || 'qtl',
                     quantityQtl: parseFloat(document.getElementById('listingQuantity')?.value) || 0,
                     pricePerQtl: parseFloat(document.getElementById('listingPrice')?.value) || 0,
                     contactPhone: document.getElementById('listingPhone')?.value?.trim() || '',
@@ -3992,8 +4445,13 @@
                 };
             }
 
-            const response = await apiFetch(`${API_BASE_URL}/marketplace/listings`, {
-                method: 'POST',
+            const url = editId
+                ? `${API_BASE_URL}/marketplace/listings/${encodeURIComponent(editId)}`
+                : `${API_BASE_URL}/marketplace/listings`;
+            const method = editId ? 'PUT' : 'POST';
+
+            const response = await apiFetch(url, {
+                method,
                 headers: {
                     'Content-Type': 'application/json'
                 },
@@ -4007,12 +4465,13 @@
             if (event && event.preventDefault) event.preventDefault();
             const msgEl = document.getElementById('listingFormMsg');
             const submitBtn = document.getElementById('btnSubmitListing');
+            const editId = (document.getElementById('listingEditId')?.value || '').trim();
             if (submitBtn) submitBtn.disabled = true;
             if (msgEl) {
                 msgEl.style.display = 'block';
                 msgEl.style.background = 'rgba(59, 130, 246, 0.1)';
                 msgEl.style.color = '#3b82f6';
-                msgEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting listing...';
+                msgEl.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${editId ? 'Saving changes...' : 'Submitting listing...'}`;
             }
 
             try {
@@ -4022,21 +4481,23 @@
                     if (msgEl) {
                         msgEl.style.background = 'rgba(34, 197, 94, 0.1)';
                         msgEl.style.color = '#16a34a';
-                        msgEl.innerHTML = '<i class="fas fa-check-circle"></i> ' + escapeHtml(data.message || 'Listing published successfully!');
+                        msgEl.innerHTML = '<i class="fas fa-check-circle"></i> ' + escapeHtml(data.message || 'Listing saved successfully!');
                     }
                     setTimeout(() => {
                         closeModal('postListingModal');
                         if (msgEl) msgEl.style.display = 'none';
                         if (document.getElementById('postListingForm')) document.getElementById('postListingForm').reset();
-                        if (currentMarketType === 'sell' || currentMarketType === 'buy') {
+                        if (editElReset()) {}
+                        showMarketplaceFeedback('success', data.message || 'Listing saved successfully.');
+                        if (currentMarketType === 'sell' || currentMarketType === 'buy' || currentMarketType === 'mine') {
                             loadMandiPrices(1);
                         }
-                    }, 1200);
+                    }, 500);
                 } else {
                     if (msgEl) {
                         msgEl.style.background = 'rgba(239, 68, 68, 0.1)';
                         msgEl.style.color = '#ef4444';
-                        msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + escapeHtml(data.error || 'Failed to publish listing.');
+                        msgEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> ' + escapeHtml(data.error || 'Failed to save listing.');
                     }
                 }
             } catch (err) {
@@ -4048,6 +4509,11 @@
             } finally {
                 if (submitBtn) submitBtn.disabled = false;
             }
+        }
+        function editElReset() {
+            const e = document.getElementById('listingEditId');
+            if (e) e.value = '';
+            return true;
         }
 
 
@@ -4382,61 +4848,6 @@
                 mkt_max_price: "अधिकतम मूल्य",
                 mkt_modal_price: "मॉडल मूल्य",
                 mkt_verified_arrival: "सत्यापित आगमन: एग्मार्कनेट पोर्टल द्वारा दर्ज।"
-            },
-            mr: {
-                mkt_title_prefix: "भारतीय",
-                mkt_title_accent: "कृषी मंडी बाजार",
-                mkt_subtitle: "संपूर्ण भारतातील दैनिक मंडी भाव, जवळचे बाजार आणि शेतकरी माल यादी पहा.",
-                mkt_your_location: "तुमचे ठिकाण",
-                mkt_last_updated: "शेवटचे अपडेट",
-                mkt_active_mandis: "सक्रिय मंड्या",
-                mkt_states_covered: "समाविष्ट राज्ये",
-                mkt_commodities: "शेतमाल / पिके",
-                mkt_latest_price_date: "ताज्या भावाची तारीख",
-                mkt_filter_type: "प्रकार",
-                mkt_filter_state: "राज्य",
-                mkt_filter_district: "जिल्हा",
-                mkt_filter_commodity: "पीक / शेतमाल",
-                common_search: "शोधा",
-                mkt_type_mandi: "मंडी भाव (सरकारी)",
-                mkt_type_seller: "शेतकरी विक्री प्रस्ताव",
-                mkt_type_buyer: "खरेदीदार मागण्या",
-                mkt_filter_search_ph: "पीक, मंडी, जिल्हा शोधा...",
-                mkt_filter_apply: "लागू करा",
-                mkt_all_commodities: "सर्व पिके",
-                mkt_all_states: "सर्व राज्ये",
-                mkt_all_districts: "सर्व जिल्हे",
-                mkt_reported_daily_title: "आजचे मंडी भाव",
-                mkt_reported_daily: "भारतभरातून नोंदवलेले दैनिक मंडी भाव",
-                mkt_sort_recent: "क्रमवारी: ताजी तारीख",
-                mkt_sort_highest: "क्रमवारी: सर्वाधिक भाव",
-                mkt_sort_lowest: "क्रमवारी: किमान भाव",
-                mkt_sort_nearest: "क्रमवारी: जवळची मंडी",
-                mkt_nearby_title: "जवळच्या मंड्या",
-                mkt_view_all: "सर्व पहा",
-                mkt_highlights_title: "बाजारातील ठळक घडामोडी",
-                mkt_highlight_1_title: "टोमॅटो व कांदा आवक जोरदार",
-                mkt_highlight_1_desc: "दक्षिण आणि पश्चिम एपीएमसी बाजारात सक्रिय व्यवहार नोंदवले गेले.",
-                mkt_highlight_2_title: "दैनिक सिंकिंग",
-                mkt_highlight_2_desc: "दररोज सकाळी 06:00 वाजता Agmarknet आणि Data.gov.in वरून दर अपडेट होतात.",
-                mkt_highlight_3_title: "थेट शेतकरी विक्री",
-                mkt_highlight_3_desc: "सत्यापित स्थानिक शेतकरी आणि FPO शी थेट संपर्क साधा.",
-                mkt_data_source: "डेटा स्रोत:",
-                mkt_data_source_text: "भारत सरकार ओपन गव्हर्नमेंट डेटा (data.gov.in) आणि एगमार्कनेट.",
-                mkt_disclaimer_note: "टीप: मंडी दर हे नोंदवलेले आवक दर आहेत आणि मालाची प्रत व लिलाव वेळेनुसार बदलू शकतात.",
-                mkt_btn_details: "तपशील आणि इतिहास पहा",
-                mkt_btn_compare: "मंड्यांची तुलना करा",
-                mkt_no_prices_title: "कोणतेही मंडी भाव सापडले नाहीत",
-                mkt_no_prices_desc: "तुमच्या फिल्टरसाठी मंडी भाव सापडले नाहीत. कृपया दुसरे राज्य किंवा पीक निवडा किंवा फिल्टर रीसेट करा.",
-                mkt_reset_all: "सर्व फिल्टर रीसेट करा",
-                mkt_prev: "मागील",
-                mkt_next: "पुढील",
-                mkt_market_price_badge: "मंडी भाव",
-                mkt_per_quintal: "/ क्विंटल",
-                mkt_min_price: "किमान भाव",
-                mkt_max_price: "कमाल भाव",
-                mkt_modal_price: "सरासरी भाव",
-                mkt_verified_arrival: "सत्यापित आवक: एगमार्कनेट पोर्टलवरून नोंदवलेले."
             }
         };
 
@@ -4465,8 +4876,7 @@
                 kn: { active: 'ಸಕ್ರಿಯ ಮಂಡಿಗಳು', total: 'ಒಟ್ಟು ಮಂಡಿಗಳು' },
                 hi: { active: 'सक्रिय मंडियां', total: 'कुल मंडियां' },
                 ta: { active: 'செயலில் மண்டிகள்', total: 'மொத்த மண்டிகள்' },
-                ml: { active: 'സജീവ മണ്ടികൾ', total: 'ആകെ മണ്ടികൾ' },
-                mr: { active: 'सक्रिय मंड्या', total: 'एकूण मंड्या' }
+                ml: { active: 'സജീവ മണ്ടികൾ', total: 'ആകെ മണ്ടികൾ' }
             };
             const activeLang = (typeof getAppLanguage === 'function' ? getAppLanguage() : localStorage.getItem('krishiLang')) || 'en';
             const copy = statI18n[activeLang] || statI18n.en;

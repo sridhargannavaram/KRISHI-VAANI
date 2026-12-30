@@ -238,7 +238,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -520,13 +519,42 @@
 
         let selectedCropKey = null;
 
-        // Load saved preferences
-        if (farmer.alertPreferences) {
-            document.getElementById('tempThreshold').value = farmer.alertPreferences.temperatureThreshold || 35;
-            document.getElementById('humidityThreshold').value = farmer.alertPreferences.humidityThreshold || 80;
-            document.getElementById('windSpeedThreshold').value = farmer.alertPreferences.windSpeedThreshold || 15;
-            document.getElementById('rainAlert').checked = farmer.alertPreferences.rainAlert !== false;
+        function applyAlertGuardPrefs(ap, np) {
+            const p = (ap && typeof ap === 'object') ? ap : {};
+            const n = (np && typeof np === 'object') ? np : {};
+            document.getElementById('tempThreshold').value = p.temperatureThreshold || 35;
+            document.getElementById('humidityThreshold').value = p.humidityThreshold || 80;
+            document.getElementById('windSpeedThreshold').value = p.windSpeedThreshold || 15;
+            if (n.weather_alerts !== undefined && p.rainAlert === undefined) {
+                document.getElementById('rainAlert').checked = n.weather_alerts !== false;
+            } else {
+                document.getElementById('rainAlert').checked = p.rainAlert !== false;
+            }
         }
+
+        // Load saved preferences from local cache then hydrate from server
+        if (farmer.alertPreferences) {
+            applyAlertGuardPrefs(farmer.alertPreferences, null);
+        }
+        (async function hydrateLegacyAlertGuard() {
+            const tok = localStorage.getItem('token') || '';
+            if (!tok) return;
+            try {
+                const res = await apiFetch('/api/notifications/preferences');
+                if (!res || !res.ok) return;
+                const d = await res.json().catch(() => ({}));
+                if (d.alertPreferences) {
+                    farmer.alertPreferences = d.alertPreferences;
+                    localStorage.setItem('farmer', JSON.stringify(farmer));
+                }
+                applyAlertGuardPrefs(d.alertPreferences || farmer.alertPreferences, d.preferences || null);
+            } catch (_) {}
+        })();
+
+        window.addEventListener('krishi:settingsSaved', (e) => {
+            try { farmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {}; } catch (_) {}
+            applyAlertGuardPrefs(e?.detail?.alertPreferences || farmer.alertPreferences, e?.detail?.preferences || null);
+        });
 
         // Crop Autocomplete
         const cropInput = document.getElementById('cropNameInput');
@@ -647,7 +675,11 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving & Checking Weather...';
             btn.disabled = true;
 
+            const existingPrefs = (farmer && farmer.alertPreferences && typeof farmer.alertPreferences === 'object')
+                ? farmer.alertPreferences
+                : {};
             const preferences = {
+                ...existingPrefs,
                 temperatureThreshold: parseFloat(document.getElementById('tempThreshold').value),
                 humidityThreshold: parseFloat(document.getElementById('humidityThreshold').value),
                 windSpeedThreshold: parseFloat(document.getElementById('windSpeedThreshold').value),
@@ -656,7 +688,7 @@
             };
 
             try {
-                // 1. Save preferences
+                // 1. Save preferences through authenticated backend API (preserving notification_preferences & channels)
                 const saveRes = await apiFetch('/api/farmer/profile', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -666,9 +698,10 @@
                     const errBody = await saveRes.json().catch(() => ({}));
                     throw new Error(errBody.error || 'Failed to save preferences');
                 }
+                const saveData = await saveRes.json().catch(() => ({}));
 
-                // Update local storage
-                farmer.alertPreferences = preferences;
+                // Update local storage from canonical response
+                farmer.alertPreferences = saveData.farmer?.alertPreferences || preferences;
                 localStorage.setItem('farmer', JSON.stringify(farmer));
 
                 // 2. Trigger instant weather check

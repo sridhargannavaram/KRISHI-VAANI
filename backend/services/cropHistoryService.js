@@ -69,7 +69,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 35],
     minHumidity: 50,
     sowing: { kharif: 'Jun - Jul', rabi: 'Nov - Dec', zaid: 'Feb - Mar' },
-    names: { en: 'Paddy (Rice)', kn: 'ಭತ್ತ (Paddy)', te: 'వరి (Paddy)', hi: 'धान (Paddy)', ta: 'நெல் (Paddy)', ml: 'നെല്ല് (Paddy)', mr: 'भात (Paddy)' }
+    names: { en: 'Paddy (Rice)', kn: 'ಭತ್ತ (Paddy)', te: 'వరి (Paddy)', hi: 'धान (Paddy)', ta: 'நெல் (Paddy)', ml: 'നെല്ല് (Paddy)' }
   },
   {
     patterns: [/^ragi$/i, /finger\s*millet/i],
@@ -79,7 +79,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 34],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Sep - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Finger Millet (Ragi)', kn: 'ರಾಗಿ (Ragi)', te: 'రాగులు (Ragi)', hi: 'रागी (Ragi)', ta: 'கேழ்வரகு (Ragi)', ml: 'റാഗി (Ragi)', mr: 'नाचणी (Ragi)' }
+    names: { en: 'Finger Millet (Ragi)', kn: 'ರಾಗಿ (Ragi)', te: 'రాగులు (Ragi)', hi: 'रागी (Ragi)', ta: 'கேழ்வரகு (Ragi)', ml: 'റാഗി (Ragi)' }
   },
   {
     patterns: [/^maize$/i, /^corn$/i],
@@ -89,7 +89,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 34],
     minHumidity: 40,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Maize', kn: 'ಮೆಕ್ಕೆಜೋಳ (Maize)', te: 'మొక్కజొన్న (Maize)', hi: 'मक्का (Maize)', ta: 'மக்காச்சோளம் (Maize)', ml: 'ചോളം (Maize)', mr: 'मका (Maize)' }
+    names: { en: 'Maize', kn: 'ಮೆಕ್ಕೆಜೋಳ (Maize)', te: 'మొక్కజొన్న (Maize)', hi: 'मक्का (Maize)', ta: 'மக்காச்சோளம் (Maize)', ml: 'ചോളം (Maize)' }
   },
   {
     patterns: [/^wheat$/i],
@@ -99,7 +99,7 @@ const CROP_CATALOG = [
     idealTemp: [10, 26],
     minHumidity: 30,
     sowing: { kharif: 'Oct - Nov', rabi: 'Oct - Dec', zaid: 'Feb - Mar' },
-    names: { en: 'Wheat', kn: 'ಗೋಧಿ (Wheat)', te: 'గోధుమలు (Wheat)', hi: 'गेहूं (Wheat)', ta: 'கோதுமை (Wheat)', ml: 'ഗോതമ്പ് (Wheat)', mr: 'गहू (Wheat)' }
+    names: { en: 'Wheat', kn: 'ಗೋಧಿ (Wheat)', te: 'గోధుమలు (Wheat)', hi: 'गेहूं (Wheat)', ta: 'கோதுமை (Wheat)', ml: 'ഗോതമ്പ് (Wheat)' }
   },
   {
     patterns: [/^jowar$/i, /sorghum/i],
@@ -109,7 +109,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 38],
     minHumidity: 25,
     sowing: { kharif: 'Jun - Jul', rabi: 'Sep - Oct', zaid: 'Feb - Mar' },
-    names: { en: 'Sorghum (Jowar)', kn: 'ಜೋಳ (Jowar)', te: 'జొన్నలు (Jowar)', hi: 'ज्वार (Jowar)', ta: 'சோளம் (Jowar)', ml: 'ചോളം (Jowar)', mr: 'ज्वारी (Jowar)' }
+    names: { en: 'Sorghum (Jowar)', kn: 'ಜೋಳ (Jowar)', te: 'జొన్నలు (Jowar)', hi: 'ज्वार (Jowar)', ta: 'சோளம் (Jowar)', ml: 'ചോളം (Jowar)' }
   },
   {
     patterns: [/^bajra$/i, /pearl\s*millet/i],
@@ -119,7 +119,7 @@ const CROP_CATALOG = [
     idealTemp: [22, 40],
     minHumidity: 25,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Pearl Millet (Bajra)', kn: 'ಸಜ್ಜೆ (Bajra)', te: 'సజ్జలు (Bajra)', hi: 'बाजरा (Bajra)', ta: 'கம்பு (Bajra)', ml: 'കമ്പ് (Bajra)', mr: 'बाजरी (Bajra)' }
+    names: { en: 'Pearl Millet (Bajra)', kn: 'ಸಜ್ಜೆ (Bajra)', te: 'సజ్జలు (Bajra)', hi: 'बाजरा (Bajra)', ta: 'கம்பு (Bajra)', ml: 'കമ്പ് (Bajra)' }
   },
   {
     patterns: [/arhar|tur/i, /pigeon\s*pea/i],
@@ -129,7 +129,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 35],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Tur / Arhar (Pigeon Pea)', kn: 'ತೊಗರಿ (Tur)', te: 'కందులు (Red Gram)', hi: 'अरहर / तुअर (Tur)', ta: 'துவரை (Tur)', ml: 'തുവര (Tur)', mr: 'तूर (Tur)' }
+    names: { en: 'Tur / Arhar (Pigeon Pea)', kn: 'ತೊಗರಿ (Tur)', te: 'కందులు (Red Gram)', hi: 'अरहर / तुअर (Tur)', ta: 'துவரை (Tur)', ml: 'തുവര (Tur)' }
   },
   {
     patterns: [/moong|green\s*gram/i],
@@ -139,7 +139,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Mar - Apr' },
-    names: { en: 'Green Gram (Moong)', kn: 'ಹೆಸರು ಕಾಳು (Moong)', te: 'పెసలు (Green Gram)', hi: 'मूंग (Moong)', ta: 'பாசிப்பயறு (Moong)', ml: 'ചെറുപയർ (Moong)', mr: 'मूग (Moong)' }
+    names: { en: 'Green Gram (Moong)', kn: 'ಹೆಸರು ಕಾಳು (Moong)', te: 'పెసలు (Green Gram)', hi: 'मूंग (Moong)', ta: 'பாசிப்பயறு (Moong)', ml: 'ചെറുപയർ (Moong)' }
   },
   {
     patterns: [/urad|black\s*gram/i],
@@ -149,7 +149,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Black Gram (Urad)', kn: 'ಉದ್ದಿನ ಕಾಳು (Urad)', te: 'మినుములు (Black Gram)', hi: 'उड़द (Urad)', ta: 'உளுந்து (Urad)', ml: 'ഉഴുന്ന് (Urad)', mr: 'उडीद (Urad)' }
+    names: { en: 'Black Gram (Urad)', kn: 'ಉದ್ದಿನ ಕಾಳು (Urad)', te: 'మినుములు (Black Gram)', hi: 'उड़द (Urad)', ta: 'உளுந்து (Urad)', ml: 'ഉഴുന്ന് (Urad)' }
   },
   {
     patterns: [/^gram$/i, /bengal\s*gram/i, /chickpea/i, /chana/i],
@@ -159,7 +159,7 @@ const CROP_CATALOG = [
     idealTemp: [14, 28],
     minHumidity: 25,
     sowing: { kharif: 'Oct - Nov', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Bengal Gram (Chana)', kn: 'ಕಡಲೆ ಕಾಳು (Chana)', te: 'శనగలు (Bengal Gram)', hi: 'चना (Chana)', ta: 'கொண்டைக்கடலை (Chana)', ml: 'കടല (Chana)', mr: 'हरभरा (Chana)' }
+    names: { en: 'Bengal Gram (Chana)', kn: 'ಕಡಲೆ ಕಾಳು (Chana)', te: 'శనగలు (Bengal Gram)', hi: 'चना (Chana)', ta: 'கொண்டைக்கடலை (Chana)', ml: 'കടല (Chana)' }
   },
   {
     patterns: [/horse[-\s]*gram/i],
@@ -169,7 +169,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 32],
     minHumidity: 30,
     sowing: { kharif: 'Aug - Sep', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Horse Gram (Kulthi)', kn: 'ಹುರುಳಿ (Horse Gram)', te: 'ఉలవలు (Horse Gram)', hi: 'कुलथी (Horse Gram)', ta: 'கொள்ளு (Horse Gram)', ml: 'മുതിര (Horse Gram)', mr: 'कुळीथ (Horse Gram)' }
+    names: { en: 'Horse Gram (Kulthi)', kn: 'ಹುರುಳಿ (Horse Gram)', te: 'ఉలవలు (Horse Gram)', hi: 'कुलथी (Horse Gram)', ta: 'கொள்ளு (Horse Gram)', ml: 'മുതിര (Horse Gram)' }
   },
   {
     patterns: [/cowpea/i, /lobia/i],
@@ -179,7 +179,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 35],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Apr' },
-    names: { en: 'Cowpea (Lobia)', kn: 'ಅಲಸಂದೆ (Cowpea)', te: 'అలసందలు (Cowpea)', hi: 'लोबिया (Cowpea)', ta: 'தட்டைப்பயறு (Cowpea)', ml: 'വൻപയർ (Cowpea)', mr: 'चवळी (Cowpea)' }
+    names: { en: 'Cowpea (Lobia)', kn: 'ಅಲಸಂದೆ (Cowpea)', te: 'అలసందలు (Cowpea)', hi: 'लोबिया (Cowpea)', ta: 'தட்டைப்பயறு (Cowpea)', ml: 'വൻപയർ (Cowpea)' }
   },
   {
     patterns: [/groundnut/i, /peanut/i],
@@ -189,7 +189,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 35],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Jan - Mar' },
-    names: { en: 'Groundnut', kn: 'ಶೇಂಗಾ / ನೆಲಗಡಲೆ (Groundnut)', te: 'వేరుశనగ (Groundnut)', hi: 'मूंगफली (Groundnut)', ta: 'நிலக்கடலை (Groundnut)', ml: 'നിലക്കടല (Groundnut)', mr: 'भुईमूग (Groundnut)' }
+    names: { en: 'Groundnut', kn: 'ಶೇಂಗಾ / ನೆಲಗಡಲೆ (Groundnut)', te: 'వేరుశనగ (Groundnut)', hi: 'मूंगफली (Groundnut)', ta: 'நிலக்கடலை (Groundnut)', ml: 'നിലക്കടല (Groundnut)' }
   },
   {
     patterns: [/soyabean|soybean/i],
@@ -199,7 +199,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 34],
     minHumidity: 45,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Soybean', kn: 'ಸೋಯಾಬೀನ್ (Soybean)', te: 'సోయాబీన్ (Soybean)', hi: 'सोयाबीन (Soybean)', ta: 'சோயாபீன்ஸ் (Soybean)', ml: 'സോയാബീൻ (Soybean)', mr: 'सोयाबीन (Soybean)' }
+    names: { en: 'Soybean', kn: 'ಸೋಯಾಬೀನ್ (Soybean)', te: 'సోయాబీన్ (Soybean)', hi: 'सोयाबीन (Soybean)', ta: 'சோயாபீன்ஸ் (Soybean)', ml: 'സോയാബീൻ (Soybean)' }
   },
   {
     patterns: [/sunflower/i],
@@ -209,7 +209,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 34],
     minHumidity: 30,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Sunflower', kn: 'ಸೂರ್ಯಕಾಂತಿ (Sunflower)', te: 'పొద్దుతిరుగుడు (Sunflower)', hi: 'सूरजमुखी (Sunflower)', ta: 'சூரியகாந்தி (Sunflower)', ml: 'സൂര്യകാന്തി (Sunflower)', mr: 'सूर्यफूल (Sunflower)' }
+    names: { en: 'Sunflower', kn: 'ಸೂರ್ಯಕಾಂತಿ (Sunflower)', te: 'పొద్దుతిరుగుడు (Sunflower)', hi: 'सूरजमुखी (Sunflower)', ta: 'சூரியகாந்தி (Sunflower)', ml: 'സൂര്യകാന്തി (Sunflower)' }
   },
   {
     patterns: [/sesamum|sesame|gingelly/i],
@@ -219,7 +219,7 @@ const CROP_CATALOG = [
     idealTemp: [22, 38],
     minHumidity: 25,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Sesame (Til)', kn: 'ಎಳ್ಳು (Sesame)', te: 'నువ్వులు (Sesame)', hi: 'तिल (Sesame)', ta: 'எள் (Sesame)', ml: 'എള്ള് (Sesame)', mr: 'तीळ (Sesame)' }
+    names: { en: 'Sesame (Til)', kn: 'ಎಳ್ಳು (Sesame)', te: 'నువ్వులు (Sesame)', hi: 'तिल (Sesame)', ta: 'எள் (Sesame)', ml: 'എള്ള് (Sesame)' }
   },
   {
     patterns: [/mustard|rapeseed/i],
@@ -229,7 +229,7 @@ const CROP_CATALOG = [
     idealTemp: [12, 26],
     minHumidity: 30,
     sowing: { kharif: 'Oct - Nov', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Mustard', kn: 'ಸಾಸಿವೆ (Mustard)', te: 'ఆవాలు (Mustard)', hi: 'सरसों (Mustard)', ta: 'கடுகு (Mustard)', ml: 'കടുക് (Mustard)', mr: 'मोहरी (Mustard)' }
+    names: { en: 'Mustard', kn: 'ಸಾಸಿವೆ (Mustard)', te: 'ఆవాలు (Mustard)', hi: 'सरसों (Mustard)', ta: 'கடுகு (Mustard)', ml: 'കടുക് (Mustard)' }
   },
   {
     patterns: [/castor/i],
@@ -239,7 +239,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 30,
     sowing: { kharif: 'Jun - Aug', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Castor', kn: 'ಹರಳು (Castor)', te: 'ఆముదాలు (Castor)', hi: 'अरंडी (Castor)', ta: 'ஆமணக்கு (Castor)', ml: 'ആവണക്ക് (Castor)', mr: 'एरंडी (Castor)' }
+    names: { en: 'Castor', kn: 'ಹರಳು (Castor)', te: 'ఆముదాలు (Castor)', hi: 'अरंडी (Castor)', ta: 'ஆமணக்கு (Castor)', ml: 'ആവണക്ക് (Castor)' }
   },
   {
     patterns: [/tomato/i],
@@ -249,7 +249,7 @@ const CROP_CATALOG = [
     idealTemp: [16, 32],
     minHumidity: 40,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Dec', zaid: 'Feb - Mar' },
-    names: { en: 'Tomato', kn: 'ಟೊಮೆಟೊ (Tomato)', te: 'టమోటా (Tomato)', hi: 'टमाटर (Tomato)', ta: 'தக்காளி (Tomato)', ml: 'തക്കാളി (Tomato)', mr: 'टोमॅटो (Tomato)' }
+    names: { en: 'Tomato', kn: 'ಟೊಮೆಟೊ (Tomato)', te: 'టమోటా (Tomato)', hi: 'टमाटर (Tomato)', ta: 'தக்காளி (Tomato)', ml: 'തക്കാളി (Tomato)' }
   },
   {
     patterns: [/potato/i],
@@ -259,7 +259,7 @@ const CROP_CATALOG = [
     idealTemp: [12, 26],
     minHumidity: 40,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Jan - Feb' },
-    names: { en: 'Potato', kn: 'ಆಲೂಗಡ್ಡೆ (Potato)', te: 'బంగాళాదుంప (Potato)', hi: 'आलू (Potato)', ta: 'உருளைக்கிழங்கு (Potato)', ml: 'ഉരുളക്കിഴങ്ങ് (Potato)', mr: 'बटाटा (Potato)' }
+    names: { en: 'Potato', kn: 'ಆಲೂಗಡ್ಡೆ (Potato)', te: 'బంగాళాదుంప (Potato)', hi: 'आलू (Potato)', ta: 'உருளைக்கிழங்கு (Potato)', ml: 'ഉരുളക്കിഴങ്ങ് (Potato)' }
   },
   {
     patterns: [/onion/i],
@@ -269,7 +269,7 @@ const CROP_CATALOG = [
     idealTemp: [15, 32],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Dec', zaid: 'Jan - Feb' },
-    names: { en: 'Onion', kn: 'ಈರುಳ್ಳಿ (Onion)', te: 'ఉల్లిపాయ (Onion)', hi: 'प्याज (Onion)', ta: 'வெங்காயம் (Onion)', ml: 'സവാള (Onion)', mr: 'कांदा (Onion)' }
+    names: { en: 'Onion', kn: 'ಈರುಳ್ಳಿ (Onion)', te: 'ఉల్లిపాయ (Onion)', hi: 'प्याज (Onion)', ta: 'வெங்காயம் (Onion)', ml: 'സവാള (Onion)' }
   },
   {
     patterns: [/chill/i],
@@ -279,7 +279,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 35],
     minHumidity: 40,
     sowing: { kharif: 'Jun - Aug', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Chilli', kn: 'ಮೆಣಸಿನಕಾಯಿ (Chilli)', te: 'మిరప (Chilli)', hi: 'मिर्च (Chilli)', ta: 'மிளகாய் (Chilli)', ml: 'മുളക് (Chilli)', mr: 'मिरची (Chilli)' }
+    names: { en: 'Chilli', kn: 'ಮೆಣಸಿನಕಾಯಿ (Chilli)', te: 'మిరప (Chilli)', hi: 'मिर्च (Chilli)', ta: 'மிளகாய் (Chilli)', ml: 'മുളക് (Chilli)' }
   },
   {
     patterns: [/brinjal|eggplant/i],
@@ -289,7 +289,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 34],
     minHumidity: 45,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Brinjal', kn: 'ಬದನೆಕಾಯಿ (Brinjal)', te: 'వంకాయ (Brinjal)', hi: 'बैंगन (Brinjal)', ta: 'கத்திரிக்காய் (Brinjal)', ml: 'വഴുതനങ്ങ (Brinjal)', mr: 'वांगी (Brinjal)' }
+    names: { en: 'Brinjal', kn: 'ಬದನೆಕಾಯಿ (Brinjal)', te: 'వంకాయ (Brinjal)', hi: 'बैंगन (Brinjal)', ta: 'கத்திரிக்காய் (Brinjal)', ml: 'വഴുതനങ്ങ (Brinjal)' }
   },
   {
     patterns: [/okra|bhindi|ladies\s*finger/i],
@@ -299,7 +299,7 @@ const CROP_CATALOG = [
     idealTemp: [22, 38],
     minHumidity: 40,
     sowing: { kharif: 'Jun - Aug', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Okra (Bhindi)', kn: 'ಬೆಂಡೆಕಾಯಿ (Okra)', te: 'బెండకాయ (Okra)', hi: 'भिंडी (Okra)', ta: 'வெண்டைக்காய் (Okra)', ml: 'വെണ്ടയ്ക്ക (Okra)', mr: 'भेंडी (Okra)' }
+    names: { en: 'Okra (Bhindi)', kn: 'ಬೆಂಡೆಕಾಯಿ (Okra)', te: 'బెండకాయ (Okra)', hi: 'भिंडी (Okra)', ta: 'வெண்டைக்காய் (Okra)', ml: 'വെണ്ടയ്ക്ക (Okra)' }
   },
   {
     patterns: [/banana/i],
@@ -309,7 +309,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 50,
     sowing: { kharif: 'Jun - Aug', rabi: 'Oct - Dec', zaid: 'Feb - Mar' },
-    names: { en: 'Banana', kn: 'ಬಾಳೆಹಣ್ಣು (Banana)', te: 'అరటి (Banana)', hi: 'केला (Banana)', ta: 'வாழை (Banana)', ml: 'വാഴപ്പഴം (Banana)', mr: 'केळी (Banana)' }
+    names: { en: 'Banana', kn: 'ಬಾಳೆಹಣ್ಣು (Banana)', te: 'అరటి (Banana)', hi: 'केला (Banana)', ta: 'வாழை (Banana)', ml: 'വാഴപ്പഴം (Banana)' }
   },
   {
     patterns: [/mango/i],
@@ -319,7 +319,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 38],
     minHumidity: 35,
     sowing: { kharif: 'Jul - Aug', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Mango', kn: 'ಮಾವಿನಹಣ್ಣು (Mango)', te: 'మామిడి (Mango)', hi: 'आम (Mango)', ta: 'மாம்பழம் (Mango)', ml: 'മാമ്പഴം (Mango)', mr: 'आंबा (Mango)' }
+    names: { en: 'Mango', kn: 'ಮಾವಿನಹಣ್ಣು (Mango)', te: 'మామిడి (Mango)', hi: 'आम (Mango)', ta: 'மாம்பழம் (Mango)', ml: 'മാമ്പഴം (Mango)' }
   },
   {
     patterns: [/papaya/i],
@@ -329,7 +329,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 45,
     sowing: { kharif: 'Jun - Aug', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Papaya', kn: 'ಪಪ್ಪಾಯಿ (Papaya)', te: 'బొప్పాయి (Papaya)', hi: 'पपीता (Papaya)', ta: 'பப்பாளி (Papaya)', ml: 'പപ്പായ (Papaya)', mr: 'पपई (Papaya)' }
+    names: { en: 'Papaya', kn: 'ಪಪ್ಪಾಯಿ (Papaya)', te: 'బొప్పాయి (Papaya)', hi: 'पपीता (Papaya)', ta: 'பப்பாளி (Papaya)', ml: 'പപ്പായ (Papaya)' }
   },
   {
     patterns: [/coconut|arecanut/i],
@@ -339,7 +339,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 55,
     sowing: { kharif: 'Jun - Sep', rabi: 'Oct - Nov', zaid: 'Year-round' },
-    names: { en: 'Coconut', kn: 'ತೆಂಗು (Coconut)', te: 'కొబ్బరి (Coconut)', hi: 'नारियल (Coconut)', ta: 'தேங்காய் (Coconut)', ml: 'തെങ്ങ് (Coconut)', mr: 'नारळ (Coconut)' }
+    names: { en: 'Coconut', kn: 'ತೆಂಗು (Coconut)', te: 'కొబ్బరి (Coconut)', hi: 'नारियल (Coconut)', ta: 'தேங்காய் (Coconut)', ml: 'തെങ്ങ് (Coconut)' }
   },
   {
     patterns: [/sugarcane/i],
@@ -349,7 +349,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 36],
     minHumidity: 45,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Sugarcane', kn: 'ಕಬ್ಬು (Sugarcane)', te: 'చెరకు (Sugarcane)', hi: 'गन्ना (Sugarcane)', ta: 'கரும்பு (Sugarcane)', ml: 'കരിമ്പ് (Sugarcane)', mr: 'ऊस (Sugarcane)' }
+    names: { en: 'Sugarcane', kn: 'ಕಬ್ಬು (Sugarcane)', te: 'చెరకు (Sugarcane)', hi: 'गन्ना (Sugarcane)', ta: 'கரும்பு (Sugarcane)', ml: 'കരിമ്പ് (Sugarcane)' }
   },
   {
     patterns: [/cotton/i],
@@ -359,7 +359,7 @@ const CROP_CATALOG = [
     idealTemp: [21, 38],
     minHumidity: 35,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Mar' },
-    names: { en: 'Cotton', kn: 'ಹತ್ತಿ (Cotton)', te: 'పత్తి (Cotton)', hi: 'कपास (Cotton)', ta: 'பருத்தி (Cotton)', ml: 'പരുത്തി (Cotton)', mr: 'कापूस (Cotton)' }
+    names: { en: 'Cotton', kn: 'ಹತ್ತಿ (Cotton)', te: 'పత్తి (Cotton)', hi: 'कपास (Cotton)', ta: 'பருத்தி (Cotton)', ml: 'പരുത്തി (Cotton)' }
   },
   {
     patterns: [/turmeric/i],
@@ -369,7 +369,7 @@ const CROP_CATALOG = [
     idealTemp: [20, 34],
     minHumidity: 55,
     sowing: { kharif: 'May - Jul', rabi: 'Oct - Nov', zaid: 'Apr - May' },
-    names: { en: 'Turmeric', kn: 'ಅರಿಶಿನ (Turmeric)', te: 'పసుపు (Turmeric)', hi: 'हल्दी (Turmeric)', ta: 'மஞ்சள் (Turmeric)', ml: 'മഞ്ഞൾ (Turmeric)', mr: 'हळद (Turmeric)' }
+    names: { en: 'Turmeric', kn: 'ಅರಿಶಿನ (Turmeric)', te: 'పసుపు (Turmeric)', hi: 'हल्दी (Turmeric)', ta: 'மஞ்சள் (Turmeric)', ml: 'മഞ്ഞൾ (Turmeric)' }
   },
   {
     patterns: [/ginger/i],
@@ -379,7 +379,7 @@ const CROP_CATALOG = [
     idealTemp: [18, 32],
     minHumidity: 55,
     sowing: { kharif: 'May - Jun', rabi: 'Oct - Nov', zaid: 'Apr - May' },
-    names: { en: 'Ginger', kn: 'ಶುಂಠಿ (Ginger)', te: 'అల్లం (Ginger)', hi: 'अदरक (Ginger)', ta: 'இஞ்சி (Ginger)', ml: 'ഇഞ്ചി (Ginger)', mr: 'आले (Ginger)' }
+    names: { en: 'Ginger', kn: 'ಶುಂಠಿ (Ginger)', te: 'అల్లం (Ginger)', hi: 'अदरक (Ginger)', ta: 'இஞ்சி (Ginger)', ml: 'ഇഞ്ചി (Ginger)' }
   },
   {
     patterns: [/fodder|oat|berseem|napier|lucerne|sorghum/i],
@@ -389,7 +389,7 @@ const CROP_CATALOG = [
     idealTemp: [15, 36],
     minHumidity: 30,
     sowing: { kharif: 'Jun - Jul', rabi: 'Oct - Nov', zaid: 'Feb - Apr' },
-    names: { en: 'Fodder Sorghum', kn: 'ಮೇವು ಜೋಳ (Fodder)', te: 'పశుగ్రాసం (Fodder)', hi: 'चारा फसल (Fodder)', ta: 'தீவன சோளம் (Fodder)', ml: 'തീറ്റപ്പുല്ല് (Fodder)', mr: 'चारा पिके (Fodder)' }
+    names: { en: 'Fodder Sorghum', kn: 'ಮೇವು ಜೋಳ (Fodder)', te: 'పశుగ్రాసం (Fodder)', hi: 'चारा फसल (Fodder)', ta: 'தீவன சோளம் (Fodder)', ml: 'തീറ്റപ്പുല്ല് (Fodder)' }
   }
 ];
 
@@ -1005,7 +1005,6 @@ function buildGroundedReason(cat, { avgArea, avgYield, yearsRecorded, locText, m
     hi: `${locText} में ${yearsRecorded} वर्षों के ${seasonName} आंकड़ों (${areaStr}${yieldStr}) के आधार पर उपयुक्त${priceBit}.`,
     ta: `${locText} பகுதியில் ${yearsRecorded} ஆண்டு ${seasonName} சாகுபடி தரவு (${areaStr}${yieldStr})${priceBit}.`,
     ml: `${locText} മേഖലയിലെ ${yearsRecorded} വർഷത്തെ ${seasonName} വിള വിവരങ്ങൾ (${areaStr}${yieldStr})${priceBit}.`,
-    mr: `${locText} मध्ये ${yearsRecorded} वर्षांच्या ${seasonName} नोंदींवर आधारित (${areaStr}${yieldStr})${priceBit}.`,
     en: `Proven across ${yearsRecorded} season(s) in ${locText} (${areaStr} avg${yieldStr})${priceBit}.`
   };
   return localizedTemplates[lang] || localizedTemplates.en;
@@ -1020,7 +1019,6 @@ function buildMandiReason(cat, mandi, locText, seasonName, lang) {
     hi: `${mkt} मंडी में सक्रिय मांग और अच्छा भाव (औसत ₹${price}/क्विंटल, ${seasonName}).`,
     ta: `${mkt} சந்தையில் வலுவான தேவை (சராசரி விலை ₹${price}/குவிண்டால்).`,
     ml: `${mkt} വിപണിയിൽ മികച്ച ഡിമാൻഡ് (ശരാശരി വില ₹${price}/ക്വിന്റൽ).`,
-    mr: `${mkt} बाजार समितीत चांगली मागणी (सरासरी दर ₹${price}/क्विंटल).`,
     en: `Active regional APMC demand in ${mkt} (avg ₹${price}/Qtl during ${seasonName}).`
   };
   return localizedTemplates[lang] || localizedTemplates.en;

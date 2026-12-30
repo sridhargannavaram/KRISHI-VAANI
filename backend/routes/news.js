@@ -4,6 +4,7 @@ const https = require('https');
 const crypto = require('crypto');
 const axios = require('axios');
 const { query } = require('../config/db');
+const { acquireSeasonalLock, releaseSeasonalLock } = require('../services/seasonalLockService');
 const {
     TRANSLATION_CACHE_VERSION,
     TRANSLATION_LANG_SPECS,
@@ -16,7 +17,9 @@ const {
 } = require('../services/newsTranslationService');
 const {
     resolveActiveProviderChain,
-    isProviderCoolingDown
+    isProviderCoolingDown,
+    syncProviderCooldownsFromDb,
+    flushProviderCooldownsToDb
 } = require('../services/translationProviderRegistry');
 
 // In-memory cache for news: { [cacheKey]: { data: [...], timestamp: number } }
@@ -24,10 +27,10 @@ const newsCache = new Map();
 const CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes cache for rolling freshness
 
 // Opt-in NewsData.io shared cache configuration (OFF by default)
-const NEWSDATA_POOL_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours shared cache across Pan-India & 7 languages
+const NEWSDATA_POOL_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours shared cache across Pan-India & 6 languages
 const NEWSDATA_DAILY_CREDIT_CAP = 180; // Strict multi-instance cap (< 200/day free plan limit)
 const NEWSDATA_LOCK_TTL_SECONDS = 90;
-const NEWSDATA_SUPPORTED_LANGS = new Set(['en', 'hi', 'te', 'kn', 'ta', 'ml', 'mr']);
+const NEWSDATA_SUPPORTED_LANGS = new Set(['en', 'hi', 'te', 'kn', 'ta', 'ml']);
 const NEWSDATA_POOL_CACHE = new Map();
 const newsDataInFlight = new Map();
 const newsDataLocalQuota = new Map(); // Fallback only when DB is unreachable
@@ -45,8 +48,7 @@ const NEWSDATA_LANG_QUERIES = {
     te: 'వ్యవసాయ OR రైతు OR రైతుల OR రైతులకు OR పంట OR పంటల OR ధాన్యం',
     kn: 'ಕೃಷಿ OR ರೈತ OR ರೈತರ OR ರೈತರಿಗೆ OR ಬೆಳೆ OR ಬೆಳೆಗಳ OR ಕಬ್ಬು OR ಭತ್ತ',
     ta: 'வேளாண் OR விவசாய OR விவசாயி OR விவசாயிகள் OR பயிர் OR அறுவடை',
-    ml: 'കൃഷി OR കർഷക OR കർഷകർ OR വിള OR വിളവെടുപ്പ് OR മഴ',
-    mr: 'कृषी OR शेतकरी OR पीक OR पिके OR पाऊस OR बाजार'
+    ml: 'കൃഷി OR കർഷക OR കർഷകർ OR വിള OR വിളവെടുപ്പ് OR മഴ'
 };
 
 const NEWSDATA_LANG_KEYWORDS = {
@@ -54,8 +56,7 @@ const NEWSDATA_LANG_KEYWORDS = {
     te: ['వ్యవసాయ', 'రైతు', 'రైతుల', 'రైతులకు', 'పంట', 'పంటల', 'పంటలు', 'ధాన్యం', 'వరి', 'మిర్చి', 'పత్తి', 'మార్కెట్', 'మండి', 'వర్షం', 'వర్షాలు', 'బీమా', 'రుణ', 'సౌర', 'భూ సర్వే', 'ఉద్యాన'],
     kn: ['ಕೃಷಿ', 'ರೈತ', 'ರೈತರ', 'ರೈತರಿಗೆ', 'ಬೆಳೆ', 'ಬೆಳೆಗಳ', 'ಭತ್ತ', 'ರಾಗಿ', 'ಕಬ್ಬು', 'ಮೆಣಸಿನಕಾಯಿ', 'ಮಾರುಕಟ್ಟೆ', 'ಜಲಾಶಯ', 'ಬರ', 'ಮಳೆ', 'ನೀರಾವರಿ', 'ವಿಮೆ', 'ಪರಿಹಾರ', 'ದರಖಾಸ್ತು'],
     ta: ['வேளாண்', 'விவசாய', 'விவசாயி', 'விவசாயிகள்', 'பயிர்', 'நெல்', 'கரும்பு', 'பாசனம்', 'பருவமழை', 'மழை', 'வறட்சி', 'அறுவடை', 'உரம்', 'விதை', 'காப்பீடு', 'மானியம்', 'சந்தை', 'குறுவை', 'சம்பா'],
-    ml: ['കൃഷി', 'കർഷക', 'കർഷകർ', 'കർഷകർക്ക്', 'വിള', 'വിളവെടുപ്പ്', 'നെല്ല്', 'റബ്ബർ', 'തോട്ടം', 'ജലസേചനം', 'മഴ', 'കാലവർഷം', 'വള', 'വിത്ത്', 'ഇൻഷുറൻസ്', 'സബ്സിഡി', 'വിപണി'],
-    mr: ['कृषी', 'शेतकरी', 'शेतकऱ्यां', 'पीक', 'पिके', 'पिकां', 'धान', 'कापूस', 'ऊस', 'सोयाबीन', 'पाऊस', 'मान्सून', 'दुष्काळ', 'सिंचन', 'खत', 'बियाणे', 'विमा', 'अनुदान', 'बाजार', 'हमीभाव']
+    ml: ['കൃഷി', 'കർഷക', 'കർഷകർ', 'കർഷകർക്ക്', 'വിള', 'വിളവെടുപ്പ്', 'നെല്ല്', 'റബ്ബർ', 'തോട്ടം', 'ജലസേചനം', 'മഴ', 'കാലവർഷം', 'വള', 'വിത്ത്', 'ഇൻഷുറൻസ്', 'സബ്സിഡി', 'വിപണി']
 };
 
 const NEWSDATA_FOREIGN_OR_NOISE_PATTERNS = [
@@ -506,7 +507,7 @@ function assignCategoryLocalized(title, desc, lang = 'en') {
 }
 
 function matchesExpectedScript(title, targetLang) {
-    if (targetLang === 'hi' || targetLang === 'mr') return /[\u0900-\u097F]/.test(title);
+    if (targetLang === 'hi') return /[\u0900-\u097F]/.test(title);
     if (targetLang === 'te') return /[\u0C00-\u0C7F]/.test(title);
     if (targetLang === 'kn') return /[\u0C80-\u0CFF]/.test(title);
     if (targetLang === 'ta') return /[\u0B80-\u0BFF]/.test(title);
@@ -787,28 +788,22 @@ async function localizeNewsApiResult(list, lang) {
     };
 }
 
-async function acquireNewsDataLease(targetLang) {
-    const lockKey = `newsdata_lock_v1_${targetLang}`;
-    try {
-        const res = await query(
-            `INSERT INTO seasonal_cache (key, payload, expires_at)
-             VALUES ($1, '{"locked":true}'::jsonb, NOW() + ($2 || ' seconds')::interval)
-             ON CONFLICT (key) DO UPDATE
-               SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at
-               WHERE seasonal_cache.expires_at <= NOW()
-             RETURNING key`,
-            [lockKey, String(NEWSDATA_LOCK_TTL_SECONDS)]
-        );
-        return { acquired: res.rowCount > 0, dbAvailable: true };
-    } catch (_) {
-        return { acquired: true, dbAvailable: false };
-    }
+async function acquireNewsDataLease(targetLang, { timeoutMs = 5000 } = {}) {
+    return acquireSeasonalLock({
+        key: `newsdata_lock_v1_${targetLang}`,
+        ttlSeconds: NEWSDATA_LOCK_TTL_SECONDS,
+        timeoutMs,
+        owner: 'newsdata_pool',
+        metadata: { targetLang }
+    });
 }
 
-async function releaseNewsDataLease(targetLang) {
-    try {
-        await query('DELETE FROM seasonal_cache WHERE key = $1', [`newsdata_lock_v1_${targetLang}`]);
-    } catch (_) {}
+async function releaseNewsDataLease(targetLang, lockToken, { timeoutMs = 5000 } = {}) {
+    return releaseSeasonalLock({
+        key: `newsdata_lock_v1_${targetLang}`,
+        lockToken,
+        timeoutMs
+    });
 }
 
 async function reserveNewsDataCredit() {
@@ -898,23 +893,25 @@ async function resolveNewsDataPool(targetLang, { forceRefresh = false } = {}) {
 
     const runRefresh = async () => {
         const lease = await acquireNewsDataLease(targetLang);
-        if (!lease.acquired) {
-            for (let i = 0; i < 2; i++) {
-                await new Promise(ok => setTimeout(ok, 600));
-                try {
-                    const retryDb = await query(
-                        'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
-                        [poolCacheKey]
-                    );
-                    if (Array.isArray(retryDb.rows[0]?.payload) && retryDb.rows[0].payload.length > 0) {
-                        NEWSDATA_POOL_CACHE.set(targetLang, { data: retryDb.rows[0].payload, timestamp: Date.now() });
-                        return { ok: true, pool: retryDb.rows[0].payload, source: 'db_cache' };
-                    }
-                } catch (_) {}
+        if (!lease || !lease.acquired) {
+            if (lease?.dbAvailable) {
+                for (let i = 0; i < 2; i++) {
+                    await new Promise(ok => setTimeout(ok, 600));
+                    try {
+                        const retryDb = await query(
+                            'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW()',
+                            [poolCacheKey]
+                        );
+                        if (Array.isArray(retryDb.rows[0]?.payload) && retryDb.rows[0].payload.length > 0) {
+                            NEWSDATA_POOL_CACHE.set(targetLang, { data: retryDb.rows[0].payload, timestamp: Date.now() });
+                            return { ok: true, pool: retryDb.rows[0].payload, source: 'db_cache' };
+                        }
+                    } catch (_) {}
+                }
             }
             const stale = await readStaleNewsDataPool(targetLang, memCached);
             if (stale) return { ok: true, pool: stale.data, source: stale.source };
-            return { ok: false };
+            return { ok: false, reason: lease?.reason || 'lock_unavailable' };
         }
 
         try {
@@ -964,7 +961,7 @@ async function resolveNewsDataPool(targetLang, { forceRefresh = false } = {}) {
             }
             return { ok: true, pool: processedPool, source: 'newsdata.io' };
         } finally {
-            await releaseNewsDataLease(targetLang);
+            await releaseNewsDataLease(targetLang, lease.lockToken);
         }
     };
 
@@ -1052,7 +1049,7 @@ async function handleNewsDataRequest(req, res) {
         });
     }
 
-    // Pan-India mode for all non-English languages (hi/te/kn/ta/ml/mr):
+    // Pan-India mode for all non-English languages (hi/te/kn/ta/ml):
     // Always fetch Pan-India national English pool + translate into reqLang, and merge with native regional stories
     // in reqLang so language selection controls the display language without narrowing geographical coverage.
     const [nationalRes, regionalRes] = await Promise.all([
@@ -1082,12 +1079,27 @@ async function handleNewsDataRequest(req, res) {
         });
     }
 
-    const cleanNationalPool = (nationalRes.ok && Array.isArray(nationalRes.pool))
+    const rawCleanPool = (nationalRes.ok && Array.isArray(nationalRes.pool))
         ? filterNewsDataPoolForRequest(nationalRes.pool, 'all', '', 30.0).articles
         : [];
+    // Prioritize fresh articles matching requested category & age window (newest first) before capping translation items
+    const prioritizedForRequest = [...rawCleanPool].sort((a, b) => {
+        const aCatMatch = (category === 'all' || a.category === category) ? 1 : 0;
+        const bCatMatch = (category === 'all' || b.category === category) ? 1 : 0;
+        const aAgeOk = filterNewsDataPoolForRequest([a], 'all', '', maxAgeDays).articles.length > 0 ? 1 : 0;
+        const bAgeOk = filterNewsDataPoolForRequest([b], 'all', '', maxAgeDays).articles.length > 0 ? 1 : 0;
+        const aScore = (aAgeOk * 2) + aCatMatch;
+        const bScore = (bAgeOk * 2) + bCatMatch;
+        if (bScore !== aScore) return bScore - aScore;
+        return (new Date(b.publishedAt || 0).getTime() || 0) - (new Date(a.publishedAt || 0).getTime() || 0);
+    });
+    const cleanNationalPool = prioritizedForRequest;
 
     const translationRes = cleanNationalPool.length > 0
-        ? await translateArticlesWithMetadata(cleanNationalPool, reqLang)
+        ? await translateArticlesWithMetadata(cleanNationalPool, reqLang, {
+            maxWallMs: 11000,
+            perCallTimeoutMs: 6500
+        })
         : { translatedArticles: [], failedItems: [], translatedCount: 0, unavailableCount: 0 };
 
     // Strict integrity: NEVER fall back to English text inside a non-English language feed
@@ -1217,6 +1229,7 @@ async function sendLocalizedNewsApiResponse(res, list, lang, source) {
 }
 
 const NEWS_SYNC_STATUS_CACHE_KEY = 'news_sync_status_v1';
+const NEWS_WARM_STATE_CACHE_KEY = 'news_translation_warm_state_v1';
 const NEWS_SYNC_STATUS_MEM_TTL_MS = 5 * 60 * 1000;
 const NEWS_SYNC_CRON_LOCK_KEY = 'news_sync_cron_lock_v1';
 const NEWS_SYNC_CRON_LOCK_TTL_SECONDS = 120;
@@ -1319,35 +1332,56 @@ async function saveNewsSyncStatus(statusPayload) {
     } catch (_) {}
 }
 
-async function acquireNewsSyncCronLock() {
-    try {
-        const res = await query(
-            `INSERT INTO seasonal_cache (key, payload, expires_at)
-             VALUES ($1, '{"locked":true}'::jsonb, NOW() + ($2 || ' seconds')::interval)
-             ON CONFLICT (key) DO UPDATE
-               SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at
-               WHERE seasonal_cache.expires_at <= NOW()
-             RETURNING key`,
-            [NEWS_SYNC_CRON_LOCK_KEY, String(NEWS_SYNC_CRON_LOCK_TTL_SECONDS)]
-        );
-        return res.rowCount > 0;
-    } catch (_) {
-        return true;
-    }
+async function acquireNewsSyncCronLock({ timeoutMs = 5000 } = {}) {
+    return acquireSeasonalLock({
+        key: NEWS_SYNC_CRON_LOCK_KEY,
+        ttlSeconds: NEWS_SYNC_CRON_LOCK_TTL_SECONDS,
+        timeoutMs,
+        owner: 'news_sync_cron'
+    });
 }
 
-async function releaseNewsSyncCronLock() {
+async function releaseNewsSyncCronLock(lockToken, { timeoutMs = 5000 } = {}) {
+    return releaseSeasonalLock({
+        key: NEWS_SYNC_CRON_LOCK_KEY,
+        lockToken,
+        timeoutMs
+    });
+}
+
+async function readWarmContinuationState() {
     try {
-        await query('DELETE FROM seasonal_cache WHERE key = $1', [NEWS_SYNC_CRON_LOCK_KEY]);
+        const res = await query(
+            'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW() LIMIT 1',
+            [NEWS_WARM_STATE_CACHE_KEY]
+        );
+        const payload = res.rows[0]?.payload;
+        if (payload && Array.isArray(payload.pendingLanguages)) {
+            return payload;
+        }
+    } catch (_) {}
+    return { pendingLanguages: [] };
+}
+
+async function saveWarmContinuationState(statePayload) {
+    try {
+        await query(
+            `INSERT INTO seasonal_cache (key, payload, expires_at)
+             VALUES ($1, $2::jsonb, NOW() + INTERVAL '36 hours')
+             ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+            [NEWS_WARM_STATE_CACHE_KEY, JSON.stringify(statePayload)]
+        );
     } catch (_) {}
 }
 
 async function runDailyNewsSync({
     triggerSource = 'manual',
     warmTranslations = true,
-    maxTranslationBudgetMs = 38000,
-    warmConcurrency = 1,
-    warmArticlesPerLang = 8
+    warmOnly = false,
+    maxTranslationBudgetMs = 36000,
+    warmConcurrency = 2,
+    warmArticlesPerLang = 8,
+    lockTimeoutMs
 } = {}) {
     if (newsSyncCronInProgress) {
         return {
@@ -1360,18 +1394,31 @@ async function runDailyNewsSync({
     newsSyncCronInProgress = true;
     const startedAt = new Date().toISOString();
     const t0 = Date.now();
-    const lockAcquired = await acquireNewsSyncCronLock();
-    if (!lockAcquired) {
+    const lockResult = await acquireNewsSyncCronLock({ timeoutMs: lockTimeoutMs });
+    if (!lockResult || !lockResult.acquired) {
         newsSyncCronInProgress = false;
+        if (lockResult?.reason === 'lock_held') {
+            return {
+                status: 'SKIPPED_LOCKED',
+                reason: 'Active database news sync lock held by another run',
+                triggerSource,
+                nextScheduledAt: getNextDailyNewsScheduleIso()
+            };
+        }
         return {
-            status: 'SKIPPED_LOCKED',
-            reason: 'Active database news sync lock held by another run',
+            status: 'LOCK_UNAVAILABLE',
+            reason: lockResult?.reason === 'lock_timeout'
+                ? 'Timed out acquiring database news sync lock'
+                : 'Database news sync lock unavailable (failed closed)',
+            lockError: lockResult?.error || lockResult?.reason || 'lock_error',
             triggerSource,
             nextScheduledAt: getNextDailyNewsScheduleIso()
         };
     }
 
     try {
+        await syncProviderCooldownsFromDb();
+
         // Read previous English URLs from PostgreSQL rather than relying on warm in-memory state
         let prevPool = [];
         try {
@@ -1394,14 +1441,14 @@ async function runDailyNewsSync({
         let newCount = 0;
         let enPool = [];
 
-        // 1. Prioritize Pan-India English pool first
+        // 1. Prioritize Pan-India English pool first (or reuse cached pool during warmOnly continuation)
         try {
-            const enRes = await resolveNewsDataPool('en', { forceRefresh: true });
+            const enRes = await resolveNewsDataPool('en', { forceRefresh: !warmOnly });
             if (enRes.ok && Array.isArray(enRes.pool)) {
                 refreshedLangs.push('en');
                 enPool = enRes.pool;
                 totalFetched += enPool.length;
-                newCount = enPool.filter(a => !prevUrls.has(a.url)).length;
+                newCount = warmOnly ? 0 : enPool.filter(a => !prevUrls.has(a.url)).length;
             } else {
                 errors.push('en:pool_unavailable');
             }
@@ -1409,36 +1456,51 @@ async function runDailyNewsSync({
             errors.push(`en:${sanitizeUpstreamError(err?.message || 'error')}`);
         }
 
-        // 2. Refresh regional-language pools concurrently where safe
-        const regionalLangs = ['hi', 'te', 'kn', 'ta', 'ml', 'mr'];
-        const regionalSettled = await Promise.allSettled(
-            regionalLangs.map(lang => resolveNewsDataPool(lang, { forceRefresh: true }))
-        );
-        regionalSettled.forEach((outcome, idx) => {
-            const lang = regionalLangs[idx];
-            if (outcome.status === 'fulfilled' && outcome.value?.ok && Array.isArray(outcome.value.pool)) {
-                refreshedLangs.push(lang);
-                totalFetched += outcome.value.pool.length;
-            } else if (outcome.status === 'rejected') {
-                errors.push(`${lang}:${sanitizeUpstreamError(outcome.reason?.message || 'error')}`);
-            } else {
-                errors.push(`${lang}:pool_unavailable`);
-            }
-        });
+        // 2. Refresh regional-language pools concurrently where safe (skipped in warmOnly continuation)
+        const regionalLangs = ['hi', 'te', 'kn', 'ta', 'ml'];
+        if (!warmOnly) {
+            const regionalSettled = await Promise.allSettled(
+                regionalLangs.map(lang => resolveNewsDataPool(lang, { forceRefresh: true }))
+            );
+            regionalSettled.forEach((outcome, idx) => {
+                const lang = regionalLangs[idx];
+                if (outcome.status === 'fulfilled' && outcome.value?.ok && Array.isArray(outcome.value.pool)) {
+                    refreshedLangs.push(lang);
+                    totalFetched += outcome.value.pool.length;
+                } else if (outcome.status === 'rejected') {
+                    errors.push(`${lang}:${sanitizeUpstreamError(outcome.reason?.message || 'error')}`);
+                } else {
+                    errors.push(`${lang}:pool_unavailable`);
+                }
+            });
+        }
 
-        // 3. Warm all 6 regional translation caches with bounded concurrency inside strict Vercel budget
+        // 3. Warm all 5 non-English translation caches prioritizing newest articles & unfinished languages from prior partial runs
+        const prevWarmState = await readWarmContinuationState();
+        const prevPendingSet = new Set((prevWarmState.pendingLanguages || []).filter(l => regionalLangs.includes(l)));
+        const warmResumedFromPending = prevPendingSet.size > 0;
+        const prioritizedLangOrder = [
+            ...regionalLangs.filter(l => prevPendingSet.has(l)),
+            ...regionalLangs.filter(l => !prevPendingSet.has(l))
+        ];
+
         const warmedLangs = [];
+        const pendingLangsRemaining = [];
         let translationWarmPartial = false;
         let translationWarmNote = null;
         if (warmTranslations && enPool.length > 0) {
-            const cleanNational = filterNewsDataPoolForRequest(enPool, 'all', '', 30.0).articles.slice(0, warmArticlesPerLang);
+            const sortedNational = [...filterNewsDataPoolForRequest(enPool, 'all', '', 30.0).articles]
+                .sort((a, b) => (new Date(b.publishedAt || 0).getTime() || 0) - (new Date(a.publishedAt || 0).getTime() || 0));
+            const cleanNational = sortedNational.slice(0, Math.max(1, Math.min(Number(warmArticlesPerLang) || 8, 12)));
             const warmDeadlineMs = Date.now() + Math.max(0, Number(maxTranslationBudgetMs) || 0);
-            const queue = [...regionalLangs];
-            const concurrency = Math.max(1, Math.min(Number(warmConcurrency) || 1, 3));
+            const queue = [...prioritizedLangOrder];
+            const inProgressLangs = new Set();
+            const incompleteLangs = new Set();
+            const concurrency = Math.max(1, Math.min(Number(warmConcurrency) || 2, 3));
 
             const runWorker = async (workerIdx) => {
                 if (workerIdx > 0) {
-                    await new Promise(r => setTimeout(r, 250 * workerIdx));
+                    await new Promise(r => setTimeout(r, 150 * workerIdx));
                 }
                 while (queue.length > 0) {
                     const remainingMs = warmDeadlineMs - Date.now();
@@ -1455,26 +1517,50 @@ async function runDailyNewsSync({
                     }
                     const lang = queue.shift();
                     if (!lang) break;
+                    inProgressLangs.add(lang);
                     try {
                         const tr = await Promise.race([
-                            translateArticlesWithMetadata(cleanNational, lang, { maxWallMs: Math.min(remainingMs, 16000) }),
-                            new Promise(resolve => setTimeout(() => resolve({ timedOut: true, translatedCount: 0 }), remainingMs))
+                            translateArticlesWithMetadata(cleanNational, lang, {
+                                maxWallMs: Math.min(remainingMs, 14000),
+                                perCallTimeoutMs: 9000
+                            }),
+                            new Promise(resolve => setTimeout(() => resolve({ timedOut: true, translatedCount: 0, unavailableCount: cleanNational.length }), remainingMs))
                         ]);
                         if (tr?.timedOut) {
                             translationWarmPartial = true;
                             translationWarmNote = translationWarmNote || 'translation_budget_reached';
+                            incompleteLangs.add(lang);
                             break;
                         }
-                        if (tr.translatedCount > 0) warmedLangs.push(lang);
-                        if (tr.unavailableCount > 0) translationWarmPartial = true;
+                        if (tr.translatedCount > 0 || (tr.unavailableCount === 0 && tr.translatedArticles?.length > 0)) {
+                            warmedLangs.push(lang);
+                        }
+                        if (tr.unavailableCount > 0) {
+                            translationWarmPartial = true;
+                            incompleteLangs.add(lang);
+                        }
                     } catch (_) {
                         translationWarmPartial = true;
+                        incompleteLangs.add(lang);
+                    } finally {
+                        inProgressLangs.delete(lang);
                     }
                 }
             };
 
             await Promise.all(Array.from({ length: concurrency }, (_, idx) => runWorker(idx)));
+            for (const qLang of queue) incompleteLangs.add(qLang);
+            for (const l of prioritizedLangOrder) {
+                if (incompleteLangs.has(l)) pendingLangsRemaining.push(l);
+            }
+            await saveWarmContinuationState({
+                pendingLanguages: pendingLangsRemaining,
+                partial: translationWarmPartial,
+                updatedAt: new Date().toISOString()
+            });
         }
+
+        await flushProviderCooldownsToDb();
 
         const completedAt = new Date().toISOString();
         const durationMs = Date.now() - t0;
@@ -1486,11 +1572,14 @@ async function runDailyNewsSync({
             lastSyncedAt: completedAt,
             lastSuccessAt: ok ? completedAt : (prevStatus?.lastSuccessAt || null),
             triggerSource,
+            warmOnly: Boolean(warmOnly),
             articlesFetched: totalFetched,
             articlesNew: newCount,
             noNewUpdates: ok && prevUrls.size > 0 && newCount === 0,
             languagesRefreshed: refreshedLangs,
             languagesTranslationWarmed: warmedLangs,
+            pendingWarmLanguages: pendingLangsRemaining,
+            warmResumedFromPending,
             translationWarmPartial,
             translationWarmNote,
             errors,
@@ -1501,7 +1590,7 @@ async function runDailyNewsSync({
         await saveNewsSyncStatus(summary);
         return summary;
     } finally {
-        await releaseNewsSyncCronLock();
+        await releaseNewsSyncCronLock(lockResult.lockToken, { timeoutMs: lockTimeoutMs });
         newsSyncCronInProgress = false;
     }
 }
@@ -1525,9 +1614,13 @@ router.all('/sync-cron', verifyNewsCronSecret, async (req, res) => {
     }
     try {
         const triggerSource = resolveNewsCronTriggerSource(req);
-        const result = await runDailyNewsSync({ triggerSource, warmTranslations: true });
-        return res.status(result.status === 'FAILED' ? 500 : 200).json({
-            success: result.status !== 'FAILED',
+        const warmOnly = String(req.query?.warmOnly || '').toLowerCase() === 'true';
+        const result = await runDailyNewsSync({ triggerSource, warmTranslations: true, warmOnly });
+        const httpStatus = result.status === 'LOCK_UNAVAILABLE'
+            ? 503
+            : (result.status === 'FAILED' ? 500 : 200);
+        return res.status(httpStatus).json({
+            success: result.status !== 'FAILED' && result.status !== 'LOCK_UNAVAILABLE',
             ...result
         });
     } catch (err) {
@@ -1542,6 +1635,24 @@ router.all('/sync-cron', verifyNewsCronSecret, async (req, res) => {
 // GET /api/news
 router.get('/', async (req, res) => {
     try {
+        const earlyLang = String(req.query.lang || 'en').toLowerCase().trim();
+        if (earlyLang !== 'en' && !NEWSDATA_SUPPORTED_LANGS.has(earlyLang) && !NEWS_TRANSLATABLE_LANGS[earlyLang]) {
+            res.set({
+                'Cache-Control': 'no-store, no-cache, must-revalidate',
+                'Pragma': 'no-cache',
+                'X-KV-No-Cache': '1'
+            });
+            return res.status(400).json({
+                unavailable: true,
+                unsupportedLanguage: true,
+                source: 'unavailable',
+                language: earlyLang,
+                translationStatus: 'unsupported',
+                error: 'News in the selected language is not supported right now.',
+                articles: []
+            });
+        }
+
         const newsDataEnabled = process.env.USE_NEWSDATA_API === 'true' ||
             (process.env.USE_NEWSDATA_API !== 'false' && Boolean(process.env.NEWSDATA_API_KEY));
         if (newsDataEnabled) {
@@ -1653,6 +1764,10 @@ router.get('/', async (req, res) => {
 router._newsSyncTestHelpers = {
     NEWS_SYNC_STATUS_MEM_TTL_MS,
     runDailyNewsSync,
+    acquireNewsDataLease,
+    releaseNewsDataLease,
+    acquireNewsSyncCronLock,
+    releaseNewsSyncCronLock,
     expireStatusCacheForTests() {
         if (lastMemNewsSyncStatus) {
             lastMemNewsSyncStatus.fetchedAt = Date.now() - NEWS_SYNC_STATUS_MEM_TTL_MS - 1000;

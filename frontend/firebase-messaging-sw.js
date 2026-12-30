@@ -54,8 +54,7 @@ const ACTION_LABELS = {
     kn: { view: 'ವಿವರ ನೋಡಿ', dismiss: 'ವಜಾ' },
     te: { view: 'వివరాలు చూడండి', dismiss: 'తోసిపుచ్చు' },
     ta: { view: 'விவரங்கள் பார்க்க', dismiss: 'நிராகரி' },
-    ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക' },
-    mr: { view: 'तपशील पहा', dismiss: 'डिसमिस' }
+    ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക' }
 };
 
 /**

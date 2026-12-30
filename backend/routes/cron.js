@@ -28,18 +28,38 @@ function verifyCronSecret(req, res, next) {
     next();
 }
 
+function resolveCronTriggerSource(req) {
+    const ua = String(req?.headers?.['user-agent'] || '').trim().toLowerCase();
+    return ua.startsWith('vercel-cron/') ? 'vercel-cron' : 'manual-cron-secret';
+}
+
+function buildCronRunOptions(req, startTime) {
+    const batchSizeParam = parseInt(req.query?.batchSize, 10);
+    const softDeadlineParam = parseInt(req.query?.softDeadlineMs, 10);
+    return {
+        batchSize: (!isNaN(batchSizeParam) && batchSizeParam > 0) ? Math.min(batchSizeParam, 100) : 25,
+        softDeadlineMs: (!isNaN(softDeadlineParam) && softDeadlineParam >= 5000) ? Math.min(softDeadlineParam, 45000) : 42000,
+        triggerSource: resolveCronTriggerSource(req),
+        resume: req.query?.resume !== 'false',
+        startedAtMs: startTime
+    };
+}
+
 /**
  * GET /api/cron/alerts
  * Triggered automatically by Vercel Cron (Authorization: Bearer <CRON_SECRET>)
  */
 router.get('/alerts', verifyCronSecret, async (req, res) => {
+    const startTime = Date.now();
     try {
         console.log('⏰ /api/cron/alerts triggered with verified CRON_SECRET');
-        const stats = await runAlertGuardCheck();
+        const runOpts = buildCronRunOptions(req, startTime);
+        const stats = await runAlertGuardCheck(runOpts);
         res.json({
-            success: true,
+            success: stats.lockAcquired !== false || Boolean(stats.duplicatePrevented),
             timestamp: new Date().toISOString(),
-            source: 'vercel-cron',
+            source: runOpts.triggerSource,
+            durationMs: Date.now() - startTime,
             stats
         });
     } catch (err) {
@@ -54,11 +74,15 @@ router.get('/alerts', verifyCronSecret, async (req, res) => {
 
 // POST /api/cron/alerts
 router.post('/alerts', verifyCronSecret, async (req, res) => {
+    const startTime = Date.now();
     try {
-        const stats = await runAlertGuardCheck();
+        const runOpts = buildCronRunOptions(req, startTime);
+        const stats = await runAlertGuardCheck(runOpts);
         res.json({
-            success: true,
+            success: stats.lockAcquired !== false || Boolean(stats.duplicatePrevented),
             timestamp: new Date().toISOString(),
+            source: runOpts.triggerSource,
+            durationMs: Date.now() - startTime,
             stats
         });
     } catch (err) {
@@ -77,11 +101,12 @@ router.get('/weather-alerts', verifyCronSecret, async (req, res) => {
     const startTime = Date.now();
     try {
         console.log('⏰ /api/cron/weather-alerts triggered with verified CRON_SECRET');
-        const stats = await runAlertGuardCheck();
+        const runOpts = buildCronRunOptions(req, startTime);
+        const stats = await runAlertGuardCheck(runOpts);
         res.json({
-            success: true,
+            success: stats.lockAcquired !== false || Boolean(stats.duplicatePrevented),
             timestamp: new Date().toISOString(),
-            source: 'vercel-cron',
+            source: runOpts.triggerSource,
             endpoint: 'weather-alerts',
             durationMs: Date.now() - startTime,
             stats

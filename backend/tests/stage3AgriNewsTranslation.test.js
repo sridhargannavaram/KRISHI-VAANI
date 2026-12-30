@@ -26,6 +26,11 @@ assert.strictEqual(db.pool.options.connectionString, testUrl, 'Stage 3 test MUST
 async function run() {
     await runMigration(testUrl);
 
+    // Clear test-DB news route/provider caches so prior runs against TEST_DATABASE_URL cannot leak stale mock articles
+    await db.pool.query(
+        "DELETE FROM seasonal_cache WHERE key IN ('news_all____en', 'news_all____te', 'news_translation_provider_health_v1')"
+    );
+
     const origHttpsGet = https.get;
     const origAxiosPost = axios.post;
     const origEnv = {
@@ -40,12 +45,13 @@ async function run() {
     process.env.USE_NEWSDATA_API = 'false';
     process.env.NEWS_API_KEY = 'stage3_test_news_key';
 
+    const testArticleUrl = `https://example.org/agri-news-stage3-${Date.now()}`;
     const sampleNewsApiPayload = {
         status: 'ok',
         articles: [{
             title: 'Indian farmers see higher Rabi wheat procurement at MSP',
             description: 'Ministry of Agriculture reported strong wheat procurement across Madhya Pradesh and Punjab.',
-            url: `https://example.org/agri-news-stage3-${Date.now()}`,
+            url: testArticleUrl,
             urlToImage: 'https://example.org/img.jpg',
             publishedAt: new Date().toISOString(),
             source: { name: 'Agri Wire India' }
@@ -199,6 +205,9 @@ async function run() {
             if (v === undefined) delete process.env[k];
             else process.env[k] = v;
         }
+        await db.pool.query(
+            "DELETE FROM seasonal_cache WHERE key IN ('news_all____en', 'news_all____te', 'news_translation_provider_health_v1')"
+        ).catch(() => {});
         await new Promise((r) => server.close(r));
         await db.pool.end().catch(() => {});
     }

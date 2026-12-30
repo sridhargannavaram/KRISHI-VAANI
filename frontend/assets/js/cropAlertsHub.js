@@ -60,12 +60,6 @@
             cotton: 'പരുത്തി', sugarcane: 'കരിമ്പ്', chilli: 'മുളക്', ragi: 'റാഗി', groundnut: 'നിലക്കടല',
             maize: 'ചോളം', mustard: 'കടുക്', soybean: 'സോയാബീൻ', banana: 'വാഴ',
             sunflower: 'സൂര്യകാന്തി', coconut: 'തേങ്ങ', turmeric: 'മഞ്ഞൾ', pepper: 'കുരുമുളക്', arecanut: 'അടയ്ക്ക', pomegranate: 'മാതളനാരങ്ങ'
-        },
-        mr: {
-            rice: 'भात (तांदूळ)', wheat: 'गहू', tomato: 'टोमॅटो', potato: 'बटाटा', onion: 'कांदा',
-            cotton: 'कापूस', sugarcane: 'ऊस', chilli: 'मिरची', ragi: 'नाचणी', groundnut: 'भुईमूग',
-            maize: 'मका', mustard: 'मोहरी', soybean: 'सोयाबीन', banana: 'केळी',
-            sunflower: 'सूर्यफूल', coconut: 'नारळ', turmeric: 'हळद', pepper: 'काळी मिरी', arecanut: 'सुपारी', pomegranate: 'डाळिंब'
         }
     };
 
@@ -153,20 +147,6 @@
             testBtn: 'ടെസ്റ്റ് അലർട്ട് അയയ്ക്കുക', testing: 'അയയ്ക്കുന്നു...', historyTitle: 'സമീപകാല അലർട്ടുകൾ',
             historyEmpty: 'കഴിഞ്ഞ 5 ദിവസത്തിനുള്ളിൽ അലർട്ടുകൾ ഒന്നും ഇല്ല.',
             priorities: { HIGH: 'ഉയർന്നത്', MEDIUM: 'മിതമായത്', LOW: 'കുറഞ്ഞത്' }
-        },
-        mr: {
-            pinnedTag: 'माझे पीक', allClear: 'सर्व सुरक्षित', noRiskDesc: 'तुमच्या भागात {crop} पिकासाठी सध्या हवामानाचा धोका नाही.',
-            listen: 'सूचना ऐका', stop: 'थांबवा', share: 'शेअर करा', copied: 'कॉपी केले', sendNow: 'तात्काळ अलर्ट पाठवा',
-            sprayTitle: '48 तास फवारणी वेळ', sprayGood: 'योग्य वेळ: {window}', sprayAvoid: 'फवारणी टाळा — वारा किंवा पावसाची शक्यता',
-            irrigTitle: 'सिंचन सल्ला', irrigDefer: 'सिंचन पुढे ढकला — 24 तासात पाऊस शक्य', irrigMorning: 'सकाळी लवकर किंवा संध्याकाळी पाणी द्या',
-            riskTitle: 'पीक सुरक्षा स्थिती', riskHigh: 'उच्च धोका ({count})', riskMod: 'सावधगिरी ({count})', riskLow: 'कमी धोका ({count})', riskSafe: 'सुरक्षित',
-            timelineTitle: '5-दिवसांचा अंदाज', timelineSub: 'फवारणी व काढणीच्या नियोजनासाठी दैनिक धोका पातळी',
-            today: 'आज', tomorrow: 'उद्या', safeDay: 'सुरक्षित', cautionDay: 'सावध', highDay: 'उच्च धोका',
-            guarding: 'अलर्टगार्ड सक्रिय:', notConfigured: 'अलर्ट मर्यादा अद्याप सेव्ह नाहीत', customCrop: 'कस्टम नियम',
-            editRules: 'बदला', channelsTitle: 'अलर्ट पाठवण्याचे माध्यम', pushChan: 'पुश अलर्ट', smsChan: 'SMS अलर्ट', voiceChan: 'व्हॉइस कॉल',
-            testBtn: 'टेस्ट अलर्ट पाठवा', testing: 'पाठवत आहे...', historyTitle: 'अलीकडील अलर्ट इतिहास',
-            historyEmpty: 'गेल्या 5 दिवसांत कोणतेही अलर्ट नोंदवलेले नाहीत.',
-            priorities: { HIGH: 'जास्त', MEDIUM: 'मध्यम', LOW: 'कमी' }
         }
     };
 
@@ -210,14 +190,6 @@
             temp_low: 'തണുപ്പ് {crop} തൈകളെ ബാധിക്കാം. രാത്രി സംരക്ഷണം നൽകുക.',
             wind_high: 'ശക്തമായ കാറ്റിൽ {crop} വീഴാൻ സാധ്യതയുണ്ട്. താങ്ങുകൾ പരിശോധിക്കുക.',
             waterlogging: '{crop} കൃഷിയിടത്തിൽ വെള്ളക്കെട്ട് അപകടമുണ്ട്. ഉടൻ വെള്ളം ഒഴുക്കിക്കളയുക.'
-        },
-        mr: {
-            heavy_rain: '{crop} पिकासाठी जोरदार पावसाचा इशारा आहे. शेतात पाणी साचू नये म्हणून निचरा व्यवस्थित ठेवा.',
-            humidity_high: 'जास्त आर्द्रतेमुळे {crop} पिकावर बुरशी व किडींचा प्रादुर्भाव वाढू शकतो. प्रतिबंधात्मक फवारणीचा विचार करा.',
-            temp_high: 'तीव्र उष्णतेमुळे {crop} पिकावर ताण येऊ शकतो. सकाळी किंवा संध्याकाळी हलके सिंचन करा.',
-            temp_low: 'थंडीमुळे {crop} रोपांचे नुकसान होऊ शकते. रात्री योग्य संरक्षण करा.',
-            wind_high: 'वेगवान वाऱ्यामुळे {crop} पीक पडण्याचा धोका आहे. आधार तपासा.',
-            waterlogging: '{crop} शेतात पाणी साचण्याचा धोका आहे. त्वरित पाण्याचा निचरा करा.'
         }
     };
 
@@ -256,6 +228,13 @@
 
     function getPinnedCropKeys() {
         try {
+            const dbCached = (typeof window.getScopedFarmerCropsCache === 'function')
+                ? window.getScopedFarmerCropsCache()
+                : [];
+            if (Array.isArray(dbCached) && dbCached.length > 0) {
+                const dbKeys = dbCached.map(c => resolveCropKey(c?.crop_name || c?.cropName || c)).filter(Boolean);
+                return [...new Set(dbKeys)];
+            }
             const raw = JSON.parse(localStorage.getItem('kv_pinned_crops') || '[]');
             if (!Array.isArray(raw)) return [];
             const keys = raw.map(resolveCropKey).filter(Boolean);

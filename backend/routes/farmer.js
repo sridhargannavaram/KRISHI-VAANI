@@ -7,16 +7,15 @@ const notificationService = require('../services/notificationService');
 const { getCurrentWeather } = require('../services/weatherService');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 const { sanitizeText, buildSafeSayTwiml, buildSafeSmsBody } = require('../utils/twimlHelper');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 
-// Per-user rate limit: 5 instant checks per hour
-const checkInstantLimiter = rateLimit({
+// Per-user rate limit: 5 instant checks per hour (shared PostgreSQL store)
+const checkInstantLimiter = createSharedRateLimiter('rl_v1_farmer_instant:', {
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 5,
     keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
-    message: { success: false, error: 'Too many instant checks. Rate limit is 5 per hour.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { success: false, error: 'Too many instant checks. Rate limit is 5 per hour.' }
 });
 
 
@@ -118,8 +117,8 @@ const locationSearchCache = new Map();
 const inFlightSearch = new Map();
 const SEARCH_CACHE_TTL = 24 * 60 * 60 * 1000; // 24 hours
 
-// Per-user rate limit for location search: 20 per minute
-const locationSearchLimiter = rateLimit({
+// Per-user rate limit for location search: 20 per minute (shared PostgreSQL store)
+const locationSearchLimiter = createSharedRateLimiter('rl_v1_farmer_loc:', {
     windowMs: 60 * 1000, // 1 minute
     max: 20,
     validate: { keyGeneratorIpFallback: false },
@@ -128,9 +127,7 @@ const locationSearchLimiter = rateLimit({
         const ipObj = ipKeyGenerator(req);
         return typeof ipObj === 'string' ? ipObj : (ipObj.ip || req.ip || 'ip_unknown');
     },
-    message: { success: false, error: 'Too many search requests. Limit is 20 per minute.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { success: false, error: 'Too many search requests. Limit is 20 per minute.' }
 });
 
 /**
@@ -404,95 +401,135 @@ router.put('/location', requireFarmerAuth, async (req, res) => {
     }
 });
 
+function extractWeatherMetrics(weather = {}) {
+    const temp = (weather?.main?.temp !== undefined && weather?.main?.temp !== null && Number.isFinite(Number(weather.main.temp)))
+        ? Number(weather.main.temp)
+        : null;
+    const humidity = (weather?.main?.humidity !== undefined && weather?.main?.humidity !== null && Number.isFinite(Number(weather.main.humidity)))
+        ? Number(weather.main.humidity)
+        : null;
+    const wind = (weather?.wind?.speed !== undefined && weather?.wind?.speed !== null && Number.isFinite(Number(weather.wind.speed)))
+        ? Number(weather.wind.speed)
+        : null;
+    let rainfall = null;
+    const rain1h = weather?.rain?.['1h'];
+    const rain3h = weather?.rain?.['3h'];
+    if (rain1h !== undefined && rain1h !== null && Number.isFinite(Number(rain1h))) {
+        rainfall = Number(rain1h);
+    } else if (rain3h !== undefined && rain3h !== null && Number.isFinite(Number(rain3h))) {
+        rainfall = Number(rain3h) / 3;
+    }
+    const isRaining = weather?.weather?.some(w => String(w.main || '').toLowerCase().includes('rain')) || false;
+    return { temp, humidity, wind, rainfall, isRaining };
+}
+
+async function runImmediateWeatherCheckForFarmer(farmer, syncPreferences = null) {
+    const [lng, lat] = (farmer.location && Array.isArray(farmer.location.coordinates) && farmer.location.coordinates[0] && farmer.location.coordinates[1])
+        ? farmer.location.coordinates
+        : [77.5946, 12.9716];
+
+    const { data: weather } = await getCurrentWeather(lat, lng);
+    if (!weather) {
+        return { weatherUnavailable: true, triggered: false };
+    }
+
+    const metrics = extractWeatherMetrics(weather);
+    const notifPrefs = syncPreferences || await notificationService.getFarmerNotificationPreferences(farmer.id);
+    const evalOut = notificationService.evaluateWeatherConditions(metrics, farmer.alertPreferences, notifPrefs);
+
+    if (evalOut.suppressed) {
+        return { suppressed: true, triggered: false, reason: evalOut.reason };
+    }
+    if (!evalOut.conditions || evalOut.conditions.length === 0) {
+        return { suppressed: false, triggered: false, reason: evalOut.reason };
+    }
+
+    const safeFarmerName = sanitizeText(farmer.name, 100);
+    const summaryText = evalOut.conditions.map(c => c.summary).join(' ');
+    const fullMessage = `KRISHI VAANI IMMEDIATE ALERT for ${safeFarmerName}: ${summaryText}`;
+    buildSafeSmsBody(fullMessage, '', 160);
+    buildSafeSayTwiml(fullMessage, 300);
+
+    const sendRes = await notificationService.sendWeatherAlert(farmer.id, {
+        ...metrics,
+        alertText: fullMessage,
+        district: farmer.district || farmer.city || '',
+        alertPreferences: farmer.alertPreferences,
+        notificationPreferences: notifPrefs,
+        conditions: evalOut.conditions,
+        preventSpamHours: 1,
+        source: 'FARMER_CHECK'
+    });
+
+    if (sendRes?.suppressed && !sendRes.triggeredCount) {
+        return {
+            triggered: false,
+            suppressed: true,
+            message: fullMessage,
+            smsStatus: 'suppressed_by_preferences',
+            callStatus: 'suppressed'
+        };
+    }
+
+    const hasPush = Boolean(sendRes?.fcm?.sent && sendRes.fcm.successfulTokens > 0);
+    return {
+        triggered: true,
+        suppressed: false,
+        message: fullMessage,
+        triggeredConditions: sendRes?.triggeredConditions || evalOut.conditions.map(c => c.condition),
+        smsStatus: 'delivered_in_app',
+        callStatus: hasPush ? 'push_delivered' : 'in_app_only'
+    };
+}
+
 router.put('/alerts/:id', requireFarmerAuth, async (req, res) => {
     try {
         if (String(req.farmerId) !== String(req.params.id)) {
             return res.status(403).json({ error: 'Forbidden: You can only update your own alert preferences.' });
         }
-        const farmer = await Farmer.updateAlertPreferences(req.params.id, req.body.alertPreferences);
+        const incomingAlertPrefs = req.body?.alertPreferences;
+        if (!incomingAlertPrefs || typeof incomingAlertPrefs !== 'object' || Array.isArray(incomingAlertPrefs)) {
+            return res.status(400).json({ error: 'alertPreferences must be an object.' });
+        }
+        const syncRes = await notificationService.syncFromAlertPreferences(req.params.id, incomingAlertPrefs);
+        const farmer = await Farmer.findById(req.params.id);
         if(!farmer) return res.status(404).json({error: 'Farmer not found'});
 
+        if (syncRes?.preferences?.weather_alerts === false) {
+            return res.json({
+                success: true,
+                farmer,
+                notificationPreferences: syncRes.preferences,
+                triggered: false,
+                suppressed: true,
+                msg: 'Saved. Weather alerts are currently disabled in your preferences.'
+            });
+        }
+
         // -------------------------------------------------------------
-        // IMMEDIATE ALERT EXECUTION LOGIC (Added per user request)
+        // IMMEDIATE ALERT EXECUTION LOGIC (Preference-Aware)
         // -------------------------------------------------------------
         if (!process.env.OPENWEATHER_API_KEY) {
-            return res.json({ success: true, farmer, triggered: false, msg: 'Saved. OpenWeather API key missing, skipped immediate check.' });
+            return res.json({ success: true, farmer, notificationPreferences: syncRes?.preferences, triggered: false, msg: 'Saved. OpenWeather API key missing, skipped immediate check.' });
         }
 
-        const [lng, lat] = farmer.location.coordinates;
-        const { data: weather } = await getCurrentWeather(lat, lng);
-        if (!weather) {
+        const evalRes = await runImmediateWeatherCheckForFarmer(farmer, syncRes?.preferences);
+        if (evalRes.weatherUnavailable) {
             return res.json({ success: true, farmer, triggered: false, msg: 'Saved. Live weather unavailable, skipped immediate check.' });
         }
-        
-        let currentTemp = weather.main?.temp || 0;
-        let currentHumidity = weather.main?.humidity || 0;
-        let currentWind = weather.wind?.speed || 0;
-        let isRaining = weather.weather?.some(w => w.main.toLowerCase().includes('rain')) || false;
-
-        const prefs = farmer.alertPreferences;
-        let alertMessages = [];
-        
-        if (currentTemp >= prefs.temperatureThreshold) alertMessages.push(`High Temp: ${currentTemp}°C.`);
-        if (currentHumidity >= prefs.humidityThreshold) alertMessages.push(`High Humidity: ${currentHumidity}%.`);
-        if (currentWind >= prefs.windSpeedThreshold) alertMessages.push(`High Wind: ${currentWind} m/s.`);
-        if (isRaining && prefs.rainAlert) alertMessages.push(`Heavy rain detected.`);
-
-        if (alertMessages.length > 0) {
-            const safeFarmerName = sanitizeText(farmer.name, 100);
-            const fullMessage = `KRISHI VAANI IMMEDIATE ALERT for ${safeFarmerName}: ` + alertMessages.join(' ');
-            const safeSms = buildSafeSmsBody(fullMessage, '', 160);
-            const safeTwiml = buildSafeSayTwiml(fullMessage, 300);
-            let smsStatus = 'not_attempted';
-            let callStatus = 'not_attempted';
-            
-            // Format phone with +91 if needed
-            let alertPhone = farmer.phone;
-            if (!alertPhone.startsWith('+')) {
-                alertPhone = '+91' + alertPhone;
-            }
-            
-            const maskedAlertPhone = alertPhone.length > 4 
-                ? alertPhone.slice(0, Math.min(3, alertPhone.length - 4)) + '****' + alertPhone.slice(-4)
-                : '****';
-            console.log(`🚨 ALERT TRIGGERED for ${maskedAlertPhone}: ${fullMessage}`);
-            
-            if (notificationService) {
-                try {
-                    const notifRes = await notificationService.sendSmartNotification(farmer.id, {
-                        title: 'Krishi Vaani Instant Weather Alert',
-                        message: fullMessage,
-                        type: 'WEATHER',
-                        priority: isRaining ? 'HIGH' : 'MEDIUM',
-                        source: 'FARMER_CHECK',
-                        actionUrl: '/alert-guard.html',
-                        metadata: {
-                            temp: currentTemp,
-                            humidity: currentHumidity,
-                            wind: currentWind,
-                            isRaining,
-                            district: farmer.district || farmer.city || ''
-                        },
-                        preventSpamHours: 1
-                    });
-                    if (notifRes?.suppressed) {
-                        smsStatus = 'suppressed_by_preferences';
-                        callStatus = 'suppressed';
-                    } else {
-                        smsStatus = 'delivered_in_app';
-                        callStatus = (notifRes?.fcm?.sent && notifRes.fcm.successfulTokens > 0) ? 'push_delivered' : 'in_app_only';
-                    }
-                } catch (notifErr) {
-                    smsStatus = 'notification_error';
-                    callStatus = 'notification_error';
-                }
-            }
-            
-            console.log(`📊 Alert Result => SMS: ${smsStatus} | Call: ${callStatus}`);
-            return res.json({ success: true, farmer, triggered: true, message: fullMessage, smsStatus, callStatus });
+        if (evalRes.triggered) {
+            return res.json({
+                success: true,
+                farmer,
+                triggered: true,
+                triggeredConditions: evalRes.triggeredConditions,
+                message: evalRes.message,
+                smsStatus: evalRes.smsStatus,
+                callStatus: evalRes.callStatus
+            });
         }
 
-        res.json({ success: true, farmer, triggered: false, message: 'Settings saved. Weather is currently within your safe thresholds.' });
+        res.json({ success: true, farmer, triggered: false, suppressed: Boolean(evalRes.suppressed), message: 'Settings saved. Weather is currently within your safe thresholds.' });
     } catch(e) {
         console.error('Farmer Update Error:', e);
         res.status(500).json({error: 'Server error updating alerts'});
@@ -501,7 +538,7 @@ router.put('/alerts/:id', requireFarmerAuth, async (req, res) => {
 
 /**
  * POST /api/farmer/check-instant & GET /api/farmer/check-instant
- * Instant alert evaluation for authenticated farmer with SMS/call dispatch.
+ * Instant alert evaluation for authenticated farmer.
  * Requires requireFarmerAuth and per-user rate limit of 5 per hour.
  */
 const handleCheckInstant = async (req, res) => {
@@ -511,80 +548,38 @@ const handleCheckInstant = async (req, res) => {
             return res.status(401).json({ success: false, error: 'Farmer authentication required.' });
         }
 
+        const unified = await notificationService.getUnifiedPreferences(farmer.id);
+        if (unified?.preferences?.weather_alerts === false) {
+            return res.json({
+                success: true,
+                farmer,
+                triggered: false,
+                suppressed: true,
+                message: 'Weather alerts are currently disabled in your preferences.'
+            });
+        }
+
         if (!process.env.OPENWEATHER_API_KEY) {
             return res.json({ success: true, farmer, triggered: false, message: 'OpenWeather API key missing, skipped immediate check.' });
         }
 
-        const [lng, lat] = (farmer.location && Array.isArray(farmer.location.coordinates))
-            ? farmer.location.coordinates
-            : [77.5946, 12.9716];
-
-        const { data: weather } = await getCurrentWeather(lat, lng);
-        if (!weather) {
+        const evalRes = await runImmediateWeatherCheckForFarmer(farmer, unified?.preferences);
+        if (evalRes.weatherUnavailable) {
             return res.json({ success: true, farmer, triggered: false, message: 'Live weather unavailable, skipped immediate check.' });
         }
-
-        let currentTemp = weather.main?.temp || 0;
-        let currentHumidity = weather.main?.humidity || 0;
-        let currentWind = weather.wind?.speed || 0;
-        let isRaining = weather.weather?.some(w => w.main.toLowerCase().includes('rain')) || false;
-
-        const prefs = farmer.alertPreferences || {};
-        let alertMessages = [];
-
-        if (prefs.temperatureThreshold && currentTemp >= prefs.temperatureThreshold) alertMessages.push(`High Temp: ${currentTemp}°C.`);
-        if (prefs.humidityThreshold && currentHumidity >= prefs.humidityThreshold) alertMessages.push(`High Humidity: ${currentHumidity}%.`);
-        if (prefs.windSpeedThreshold && currentWind >= prefs.windSpeedThreshold) alertMessages.push(`High Wind: ${currentWind} m/s.`);
-        if (isRaining && prefs.rainAlert) alertMessages.push(`Heavy rain detected.`);
-
-        if (alertMessages.length > 0) {
-            const safeFarmerName = sanitizeText(farmer.name, 100);
-            const fullMessage = `KRISHI VAANI IMMEDIATE ALERT for ${safeFarmerName}: ` + alertMessages.join(' ');
-            const safeSms = buildSafeSmsBody(fullMessage, '', 160);
-            const safeTwiml = buildSafeSayTwiml(fullMessage, 300);
-            let smsStatus = 'not_attempted';
-            let callStatus = 'not_attempted';
-
-            let alertPhone = farmer.phone;
-            if (!alertPhone.startsWith('+')) {
-                alertPhone = '+91' + alertPhone;
-            }
-
-            if (notificationService) {
-                try {
-                    const notifRes = await notificationService.sendSmartNotification(farmer.id, {
-                        title: 'Krishi Vaani Instant Weather Alert',
-                        message: fullMessage,
-                        type: 'WEATHER',
-                        priority: isRaining ? 'HIGH' : 'MEDIUM',
-                        source: 'FARMER_CHECK',
-                        actionUrl: '/alert-guard.html',
-                        metadata: {
-                            temp: currentTemp,
-                            humidity: currentHumidity,
-                            wind: currentWind,
-                            isRaining,
-                            district: farmer.district || farmer.city || ''
-                        },
-                        preventSpamHours: 1
-                    });
-                    if (notifRes?.suppressed) {
-                        smsStatus = 'suppressed_by_preferences';
-                        callStatus = 'suppressed';
-                    } else {
-                        smsStatus = 'delivered_in_app';
-                        callStatus = (notifRes?.fcm?.sent && notifRes.fcm.successfulTokens > 0) ? 'push_delivered' : 'in_app_only';
-                    }
-                } catch (notifErr) {
-                    smsStatus = 'notification_error';
-                    callStatus = 'notification_error';
-                }
-            }
-
-            return res.json({ success: true, farmer, triggered: true, message: fullMessage, smsStatus, callStatus });
+        if (evalRes.triggered) {
+            return res.json({
+                success: true,
+                farmer,
+                triggered: true,
+                triggeredConditions: evalRes.triggeredConditions,
+                message: evalRes.message,
+                smsStatus: evalRes.smsStatus,
+                callStatus: evalRes.callStatus
+            });
         }
 
-        res.json({ success: true, farmer, triggered: false, message: 'Weather is currently within your safe thresholds.' });
+        res.json({ success: true, farmer, triggered: false, suppressed: Boolean(evalRes.suppressed), message: 'Weather is currently within your safe thresholds.' });
     } catch (e) {
         console.error('Instant check error:', e);
         res.status(500).json({ success: false, error: 'Instant check failed: ' + e.message });
@@ -595,52 +590,356 @@ router.post('/check-instant', requireFarmerAuth, checkInstantLimiter, handleChec
 router.get('/check-instant', requireFarmerAuth, checkInstantLimiter, handleCheckInstant);
 
 /**
- * Farmer Crops CRUD (backed by farmer_crops table)
+ * Farmer Crops CRUD (backed by PostgreSQL `farmer_crops` table + safe `cropMetadata` in `farmers.alert_preferences`)
  */
+const CROP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ISO_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function isValidIsoCalendarDate(val) {
+    if (typeof val !== 'string') return false;
+    const m = val.trim().match(ISO_DATE_RE);
+    if (!m) return false;
+    const y = parseInt(m[1], 10);
+    const mo = parseInt(m[2], 10);
+    const d = parseInt(m[3], 10);
+    if (y < 1950 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    return dt.getUTCFullYear() === y && (dt.getUTCMonth() + 1) === mo && dt.getUTCDate() === d;
+}
+
+function formatDateOnly(val) {
+    if (!val) return null;
+    if (val instanceof Date) return val.toISOString().slice(0, 10);
+    const s = String(val).trim();
+    return s ? s.slice(0, 10) : null;
+}
+
+function parseCropPayload(body = {}, { partial = false, existing = null } = {}) {
+    const src = (body && typeof body === 'object' && !Array.isArray(body)) ? body : {};
+    const hasName = src.cropName !== undefined || src.crop_name !== undefined;
+    const rawName = hasName ? src.cropName ?? src.crop_name : (partial ? existing?.crop_name : '');
+    const cropName = String(rawName || '').trim();
+
+    if (!cropName || cropName.length < 2 || cropName.length > 100 || /[<>\x00-\x1f]/.test(cropName)) {
+        return { error: 'Please provide a valid crop name (2 to 100 characters).' };
+    }
+
+    const hasAcres = src.acres !== undefined;
+    let acres = partial && existing ? (Number(existing.acres) || 0) : 0;
+    if (hasAcres && src.acres !== '' && src.acres !== null) {
+        const parsedAcres = Number(src.acres);
+        if (!Number.isFinite(parsedAcres) || parsedAcres < 0 || parsedAcres > 100000) {
+            return { error: 'Acreage must be a valid non-negative number (0 to 100,000).' };
+        }
+        acres = Math.round(parsedAcres * 100) / 100;
+    } else if (hasAcres && (src.acres === '' || src.acres === null)) {
+        acres = 0;
+    }
+
+    const hasSowing = src.sowingDate !== undefined || src.sowing_date !== undefined;
+    let sowingDate = partial && existing ? formatDateOnly(existing.sowing_date) : null;
+    if (hasSowing) {
+        const rawSow = src.sowingDate ?? src.sowing_date;
+        if (rawSow === null || rawSow === '') {
+            sowingDate = null;
+        } else {
+            const cleanSow = String(rawSow).trim();
+            if (!isValidIsoCalendarDate(cleanSow)) {
+                return { error: 'Sowing date must be a valid YYYY-MM-DD date.' };
+            }
+            sowingDate = cleanSow;
+        }
+    }
+
+    const hasVariety = src.variety !== undefined;
+    let variety = partial && existing ? String(existing.variety || '') : '';
+    if (hasVariety) {
+        const cleanVar = String(src.variety || '').trim();
+        if (cleanVar.length > 100 || /[<>\x00-\x1f]/.test(cleanVar)) {
+            return { error: 'Variety must be at most 100 valid characters.' };
+        }
+        variety = cleanVar;
+    }
+
+    const hasHarvest = src.expectedHarvestDate !== undefined || src.expected_harvest_date !== undefined;
+    let expectedHarvestDate = partial && existing ? formatDateOnly(existing.expected_harvest_date) : null;
+    if (hasHarvest) {
+        const rawHarv = src.expectedHarvestDate ?? src.expected_harvest_date;
+        if (rawHarv === null || rawHarv === '') {
+            expectedHarvestDate = null;
+        } else {
+            const cleanHarv = String(rawHarv).trim();
+            if (!isValidIsoCalendarDate(cleanHarv)) {
+                return { error: 'Expected harvest date must be a valid YYYY-MM-DD date.' };
+            }
+            expectedHarvestDate = cleanHarv;
+        }
+    }
+
+    if (sowingDate && expectedHarvestDate && expectedHarvestDate < sowingDate) {
+        return { error: 'Expected harvest date cannot be earlier than sowing date.' };
+    }
+
+    return { cropName, acres, sowingDate, variety, expectedHarvestDate };
+}
+
+function parseAlertPrefsObject(raw) {
+    if (!raw) return {};
+    if (typeof raw === 'string') {
+        try { return JSON.parse(raw) || {}; } catch (_) { return {}; }
+    }
+    return (typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+}
+
+async function getFarmerCropMetadataMap(farmerId) {
+    const res = await query('SELECT alert_preferences FROM farmers WHERE id = $1 LIMIT 1', [farmerId]);
+    const prefs = parseAlertPrefsObject(res.rows[0]?.alert_preferences);
+    return (prefs.cropMetadata && typeof prefs.cropMetadata === 'object' && !Array.isArray(prefs.cropMetadata))
+        ? { ...prefs.cropMetadata }
+        : {};
+}
+
+async function updateFarmerCropMetadataEntry(farmerId, cropId, entry) {
+    const res = await query('SELECT alert_preferences FROM farmers WHERE id = $1 LIMIT 1', [farmerId]);
+    if (res.rows.length === 0) return {};
+    const prefs = parseAlertPrefsObject(res.rows[0].alert_preferences);
+    const cropMetadata = (prefs.cropMetadata && typeof prefs.cropMetadata === 'object' && !Array.isArray(prefs.cropMetadata))
+        ? { ...prefs.cropMetadata }
+        : {};
+
+    if (!entry) {
+        delete cropMetadata[cropId];
+    } else {
+        const cleanMeta = {};
+        if (entry.variety) cleanMeta.variety = entry.variety;
+        if (entry.expectedHarvestDate) cleanMeta.expected_harvest_date = entry.expectedHarvestDate;
+        if (Object.keys(cleanMeta).length > 0) {
+            cropMetadata[cropId] = cleanMeta;
+        } else {
+            delete cropMetadata[cropId];
+        }
+    }
+
+    const nextPrefs = { ...prefs, cropMetadata };
+    await query(
+        'UPDATE farmers SET alert_preferences = $1, last_activity_at = NOW(), updated_at = NOW() WHERE id = $2',
+        [JSON.stringify(nextPrefs), farmerId]
+    );
+    return cropMetadata;
+}
+
+function formatCropRecord(row, metaMap = {}) {
+    if (!row) return null;
+    const meta = metaMap[row.id] || {};
+    const sowing = formatDateOnly(row.sowing_date);
+    const expectedHarvest = formatDateOnly(meta.expected_harvest_date);
+    const acresNum = Number(row.acres) || 0;
+    const variety = meta.variety ? String(meta.variety) : '';
+    return {
+        id: row.id,
+        farmer_id: row.farmer_id,
+        crop_name: row.crop_name,
+        cropName: row.crop_name,
+        acres: acresNum,
+        sowing_date: sowing,
+        sowingDate: sowing,
+        variety,
+        expected_harvest_date: expectedHarvest,
+        expectedHarvestDate: expectedHarvest,
+        created_at: row.created_at
+    };
+}
+
 router.get('/crops', requireFarmerAuth, async (req, res) => {
     try {
-        const result = await query(
-            'SELECT id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC',
-            [req.farmerId]
-        );
-        res.json({ success: true, crops: result.rows });
+        const [result, metaMap] = await Promise.all([
+            query(
+                'SELECT id, farmer_id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC',
+                [req.farmerId]
+            ),
+            getFarmerCropMetadataMap(req.farmerId)
+        ]);
+        const crops = result.rows.map(r => formatCropRecord(r, metaMap));
+        const totalAcres = Math.round(crops.reduce((sum, c) => sum + (Number(c.acres) || 0), 0) * 100) / 100;
+        res.json({ success: true, count: crops.length, totalAcres, crops });
     } catch (e) {
+        console.error('Get farmer crops error:', e.message);
         res.status(500).json({ success: false, error: 'Failed to load farmer crops.' });
     }
 });
 
 router.post('/crops', requireFarmerAuth, async (req, res) => {
     try {
-        const cropName = String(req.body?.cropName || req.body?.crop_name || '').trim().slice(0, 100);
-        if (!cropName) {
-            return res.status(400).json({ success: false, error: 'cropName is required.' });
+        const parsed = parseCropPayload(req.body, { partial: false });
+        if (parsed.error) {
+            return res.status(400).json({ success: false, error: parsed.error });
         }
-        const acres = Math.max(0, parseFloat(req.body?.acres) || 0);
-        const sowingDate = req.body?.sowingDate || req.body?.sowing_date || null;
+
+        const dupRes = await query(
+            'SELECT id, farmer_id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 AND LOWER(crop_name) = LOWER($2) LIMIT 1',
+            [req.farmerId, parsed.cropName]
+        );
+        if (dupRes.rows.length > 0) {
+            return res.status(409).json({
+                success: false,
+                error: `${parsed.cropName} is already saved in your crops. Edit the existing entry instead.`,
+                existingCrop: formatCropRecord(dupRes.rows[0])
+            });
+        }
 
         const inserted = await query(`
             INSERT INTO farmer_crops (farmer_id, crop_name, acres, sowing_date)
             VALUES ($1, $2, $3, $4)
-            RETURNING id, crop_name, acres, sowing_date, created_at
-        `, [req.farmerId, cropName, acres, sowingDate || null]);
+            RETURNING id, farmer_id, crop_name, acres, sowing_date, created_at
+        `, [req.farmerId, parsed.cropName, parsed.acres, parsed.sowingDate]);
 
-        res.status(201).json({ success: true, crop: inserted.rows[0] });
+        const row = inserted.rows[0];
+        const metaMap = await updateFarmerCropMetadataEntry(req.farmerId, row.id, {
+            variety: parsed.variety,
+            expectedHarvestDate: parsed.expectedHarvestDate
+        });
+
+        res.status(201).json({ success: true, crop: formatCropRecord(row, metaMap) });
     } catch (e) {
+        console.error('Create farmer crop error:', e.message);
         res.status(500).json({ success: false, error: 'Failed to save crop.' });
+    }
+});
+
+router.post('/crops/import', requireFarmerAuth, async (req, res) => {
+    try {
+        const rawList = req.body?.crops;
+        if (!Array.isArray(rawList)) {
+            return res.status(400).json({ success: false, error: 'crops array is required.' });
+        }
+
+        const existingRes = await query(
+            'SELECT id, farmer_id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC',
+            [req.farmerId]
+        );
+        const existingNames = new Set(existingRes.rows.map(r => String(r.crop_name || '').trim().toLowerCase()));
+        let importedCount = 0;
+        let skippedCount = 0;
+        const imported = [];
+
+        for (const item of rawList.slice(0, 25)) {
+            const payload = typeof item === 'string' ? { cropName: item } : (item || {});
+            const parsed = parseCropPayload(payload, { partial: false });
+            if (parsed.error) {
+                skippedCount++;
+                continue;
+            }
+            const norm = parsed.cropName.toLowerCase();
+            if (existingNames.has(norm)) {
+                skippedCount++;
+                continue;
+            }
+            existingNames.add(norm);
+
+            const ins = await query(`
+                INSERT INTO farmer_crops (farmer_id, crop_name, acres, sowing_date)
+                VALUES ($1, $2, $3, $4)
+                RETURNING id, farmer_id, crop_name, acres, sowing_date, created_at
+            `, [req.farmerId, parsed.cropName, parsed.acres, parsed.sowingDate]);
+            const row = ins.rows[0];
+            let metaMap = {};
+            if (parsed.variety || parsed.expectedHarvestDate) {
+                metaMap = await updateFarmerCropMetadataEntry(req.farmerId, row.id, {
+                    variety: parsed.variety,
+                    expectedHarvestDate: parsed.expectedHarvestDate
+                });
+            }
+            imported.push(formatCropRecord(row, metaMap));
+            importedCount++;
+        }
+
+        const [finalRes, metaMap] = await Promise.all([
+            query(
+                'SELECT id, farmer_id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC',
+                [req.farmerId]
+            ),
+            getFarmerCropMetadataMap(req.farmerId)
+        ]);
+        const crops = finalRes.rows.map(r => formatCropRecord(r, metaMap));
+        res.json({ success: true, importedCount, skippedCount, imported, crops });
+    } catch (e) {
+        console.error('Import farmer crops error:', e.message);
+        res.status(500).json({ success: false, error: 'Failed to import legacy crops.' });
+    }
+});
+
+router.put('/crops/:id', requireFarmerAuth, async (req, res) => {
+    try {
+        const cropId = String(req.params.id || '').trim();
+        if (!CROP_UUID_RE.test(cropId)) {
+            return res.status(400).json({ success: false, error: 'Invalid crop ID format.' });
+        }
+
+        const [foundRes, existingMeta] = await Promise.all([
+            query('SELECT id, farmer_id, crop_name, acres, sowing_date, created_at FROM farmer_crops WHERE id = $1 LIMIT 1', [cropId]),
+            getFarmerCropMetadataMap(req.farmerId)
+        ]);
+        if (foundRes.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Crop entry not found.' });
+        }
+        const existingRow = foundRes.rows[0];
+        if (String(existingRow.farmer_id) !== String(req.farmerId)) {
+            return res.status(403).json({ success: false, error: 'Forbidden: You can only edit your own crops.' });
+        }
+
+        const existingFormatted = formatCropRecord(existingRow, existingMeta);
+        const parsed = parseCropPayload(req.body, { partial: true, existing: existingFormatted });
+        if (parsed.error) {
+            return res.status(400).json({ success: false, error: parsed.error });
+        }
+
+        const dupRes = await query(
+            'SELECT id FROM farmer_crops WHERE farmer_id = $1 AND LOWER(crop_name) = LOWER($2) AND id <> $3 LIMIT 1',
+            [req.farmerId, parsed.cropName, cropId]
+        );
+        if (dupRes.rows.length > 0) {
+            return res.status(409).json({ success: false, error: `${parsed.cropName} is already saved in another crop entry.` });
+        }
+
+        const updRes = await query(`
+            UPDATE farmer_crops
+            SET crop_name = $1, acres = $2, sowing_date = $3
+            WHERE id = $4 AND farmer_id = $5
+            RETURNING id, farmer_id, crop_name, acres, sowing_date, created_at
+        `, [parsed.cropName, parsed.acres, parsed.sowingDate, cropId, req.farmerId]);
+
+        const nextMeta = await updateFarmerCropMetadataEntry(req.farmerId, cropId, {
+            variety: parsed.variety,
+            expectedHarvestDate: parsed.expectedHarvestDate
+        });
+
+        res.json({ success: true, crop: formatCropRecord(updRes.rows[0], nextMeta) });
+    } catch (e) {
+        console.error('Update farmer crop error:', e.message);
+        res.status(500).json({ success: false, error: 'Failed to update crop.' });
     }
 });
 
 router.delete('/crops/:id', requireFarmerAuth, async (req, res) => {
     try {
-        const del = await query(
-            'DELETE FROM farmer_crops WHERE id = $1 AND farmer_id = $2 RETURNING id',
-            [req.params.id, req.farmerId]
-        );
-        if (del.rowCount === 0) {
+        const cropId = String(req.params.id || '').trim();
+        if (!CROP_UUID_RE.test(cropId)) {
+            return res.status(400).json({ success: false, error: 'Invalid crop ID format.' });
+        }
+
+        const foundRes = await query('SELECT id, farmer_id FROM farmer_crops WHERE id = $1 LIMIT 1', [cropId]);
+        if (foundRes.rows.length === 0) {
             return res.status(404).json({ success: false, error: 'Crop entry not found.' });
         }
-        res.json({ success: true });
+        if (String(foundRes.rows[0].farmer_id) !== String(req.farmerId)) {
+            return res.status(403).json({ success: false, error: 'Forbidden: You can only remove your own crops.' });
+        }
+
+        await query('DELETE FROM farmer_crops WHERE id = $1 AND farmer_id = $2', [cropId, req.farmerId]);
+        await updateFarmerCropMetadataEntry(req.farmerId, cropId, null);
+        res.json({ success: true, deletedId: cropId });
     } catch (e) {
+        console.error('Delete farmer crop error:', e.message);
         res.status(500).json({ success: false, error: 'Failed to remove crop.' });
     }
 });

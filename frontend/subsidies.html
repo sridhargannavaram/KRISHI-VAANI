@@ -396,6 +396,164 @@
         [data-theme='dark'] .sub-pill-scope { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
         [data-theme='dark'] .sub-status-active { background: rgba(34, 197, 94, 0.22); color: #86efac; }
         [data-theme='dark'] .sub-status-seasonal { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+
+        /* Task 8: Grounded Subsidies AI Assistant & Scheme Alert Toggle */
+        .subsidies-assistant-panel {
+            margin: 0 0 1.25rem;
+            padding: 1.1rem 1.2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(46, 125, 50, 0.25);
+            background: linear-gradient(135deg, rgba(46, 125, 50, 0.06), rgba(14, 116, 144, 0.04));
+        }
+        [data-theme='dark'] .subsidies-assistant-panel {
+            background: rgba(27, 43, 51, 0.92);
+            border-color: #2E404B;
+        }
+        .assistant-head-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+        .assistant-title-wrap h3 {
+            margin: 0 0 0.2rem;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            color: var(--text-primary);
+        }
+        .assistant-title-wrap p {
+            margin: 0;
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+        }
+        .scheme-alert-pref-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.85rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .scheme-alert-pref-btn.enabled {
+            border-color: var(--primary);
+            background: rgba(46, 125, 50, 0.14);
+            color: var(--primary);
+        }
+        .assistant-controls-grid {
+            display: grid;
+            grid-template-columns: minmax(190px, 260px) 1fr auto;
+            gap: 0.65rem;
+            align-items: stretch;
+        }
+        .assistant-input {
+            width: 100%;
+            min-width: 0;
+            padding: 0.68rem 0.9rem;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            font-size: 0.92rem;
+        }
+        .assistant-ask-btn {
+            padding: 0.68rem 1.15rem;
+            border-radius: 10px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            white-space: nowrap;
+        }
+        .assistant-ask-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+        .assistant-quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+            margin-top: 0.7rem;
+        }
+        .assistant-chip {
+            padding: 0.34rem 0.72rem;
+            border-radius: 999px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            color: var(--text-secondary);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .assistant-chip:hover { border-color: var(--primary); color: var(--primary); }
+        .assistant-result-box {
+            margin-top: 0.9rem;
+            padding: 0.95rem 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface);
+            display: none;
+            flex-direction: column;
+            gap: 0.7rem;
+            font-size: 0.88rem;
+            line-height: 1.5;
+        }
+        .assistant-result-box.visible { display: flex; }
+        .assistant-section-label {
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+        .assistant-notice-banner {
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #92400e;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        [data-theme='dark'] .assistant-notice-banner { color: #fcd34d; }
+        .assistant-citations-wrap {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.45rem;
+        }
+        .assistant-citation-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.32rem 0.65rem;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-subtle, rgba(148,163,184,0.08));
+            color: var(--primary);
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        @media (max-width: 760px) {
+            .assistant-controls-grid {
+                grid-template-columns: 1fr;
+            }
+            .assistant-ask-btn { width: 100%; }
+        }
     </style>
     <meta name="description" content="Verified Indian Central & State Government agricultural subsidies, eligibility, documents, benefits, deadlines, and official portals for farmers.">
     <meta name="theme-color" content="#2E7D32">
@@ -424,7 +582,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -565,6 +722,37 @@
             <span id="subsidiesLastUpdatedText"><i class="fas fa-shield-halved" style="color: var(--primary);"></i> Official government portal verification</span>
             <span id="subsidiesCountText" style="font-weight: 600;"></span>
         </div>
+
+        <section class="subsidies-assistant-panel" id="subsidiesAssistantPanel" aria-label="Subsidies AI Assistant">
+            <div class="assistant-head-row">
+                <div class="assistant-title-wrap">
+                    <h3 id="assistantTitle"><i class="fas fa-robot" style="color: var(--primary);"></i> <span id="assistantTitleText">Subsidies &amp; Schemes Assistant</span></h3>
+                    <p id="assistantSubtitleText">Ask about eligibility, documents, benefits, or deadlines based strictly on verified KrishiVaani scheme records.</p>
+                </div>
+                <button type="button" id="schemeAlertToggleBtn" class="scheme-alert-pref-btn" onclick="toggleSchemeAlertPreference()">
+                    <i class="fas fa-bell"></i> <span id="schemeAlertToggleText">Scheme Alerts</span>
+                </button>
+            </div>
+            <form id="subsidiesAskForm" onsubmit="submitSubsidyQuestion(event)">
+                <div class="assistant-controls-grid">
+                    <select id="assistantSchemeSelect" class="subsidy-filter-select" aria-label="Select Scheme Topic">
+                        <option value="">All Schemes (Auto-match)</option>
+                    </select>
+                    <input type="text" id="subsidiesAskInput" class="assistant-input" maxlength="600" placeholder="Ask: Am I eligible for tractor subsidy or PM-KISAN documents?">
+                    <button type="submit" id="subsidiesAskSubmitBtn" class="assistant-ask-btn">
+                        <i class="fas fa-paper-plane"></i> <span id="assistantAskBtnText">Ask Assistant</span>
+                    </button>
+                </div>
+            </form>
+            <div class="assistant-quick-chips" id="assistantQuickChips">
+                <button type="button" class="assistant-chip" data-q="Am I eligible for this scheme?" onclick="quickAskSubsidy(this)">Am I eligible?</button>
+                <button type="button" class="assistant-chip" data-q="What are the benefits and subsidy percentage?" onclick="quickAskSubsidy(this)">Benefits &amp; Subsidy</button>
+                <button type="button" class="assistant-chip" data-q="What documents are required to apply?" onclick="quickAskSubsidy(this)">Documents Needed</button>
+                <button type="button" class="assistant-chip" data-q="How do I apply step by step and what is the official portal?" onclick="quickAskSubsidy(this)">How to Apply</button>
+                <button type="button" class="assistant-chip" data-q="What is the official application deadline and current status?" onclick="quickAskSubsidy(this)">Deadline &amp; Status</button>
+            </div>
+            <div id="subsidiesAssistantResult" class="assistant-result-box" aria-live="polite"></div>
+        </section>
 
         <div id="subsidiesTranslationNotice" style="display: none; margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 10px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 0.9rem; font-weight: 500;"></div>
 
@@ -728,7 +916,7 @@
                 }
             },
             kn: {
-                title: 'ರೈತರಿಗಾಗಿ ಸರ್ಕಾರಿ ಸಬ್ಸಿಡಿಗಳು',
+                title: 'ರೈತರಿಗಾಗಿ ಸರ್ಕಾರಿ ಸಹಾಯಧನಗಳು',
                 subtitle: 'ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಕೃಷಿ ಯೋಜನೆಗಳು, ಅರ್ಹತೆ, ಸಬ್ಸಿಡಿ ಮೊತ್ತ, ಅಗತ್ಯ ದಾಖಲೆಗಳು ಮತ್ತು ಅಧಿಕೃತ ಸರ್ಕಾರಿ ವೆಬ್‌ಸೈಟ್‌ಗಳು',
                 searchPh: 'PM-KISAN, PMFBY, ಟ್ರ್ಯಾಕ್ಟರ್, ಹನಿ ನೀರಾವರಿ, ಸೋಲಾರ್ ಹುಡುಕಿ...',
                 eligible: 'ಅರ್ಹ ರೈತರು',
@@ -1026,83 +1214,121 @@
                     DISCONTINUED: 'നിർത്തലാക്കി',
                     UNDER_VERIFICATION: 'പരിശോധന ആവശ്യമാണ്'
                 }
-            },
-            mr: {
-                title: 'शेतकऱ्यांसाठी सरकारी अनुदान व योजना',
-                subtitle: 'केंद्र व राज्य शासन कृषी योजना, पात्रता, अनुदान लाभ, आवश्यक कागदपत्रे, मुदत व अधिकृत सरकारी पोर्टल',
-                searchPh: 'PM-KISAN, PMFBY, ट्रॅक्टर, सिंचन, सोलर, बियाणे शोधा...',
-                eligible: 'पात्र शेतकरी',
-                benefits: 'लाभ व अनुदान',
-                documents: 'आवश्यक कागदपत्रे',
-                applySteps: 'अर्ज करण्याची पद्धत',
-                deadline: 'अर्जाची अंतिम मुदत',
-                govLevel: 'शासन स्तर व क्षेत्र',
-                levels: { Central: 'केंद्र सरकार', State: 'राज्य सरकार' },
-                stateOpts: { all: 'संपूर्ण भारत व राज्ये', 'all india': 'देशव्यापी (केंद्र)', telangana: 'तेलंगणा', maharashtra: 'महाराष्ट्र', karnataka: 'कर्नाटक', odisha: 'ओडिशा', 'tamil nadu': 'तामिळनाडू' },
-                verified: 'संदर्भ पडताळणी',
-                portalChecked: 'पोर्टल तपासणी',
-                schemeCountSuffix: 'योजना',
-                department: 'विभाग / मंत्रालय',
-                subsidyRate: 'अनुदान दर / मदत',
-                maxAssistance: 'अधिकृत कमाल मर्यादा',
-                daysLeftPrefix: 'शिल्लक दिवस',
-                daysLeftSuffix: 'दिवस',
-                deadlineVerifiedLabel: 'पडताळलेली अधिकृत अंतिम मुदत',
-                deadlineUnverifiedLabel: 'राज्यनिहाय मुदतीसाठी अधिकृत पोर्टल पहा',
-                viewDetails: 'संपूर्ण तपशील पहा',
-                closeModal: 'बंद करा',
-                extensionHistory: 'मुदतवाढ इतिहास',
-                statusHistory: 'स्थिती बदल इतिहास',
-                noHistory: 'अद्याप कोणतेही बदल नोंदवलेले नाहीत.',
-                portalOnline: 'पोर्टल सुरू आहे · अद्ययावत मुदत पोर्टलवर तपासा',
-                portalWithPib: 'संदर्भ + PIB अपडेट · पोर्टलवर खात्री करा',
-                portalOnlineChanged: 'पोर्टल पानात बदल — अधिकृत लिंक पहा',
-                portalUnreachable: 'मागील तपासणीत पोर्टल उपलब्ध झाले नाही',
-                portalUnchecked: 'अधिकृत संदर्भ · पोर्टल तपासणी बाकी',
-                visitPortal: 'अधिकृत पोर्टल पहा',
-                recentUpdates: 'ताज्या अधिकृत PIB घोषणा',
-                noSchemes: 'तुमच्या शोधाशी जुळणाऱ्या योजना आढळल्या नाहीत.',
-                expiredEmpty: 'मुदत संपलेल्या योजना अद्याप नोंदवलेल्या नाहीत.',
-                loading: 'शेतकरी अनुदान माहिती लोड होत आहे...',
-                failed: 'शेतकरी अनुदान माहिती सध्या लोड होऊ शकली नाही.',
-                levelOpts: { all: 'केंद्र व राज्य सरकार', central: 'केंद्र सरकार', state: 'राज्य सरकार' },
-                statusOpts: {
-                    all: 'सक्रिय व खुल्या योजना',
-                    OPEN: 'खुल्या / निरंतर योजना',
-                    ACTIVE: 'अर्ज सुरू आहेत',
-                    UPCOMING: 'आगामी योजना',
-                    EXTENDED: 'मुदत वाढवली आहे',
-                    ONGOING: 'निरंतर नोंदणी',
-                    EXPIRED: 'अर्ज बंद (मुदत संपली)',
-                    PAUSED: 'तात्पुरती स्थगिती',
-                    UNDER_VERIFICATION: 'पडताळणी आवश्यक'
-                },
-                cats: {
-                    all: 'सर्व योजना',
-                    active_applications: 'सक्रिय अर्ज',
-                    upcoming: 'आगामी योजना',
-                    machinery: 'कृषी यंत्र अनुदान',
-                    irrigation: 'सिंचन अनुदान',
-                    solar_renewable: 'सोलर पंप अनुदान',
-                    financial_assistance: 'आर्थिक मदत व विमा',
-                    seeds_inputs: 'बियाणे व कृषी निविष्ठा',
-                    other_benefits: 'इतर शेतकरी लाभ',
-                    central: 'केंद्र सरकारच्या योजना',
-                    state: 'राज्य सरकारच्या योजना',
-                    expired: 'मुदत संपलेल्या योजना'
-                },
-                statuses: {
-                    UPCOMING: 'आगामी',
-                    ACTIVE: 'अर्ज सुरू आहेत',
-                    EXTENDED: 'मुदत वाढवली',
-                    EXPIRED: 'अर्ज बंद (मुदत संपली)',
-                    ONGOING: 'निरंतर नोंदणी',
-                    PAUSED: 'तात्पुरती स्थगिती',
-                    DISCONTINUED: 'बंद योजना',
-                    UNDER_VERIFICATION: 'पडताळणी आवश्यक'
-                }
             }
         };
+
+        const ASSISTANT_UI = {
+            en: {
+                title: 'Subsidies & Schemes Assistant',
+                subtitle: 'Ask about eligibility, documents, benefits, or deadlines based strictly on verified KrishiVaani scheme records.',
+                inputPh: 'Ask: Am I eligible for tractor subsidy or PM-KISAN documents?',
+                askBtn: 'Ask Assistant',
+                asking: 'Checking verified schemes...',
+                allSchemes: 'All Schemes (Auto-match)',
+                generalHeading: 'Verified Scheme Information',
+                eligHeading: 'Personalized Eligibility & Missing Details',
+                citationsHeading: 'Official Sources & Verification',
+                askThisScheme: 'Ask AI',
+                missingInfo: 'Not specified in reference record — check official portal.',
+                alertsOn: 'Scheme Alerts: ON',
+                alertsOff: 'Scheme Alerts: OFF',
+                alertsSignIn: 'Sign in for Scheme Alerts',
+                retryBtn: 'Retry',
+                chips: ['Am I eligible?', 'Benefits & Subsidy', 'Documents Needed', 'How to Apply', 'Deadline & Status']
+            },
+            hi: {
+                title: 'सब्सिडी एवं योजना सहायक',
+                subtitle: 'केवल सत्यापित कृषि वाणी योजना रिकॉर्ड के आधार पर पात्रता, दस्तावेज़, लाभ और अंतिम तिथि पूछें।',
+                inputPh: 'पूछें: क्या मैं ट्रैक्टर सब्सिडी के लिए पात्र हूँ या PM-KISAN दस्तावेज़?',
+                askBtn: 'सहायक से पूछें',
+                asking: 'सत्यापित योजनाएं जांची जा रही हैं...',
+                allSchemes: 'सभी योजनाएं (स्वतः मिलान)',
+                generalHeading: 'सत्यापित योजना जानकारी',
+                eligHeading: 'व्यक्तिगत पात्रता व आवश्यक विवरण',
+                citationsHeading: 'आधिकारिक स्रोत व सत्यापन',
+                askThisScheme: 'AI से पूछें',
+                missingInfo: 'संदर्भ रिकॉर्ड में दर्ज नहीं — आधिकारिक पोर्टल पर जांचें।',
+                alertsOn: 'योजना अलर्ट: चालू',
+                alertsOff: 'योजना अलर्ट: बंद',
+                alertsSignIn: 'योजना अलर्ट के लिए लॉगिन करें',
+                retryBtn: 'पुनः प्रयास करें',
+                chips: ['क्या मैं पात्र हूँ?', 'लाभ व सब्सिडी', 'आवश्यक दस्तावेज', 'आवेदन कैसे करें?', 'अंतिम तिथि व स्थिति']
+            },
+            te: {
+                title: 'సబ్సిడీ & పథకాల AI సహాయకుడు',
+                subtitle: 'ధృవీకరించిన కృషి వాణి పథక రికార్డుల ఆధారంగా అర్హత, పత్రాలు, ప్రయోజనాలు మరియు గడువు గురించి అడగండి.',
+                inputPh: 'అడగండి: ట్రాక్టర్ సబ్సిడీకి నేను అర్హుడినా లేదా PM-KISAN పత్రాలు ఏమిటి?',
+                askBtn: 'అడగండి',
+                asking: 'ధృవీకరించిన పథకాలను తనిఖీ చేస్తోంది...',
+                allSchemes: 'అన్ని పథకాలు (ఆటో-మ్యాచ్)',
+                generalHeading: 'ధృవీకరించిన పథకం సమాచారం',
+                eligHeading: 'వ్యక్తిగత అర్హత & కావలసిన వివరాలు',
+                citationsHeading: 'అధికారిక వనరులు & ధృవీకరణ',
+                askThisScheme: 'AIని అడగండి',
+                missingInfo: 'రిఫరెన్స్ రికార్డులో పేర్కొనబడలేదు — అధికారిక పోర్టల్ చూడండి.',
+                alertsOn: 'పథక అలర్ట్‌లు: ఆన్',
+                alertsOff: 'పథక అలర్ట్‌లు: ఆఫ్',
+                alertsSignIn: 'పథక అలర్ట్‌ల కోసం సైన్ ఇన్ చేయండి',
+                retryBtn: 'మళ్లీ ప్రయత్నించండి',
+                chips: ['నేను అర్హుడినా?', 'ప్రయోజనాలు & సబ్సిడీ', 'అవసరమైన పత్రాలు', 'దరఖాస్తు విధానం', 'గడువు & స్థితి']
+            },
+            kn: {
+                title: 'ಸಬ್ಸಿಡಿ ಮತ್ತು ಯೋಜನೆಗಳ AI ಸಹಾಯಕ',
+                subtitle: 'ಪರಿಶೀಲಿಸಿದ ಕೃಷಿ ವಾಣಿ ಯೋಜನೆ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ ಅರ್ಹತೆ, ದಾಖಲೆಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನಾಂಕ ಕೇಳಿ.',
+                inputPh: 'ಕೇಳಿ: ಟ್ರ್ಯಾಕ್ಟರ್ ಸಬ್ಸಿಡಿಗೆ ನಾನು ಅರ್ಹನೇ ಅಥವಾ PM-KISAN ದಾಖಲೆಗಳು?',
+                askBtn: 'ಕೇಳಿ',
+                asking: 'ಪರಿಶೀಲಿಸಿದ ಯೋಜನೆಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ...',
+                allSchemes: 'ಎಲ್ಲಾ ಯೋಜನೆಗಳು (ಸ್ವಯಂ ಹೊಂದಾಣಿಕೆ)',
+                generalHeading: 'ಪರಿಶೀಲಿಸಿದ ಯೋಜನೆ ಮಾಹಿತಿ',
+                eligHeading: 'ವೈಯಕ್ತಿಕ ಅರ್ಹತೆ ಮತ್ತು ಬಾಕಿ ವಿವರಗಳು',
+                citationsHeading: 'ಅಧಿಕೃತ ಮೂಲಗಳು ಮತ್ತು ಪರಿಶೀಲನೆ',
+                askThisScheme: 'AI ಕೇಳಿ',
+                missingInfo: 'ಉಲ್ಲೇಖ ದಾಖಲೆಯಲ್ಲಿಲ್ಲ — ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ಪರಿಶೀಲಿಸಿ.',
+                alertsOn: 'ಯೋಜನೆ ಅಲರ್ಟ್: ಆನ್',
+                alertsOff: 'ಯೋಜನೆ ಅಲರ್ಟ್: ಆಫ್',
+                alertsSignIn: 'ಯೋಜನೆ ಅಲರ್ಟ್‌ಗಾಗಿ ಸೈನ್ ಇನ್ ಮಾಡಿ',
+                retryBtn: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',
+                chips: ['ನಾನು ಅರ್ಹನೇ?', 'ಲಾಭ ಮತ್ತು ಸಬ್ಸಿಡಿ', 'ಅಗತ್ಯ ದಾಖಲೆಗಳು', 'ಅರ್ಜಿ ವಿಧಾನ', 'ಕೊನೆಯ ದಿನಾಂಕ']
+            },
+            ta: {
+                title: 'மானியம் & திட்டங்கள் AI உதவியாளர்',
+                subtitle: 'சரிபார்க்கப்பட்ட கிருஷி வாணி திட்டப் பதிவுகளின் அடிப்படையில் தகுதி, ஆவணங்கள் மற்றும் கடைசி தேதியை கேளுங்கள்.',
+                inputPh: 'கேளுங்கள்: டிராக்டர் மானியத்திற்கு நான் தகுதியானவரா அல்லது PM-KISAN ஆவணங்கள்?',
+                askBtn: 'கேளுங்கள்',
+                asking: 'சரிபார்க்கப்பட்ட திட்டங்களை தேடுகிறது...',
+                allSchemes: 'அனைத்து திட்டங்கள்',
+                generalHeading: 'சரிபார்க்கப்பட்ட திட்ட விவரம்',
+                eligHeading: 'தனிப்பட்ட தகுதி & தேவையான தகவல்கள்',
+                citationsHeading: 'அதிகாரப்பூர்வ ஆதாரங்கள் & சரிபார்ப்பு',
+                askThisScheme: 'AI-யிடம் கேள்',
+                missingInfo: 'குறிப்பில் இல்லை — அதிகாரப்பூர்வ தளத்தை பார்க்கவும்.',
+                alertsOn: 'திட்ட எச்சரிக்கைகள்: ஆன்',
+                alertsOff: 'திட்ட எச்சரிக்கைகள்: ஆஃப்',
+                alertsSignIn: 'திட்ட எச்சரிக்கைகளுக்கு உள்நுழையவும்',
+                retryBtn: 'மீண்டும் முயற்சிக்கவும்',
+                chips: ['நான் தகுதியானவரா?', 'நன்மைகள் & மானியம்', 'தேவையான ஆவணங்கள்', 'விண்ணப்பிப்பது எப்படி?', 'கடைசி தேதி & நிலை']
+            },
+            ml: {
+                title: 'സബ്‌സിഡി & പദ്ധതി AI സഹായി',
+                subtitle: 'സ്ഥിരീകരിച്ച കൃഷി വാണി പദ്ധതി രേഖകളുടെ അടിസ്ഥാനത്തിൽ യോഗ്യതയും രേഖകളും അവസാന തീയതിയും ചോദിക്കുക.',
+                inputPh: 'ചോദിക്കുക: ട്രാക്ടർ സബ്‌സിഡിക്ക് ഞാൻ അർഹനാണോ അല്ലെങ്കിൽ PM-KISAN രേഖകൾ?',
+                askBtn: 'ചോദിക്കുക',
+                asking: 'സ്ഥിരീകരിച്ച പദ്ധതികൾ പരിശോധിക്കുന്നു...',
+                allSchemes: 'എല്ലാ പദ്ധതികളും',
+                generalHeading: 'സ്ഥിരീകരിച്ച പദ്ധതി വിവരങ്ങൾ',
+                eligHeading: 'വ്യക്തിഗത യോഗ്യതയും ആവശ്യമുള്ള വിവരങ്ങളും',
+                citationsHeading: 'ഔദ്യോഗിക ഉറവിടങ്ങളും പരിശോധനയും',
+                askThisScheme: 'AI-യോട് ചോദിക്കുക',
+                missingInfo: 'റഫറൻസ് രേഖയിൽ ഇല്ല — ഔദ്യോഗിക പോർട്ടൽ നോക്കുക.',
+                alertsOn: 'പദ്ധതി അലർട്ട്: ഓൺ',
+                alertsOff: 'പദ്ധതി അലർട്ട്: ഓഫ്',
+                alertsSignIn: 'പദ്ധതി അലർട്ടുകൾക്കായി സൈൻ ഇൻ ചെയ്യുക',
+                retryBtn: 'വീണ്ടും ശ്രമിക്കുക',
+                chips: ['ഞാൻ അർഹനാണോ?', 'ആനുകൂല്യവും സബ്‌സിഡിയും', 'ആവശ്യമായ രേഖകൾ', 'അപേക്ഷിക്കേണ്ട വിധം', 'അവസാന തീയതി']
+            }
+        };
+
+        let currentFarmerAssistantCtx = null;
 
         let currentCategory = 'all';
         let currentSchemes = [];
@@ -1135,6 +1361,7 @@
         function applySubsidiesUiText() {
             const lang = getActiveLang();
             const ui = SUBSIDY_UI[lang];
+            const aui = ASSISTANT_UI[lang] || ASSISTANT_UI.en;
             const langSel = document.getElementById('langSelect');
             if (langSel && langSel.value !== lang) langSel.value = lang;
 
@@ -1142,6 +1369,22 @@
             document.getElementById('subsidiesPageSubtitle').textContent = ui.subtitle;
             const searchEl = document.getElementById('subsidiesSearchInput');
             if (searchEl) searchEl.placeholder = ui.searchPh;
+
+            const aTitleEl = document.getElementById('assistantTitleText');
+            const aSubEl = document.getElementById('assistantSubtitleText');
+            const aInEl = document.getElementById('subsidiesAskInput');
+            const aBtnEl = document.getElementById('assistantAskBtnText');
+            const aFirstOpt = document.querySelector('#assistantSchemeSelect option[value=""]');
+            if (aTitleEl) aTitleEl.textContent = aui.title;
+            if (aSubEl) aSubEl.textContent = aui.subtitle;
+            if (aInEl) aInEl.placeholder = aui.inputPh;
+            if (aBtnEl) aBtnEl.textContent = aui.askBtn;
+            if (aFirstOpt) aFirstOpt.textContent = aui.allSchemes;
+            const chips = document.querySelectorAll('#assistantQuickChips .assistant-chip');
+            chips.forEach((chip, i) => {
+                if (aui.chips && aui.chips[i]) chip.textContent = aui.chips[i];
+            });
+            updateSchemeAlertButtonUi();
 
             document.querySelectorAll('#subsidyCategoryTabs .category-tab').forEach(btn => {
                 const cat = btn.dataset.cat;
@@ -1229,16 +1472,16 @@
                     </div>
                     <button type="button" class="sub-modal-close" onclick="closeSubsidyDetailModal()" aria-label="${escapeSafe(ui.closeModal)}">&times;</button>
                 </div>
-                <p style="margin:0 0 1rem;color:var(--text-secondary);line-height:1.55;">${escapeSafe(s.shortDescription)}</p>
+                <p style="margin:0 0 1rem;color:var(--text-secondary);line-height:1.55;">${escapeSafe(s.shortDescription || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</p>
                 <div class="subsidy-details-list" style="margin-bottom:1rem;">
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.department)}:</strong> <span>${escapeSafe(s.department || s.sourceName || '')}</span></div>
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.benefits)}:</strong> <span>${escapeSafe(s.benefits)}</span></div>
-                    ${s.subsidyAmountOrPercent ? `<div class="subsidy-detail-row"><strong>${escapeSafe(ui.subsidyRate)}:</strong> <span>${escapeSafe(s.subsidyAmountOrPercent)}</span></div>` : ''}
-                    ${s.maxAssistanceAmount ? `<div class="subsidy-detail-row"><strong>${escapeSafe(ui.maxAssistance)}:</strong> <span>${escapeSafe(s.maxAssistanceAmount)}</span></div>` : ''}
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.eligible)}:</strong> <span>${escapeSafe(s.eligibility)}</span></div>
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.documents)}:</strong> <div class="subsidy-docs-wrap">${docs.map(d => `<span class="subsidy-doc-chip">${escapeSafe(d)}</span>`).join('')}</div></div>
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.applySteps)}:</strong> <span>${escapeSafe(s.applicationProcedure)}</span></div>
-                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.deadline)}:</strong> <span>${escapeSafe(s.applicationDeadline)}</span><div style="margin-top:0.2rem;">${deadlineNote}</div></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.department)}:</strong> <span>${escapeSafe(s.department || s.sourceName || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.benefits)}:</strong> <span>${escapeSafe(s.benefits || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.subsidyRate)}:</strong> <span>${escapeSafe(s.subsidyAmountOrPercent || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.maxAssistance)}:</strong> <span>${escapeSafe(s.maxAssistanceAmount || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.eligible)}:</strong> <span>${escapeSafe(s.eligibility || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.documents)}:</strong> ${docs.length ? `<div class="subsidy-docs-wrap">${docs.map(d => `<span class="subsidy-doc-chip">${escapeSafe(d)}</span>`).join('')}</div>` : `<span>${escapeSafe((ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span>`}</div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.applySteps)}:</strong> <span>${escapeSafe(s.applicationProcedure || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span></div>
+                    <div class="subsidy-detail-row"><strong>${escapeSafe(ui.deadline)}:</strong> <span>${escapeSafe(s.applicationDeadline || (ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).missingInfo)}</span><div style="margin-top:0.2rem;">${deadlineNote}</div></div>
                 </div>
                 ${updates.length > 0 ? `
                     <div class="subsidy-updates-box" style="margin-bottom:0.85rem;">
@@ -1260,6 +1503,7 @@
                 </div>
                 <div class="subsidy-actions">
                     <a href="${escapeSafe(safePortal)}" target="_blank" rel="noopener noreferrer" class="subsidy-portal-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${escapeSafe(ui.visitPortal)}</a>
+                    <button type="button" class="subsidy-detail-btn" onclick="askAboutScheme(${idx}); closeSubsidyDetailModal();"><i class="fas fa-robot"></i> ${escapeSafe((ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).askThisScheme)}</button>
                     <button type="button" class="subsidy-detail-btn" onclick="closeSubsidyDetailModal()">${escapeSafe(ui.closeModal)}</button>
                 </div>
             `;
@@ -1276,34 +1520,262 @@
             }
         };
 
-        function renderSubsidies(schemes, syncStatus) {
+        function getAuthTokenSafe() {
+            try { return localStorage.getItem('token') || sessionStorage.getItem('token') || ''; } catch (_) { return ''; }
+        }
+
+        let assistantContextLoading = false;
+
+        function updateSchemeAlertButtonUi() {
+            const btn = document.getElementById('schemeAlertToggleBtn');
+            const label = document.getElementById('schemeAlertToggleText');
+            if (!btn || !label) return;
+            const aui = ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en;
+            const hasTok = Boolean(getAuthTokenSafe());
+            if (!hasTok) {
+                btn.classList.remove('enabled');
+                btn.dataset.alertsState = 'signed-out';
+                label.textContent = aui.alertsSignIn;
+                return;
+            }
+            if (assistantContextLoading) {
+                btn.classList.remove('enabled');
+                btn.dataset.alertsState = 'loading';
+                label.textContent = aui.alertsLoading || 'Scheme Alerts...';
+                return;
+            }
+            if (!currentFarmerAssistantCtx) {
+                btn.classList.remove('enabled');
+                btn.dataset.alertsState = 'signed-out';
+                label.textContent = aui.alertsSignIn;
+                return;
+            }
+            const on = currentFarmerAssistantCtx.schemeAlertsEnabled === true;
+            btn.classList.toggle('enabled', on);
+            btn.dataset.alertsState = on ? 'on' : 'off';
+            label.textContent = on ? aui.alertsOn : aui.alertsOff;
+        }
+
+        async function loadFarmerAssistantContext() {
+            const tok = getAuthTokenSafe();
+            if (!tok) {
+                assistantContextLoading = false;
+                currentFarmerAssistantCtx = null;
+                updateSchemeAlertButtonUi();
+                return;
+            }
+            assistantContextLoading = true;
+            updateSchemeAlertButtonUi();
+            try {
+                const res = await fetch(`${API_BASE_URL}/subsidies/assistant-context`, {
+                    headers: { Authorization: `Bearer ${tok}` },
+                    cache: 'no-store'
+                });
+                if (!res.ok) {
+                    currentFarmerAssistantCtx = null;
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    currentFarmerAssistantCtx = data.farmerContext || null;
+                }
+            } catch (_) {
+                currentFarmerAssistantCtx = null;
+            } finally {
+                assistantContextLoading = false;
+            }
+            updateSchemeAlertButtonUi();
+        }
+
+        window.toggleSchemeAlertPreference = async function() {
+            const tok = getAuthTokenSafe();
+            if (!tok) {
+                window.location.href = 'login.html';
+                return;
+            }
+            if (assistantContextLoading) return;
+            const nextVal = !(currentFarmerAssistantCtx && currentFarmerAssistantCtx.schemeAlertsEnabled === true);
+            const btn = document.getElementById('schemeAlertToggleBtn');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE_URL}/notifications/preferences`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${tok}`
+                    },
+                    body: JSON.stringify({ scheme_alerts: nextVal })
+                });
+                if (res.ok) {
+                    const d = await res.json().catch(() => ({}));
+                    currentFarmerAssistantCtx = {
+                        ...(currentFarmerAssistantCtx || {}),
+                        schemeAlertsEnabled: d?.preferences?.scheme_alerts === true
+                    };
+                }
+            } catch (_) {
+            } finally {
+                if (btn) btn.disabled = false;
+                updateSchemeAlertButtonUi();
+            }
+        };
+
+        function populateAssistantSchemeSelector(schemes) {
+            const sel = document.getElementById('assistantSchemeSelect');
+            if (!sel) return;
+            const prev = sel.value;
+            const aui = ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en;
+            const opts = [`<option value="">${escapeSafe(aui.allSchemes)}</option>`];
+            (Array.isArray(schemes) ? schemes : []).forEach(s => {
+                if (s && s.slug && s.name) {
+                    opts.push(`<option value="${escapeSafe(s.slug)}">${escapeSafe(s.name)}</option>`);
+                }
+            });
+            sel.innerHTML = opts.join('');
+            if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+        }
+
+        window.askAboutScheme = function(idx) {
+            const s = currentSchemes[idx];
+            if (!s) return;
+            const sel = document.getElementById('assistantSchemeSelect');
+            const input = document.getElementById('subsidiesAskInput');
+            const panel = document.getElementById('subsidiesAssistantPanel');
+            if (sel && s.slug) sel.value = s.slug;
+            if (input) {
+                input.value = `Am I eligible for ${s.name}, what documents are needed, and what is the deadline?`;
+                input.focus();
+            }
+            if (panel && typeof panel.scrollIntoView === 'function') {
+                panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        };
+
+        window.quickAskSubsidy = function(btn) {
+            const q = btn?.getAttribute('data-q') || btn?.textContent || '';
+            const input = document.getElementById('subsidiesAskInput');
+            if (input) {
+                input.value = q;
+                submitSubsidyQuestion(null, q);
+            }
+        };
+
+        function formatMultilineSafe(str) {
+            return escapeSafe(str).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+        }
+
+        window.submitSubsidyQuestion = async function(e, explicitQuestion = null) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
             const lang = getActiveLang();
-            const ui = SUBSIDY_UI[lang];
+            const aui = ASSISTANT_UI[lang] || ASSISTANT_UI.en;
+            const input = document.getElementById('subsidiesAskInput');
+            const sel = document.getElementById('assistantSchemeSelect');
+            const btn = document.getElementById('subsidiesAskSubmitBtn');
+            const resBox = document.getElementById('subsidiesAssistantResult');
+            const question = String(explicitQuestion !== null ? explicitQuestion : (input?.value || '')).trim();
+            if (!question || !resBox) return;
+
+            resBox.classList.add('visible');
+            resBox.innerHTML = `<div><i class="fas fa-spinner fa-spin" style="color: var(--primary);"></i> ${escapeSafe(aui.asking)}</div>`;
+            if (btn) btn.disabled = true;
+
+            try {
+                const tok = getAuthTokenSafe();
+                const headers = { 'Content-Type': 'application/json' };
+                if (tok) headers.Authorization = `Bearer ${tok}`;
+                const resp = await fetch(`${API_BASE_URL}/subsidies/ask`, {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({
+                        question,
+                        schemeSlug: sel?.value || null,
+                        lang
+                    })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (!resp.ok || !data.success) {
+                    resBox.innerHTML = `
+                        <div class="assistant-notice-banner">${escapeSafe(data.error || aui.missingInfo)}</div>
+                        <div><button type="button" class="subsidy-detail-btn" onclick="submitSubsidyQuestion(null)">${escapeSafe(aui.retryBtn)}</button></div>
+                    `;
+                    return;
+                }
+
+                const citations = Array.isArray(data.citations) ? data.citations : [];
+                const missingDetails = Array.isArray(data.missingDetails) ? data.missingDetails : [];
+                const noticeHtml = data.notice ? `<div class="assistant-notice-banner">${escapeSafe(data.notice)}</div>` : '';
+                const answerBody = data.generalInfo && data.generalInfo !== data.answer
+                    ? `${data.answer}\n\n${data.generalInfo}`
+                    : (data.answer || data.generalInfo || '');
+
+                resBox.innerHTML = `
+                    ${noticeHtml}
+                    <div>
+                        <div class="assistant-section-label">${escapeSafe(aui.generalHeading)}</div>
+                        <div>${formatMultilineSafe(answerBody)}</div>
+                    </div>
+                    ${(data.eligibilityAssessment || missingDetails.length) ? `
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
+                            <div class="assistant-section-label">${escapeSafe(aui.eligHeading)}</div>
+                            ${data.eligibilityAssessment ? `<div style="margin-bottom:0.35rem;">${formatMultilineSafe(data.eligibilityAssessment)}</div>` : ''}
+                            ${missingDetails.length ? `<ul style="margin:0.2rem 0 0 1.15rem; padding:0; color:var(--text-secondary);">${missingDetails.map(m => `<li>${escapeSafe(m)}</li>`).join('')}</ul>` : ''}
+                        </div>
+                    ` : ''}
+                    ${citations.length ? `
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 0.6rem;">
+                            <div class="assistant-section-label">${escapeSafe(aui.citationsHeading)}</div>
+                            <div class="assistant-citations-wrap">
+                                ${citations.map(c => {
+                                    const href = typeof sanitizeUrl === 'function' ? sanitizeUrl(c.officialPortal) : escapeSafe(c.officialPortal);
+                                    const ver = c.lastVerifiedAt ? ` · ${escapeSafe(String(c.lastVerifiedAt).slice(0, 10))}` : '';
+                                    return `<a href="${escapeSafe(href)}" target="_blank" rel="noopener noreferrer" class="assistant-citation-link"><i class="fas fa-arrow-up-right-from-square"></i> ${escapeSafe(c.name)}${ver}</a>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                `;
+            } catch (_) {
+                resBox.innerHTML = `
+                    <div class="assistant-notice-banner">${escapeSafe(aui.missingInfo)}</div>
+                    <div><button type="button" class="subsidy-detail-btn" onclick="submitSubsidyQuestion(null)">${escapeSafe(aui.retryBtn)}</button></div>
+                `;
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
+        function renderSubsidies(schemes, syncStatus = null, meta = {}) {
+            const lang = getActiveLang();
+            const ui = SUBSIDY_UI[lang] || SUBSIDY_UI.en;
+            const safeMeta = (meta && typeof meta === 'object') ? meta : {};
             const grid = document.getElementById('subsidiesGrid');
             const countEl = document.getElementById('subsidiesCountText');
             const syncEl = document.getElementById('subsidiesLastUpdatedText');
 
             currentSchemes = Array.isArray(schemes) ? schemes : [];
+            populateAssistantSchemeSelector(currentSchemes);
             if (countEl) countEl.textContent = `${currentSchemes.length} ${ui.schemeCountSuffix || 'official reference schemes'}`;
 
-            if (syncEl && syncStatus) {
-                const syncedTime = formatIstDate(syncStatus.lastSyncedAt || syncStatus.lastSuccessAt, true);
-                if (syncedTime) {
-                    const reachText = Number.isFinite(syncStatus.portalsReachable) && Number.isFinite(syncStatus.schemesChecked)
-                        ? ` · Portals online: ${syncStatus.portalsReachable}/${syncStatus.schemesChecked}`
-                        : '';
-                    const noNew = syncStatus.noNewUpdates ? ' · No new PIB or portal changes' : '';
-                    syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Portal check: <strong>${escapeSafe(syncedTime)}</strong>${escapeSafe(reachText)}${escapeSafe(noNew)}`;
+            if (syncEl) {
+                if (syncStatus && typeof syncStatus === 'object') {
+                    const syncedTime = formatIstDate(syncStatus.lastSyncedAt || syncStatus.lastSuccessAt, true);
+                    if (syncedTime) {
+                        const reachText = Number.isFinite(syncStatus.portalsReachable) && Number.isFinite(syncStatus.schemesChecked)
+                            ? ` · Portals online: ${syncStatus.portalsReachable}/${syncStatus.schemesChecked}`
+                            : '';
+                        const noNew = syncStatus.noNewUpdates ? ' · No new PIB or portal changes' : '';
+                        syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Portal check: <strong>${escapeSafe(syncedTime)}</strong>${escapeSafe(reachText)}${escapeSafe(noNew)}`;
+                    } else {
+                        const nextIst = formatIstDate(syncStatus.nextScheduledAt, true);
+                        syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Daily official portal check scheduled${nextIst ? `: ${escapeSafe(nextIst)}` : ''}`;
+                    }
                 } else {
-                    const nextIst = formatIstDate(syncStatus.nextScheduledAt, true);
-                    syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Daily official portal check scheduled${nextIst ? `: ${escapeSafe(nextIst)}` : ''}`;
+                    syncEl.innerHTML = `<i class="fas fa-shield-halved" style="color: var(--primary);"></i> Official government portal verification`;
                 }
             }
 
             if (currentSchemes.length === 0) {
                 const isExpiredTab = currentCategory === 'expired' || (document.getElementById('subsidiesStatusFilter')?.value === 'EXPIRED');
-                const emptyMsg = (meta && meta.translationUnavailable)
-                    ? (meta.translationNotice || ui.failed)
+                const emptyMsg = safeMeta.translationUnavailable
+                    ? (safeMeta.translationNotice || ui.failed)
                     : (isExpiredTab ? (ui.expiredEmpty || ui.noSchemes) : ui.noSchemes);
                 grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2.25rem; color: var(--text-secondary);"><i class="fas fa-seedling" style="font-size: 1.8rem; color: var(--primary); margin-bottom: 0.6rem; display: block;"></i><p style="margin:0; font-weight:600;">${escapeSafe(emptyMsg)}</p></div>`;
                 return;
@@ -1386,6 +1858,7 @@
                         </div>
                         <div class="subsidy-actions">
                             <button type="button" class="subsidy-detail-btn" onclick="openSubsidyDetailModal(${idx})"><i class="fas fa-circle-info"></i> ${escapeSafe(ui.viewDetails)}</button>
+                            <button type="button" class="subsidy-detail-btn" onclick="askAboutScheme(${idx})" title="${escapeSafe((ASSISTANT_UI[getActiveLang()] || ASSISTANT_UI.en).askThisScheme)}"><i class="fas fa-robot"></i></button>
                             <a href="${escapeSafe(safePortal)}" target="_blank" rel="noopener noreferrer" class="subsidy-portal-btn"><i class="fas fa-arrow-up-right-from-square"></i> ${escapeSafe(ui.visitPortal)}</a>
                             <button type="button" class="subsidy-voice-btn" onclick="listenSubsidyCard(${idx}, this)" title="Listen aloud" aria-label="Listen aloud"><i class="fas fa-volume-high"></i></button>
                         </div>
@@ -1430,6 +1903,8 @@
                 if (reqId !== subsidiesReqSeq) return;
 
                 if (!res.ok || data.unavailable) {
+                    const countEl = document.getElementById('subsidiesCountText');
+                    if (countEl) countEl.textContent = '';
                     grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #ff6b6b; font-weight: 600;">${escapeSafe(data.error || ui.failed)}</div>`;
                     return;
                 }
@@ -1444,6 +1919,8 @@
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
                 if (reqId !== subsidiesReqSeq) return;
+                const countEl = document.getElementById('subsidiesCountText');
+                if (countEl) countEl.textContent = '';
                 grid.innerHTML = `<div class="glass" style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: #ff6b6b; font-weight: 600;">${escapeSafe(ui.failed)}</div>`;
             }
         }
@@ -1473,6 +1950,7 @@
             fetchSubsidies();
         });
 
+        loadFarmerAssistantContext();
         applySubsidiesUiText();
         fetchSubsidies();
     </script>

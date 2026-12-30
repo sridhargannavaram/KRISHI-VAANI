@@ -3,17 +3,20 @@ const { query } = require('../config/db');
 const {
     resolveActiveProviderChain,
     isProviderCoolingDown,
+    syncProviderCooldownsFromDb,
+    flushProviderCooldownsToDb,
     getProviderDiagnostics,
     getConfiguredOpenRouterModels
 } = require('./translationProviderRegistry');
 
 const TRANSLATION_CACHE_VERSION = 'v4';
-const TRANSLATION_CACHE_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
-const TRANSLATION_CACHE_DB_INTERVAL = '2 hours';
+// Keep cached translations valid past the 24h daily collection cycle (36h covers schedule jitter)
+const TRANSLATION_CACHE_TTL_MS = 36 * 60 * 60 * 1000;
+const TRANSLATION_CACHE_DB_INTERVAL = '36 hours';
 const MAX_TRANSLATE_ITEMS_PER_POOL = 15;
-const TRANSLATION_BATCH_SIZE = 3;
-const PER_CALL_TIMEOUT_MS = 15000;
-const MAX_TRANSLATION_WALL_MS = 38000;
+const TRANSLATION_BATCH_SIZE = 4;
+const PER_CALL_TIMEOUT_MS = 10000;
+const MAX_TRANSLATION_WALL_MS = 16000;
 const FAILED_ARTICLE_BACKOFF_MS = 20 * 1000;
 
 // Technical, agricultural & institutional acronyms permitted verbatim inside regional-script output
@@ -71,11 +74,6 @@ const TRANSLATION_LANG_SPECS = {
         name: 'Malayalam',
         regex: /[\u0D00-\u0D7F]/g,
         forbid: /[\u0400-\u06FF\u0900-\u0CFF\u0D80-\u0FFF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u00C0-\u024F]/
-    },
-    mr: {
-        name: 'Marathi',
-        regex: /[\u0900-\u097F]/g,
-        forbid: /[\u0400-\u06FF\u0980-\u0FFF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u00C0-\u024F]/
     }
 };
 
@@ -86,7 +84,6 @@ const TRANSLATION_UNAVAILABLE_MESSAGES = {
         hi: 'कुछ राष्ट्रीय अंग्रेज़ी समाचारों का हिंदी अनुवाद अस्थायी रूप से उपलब्ध नहीं है। केवल सत्यापित हिंदी समाचार दिखाए जा रहे हैं।',
         ta: 'சில தேசிய ஆங்கில செய்திகளின் தமிழ் மொழிபெயர்ப்பு தற்காலಿಕமாக கிடைக்கவில்லை.',
         ml: 'ചില ദേശീയ ഇംഗ്ലീഷ് വാർത്തകളുടെ മലയാളം വിവർത്തനം താൽക്കാലികമായി ലഭ്യമല്ല.',
-        mr: 'काही राष्ट्रीय इंग्रजी बातम्यांचे मराठी भाषांतर तात्पुरते उपलब्ध नाही.',
         en: 'Translation for some articles is temporarily unavailable.'
     },
     full: {
@@ -95,7 +92,6 @@ const TRANSLATION_UNAVAILABLE_MESSAGES = {
         hi: 'इन समाचारों का हिंदी अनुवाद अस्थायी रूप से उपलब्ध नहीं है। कृपया कुछ समय बाद पुनः प्रयास करें।',
         ta: 'இந்த செய்திகளின் தமிழ் மொழிபெயர்ப்பு தற்காலಿಕமாக கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.',
         ml: 'ഈ വാർത്തകളുടെ മലയാളം വിവർത്തനം താൽക്കാലികമായി ലഭ്യമല്ല. ദയവായി കുറച്ച് സമയത്തിന് ശേഷം വീണ്ടും ശ്രമിക്കുക.',
-        mr: 'या बातम्यांचे मराठी भाषांतर तात्पुरते उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.',
         en: 'News translation is temporarily unavailable. Please try again later.'
     }
 };
@@ -106,8 +102,7 @@ const CATEGORY_LABELS_LOCALIZED = {
     kn: { all: 'ಎಲ್ಲಾ ಸುದ್ದಿಗಳು', crops: 'ಬೆಳೆಗಳು ಮತ್ತು ಮಾರುಕಟ್ಟೆ', weather: 'ಹವಾಮಾನ', schemes: 'ಸರ್ಕಾರಿ ಯೋಜನೆಗಳು', technology: 'ಕೃಷಿ ತಂತ್ರಜ್ಞಾನ' },
     hi: { all: 'सभी समाचार', crops: 'फसलें और मंडी', weather: 'मौसम', schemes: 'सरकारी योजनाएं', technology: 'कृषि तकनीक' },
     ta: { all: 'அனைத்து செய்திகள்', crops: 'பயிர்கள் & சந்தை', weather: 'வானிலை', schemes: 'அரசு திட்டங்கள்', technology: 'வேளாண் தொழில்நுட்பம்' },
-    ml: { all: 'എല്ലാ വാർത്തകളും', crops: 'വിളകളും വിപണിയും', weather: 'കാലാവസ്ഥ', schemes: 'സർക്കാർ പദ്ധതികൾ', technology: 'കാർഷിക സാങ്കേതികവിദ്യ' },
-    mr: { all: 'सर्व बातम्या', crops: 'पिके व बाजार', weather: 'हवामान', schemes: 'शासकीय योजना', technology: 'कृषी तंत्रज्ञान' }
+    ml: { all: 'എല്ലാ വാർത്തകളും', crops: 'വിളകളും വിപണിയും', weather: 'കാലാവസ്ഥ', schemes: 'സർക്കാർ പദ്ധതികൾ', technology: 'കാർഷിക സാങ്കേതികവിദ്യ' }
 };
 
 // In-memory L1 cache, inflight dedup, and brief article backoff (provider cooldowns live in translationProviderRegistry)
@@ -372,6 +367,9 @@ async function translatePendingBatch(pendingEntries, targetLang, options = {}) {
         return { resolved, failures };
     }
 
+    // Load persisted provider cooldowns on serverless cold starts before making upstream requests
+    await syncProviderCooldownsFromDb();
+
     const { active: activeProviders, skipped: skippedProviders } = resolveActiveProviderChain();
     if (activeProviders.length === 0) {
         const skipDetail = skippedProviders.length > 0
@@ -385,77 +383,81 @@ async function translatePendingBatch(pendingEntries, targetLang, options = {}) {
     const perCallTimeoutMs = Number(options.perCallTimeoutMs) > 0 ? Number(options.perCallTimeoutMs) : PER_CALL_TIMEOUT_MS;
     const wallDeadlineMs = Date.now() + maxWallMs;
 
-    for (let i = 0; i < pendingEntries.length; i += TRANSLATION_BATCH_SIZE) {
-        if (Date.now() > wallDeadlineMs) {
-            for (const rest of pendingEntries.slice(i)) {
-                failures.set(rest.idx, 'translation_wall_timeout');
-            }
-            break;
-        }
-        if (activeProviders.every(p => isProviderCoolingDown(p.id))) {
-            const firstCooling = activeProviders.find(p => isProviderCoolingDown(p.id)) || activeProviders[0];
-            for (const rest of pendingEntries.slice(i)) {
-                failures.set(rest.idx, `rate_limited_cooldown:${firstCooling.id}`);
-            }
-            break;
-        }
-        if (i > 0) await new Promise(r => setTimeout(r, 200));
-        let remainingForChunk = pendingEntries.slice(i, i + TRANSLATION_BATCH_SIZE);
-
-        for (const provider of activeProviders) {
-            if (remainingForChunk.length === 0) break;
-            if (isProviderCoolingDown(provider.id)) {
-                for (const rem of remainingForChunk) {
-                    if (!failures.has(rem.idx)) failures.set(rem.idx, `rate_limited_cooldown:${provider.id}`);
-                }
-                continue;
-            }
+    try {
+        for (let i = 0; i < pendingEntries.length; i += TRANSLATION_BATCH_SIZE) {
             if (Date.now() > wallDeadlineMs) {
-                for (const rem of remainingForChunk) failures.set(rem.idx, 'translation_wall_timeout');
+                for (const rest of pendingEntries.slice(i)) {
+                    failures.set(rest.idx, 'translation_wall_timeout');
+                }
                 break;
             }
-
-            const { successes, failureReasons } = await provider.translateChunk(
-                remainingForChunk,
-                targetLang,
-                langSpec,
-                {
-                    perCallTimeoutMs,
-                    wallDeadlineMs,
-                    validateCandidate: (entry, cand) => validateTranslatedArticlePayload(entry.identity, cand, targetLang)
+            if (activeProviders.every(p => isProviderCoolingDown(p.id))) {
+                const firstCooling = activeProviders.find(p => isProviderCoolingDown(p.id)) || activeProviders[0];
+                for (const rest of pendingEntries.slice(i)) {
+                    failures.set(rest.idx, `rate_limited_cooldown:${firstCooling.id}`);
                 }
-            );
-
-            const nextRemaining = [];
-            for (const entry of remainingForChunk) {
-                const win = successes.get(entry.idx);
-                if (win) {
-                    const record = {
-                        version: TRANSLATION_CACHE_VERSION,
-                        articleId: entry.identity.articleId,
-                        contentHash: entry.identity.contentHash,
-                        lang: targetLang,
-                        originalLanguage: entry.article.language || 'en',
-                        originalTitle: entry.identity.cleanTitle,
-                        originalDescription: entry.identity.cleanDesc || entry.identity.cleanTitle,
-                        originalContent: entry.identity.cleanContent || null,
-                        translatedTitle: win.translatedTitle,
-                        translatedDescription: win.translatedDescription,
-                        translatedContent: win.translatedContent,
-                        translationStatus: 'translated',
-                        translationProvider: win.provider,
-                        translationModel: win.model,
-                        translatedAt: new Date().toISOString()
-                    };
-                    resolved.set(entry.idx, record);
-                    failures.delete(entry.idx);
-                } else {
-                    failures.set(entry.idx, failureReasons.get(entry.idx) || `provider_failed:${provider.id}`);
-                    nextRemaining.push(entry);
-                }
+                break;
             }
-            remainingForChunk = nextRemaining;
+            if (i > 0) await new Promise(r => setTimeout(r, 120));
+            let remainingForChunk = pendingEntries.slice(i, i + TRANSLATION_BATCH_SIZE);
+
+            for (const provider of activeProviders) {
+                if (remainingForChunk.length === 0) break;
+                if (isProviderCoolingDown(provider.id)) {
+                    for (const rem of remainingForChunk) {
+                        if (!failures.has(rem.idx)) failures.set(rem.idx, `rate_limited_cooldown:${provider.id}`);
+                    }
+                    continue;
+                }
+                if (Date.now() > wallDeadlineMs) {
+                    for (const rem of remainingForChunk) failures.set(rem.idx, 'translation_wall_timeout');
+                    break;
+                }
+
+                const { successes, failureReasons } = await provider.translateChunk(
+                    remainingForChunk,
+                    targetLang,
+                    langSpec,
+                    {
+                        perCallTimeoutMs,
+                        wallDeadlineMs,
+                        validateCandidate: (entry, cand) => validateTranslatedArticlePayload(entry.identity, cand, targetLang)
+                    }
+                );
+
+                const nextRemaining = [];
+                for (const entry of remainingForChunk) {
+                    const win = successes.get(entry.idx);
+                    if (win) {
+                        const record = {
+                            version: TRANSLATION_CACHE_VERSION,
+                            articleId: entry.identity.articleId,
+                            contentHash: entry.identity.contentHash,
+                            lang: targetLang,
+                            originalLanguage: entry.article.language || 'en',
+                            originalTitle: entry.identity.cleanTitle,
+                            originalDescription: entry.identity.cleanDesc || entry.identity.cleanTitle,
+                            originalContent: entry.identity.cleanContent || null,
+                            translatedTitle: win.translatedTitle,
+                            translatedDescription: win.translatedDescription,
+                            translatedContent: win.translatedContent,
+                            translationStatus: 'translated',
+                            translationProvider: win.provider,
+                            translationModel: win.model,
+                            translatedAt: new Date().toISOString()
+                        };
+                        resolved.set(entry.idx, record);
+                        failures.delete(entry.idx);
+                    } else {
+                        failures.set(entry.idx, failureReasons.get(entry.idx) || `provider_failed:${provider.id}`);
+                        nextRemaining.push(entry);
+                    }
+                }
+                remainingForChunk = nextRemaining;
+            }
         }
+    } finally {
+        await flushProviderCooldownsToDb();
     }
 
     return { resolved, failures };
@@ -516,19 +518,38 @@ async function translateArticlesWithMetadata(articles, targetLang, options = {})
     const resultsByIdx = new Map();
     const failedItems = [];
 
-    for (let idx = 0; idx < candidates.length; idx++) {
-        const article = candidates[idx];
+    // Prepare identities and resolve native or cached translations with bounded concurrency (avoids serial DB N+1 latency)
+    const prepared = candidates.map((article, idx) => {
         const identity = buildArticleIdentity(article);
         const cacheKey = `news_tr_${TRANSLATION_CACHE_VERSION}_${targetLang}_${identity.articleId}`;
-
-        // Skip articles already written in target script
         const titleTargetChars = (identity.cleanTitle.match(spec.regex) || []).length;
-        if (titleTargetChars >= 4 && !spec.forbid.test(identity.cleanTitle) && !/[A-Za-z][\u0900-\u0DFF]/.test(identity.cleanTitle)) {
+        const isNativeTarget = titleTargetChars >= 4 && !spec.forbid.test(identity.cleanTitle) && !/[A-Za-z][\u0900-\u0DFF]/.test(identity.cleanTitle);
+        return { idx, article, identity, cacheKey, isNativeTarget };
+    });
+
+    const cachedResults = new Array(prepared.length).fill(null);
+    const CACHE_LOOKUP_CONCURRENCY = 5;
+    let lookupCursor = 0;
+    await Promise.all(
+        Array.from({ length: Math.min(CACHE_LOOKUP_CONCURRENCY, prepared.length) }, async () => {
+            while (lookupCursor < prepared.length) {
+                const pos = lookupCursor++;
+                const item = prepared[pos];
+                if (!item.isNativeTarget) {
+                    cachedResults[pos] = await readValidCachedTranslation(item.cacheKey, item.identity, targetLang);
+                }
+            }
+        })
+    );
+
+    for (let pos = 0; pos < prepared.length; pos++) {
+        const { idx, article, identity, cacheKey, isNativeTarget } = prepared[pos];
+        if (isNativeTarget) {
             resultsByIdx.set(idx, annotateNativeArticle(article, targetLang));
             continue;
         }
 
-        const cached = await readValidCachedTranslation(cacheKey, identity, targetLang);
+        const cached = cachedResults[pos];
         if (cached) {
             resultsByIdx.set(idx, {
                 ...article,
@@ -640,6 +661,9 @@ function _clearTranslationStateForTests() {
 
 module.exports = {
     TRANSLATION_CACHE_VERSION,
+    TRANSLATION_CACHE_TTL_MS,
+    TRANSLATION_CACHE_DB_INTERVAL,
+    TRANSLATION_BATCH_SIZE,
     TRANSLATION_LANG_SPECS,
     getConfiguredOpenRouterModels,
     getProviderDiagnostics,

@@ -76,7 +76,7 @@ router.get('/today', requireFarmerAuth, async (req, res) => {
         // Evaluate deterministic agronomic rules
         const rules = evaluateAgronomicRules(currentWeather, forecast48h, farmerContext);
 
-        // Generate full multilingual card bundles (7 languages)
+        // Generate full multilingual card bundles (6 languages)
         const cardsBundle = generateAdvisoryCards(rules);
 
         // Determine if forecast was valid

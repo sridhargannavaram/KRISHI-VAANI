@@ -12,7 +12,7 @@ const puppeteer = require('puppeteer-core');
 process.env.NODE_ENV = 'test';
 process.env.ALERTGUARD_DRY_RUN = 'true';
 
-const ALL_SEVEN_LANGS = ['en', 'te', 'kn', 'hi', 'ta', 'ml', 'mr'];
+const ALL_SIX_LANGS = ['en', 'te', 'kn', 'hi', 'ta', 'ml'];
 
 const SCRIPT_REGEX = {
   en: /[A-Za-z]/,
@@ -20,8 +20,7 @@ const SCRIPT_REGEX = {
   kn: /[\u0C80-\u0CFF]/,
   hi: /[\u0900-\u097F]/,
   ta: /[\u0B80-\u0BFF]/,
-  ml: /[\u0D00-\u0D7F]/,
-  mr: /[\u0900-\u097F]/
+  ml: /[\u0D00-\u0D7F]/
 };
 
 function makeNewsDataMockPayload(lang, queryStr = '') {
@@ -149,9 +148,6 @@ function makeNewsDataMockPayload(lang, queryStr = '') {
     ],
     ml: [
       { title: 'കേരളത്തിലെ കർഷകർക്ക് നെല്ല് കൃഷി വിളവെടുപ്പ് നിർദ്ദേശങ്ങൾ', meta_description: 'കേരളത്തിലെ കർഷകർക്ക് ജലസേചനവും വിള സംരക്ഷണവും.', url: 'https://example.com/ml-regional-1', country: ['india'], published_at: nowIso, source: { name: 'Kerala Farm' } }
-    ],
-    mr: [
-      { title: 'महाराष्ट्र शेतकऱ्यांसाठी कापूस आणि सोयाबीन पीक बाजार माहिती', meta_description: 'शेतकऱ्यांसाठी कृषी सिंचन आणि पीक व्यवस्थापन सल्ला.', url: 'https://example.com/mr-regional-1', country: ['india'], published_at: nowIso, source: { name: 'Marathi Sheti' } }
     ]
   };
   return { status: 'success', results: samples[lang] || [] };
@@ -202,15 +198,6 @@ const PAN_INDIA_TRANSLATIONS = {
     'Karnataka ICAR': ['കർണാടകയിൽ കാർഷിക ഡ്രോൺ ജലസേചന സാങ്കേതികവിദ്യ വ്യാപിപ്പിക്കുന്നു', 'മൈസൂരു കർഷകർക്ക് ആധുനിക കൃഷി യന്ത്രങ്ങൾക്ക് സബ്സിഡി ലഭിച്ചു.'],
     'Tamil Nadu': ['തമിഴ്നാട്ടിൽ കുറുവൈ നെല്ല് വിളവെടുപ്പ് ഉത്പാദനം വർധിച്ചു', 'കർഷകർ വിപണി പദ്ധതി വഴി ധാന്യങ്ങൾ വിൽക്കുന്നു.'],
     'Innovation for': ['കനാൽ ജലസേചന കർഷകർക്കായി പുതിയ കാർഷിക സാങ്കേതികവിദ്യ', 'രാജ്യത്തെ കർഷകർക്ക് വിളവ് വർദ്ധിപ്പിക്കാനുള്ള നൂതന മാർഗങ്ങൾ.']
-  },
-  mr: {
-    'Punjab wheat': ['पंजाबमध्ये गहू आणि धान खरेदीला वेग आला', 'भारतीय शेतकऱ्यांना खरीप पिकासाठी हमीभाव मिळत आहे.'],
-    'Maharashtra drought': ['महाराष्ट्रात दुष्काळ आणि पाऊस इशाऱ्यामुळे सिंचन नियोजन', 'हवामान विभागाने शेतकऱ्यांना पेरणीबाबत मार्गदर्शन केले.'],
-    'Manipur women': ['मणिपूरच्या महिला दूध उत्पादक शेतकऱ्यांनी चारा शेती वाढवली', 'ईशान्य भारतातील शेतकरी गटांना राष्ट्रीय मदत मिळाली.'],
-    'Madhya Pradesh': ['मध्य प्रदेश किसान कल्याण योजना अनुदान शेतकऱ्यांना वितरित', 'देशातील जिल्ह्यांमधील शेतकऱ्यांना सरकारी योजनेचा लाभ मिळाला.'],
-    'Karnataka ICAR': ['कर्नाटकमध्ये कृषी ड्रोन आणि आधुनिक सिंचन तंत्रज्ञान विस्तार', 'म्हैसूर शेतकऱ्यांना आधुनिक शेती साधनांवर अनुदान मिळाले.'],
-    'Tamil Nadu': ['तामिळनाडूमध्ये कुरुवाई धान पिकाच्या उत्पादनात वाढ', 'शेतकरी बाजार योजनेद्वारे धान्य विक्री करत आहेत.'],
-    'Innovation for': ['कालवा सिंचित शेतकऱ्यांसाठी आधुनिक कृषी तंत्रज्ञान नवकल्पना', 'देशातील शेतकऱ्यांचे उत्पन्न वाढविणारे नवे उपाय.']
   }
 };
 
@@ -221,7 +208,6 @@ function detectPromptLangCode(promptText) {
   if (lower.includes('hindi script')) return 'hi';
   if (lower.includes('tamil script')) return 'ta';
   if (lower.includes('malayalam script')) return 'ml';
-  if (lower.includes('marathi script')) return 'mr';
   return 'te';
 }
 
@@ -346,7 +332,20 @@ async function runTests() {
   assert.strictEqual(reliabilityChild.status, 0, `Reliability subprocess failed: ${reliabilityChild.stderr || reliabilityChild.stdout}`);
   results.push({ test: 'gemini_primary_model_order_cooldown_skip_and_6_lang_cron_warming', pass: true });
 
-  // Phase 1: Pan-India backend verification across ALL 7 languages (en, te, kn, hi, ta, ml, mr)
+  // Phase 0d: Verify 36h cache TTL, cache expiry, persistent DB cooldown across cold starts, partial warm continuation & latency bounds
+  const transAutoChild = spawnSync(process.execPath, [__filename, '--translation-automation'], {
+    env: process.env,
+    encoding: 'utf8'
+  });
+  assert.strictEqual(transAutoChild.status, 0, `Translation automation subprocess failed: ${transAutoChild.stderr || transAutoChild.stdout}\n${transAutoChild.stdout}`);
+  let transMetrics = null;
+  const mLine = String(transAutoChild.stdout || '').split(/\r?\n/).find(l => l.startsWith('TRANSLATION_AUTO_METRICS:'));
+  if (mLine) {
+    try { transMetrics = JSON.parse(mLine.slice('TRANSLATION_AUTO_METRICS:'.length)); } catch (_) {}
+  }
+  results.push({ test: 'translation_36h_cache_expiry_persistent_cooldown_and_warm_continuation', pass: true, metrics: transMetrics });
+
+  // Phase 1: Pan-India backend verification across ALL 6 supported languages (en, te, kn, hi, ta, ml)
   const db = require('../backend/config/db');
   const newsRoutes = require('../backend/routes/news');
 
@@ -449,12 +448,11 @@ async function runTests() {
       kn: ['ಪಂಜಾಬ್', 'ಮಹಾರಾಷ್ಟ್ರ', 'ಮಣಿಪುರ', 'ಮಧ್ಯಪ್ರದೇಶ', 'ಕರ್ನಾಟಕ', 'ತಮಿಳುನಾಡು'],
       hi: ['पंजाब', 'महाराष्ट्र', 'मणिपुर', 'मध्य प्रदेश', 'कर्नाटक', 'तमिलनाडु'],
       ta: ['பஞ்சாப்', 'மகாராஷ்டிரா', 'மணிப்பூர்', 'மத்தியப் பிரதேச', 'கர்நாடக', 'தமிழ்நாடு'],
-      ml: ['പഞ്ചാബ', 'മഹാരാഷ്ട്ര', 'മണിപ്പൂ', 'മധ്യപ്രദേശ്', 'കർണാടക', 'തമിഴ്നാ'],
-      mr: ['पंजाब', 'महाराष्ट्र', 'मणिपूर', 'मध्य प्रदेश', 'कर्नाटक', 'तामिळनाडू']
+      ml: ['പഞ്ചാബ', 'മഹാരാഷ്ട്ര', 'മണിപ്പൂ', 'മധ്യപ്രദേശ്', 'കർണാടക', 'തമിഴ്നാ']
     };
 
     const langCounts = {};
-    for (const lang of ALL_SEVEN_LANGS) {
+    for (const lang of ALL_SIX_LANGS) {
       const r = await axios.get(`${apiBase}/api/news?category=all&lang=${lang}`);
       assert.strictEqual(r.status, 200, `Expected 200 for ${lang}`);
       assert.strictEqual(r.data.language, lang);
@@ -484,7 +482,7 @@ async function runTests() {
       langCounts[lang] = r.data.articles.length;
     }
     assert.strictEqual(capturedEnQueries.length, 2, 'Expected both Pan-India English queries (Q1+Q2) to execute once and cache');
-    results.push({ test: 'pan_india_multi_state_all_7_languages', pass: true, langCounts });
+    results.push({ test: 'pan_india_multi_state_all_6_languages', pass: true, langCounts });
 
     // 1b. Category and search filtering work across Pan-India items in non-English languages
     const rTeSchemes = await axios.get(`${apiBase}/api/news?category=schemes&lang=te`);
@@ -503,12 +501,14 @@ async function runTests() {
     assert(rTeSearch.data.articles[0].title.includes('మణిపూర్'));
     results.push({ test: 'pan_india_category_and_search_filtering', pass: true });
 
-    // 1c. Unsupported language ('fr') rejects cleanly with 400 and zero English fallback
-    const rUnsupported = await axios.get(`${apiBase}/api/news?category=all&lang=fr`, { validateStatus: () => true });
-    assert.strictEqual(rUnsupported.status, 400);
-    assert.strictEqual(rUnsupported.data.unavailable, true);
-    assert.strictEqual(rUnsupported.data.unsupportedLanguage, true);
-    assert.deepStrictEqual(rUnsupported.data.articles, []);
+    // 1c. Unsupported languages ('fr' and removed 'mr') reject cleanly with 400 and zero English fallback
+    for (const badLang of ['fr', 'mr']) {
+      const rUnsupported = await axios.get(`${apiBase}/api/news?category=all&lang=${badLang}`, { validateStatus: () => true });
+      assert.strictEqual(rUnsupported.status, 400);
+      assert.strictEqual(rUnsupported.data.unavailable, true);
+      assert.strictEqual(rUnsupported.data.unsupportedLanguage, true);
+      assert.deepStrictEqual(rUnsupported.data.articles, []);
+    }
     results.push({ test: 'unsupported_language_never_falls_back_to_english', pass: true });
 
     // 1e. Protected /api/news/sync-cron auth + sync-status check
@@ -607,7 +607,7 @@ async function runTests() {
     else process.env.GEMINI_API_KEY = prevGeminiKey;
   }
 
-  // Phase 2: Headless Chrome UI test on frontend/news.html across all 7 languages + AbortController race + reload persistence
+  // Phase 2: Headless Chrome UI test on frontend/news.html across all 6 languages + AbortController race + reload persistence
   const candidates = [
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -720,8 +720,8 @@ async function runTests() {
     await page.goto(`${uiBase}/news.html`, { waitUntil: 'domcontentloaded', timeout: 15000 });
     await page.waitForFunction(() => document.querySelectorAll('#newsBox .news-card').length === 7, { timeout: 10000 });
 
-    // Switch through all 6 non-English languages without logout and confirm every rendered script + Pan-India multi-state text
-    for (const lang of ['te', 'kn', 'hi', 'ta', 'ml', 'mr']) {
+    // Switch through all 5 non-English languages without logout and confirm every rendered script + Pan-India multi-state text
+    for (const lang of ['te', 'kn', 'hi', 'ta', 'ml']) {
       await page.evaluate((target) => {
         const sel = document.getElementById('langSelect');
         sel.value = target;
@@ -743,7 +743,7 @@ async function runTests() {
       assert.strictEqual(snapshot.stored, lang);
       assert.strictEqual(snapshot.count, 7);
     }
-    results.push({ test: 'browser_all_7_languages_render_without_logout', pass: true });
+    results.push({ test: 'browser_all_6_languages_render_without_logout', pass: true });
 
     // Rapid language switch race: delayed Telugu vs immediate Kannada
     delayTeluguMs = 700;
@@ -1033,9 +1033,10 @@ async function runGeminiPrimaryAndCronWarmChecks() {
     assert.strictEqual(rCron.status, 200);
     assert.strictEqual(rCron.data.success, true);
     assert.strictEqual(openRouterCalls, 1, 'Cooled-down OpenRouter must NOT be called during cron warming');
-    for (const lang of ['hi', 'te', 'kn', 'ta', 'ml', 'mr']) {
+    for (const lang of ['hi', 'te', 'kn', 'ta', 'ml']) {
       assert(rCron.data.languagesTranslationWarmed.includes(lang), `Cron must warm regional language: ${lang}`);
     }
+    assert(!rCron.data.languagesTranslationWarmed.includes('mr'), 'Cron must not warm removed Marathi language');
     const callsBeforeHi = calledUrls.length;
     const rHiWarm = await axios.get(`${cronBase}/api/news?category=all&lang=hi`);
     assert.strictEqual(rHiWarm.status, 200);
@@ -1043,6 +1044,241 @@ async function runGeminiPrimaryAndCronWarmChecks() {
     assert.strictEqual(calledUrls.length, callsBeforeHi, 'Cron-warmed Hindi cache must serve complete feed with zero new API calls');
   } finally {
     cronSrv.close();
+  }
+}
+
+async function runTranslationAutomationChecks() {
+  const db = require('../backend/config/db');
+  const newsRoutes = require('../backend/routes/news');
+  const {
+    TRANSLATION_CACHE_TTL_MS,
+    TRANSLATION_CACHE_DB_INTERVAL,
+    TRANSLATION_BATCH_SIZE,
+    _clearTranslationStateForTests
+  } = require('../backend/services/newsTranslationService');
+  const {
+    PROVIDER_HEALTH_CACHE_KEY,
+    isProviderCoolingDown,
+    _resetProviderCooldownsForTests
+  } = require('../backend/services/translationProviderRegistry');
+
+  assert(TRANSLATION_CACHE_TTL_MS >= 36 * 60 * 60 * 1000, `Expected >= 36h TTL, got ${TRANSLATION_CACHE_TTL_MS}`);
+  assert.strictEqual(TRANSLATION_CACHE_DB_INTERVAL, '36 hours');
+  assert.strictEqual(TRANSLATION_BATCH_SIZE, 4);
+
+  const dbStore = new Map(); // key -> { payload, expiresAtMs }
+  delete process.env.NEWS_TRANSLATION_PROVIDERS;
+  delete process.env.NEWS_TRANSLATION_FALLBACK_PROVIDERS;
+  delete process.env.USE_NEWSDATA_API;
+  process.env.NEWSDATA_API_KEY = 'mock_newsdata_auto_test';
+  process.env.GEMINI_API_KEY = 'mock_gemini_auto_test';
+  process.env.OPENROUTER_API_KEY = 'mock_or_auto_test';
+  process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER = 'openrouter';
+  process.env.CRON_SECRET = 'test_trans_auto_cron_secret';
+
+  db.pool.query = async (sql, params = []) => {
+    const s = String(sql);
+    const k = String(params[0] || '');
+    if (s.includes('INSERT INTO seasonal_cache') && (k.startsWith('newsdata_lock_v1') || k === 'news_sync_cron_lock_v1')) {
+      return { rows: [{ key: k }], rowCount: 1 };
+    }
+    if (s.includes('DELETE FROM seasonal_cache')) {
+      dbStore.delete(k);
+      return { rows: [], rowCount: 1 };
+    }
+    if (s.includes('INSERT INTO seasonal_cache') && k.startsWith('newsdata_quota_v1')) {
+      return { rows: [{ used: 1 }], rowCount: 1 };
+    }
+    if (s.includes('SELECT payload FROM seasonal_cache')) {
+      const entry = dbStore.get(k);
+      if (!entry) return { rows: [], rowCount: 0 };
+      if (s.includes('expires_at > NOW()') && entry.expiresAtMs <= Date.now()) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [{ payload: entry.payload }], rowCount: 1 };
+    }
+    if (s.includes('INSERT INTO seasonal_cache') && params[1]) {
+      let ttlMs = 36 * 60 * 60 * 1000;
+      const intervalArg = String(params[2] || '');
+      if (intervalArg && /^\d+$/.test(intervalArg)) {
+        ttlMs = Number(intervalArg) * 1000;
+      } else if (s.includes("'36 hours'")) {
+        ttlMs = 36 * 60 * 60 * 1000;
+      } else if (s.includes("'2 hours'")) {
+        ttlMs = 2 * 60 * 60 * 1000;
+      }
+      try {
+        dbStore.set(k, { payload: JSON.parse(params[1]), expiresAtMs: Date.now() + ttlMs });
+      } catch (_) {}
+      return { rows: [], rowCount: 1 };
+    }
+    return { rows: [], rowCount: 0 };
+  };
+
+  let newsDataFetches = 0;
+  https.get = (url, opts, cb) => {
+    const callback = typeof opts === 'function' ? opts : cb;
+    const req = new PassThrough();
+    req.destroy = () => {};
+    process.nextTick(() => {
+      const u = new URL(url);
+      const lang = u.searchParams.get('language') || 'en';
+      const qTitle = u.searchParams.get('q_in_title') || '';
+      newsDataFetches++;
+      const res = new PassThrough();
+      res.statusCode = 200;
+      callback(res);
+      res.end(JSON.stringify(makeNewsDataMockPayload(lang, qTitle)));
+    });
+    return req;
+  };
+
+  let openRouterCalls = 0;
+  let geminiCalls = 0;
+  let geminiDelayMs = 0;
+  let simulateGeminiTimeout = false;
+  const origAxiosPost = axios.post.bind(axios);
+  axios.post = async (url, payload, cfg) => {
+    const sUrl = String(url);
+    if (!sUrl.includes('openrouter.ai') && !sUrl.includes('generativelanguage.googleapis.com')) {
+      return origAxiosPost(url, payload, cfg);
+    }
+    if (sUrl.includes('openrouter.ai')) {
+      openRouterCalls++;
+      const err = new Error('Daily quota exhausted');
+      err.response = {
+        status: 429,
+        headers: {},
+        data: { error: { message: 'free-models-per-day', metadata: { limit_source: 'openrouter_free_tier_daily' } } }
+      };
+      throw err;
+    }
+    if (sUrl.includes('generativelanguage.googleapis.com')) {
+      geminiCalls++;
+      if (geminiDelayMs > 0) {
+        await new Promise(r => setTimeout(r, geminiDelayMs));
+      }
+      if (simulateGeminiTimeout) {
+        const err = new Error('timeout of 6500ms exceeded');
+        err.code = 'ECONNABORTED';
+        throw err;
+      }
+      const promptText = payload?.contents?.[0]?.parts?.[0]?.text || '';
+      const built = buildMockTranslatedBatchResponse(promptText);
+      return { data: { candidates: [{ content: { parts: [{ text: built.data.choices[0].message.content }] } }] } };
+    }
+    throw new Error('Unexpected URL: ' + sUrl);
+  };
+
+  const app = express();
+  app.use('/api/news', newsRoutes);
+  const srv = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const metrics = {};
+
+  try {
+    // 1. Cache miss + persistent DB cooldown write (OpenRouter 429 persisted into seasonal_cache)
+    const tMiss0 = Date.now();
+    const rMiss = await axios.get(`${base}/api/news?category=all&lang=te`);
+    metrics.teMissMs = Date.now() - tMiss0;
+    assert.strictEqual(rMiss.status, 200);
+    assert.strictEqual(rMiss.data.translationStatus, 'complete');
+    assert.strictEqual(openRouterCalls, 1);
+    const persistedHealth = dbStore.get(PROVIDER_HEALTH_CACHE_KEY);
+    assert(persistedHealth && persistedHealth.payload && Object.keys(persistedHealth.payload.cooldowns || {}).length >= 1, 'OpenRouter cooldown must persist in seasonal_cache');
+
+    // 2. Repeated request for same article -> L1/DB cache hit with 0 provider calls
+    const gemAfterMiss = geminiCalls;
+    const tHit0 = Date.now();
+    const rHit = await axios.get(`${base}/api/news?category=all&lang=te`);
+    metrics.teHitMs = Date.now() - tHit0;
+    assert.strictEqual(rHit.status, 200);
+    assert.strictEqual(geminiCalls, gemAfterMiss, 'Repeated request must hit translation cache cleanly');
+    assert.strictEqual(rHit.data.articles[0].url, rMiss.data.articles[0].url);
+
+    // 3. Simulate serverless cold start (clear L1 translation cache & in-memory cooldowns ONLY!) -> DB cooldown MUST prevent OpenRouter call!
+    _clearTranslationStateForTests();
+    _resetProviderCooldownsForTests({ clearMemoryOnly: true });
+    assert.strictEqual(isProviderCoolingDown('openrouter'), false, 'Memory cooldown cleared to simulate cold container');
+
+    // Clear just Telugu DB translations to force a DB miss on a cold container, OR test Kannada on cold container
+    const gemBeforeColdKn = geminiCalls;
+    const rColdKn = await axios.get(`${base}/api/news?category=all&lang=kn`);
+    assert.strictEqual(rColdKn.status, 200);
+    assert.strictEqual(rColdKn.data.translationStatus, 'complete');
+    assert.strictEqual(openRouterCalls, 1, 'Cold serverless container must reload persisted DB cooldown and NOT retry OpenRouter');
+    assert(geminiCalls > gemBeforeColdKn, 'Gemini must handle cold Kannada translation');
+
+    // 4. Cache expiration check: mark news_tr_v4_kn_* entries expired in DB & clear L1 -> verify re-translation triggers
+    for (const [key, entry] of dbStore.entries()) {
+      if (key.startsWith('news_tr_v4_kn_')) entry.expiresAtMs = Date.now() - 1000;
+    }
+    _clearTranslationStateForTests();
+    const gemBeforeExp = geminiCalls;
+    const rExpiredKn = await axios.get(`${base}/api/news?category=all&lang=kn`);
+    assert.strictEqual(rExpiredKn.status, 200);
+    assert(geminiCalls > gemBeforeExp, 'Expired translation cache entries must trigger fresh translation');
+
+    // 5. Partial cron warming under tight budget -> continuation with warmOnly=true resumes remaining languages without extra NewsData calls
+    for (const key of [...dbStore.keys()]) {
+      if (key.startsWith('news_tr_v4_') || key === 'news_translation_warm_state_v1') dbStore.delete(key);
+    }
+    _clearTranslationStateForTests();
+    process.env.NEWS_TRANSLATION_PRIMARY_PROVIDER = 'gemini';
+    geminiDelayMs = 45;
+    const rPartialCron = await newsRoutes._newsSyncTestHelpers.runDailyNewsSync({
+      triggerSource: 'vercel-cron',
+      warmTranslations: true,
+      maxTranslationBudgetMs: 120,
+      warmConcurrency: 1,
+      warmArticlesPerLang: 8
+    });
+    assert.strictEqual(rPartialCron.status, 'SUCCESS');
+    assert.strictEqual(rPartialCron.translationWarmPartial, true);
+    assert(Array.isArray(rPartialCron.pendingWarmLanguages) && rPartialCron.pendingWarmLanguages.length >= 1, 'Partial run must record pendingWarmLanguages');
+    const fetchesBeforeResume = newsDataFetches;
+    geminiDelayMs = 0;
+
+    // Continue via /api/news/sync-cron?warmOnly=true -> resumes pending languages first, completes all 5 regional languages, burns 0 NewsData credits!
+    const rResumeCron = await axios.post(`${base}/api/news/sync-cron?warmOnly=true`, {}, {
+      headers: { 'x-cron-secret': 'test_trans_auto_cron_secret' }
+    });
+    assert.strictEqual(rResumeCron.status, 200);
+    assert.strictEqual(newsDataFetches, fetchesBeforeResume, 'warmOnly=true continuation must NOT burn NewsData API credits');
+    assert.strictEqual(rResumeCron.data.warmResumedFromPending, true);
+    assert.strictEqual(rResumeCron.data.translationWarmPartial, false);
+    assert.deepStrictEqual(rResumeCron.data.pendingWarmLanguages, []);
+
+    // Verify all 6 supported languages respond quickly from cache + Marathi (mr) rejected 400
+    for (const lg of ['en', 'hi', 'te', 'kn', 'ta', 'ml']) {
+      const t0 = Date.now();
+      const rLang = await axios.get(`${base}/api/news?category=all&lang=${lg}`);
+      metrics[`lang_${lg}_ms`] = Date.now() - t0;
+      assert.strictEqual(rLang.status, 200);
+      assert(rLang.data.articles.length >= 7);
+    }
+    const rMr = await axios.get(`${base}/api/news?category=all&lang=mr`, { validateStatus: () => true });
+    assert.strictEqual(rMr.status, 400);
+    assert.strictEqual(rMr.data.unsupportedLanguage, true);
+
+    // 6. Provider timeout containment: simulate Gemini timeout on uncached item -> fails fast cleanly with native-only partial/unavailable (no hang!)
+    for (const key of [...dbStore.keys()]) {
+      if (key.startsWith('news_tr_v4_ml_')) dbStore.delete(key);
+    }
+    _clearTranslationStateForTests();
+    simulateGeminiTimeout = true;
+    const tTimeout0 = Date.now();
+    const rTimeoutMl = await axios.get(`${base}/api/news?category=weather&lang=ml`, { validateStatus: () => true });
+    metrics.timeoutHandledMs = Date.now() - tTimeout0;
+    assert.strictEqual(rTimeoutMl.status, 200);
+    assert.strictEqual(rTimeoutMl.data.translationUnavailable, true);
+    assert.deepStrictEqual(rTimeoutMl.data.articles, [], 'Timeout must never leak untranslated English');
+    assert(metrics.timeoutHandledMs < 5000, 'Timeout path should return promptly');
+
+    console.log('TRANSLATION_AUTO_METRICS:' + JSON.stringify(metrics));
+  } finally {
+    axios.post = origAxiosPost;
+    srv.close();
   }
 }
 
@@ -1065,6 +1301,13 @@ if (process.argv.includes('--cold-failure')) {
     .then(() => process.exit(0))
     .catch(err => {
       console.error('GEMINI PRIMARY & CRON WARM CHECK FAILED:', err);
+      process.exit(1);
+    });
+} else if (process.argv.includes('--translation-automation')) {
+  runTranslationAutomationChecks()
+    .then(() => process.exit(0))
+    .catch(err => {
+      console.error('TRANSLATION AUTOMATION CHECK FAILED:', err);
       process.exit(1);
     });
 } else {

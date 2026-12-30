@@ -2,6 +2,8 @@ const https = require('https');
 const crypto = require('crypto');
 const axios = require('axios');
 const { query } = require('../config/db');
+const { callWithProviders } = require('./llmProviderService');
+const { formatTemplate } = require('./notificationTemplates');
 const {
     TRANSLATION_LANG_SPECS,
     getTranslationUnavailableNotice
@@ -26,10 +28,51 @@ const SUBSIDY_MEM_CACHE_TTL_MS = 5 * 60 * 1000;
 const SUBSIDY_REFERENCE_REVIEWED_AT = '2026-12-28';
 const NON_EXPIRING_CACHE_TS = '9999-12-31T23:59:59.000Z';
 
+const { acquireSeasonalLock, releaseSeasonalLock } = require('./seasonalLockService');
+
+// Enforce strict TLS certificate verification on government (.gov.in / .nic.in) HTTPS requests
 const govIpv4Agent = new https.Agent({
     family: 4,
-    rejectUnauthorized: false
+    rejectUnauthorized: true
 });
+
+const TLS_CERTIFICATE_ERROR_CODES = new Set([
+    'CERT_HAS_EXPIRED',
+    'DEPTH_ZERO_SELF_SIGNED_CERT',
+    'SELF_SIGNED_CERT_IN_CHAIN',
+    'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+    'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+    'UNABLE_TO_GET_ISSUER_CERT',
+    'ERR_TLS_CERT_ALTNAME_INVALID',
+    'CERT_NOT_YET_VALID',
+    'CERT_REVOKED',
+    'CERT_UNTRUSTED',
+    'CERT_SIGNATURE_FAILURE',
+    'ERR_SSL_WRONG_VERSION_NUMBER',
+    'ERR_TLS_HANDSHAKE_TIMEOUT'
+]);
+
+function isTlsCertificateError(err) {
+    const code = String(err?.code || '').toUpperCase();
+    if (TLS_CERTIFICATE_ERROR_CODES.has(code)) return true;
+    const msg = String(err?.message || '').toLowerCase();
+    return (
+        msg.includes('certificate') ||
+        msg.includes('self-signed') ||
+        msg.includes('self signed') ||
+        msg.includes('altnames') ||
+        msg.includes('unable to verify')
+    );
+}
+
+function sanitizeGovTlsError(err) {
+    const code = String(err?.code || 'TLS_VERIFICATION_FAILED');
+    const msg = String(err?.message || 'TLS certificate verification failed')
+        .replace(/postgres(?:ql)?:\/\/[^\s]+/gi, '[REDACTED]')
+        .replace(/(apiKey|token|key)=[^\s&]+/gi, '$1=[REDACTED]')
+        .slice(0, 160);
+    return `tls_verification_failed:${code}:${msg}`;
+}
 
 const memTranslationCache = new Map();
 let memSubsidiesCatalog = null; // { data: Array, fetchedAt: number, persistenceMode: string }
@@ -83,8 +126,31 @@ function isTrustedOfficialExtensionSource(rawUrl = '') {
     }
 }
 
+function toValidDate(val, fallback = new Date()) {
+    if (val instanceof Date && !Number.isNaN(val.getTime())) return val;
+    if (val !== undefined && val !== null && val !== '') {
+        const parsed = new Date(val);
+        if (!Number.isNaN(parsed.getTime())) return parsed;
+    }
+    return fallback instanceof Date && !Number.isNaN(fallback.getTime()) ? fallback : new Date();
+}
+
+function parseStrictYmd(dateStr) {
+    const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const year = Number(m[1]);
+    const month = Number(m[2]);
+    const day = Number(m[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const d = new Date(Date.UTC(year, month - 1, day));
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) {
+        return null;
+    }
+    return `${m[1]}-${m[2]}-${m[3]}`;
+}
+
 function getIstDateKey(now = new Date()) {
-    const d = now instanceof Date ? now : new Date(now);
+    const d = toValidDate(now);
     const parts = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Kolkata',
         year: 'numeric',
@@ -98,17 +164,21 @@ function getIstDateKey(now = new Date()) {
 }
 
 function parseIstDateOnlyEndMs(dateStr) {
-    const m = String(dateStr || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (!m) return null;
+    const ymd = parseStrictYmd(dateStr);
+    if (!ymd) return null;
     // End of that IST day (23:59:59.999+05:30)
-    return new Date(`${m[1]}-${m[2]}-${m[3]}T23:59:59.999+05:30`).getTime();
+    const ms = new Date(`${ymd}T23:59:59.999+05:30`).getTime();
+    return Number.isNaN(ms) ? null : ms;
 }
 
 function parseStartInstantMs(startStr) {
     if (!startStr) return null;
     const s = String(startStr).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-        return new Date(`${s}T00:00:00.000+05:30`).getTime();
+        const ymd = parseStrictYmd(s);
+        if (!ymd) return null;
+        const ms = new Date(`${ymd}T00:00:00.000+05:30`).getTime();
+        return Number.isNaN(ms) ? null : ms;
     }
     const ms = new Date(s).getTime();
     return Number.isNaN(ms) ? null : ms;
@@ -120,7 +190,7 @@ function isDeadlineExpired(scheme, now = new Date()) {
     }
     const rawDeadline = scheme.applicationDeadlineAt;
     if (!rawDeadline) return false;
-    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowDate = toValidDate(now);
 
     if (scheme.deadlineHasExplicitTime === true) {
         const ts = new Date(rawDeadline).getTime();
@@ -130,8 +200,10 @@ function isDeadlineExpired(scheme, now = new Date()) {
 
     const s = String(rawDeadline).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        const ymd = parseStrictYmd(s);
+        if (!ymd) return false;
         const todayIst = getIstDateKey(nowDate);
-        return todayIst > s;
+        return todayIst > ymd;
     }
     const parsed = new Date(s);
     if (Number.isNaN(parsed.getTime())) return false;
@@ -144,8 +216,8 @@ function computeDeadlineCountdownDays(scheme, now = new Date()) {
     if (!scheme || scheme.deadlineVerificationStatus !== 'VERIFIED_FIXED_DEADLINE' || !scheme.applicationDeadlineAt) {
         return null;
     }
-    if (isDeadlineExpired(scheme, now)) return 0;
-    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowDate = toValidDate(now);
+    if (isDeadlineExpired(scheme, nowDate)) return 0;
     const raw = String(scheme.applicationDeadlineAt).trim();
     const targetMs = (scheme.deadlineHasExplicitTime === true || !/^\d{4}-\d{2}-\d{2}$/.test(raw))
         ? new Date(raw).getTime()
@@ -157,7 +229,7 @@ function computeDeadlineCountdownDays(scheme, now = new Date()) {
 }
 
 function computeLifecycleStatus(scheme, now = new Date()) {
-    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowDate = toValidDate(now);
     const explicit = String(scheme?.applicationStatus || '').toUpperCase().trim();
 
     if (explicit === 'DISCONTINUED') {
@@ -689,7 +761,7 @@ function computePortalPageDigest(rawBody = '') {
 }
 
 function evaluateSchemeLifecycle(row = {}, now = new Date()) {
-    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowDate = toValidDate(now);
     const baseStatusStr = String(row.verificationStatus || '');
     const validVerifyStatuses = new Set([
         'REFERENCE_PORTAL_REACHABLE',
@@ -826,16 +898,41 @@ function parsePibRssItems(xml = '') {
     return items;
 }
 
-async function fetchWithRetry(url, attempts = 3) {
+async function fetchWithRetry(url, attempts = 3, options = {}) {
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(String(url || ''));
+    } catch (_) {
+        return { ok: false, status: 0, error: 'invalid_url', tlsError: false, attemptsTried: 0 };
+    }
+    if (parsedUrl.protocol !== 'https:') {
+        console.warn('[SubsidiesSync] Blocked non-HTTPS government URL:', { protocol: parsedUrl.protocol, host: parsedUrl.hostname });
+        return { ok: false, status: 0, error: 'insecure_protocol_blocked', tlsError: false, attemptsTried: 0 };
+    }
+
     let lastStatus = 0;
     let lastError = null;
+    let tlsErrorDetected = false;
+    const agentToUse = options.httpsAgent || govIpv4Agent;
+    const timeoutMs = Number.isFinite(Number(options.timeoutMs)) && Number(options.timeoutMs) > 0
+        ? Number(options.timeoutMs)
+        : 8000;
+
     for (let i = 1; i <= attempts; i++) {
         try {
             const resp = await axios.get(url, {
-                timeout: 8000,
-                httpsAgent: govIpv4Agent,
+                timeout: timeoutMs,
+                httpsAgent: agentToUse,
                 maxRedirects: 5,
                 validateStatus: () => true,
+                beforeRedirect: (redirectOptions) => {
+                    const redirectProto = String(redirectOptions?.protocol || '').toLowerCase();
+                    if (redirectProto && redirectProto !== 'https:') {
+                        const redirectErr = new Error('Blocked insecure HTTP redirect from HTTPS government endpoint');
+                        redirectErr.code = 'ERR_INSECURE_REDIRECT';
+                        throw redirectErr;
+                    }
+                },
                 headers: { 'User-Agent': 'Mozilla/5.0 KrishiVaani/1.0' }
             });
             lastStatus = resp.status || 0;
@@ -854,13 +951,27 @@ async function fetchWithRetry(url, attempts = 3) {
             lastError = `HTTP ${lastStatus}`;
             if (lastStatus < 500 && lastStatus !== 429) break;
         } catch (err) {
+            const isInsecureRedirect =
+                err?.code === 'ERR_INSECURE_REDIRECT' ||
+                err?.cause?.code === 'ERR_INSECURE_REDIRECT' ||
+                /Blocked insecure HTTP redirect/i.test(String(err?.message || err?.cause?.message || ''));
+            if (isInsecureRedirect) {
+                console.warn('[SubsidiesSync] Blocked insecure HTTP redirect:', { host: parsedUrl.hostname });
+                return { ok: false, status: 0, error: 'insecure_redirect_blocked', tlsError: false, attemptsTried: i };
+            }
+            if (isTlsCertificateError(err)) {
+                tlsErrorDetected = true;
+                lastError = sanitizeGovTlsError(err);
+                console.error('[SubsidiesSync] Government TLS verification failed:', { host: parsedUrl.hostname, error: lastError });
+                return { ok: false, status: 0, error: lastError, tlsError: true, attemptsTried: i };
+            }
             lastError = err?.code || err?.message || 'network_error';
         }
         if (i < attempts) {
             await new Promise(r => setTimeout(r, 250 * Math.pow(2, i - 1)));
         }
     }
-    return { ok: false, status: lastStatus, error: lastError, attemptsTried: attempts };
+    return { ok: false, status: lastStatus, error: lastError, tlsError: tlsErrorDetected, attemptsTried: attempts };
 }
 
 async function loadHistoryMapsFromDb() {
@@ -899,15 +1010,30 @@ async function loadHistoryMapsFromDb() {
     return { extMap, statusMap };
 }
 
-async function loadCurrentSubsidiesCatalog({ now = new Date() } = {}) {
-    const nowDate = now instanceof Date ? now : new Date(now);
+function preservePersistedLifecycleRow(row = {}) {
+    return {
+        ...row,
+        id: row.id || row.schemeId || row.slug,
+        schemeId: row.schemeId || row.slug,
+        category: normalizeSubsidyCategory(row.category),
+        officialUpdates: Array.isArray(row.officialUpdates) ? row.officialUpdates : [],
+        extensionHistory: Array.isArray(row.extensionHistory) ? row.extensionHistory : [],
+        statusHistory: Array.isArray(row.statusHistory) ? row.statusHistory : []
+    };
+}
+
+async function loadCurrentSubsidiesCatalog({ now = new Date(), evaluateLifecycle = true, bypassMemCache = false } = {}) {
+    const nowDate = toValidDate(now);
     if (
+        !bypassMemCache &&
         memSubsidiesCatalog &&
         Array.isArray(memSubsidiesCatalog.data) &&
         memSubsidiesCatalog.data.length > 0 &&
         (Date.now() - memSubsidiesCatalog.fetchedAt < SUBSIDY_MEM_CACHE_TTL_MS)
     ) {
-        return memSubsidiesCatalog.data.map(item => evaluateSchemeLifecycle(item, nowDate));
+        return evaluateLifecycle
+            ? memSubsidiesCatalog.data.map(item => evaluateSchemeLifecycle(item, nowDate))
+            : memSubsidiesCatalog.data.map(item => preservePersistedLifecycleRow(item));
     }
 
     // 1. Try full Migration 006+007 relational query if available
@@ -938,12 +1064,20 @@ async function loadCurrentSubsidiesCatalog({ now = new Date() } = {}) {
         );
         if (Array.isArray(dbFull.rows) && dbFull.rows.length > 0) {
             const { extMap, statusMap } = await loadHistoryMapsFromDb();
-            const normalized = dbFull.rows.map(r => evaluateSchemeLifecycle({
-                ...r,
-                extensionHistory: extMap.get(r.slug) || [],
-                statusHistory: statusMap.get(r.slug) || []
-            }, nowDate));
-            memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'postgresql_tables' };
+            const mapRow = r => {
+                const hydrated = {
+                    ...r,
+                    extensionHistory: extMap.get(r.slug) || [],
+                    statusHistory: statusMap.get(r.slug) || []
+                };
+                return evaluateLifecycle
+                    ? evaluateSchemeLifecycle(hydrated, nowDate)
+                    : preservePersistedLifecycleRow(hydrated);
+            };
+            const normalized = dbFull.rows.map(mapRow);
+            if (evaluateLifecycle) {
+                memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'postgresql_tables' };
+            }
             return normalized;
         }
     } catch (_) {}
@@ -956,8 +1090,14 @@ async function loadCurrentSubsidiesCatalog({ now = new Date() } = {}) {
                 [cacheKey]
             );
             if (Array.isArray(cached.rows[0]?.payload) && cached.rows[0].payload.length > 0) {
-                const normalized = cached.rows[0].payload.map(item => evaluateSchemeLifecycle(item, nowDate));
-                memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'seasonal_cache_fallback' };
+                const normalized = cached.rows[0].payload.map(item =>
+                    evaluateLifecycle
+                        ? evaluateSchemeLifecycle(item, nowDate)
+                        : preservePersistedLifecycleRow(item)
+                );
+                if (evaluateLifecycle) {
+                    memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'seasonal_cache_fallback' };
+                }
                 return normalized;
             }
         } catch (_) {}
@@ -977,11 +1117,28 @@ async function loadCurrentSubsidiesCatalog({ now = new Date() } = {}) {
              ORDER BY category, name`
         );
         if (Array.isArray(dbTable.rows) && dbTable.rows.length > 0) {
-            const normalized = dbTable.rows.map(r => evaluateSchemeLifecycle(r, nowDate));
-            memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'postgresql_base_table' };
+            const normalized = dbTable.rows.map(r =>
+                evaluateLifecycle
+                    ? evaluateSchemeLifecycle(r, nowDate)
+                    : preservePersistedLifecycleRow(r)
+            );
+            if (evaluateLifecycle) {
+                memSubsidiesCatalog = { data: normalized, fetchedAt: Date.now(), persistenceMode: 'postgresql_base_table' };
+            }
             return normalized;
         }
     } catch (_) {}
+
+    if (!evaluateLifecycle) {
+        return OFFICIAL_VERIFIED_SUBSIDIES.map(s => preservePersistedLifecycleRow({
+            ...s,
+            verificationStatus: 'REFERENCE_UNCHECKED',
+            portalReachable: null,
+            portalLastCheckedAt: null,
+            referenceReviewedAt: SUBSIDY_REFERENCE_REVIEWED_AT,
+            lastVerifiedAt: SUBSIDY_REFERENCE_REVIEWED_AT
+        }));
+    }
 
     const defaults = buildDefaultSubsidiesList(nowDate);
     memSubsidiesCatalog = { data: defaults, fetchedAt: Date.now(), persistenceMode: 'in_memory_reference_defaults' };
@@ -1271,27 +1428,43 @@ async function saveSubsidySyncStatus(statusPayload) {
     } catch (_) {}
 }
 
-async function acquireSubsidySyncLease() {
-    try {
-        const res = await query(
-            `INSERT INTO seasonal_cache (key, payload, expires_at)
-             VALUES ($1, '{"locked":true}'::jsonb, NOW() + INTERVAL '90 seconds')
-             ON CONFLICT (key) DO UPDATE
-               SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at
-               WHERE seasonal_cache.expires_at <= NOW()
-             RETURNING key`,
-            [SUBSIDIES_LEASE_KEY]
-        );
-        return res.rowCount > 0;
-    } catch (_) {
-        return true;
-    }
+async function acquireSubsidySyncLease({ timeoutMs = 5000, ttlSeconds = 90 } = {}) {
+    return acquireSeasonalLock({
+        key: SUBSIDIES_LEASE_KEY,
+        ttlSeconds,
+        timeoutMs,
+        owner: 'subsidies_sync'
+    });
 }
 
-async function releaseSubsidySyncLease() {
-    try {
-        await query('DELETE FROM seasonal_cache WHERE key = $1', [SUBSIDIES_LEASE_KEY]);
-    } catch (_) {}
+async function releaseSubsidySyncLease(lockToken, { timeoutMs = 5000 } = {}) {
+    return releaseSeasonalLock({
+        key: SUBSIDIES_LEASE_KEY,
+        lockToken,
+        timeoutMs
+    });
+}
+
+function normalizeStateTokens(str = '') {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean);
+}
+
+function matchesFarmerStateScope(scheme = {}, farmerState = '') {
+    const level = String(scheme.level || '').toLowerCase();
+    const scope = String(scheme.stateScope || '').toLowerCase();
+    if (level === 'central' || scope.includes('all india') || scope.includes('nationwide') || !scope) {
+        return true;
+    }
+    const cleanFarmerState = String(farmerState || '').trim().toLowerCase();
+    if (!cleanFarmerState) return false;
+    if (scope.includes(cleanFarmerState)) return true;
+    const scopeTokens = normalizeStateTokens(scope);
+    const farmerTokens = normalizeStateTokens(cleanFarmerState);
+    return farmerTokens.length > 0 && farmerTokens.every(tok => scopeTokens.includes(tok));
 }
 
 function prepareSubsidyLifecycleNotifications(transitions = [], { dryRun = true } = {}) {
@@ -1319,9 +1492,13 @@ function prepareSubsidyLifecycleNotifications(transitions = [], { dryRun = true 
             templateKey,
             schemeSlug: tr.slug,
             schemeName: tr.name,
+            level: tr.level || (String(tr.stateScope || '').toLowerCase().includes('all india') ? 'Central' : 'State'),
             stateScope: tr.stateScope,
             newStatus: tr.newStatus,
             applicationDeadlineAt: tr.applicationDeadlineAt || null,
+            deadlineText: tr.applicationDeadline || tr.applicationDeadlineAt || 'official portal schedule',
+            daysRemaining: Number.isFinite(tr.daysRemaining) ? tr.daysRemaining : null,
+            summary: tr.officialSummary || 'official portal notice',
             dedupTag: dedupKey,
             dryRun: Boolean(dryRun),
             respectPreferences: true
@@ -1330,22 +1507,219 @@ function prepareSubsidyLifecycleNotifications(transitions = [], { dryRun = true 
     return candidates;
 }
 
-async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date() } = {}) {
+async function dispatchSubsidyLifecycleNotifications(candidates = [], {
+    dryRun = (process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV === 'test'),
+    targetFarmerIds = null,
+    persistInAppForTargets = false
+} = {}) {
+    const summary = {
+        attempted: 0,
+        dispatched: 0,
+        simulated: 0,
+        suppressed: 0,
+        skippedOutOfState: 0,
+        deduped: 0,
+        dryRun: Boolean(dryRun),
+        previews: []
+    };
+    if (!Array.isArray(candidates) || candidates.length === 0) {
+        return summary;
+    }
+
+    let notificationService = null;
+    try {
+        notificationService = require('./notificationService');
+    } catch (_) {
+        return summary;
+    }
+
+    let targetFarmers = [];
+    try {
+        if (Array.isArray(targetFarmerIds) && targetFarmerIds.length > 0) {
+            const cleanIds = targetFarmerIds.map(id => String(id).trim()).filter(Boolean);
+            if (cleanIds.length === 0) return summary;
+            const res = await query(
+                `SELECT f.id, f.state, f.district, f.preferred_language
+                 FROM farmers f
+                 WHERE f.id = ANY($1::uuid[]) AND COALESCE(f.is_active, TRUE) = TRUE`,
+                [cleanIds]
+            );
+            targetFarmers = res.rows || [];
+        } else {
+            const res = await query(
+                `SELECT f.id, f.state, f.district, f.preferred_language
+                 FROM farmers f
+                 INNER JOIN notification_preferences np ON np.farmer_id = f.id
+                 WHERE COALESCE(f.is_active, TRUE) = TRUE
+                   AND COALESCE(f.is_verified, TRUE) = TRUE
+                   AND np.scheme_alerts = TRUE
+                 LIMIT 500`
+            );
+            targetFarmers = res.rows || [];
+        }
+    } catch (_) {
+        return summary;
+    }
+
+    if (!targetFarmers.length) return summary;
+
+    for (const cand of candidates) {
+        const priority = cand.templateKey === 'SUBSIDY_DEADLINE_REMINDER' ? 'HIGH' : 'MEDIUM';
+        const templateVars = {
+            schemeName: cand.schemeName,
+            deadlineText: cand.deadlineText || cand.applicationDeadlineAt || 'official portal schedule',
+            daysRemaining: cand.daysRemaining != null ? String(cand.daysRemaining) : 'few',
+            summary: cand.summary || 'latest notice'
+        };
+
+        for (const farmer of targetFarmers) {
+            if (!matchesFarmerStateScope(cand, farmer.state)) {
+                summary.skippedOutOfState++;
+                continue;
+            }
+
+            const rawLang = String(farmer.preferred_language || 'en').toLowerCase().trim();
+            const lang = ASSISTANT_SUPPORTED_LANGS.has(rawLang) ? rawLang : 'en';
+            const unified = await notificationService.getUnifiedPreferences(farmer.id);
+            const prefs = unified?.preferences || {};
+            if (!notificationService.isNotificationAllowed(prefs, 'SCHEME', priority)) {
+                summary.suppressed++;
+                summary.previews.push({
+                    farmerId: farmer.id,
+                    schemeSlug: cand.schemeSlug,
+                    templateKey: cand.templateKey,
+                    lang,
+                    sent: false,
+                    suppressed: true,
+                    reason: 'scheme_alerts disabled or not allowed'
+                });
+                continue;
+            }
+
+            const localized = formatTemplate(cand.templateKey, lang, templateVars);
+            const isRecentDup = await notificationService.isDuplicateRecentAlert(
+                farmer.id,
+                localized.title,
+                'SCHEME',
+                24,
+                {
+                    district: cand.stateScope || 'All India',
+                    crop: cand.schemeSlug,
+                    condition: cand.templateKey,
+                    date: new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+                },
+                priority
+            );
+
+            if (isRecentDup) {
+                summary.deduped++;
+                summary.previews.push({
+                    farmerId: farmer.id,
+                    schemeSlug: cand.schemeSlug,
+                    templateKey: cand.templateKey,
+                    lang,
+                    sent: false,
+                    deduped: true
+                });
+                continue;
+            }
+
+            summary.attempted++;
+            if (dryRun && !persistInAppForTargets) {
+                summary.simulated++;
+                summary.previews.push({
+                    farmerId: farmer.id,
+                    schemeSlug: cand.schemeSlug,
+                    templateKey: cand.templateKey,
+                    lang,
+                    title: localized.title,
+                    body: localized.body,
+                    sent: false,
+                    simulated: true
+                });
+                continue;
+            }
+
+            const sentRes = await notificationService.sendSmartNotification(farmer.id, {
+                templateKey: cand.templateKey,
+                templateVars,
+                title: localized.title,
+                message: localized.body,
+                type: 'SCHEME',
+                priority,
+                source: 'SUBSIDIES_LIFECYCLE',
+                actionUrl: `/subsidies.html?scheme=${encodeURIComponent(cand.schemeSlug)}`,
+                metadata: {
+                    schemeSlug: cand.schemeSlug,
+                    schemeName: cand.schemeName,
+                    stateScope: cand.stateScope,
+                    crop: cand.schemeSlug,
+                    district: cand.stateScope || 'All India',
+                    condition: cand.templateKey,
+                    dedupTag: cand.dedupTag,
+                    lang
+                },
+                preventSpamHours: 24,
+                tag: cand.dedupTag,
+                skipPush: Boolean(dryRun)
+            });
+
+            if (sentRes?.suppressed) {
+                if (String(sentRes.reason || '').toLowerCase().includes('duplicate')) {
+                    summary.deduped++;
+                } else {
+                    summary.suppressed++;
+                }
+            } else {
+                summary.dispatched++;
+            }
+            summary.previews.push({
+                farmerId: farmer.id,
+                schemeSlug: cand.schemeSlug,
+                templateKey: cand.templateKey,
+                lang,
+                title: localized.title,
+                body: localized.body,
+                sent: !sentRes?.suppressed,
+                held: Boolean(sentRes?.held),
+                simulatedPush: Boolean(dryRun),
+                notificationId: sentRes?.notification?.id || null
+            });
+        }
+    }
+    return summary;
+}
+
+async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(), lockTimeoutMs } = {}) {
     if (localSyncInProgress) {
         return { status: 'SKIPPED_LOCKED', reason: 'Sync already in progress in this instance' };
     }
     localSyncInProgress = true;
-    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowDate = toValidDate(now);
     const startedAt = nowDate.toISOString();
     const t0 = Date.now();
-    const leaseAcquired = await acquireSubsidySyncLease();
-    if (!leaseAcquired) {
+    const lease = await acquireSubsidySyncLease({ timeoutMs: lockTimeoutMs });
+    if (!lease || !lease.acquired) {
         localSyncInProgress = false;
-        return { status: 'SKIPPED_LOCKED', reason: 'Active database sync lease held by another run' };
+        if (lease?.reason === 'lock_held') {
+            return { status: 'SKIPPED_LOCKED', reason: 'Active database sync lease held by another run' };
+        }
+        return {
+            status: 'LOCK_UNAVAILABLE',
+            reason: lease?.reason === 'lock_timeout'
+                ? 'Timed out acquiring database sync lock'
+                : 'Database sync lock unavailable (failed closed)',
+            lockError: lease?.error || lease?.reason || 'lock_error'
+        };
     }
 
     try {
-        const existingCatalog = await loadCurrentSubsidiesCatalog({ now: nowDate });
+        // Load raw persisted scheme statuses BEFORE re-evaluating against nowDate so UPCOMING->ACTIVE / ACTIVE->EXPIRED transitions are detected reliably
+        const existingCatalog = await loadCurrentSubsidiesCatalog({
+            now: nowDate,
+            evaluateLifecycle: false,
+            bypassMemCache: true
+        });
         const existingBySlug = new Map(existingCatalog.map(s => [s.slug, s]));
         // Preserve custom admin-added schemes too (never drop non-seed stored schemes)
         const baseMap = new Map(OFFICIAL_VERIFIED_SUBSIDIES.map(s => [s.slug, s]));
@@ -1481,13 +1855,16 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
 
             // Idempotent status transition logging (skip repeat logging if already recorded as this status)
             if (prevLifecycleStatus && evaluated.applicationStatus !== prevLifecycleStatus) {
+                const reasonText = evaluated.applicationStatus === 'EXPIRED'
+                    ? `Automatic IST expiry after verified deadline (${evaluated.applicationDeadlineAt || istToday})`
+                    : (prevLifecycleStatus === 'UPCOMING' && evaluated.applicationStatus === 'ACTIVE'
+                        ? `Application window opened in IST (${evaluated.applicationStartDate || istToday})`
+                        : 'Daily lifecycle evaluation');
                 const statusEvent = {
                     schemeSlug: evaluated.slug,
                     previousStatus: prevLifecycleStatus,
                     newStatus: evaluated.applicationStatus,
-                    reason: evaluated.applicationStatus === 'EXPIRED'
-                        ? `Automatic IST expiry after verified deadline (${evaluated.applicationDeadlineAt || istToday})`
-                        : 'Daily lifecycle evaluation',
+                    reason: reasonText,
                     triggerSource,
                     changedBy: 'system',
                     changedAt: nowIso
@@ -1500,9 +1877,11 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
                 lifecycleTransitions.push({
                     slug: evaluated.slug,
                     name: evaluated.name,
+                    level: evaluated.level,
                     stateScope: evaluated.stateScope,
                     previousStatus: prevLifecycleStatus,
                     newStatus: evaluated.applicationStatus,
+                    applicationDeadline: evaluated.applicationDeadline,
                     applicationDeadlineAt: evaluated.applicationDeadlineAt,
                     deadlineVerified: evaluated.deadlineVerified,
                     daysRemaining: evaluated.daysRemaining,
@@ -1510,13 +1889,22 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
                     dateKey: istToday,
                     announcementAdded: schemeAddedAnnouncement
                 });
-            } else if (schemeAddedAnnouncement || (Number.isFinite(evaluated.daysRemaining) && evaluated.daysRemaining > 0 && evaluated.daysRemaining <= 7 && evaluated.deadlineVerified)) {
+            } else if (
+                schemeAddedAnnouncement ||
+                (['ACTIVE', 'EXTENDED'].includes(evaluated.applicationStatus) &&
+                    Number.isFinite(evaluated.daysRemaining) &&
+                    evaluated.daysRemaining > 0 &&
+                    evaluated.daysRemaining <= 7 &&
+                    evaluated.deadlineVerified)
+            ) {
                 lifecycleTransitions.push({
                     slug: evaluated.slug,
                     name: evaluated.name,
+                    level: evaluated.level,
                     stateScope: evaluated.stateScope,
                     previousStatus: prevLifecycleStatus,
                     newStatus: evaluated.applicationStatus,
+                    applicationDeadline: evaluated.applicationDeadline,
                     applicationDeadlineAt: evaluated.applicationDeadlineAt,
                     deadlineVerified: evaluated.deadlineVerified,
                     daysRemaining: evaluated.daysRemaining,
@@ -1535,9 +1923,15 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
 
         await persistSubsidiesCatalog(mergedCatalog);
 
+        const isDryRunSync = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV === 'test';
         const preparedNotifications = prepareSubsidyLifecycleNotifications(lifecycleTransitions, {
-            dryRun: process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV === 'test'
+            dryRun: isDryRunSync
         });
+        const notificationDispatchSummary = await dispatchSubsidyLifecycleNotifications(preparedNotifications, {
+            dryRun: isDryRunSync
+        }).catch(() => ({
+            attempted: 0, dispatched: 0, simulated: 0, suppressed: 0, skippedOutOfState: 0, deduped: 0
+        }));
 
         const counts = {
             active: mergedCatalog.filter(s => s.applicationStatus === 'ACTIVE').length,
@@ -1570,6 +1964,9 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
             lifecycleCounts: counts,
             announcementsAdded,
             preparedNotificationCount: preparedNotifications.length,
+            notificationsDispatched: notificationDispatchSummary.dispatched || 0,
+            notificationsSimulated: notificationDispatchSummary.simulated || 0,
+            notificationsSuppressed: notificationDispatchSummary.suppressed || 0,
             persistenceMode: await getCurrentPersistenceMode(),
             noNewUpdates: announcementsAdded === 0 && schemesUpdated === 0 && portalChangesDetected === 0 && schemesExpiredNow === 0,
             pibFeedCount: pibItems.length,
@@ -1581,7 +1978,7 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
         await saveSubsidySyncStatus(statusSummary);
         return statusSummary;
     } finally {
-        await releaseSubsidySyncLease();
+        await releaseSubsidySyncLease(lease.lockToken, { timeoutMs: lockTimeoutMs });
         localSyncInProgress = false;
     }
 }
@@ -2103,12 +2500,464 @@ function _clearInMemoryCacheForTests({ expireTtlOnly = false } = {}) {
     memTranslationCache.clear();
 }
 
+const ASSISTANT_SUPPORTED_LANGS = new Set(['en', 'hi', 'te', 'kn', 'ta', 'ml']);
+
+const ASSISTANT_UNAVAILABLE_NOTICES = {
+    en: 'The Subsidies AI assistant is temporarily busy. Showing verified reference scheme details below.',
+    hi: 'सब्सिडी AI सहायक अस्थायी रूप से व्यस्त है। कृपया बाद में पुनः प्रयास करें या आधिकारिक पोर्टल देखें।',
+    te: 'సబ్సిడీ AI సహాయకుడు తాత్కాలికంగా అందుబాటులో లేదు. దయచేసి కొద్దిసేపటి తర్వాత మళ్లీ ప్రయత్నించండి లేదా అధికారిక పోర్టల్ చూడండి.',
+    kn: 'ಸಬ್ಸಿಡಿ AI ಸಹಾಯಕ ತಾತ್ಕಾಲಿಕವಾಗಿ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ ಅಥವಾ ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ನೋಡಿ.',
+    ta: 'மானிய AI உதவியாளர் தற்காலிகமாக கிடைக்கவில்லை. சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும் அல்லது அதிகாரப்பூர்வ இணையதளத்தைப் பார்க்கவும்.',
+    ml: 'സബ്‌സിഡി AI സഹായി താൽക്കാലികമായി ലഭ്യമല്ല. ദയവായി പിന്നീട് വീണ്ടും ശ്രമിക്കുക അല്ലെങ്കിൽ ഔദ്യോഗിക പോർട്ടൽ പരിശോധിക്കുക.'
+};
+
+const ASSISTANT_NO_MATCH_MSG = {
+    en: 'No verified scheme in the current KrishiVaani reference catalog matched that exact query. Try asking about PM-KISAN, PMFBY crop insurance, SMAM machinery/tractors, Per Drop More Crop (drip/sprinkler), PM-KUSUM solar pumps, KCC, soil health, or state farmer schemes.',
+    hi: 'वर्तमान कृषि वाणी संदर्भ सूची में इस प्रश्न से मेल खाने वाली कोई सत्यापित योजना नहीं मिली। कृपया PM-KISAN, PMFBY, ट्रैक्टर/मशीनरी (SMAM), सिंचाई या सोलर पंप के बारे में पूछें।',
+    te: 'ప్రస్తుత కృషి వాణి సూచన జాబితాలో ఈ ప్రశ్నకు సరిపోయే ధృవీకరించిన పథకం కనుగొనబడలేదు. PM-KISAN, PMFBY, ట్రాక్టర్/యంత్రాలు (SMAM), డ్రిప్ లేదా సోలార్ పంప్‌ల గురించి అడగండి.',
+    kn: 'ಪ್ರಸ್ತುತ ಕೃಷಿ ವಾಣಿ ಉಲ್ಲೇಖ ಪಟ್ಟಿಯಲ್ಲಿ ಈ ಪ್ರಶ್ನೆಗೆ ಹೊಂದುವ ಪರಿಶೀಲಿಸಿದ ಯೋಜನೆ ಕಂಡುಬಂದಿಲ್ಲ. PM-KISAN, PMFBY, ಟ್ರ್ಯಾಕ್ಟರ್/ಯಂತ್ರಗಳು (SMAM), ಹನಿ ನೀರಾವರಿ ಅಥವಾ ಸೋಲಾರ್ ಪಂಪ್ ಬಗ್ಗೆ ಕೇಳಿ.',
+    ta: 'தற்போதைய கிருஷி வாணி பட்டியலில் இந்தக் கேள்விக்குப் பொருந்தும் சரிபார்க்கப்பட்ட திட்டம் இல்லை. PM-KISAN, PMFBY, டிராக்டர்/இயந்திரம் (SMAM), சொட்டு நீர்ப்பாசனம் அல்லது சோலார் பம்ப் பற்றி கேளுங்கள்.',
+    ml: 'നിലവിലെ കൃഷി വാണി റഫറൻസ് പട്ടികയിൽ ഈ ചോദ്യവുമായി പൊരുത്തപ്പെടുന്ന സ്ഥിരീകരിച്ച പദ്ധതി കണ്ടെത്തിയില്ല. PM-KISAN, PMFBY, ട്രാക്ടർ/യന്ത്രങ്ങൾ (SMAM), തുള്ളിനന അല്ലെങ്കിൽ സോളാർ പമ്പ് എന്നിവയെക്കുറിച്ച് ചോദിക്കുക.'
+};
+
+function selectMatchedSchemesForQuestion(catalog = [], question = '', schemeSlug = null, farmerState = '') {
+    if (!Array.isArray(catalog) || catalog.length === 0) return [];
+    const selected = [];
+    const seen = new Set();
+
+    if (schemeSlug) {
+        const exact = catalog.find(s => s.slug === String(schemeSlug).trim().toLowerCase());
+        if (exact) {
+            selected.push(exact);
+            seen.add(exact.slug);
+        }
+    }
+
+    const q = String(question || '').toLowerCase();
+    const rawTokens = q.replace(/[^\w\s-]/g, ' ').split(/\s+/).filter(t => t.length >= 2);
+    const aliasBoosts = {
+        tractor: 'machinery', tiller: 'machinery', harvester: 'machinery', drone: 'machinery', rotavator: 'machinery', smam: 'machinery', equipment: 'machinery', machine: 'machinery',
+        drip: 'irrigation', sprinkler: 'irrigation', water: 'irrigation', pdmc: 'irrigation', pmksy: 'irrigation', micro: 'irrigation',
+        solar: 'solar_renewable', pump: 'solar_renewable', kusum: 'solar_renewable', panel: 'solar_renewable',
+        kisan: 'financial_assistance', pmfby: 'financial_assistance', insurance: 'financial_assistance', kcc: 'financial_assistance', credit: 'financial_assistance', loan: 'financial_assistance',
+        seed: 'seeds_inputs', fertilizer: 'seeds_inputs', urea: 'seeds_inputs', soil: 'seeds_inputs', organic: 'seeds_inputs', pkvy: 'seeds_inputs',
+        rythu: 'telangana', bharosa: 'telangana', annadata: 'karnataka', namo: 'maharashtra', kalia: 'odisha', tamil: 'tamil nadu'
+    };
+
+    const scored = [];
+    for (const s of catalog) {
+        if (seen.has(s.slug)) continue;
+        let score = 0;
+        const nameLower = String(s.name || '').toLowerCase();
+        const hay = [
+            s.name, s.shortDescription, s.benefits, s.eligibility, s.department,
+            s.stateScope, s.level, s.category, ...(s.keywords || [])
+        ].join(' ').toLowerCase();
+
+        if (q.includes(s.slug.replace(/-/g, ' '))) score += 12;
+        if (nameLower && q.includes(nameLower)) score += 15;
+        for (const tok of rawTokens) {
+            if (nameLower.includes(tok)) score += 5;
+            else if (hay.includes(tok)) score += 2;
+            const boosted = aliasBoosts[tok];
+            if (boosted && (String(s.category || '').toLowerCase() === boosted || String(s.stateScope || '').toLowerCase().includes(boosted))) {
+                score += 4;
+            }
+        }
+        if (farmerState && matchesFarmerStateScope(s, farmerState) && score > 0) {
+            score += 1.5;
+        }
+        if (s.applicationStatus === 'EXPIRED' && !/expir|closed|deadline|extended|old|past/i.test(q)) {
+            score -= 1;
+        }
+        if (score > 0) scored.push({ scheme: s, score });
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    for (const entry of scored) {
+        if (selected.length >= 4) break;
+        if (!seen.has(entry.scheme.slug)) {
+            selected.push(entry.scheme);
+            seen.add(entry.scheme.slug);
+        }
+    }
+
+    // If user asked a generic question (e.g. "Am I eligible?" without naming a scheme), attach top open state/central schemes
+    if (selected.length === 0 && /eligib|scheme|subsid|benefit|apply|document|list|which|क्या|पात्र|कौन|అర్హ|పథక|ಯೋಜ|ಅರ್ಹ|திட்ட|தகுதி|പദ്ധതി|യോഗ്യ/i.test(question)) {
+        const prioritized = catalog.filter(s => ['ACTIVE', 'EXTENDED', 'ONGOING'].includes(s.applicationStatus))
+            .sort((a, b) => (matchesFarmerStateScope(b, farmerState) ? 1 : 0) - (matchesFarmerStateScope(a, farmerState) ? 1 : 0));
+        return prioritized.slice(0, 3);
+    }
+
+    return selected.slice(0, 4);
+}
+
+function formatCropLabelWithAcres(cropItem) {
+    if (!cropItem) return '';
+    if (typeof cropItem === 'string') return cropItem.trim();
+    const name = String(cropItem.crop_name || cropItem.cropName || cropItem.name || '').trim();
+    if (!name) return '';
+    const acresNum = cropItem.acres !== undefined && cropItem.acres !== null ? Number(cropItem.acres) : NaN;
+    return Number.isFinite(acresNum) && acresNum > 0 ? `${name} (${acresNum} acres)` : name;
+}
+
+function buildEligibilityNote(schemes = [], farmerProfile = null, farmerCrops = [], selfContext = null, cropContextAvailable = true) {
+    const state = String(selfContext?.state || farmerProfile?.state || '').trim();
+    const district = String(farmerProfile?.district || '').trim();
+    const landSize = selfContext?.landSizeAcres !== undefined && selfContext?.landSizeAcres !== ''
+        ? String(selfContext.landSizeAcres).trim()
+        : '';
+    const farmerCat = String(selfContext?.farmerCategory || '').trim();
+    const cropsList = Array.isArray(farmerCrops) && farmerCrops.length > 0
+        ? farmerCrops.map(formatCropLabelWithAcres).filter(Boolean).slice(0, 5)
+        : (selfContext?.crop ? [String(selfContext.crop).trim()] : []);
+
+    const missing = [];
+    if (farmerProfile && cropContextAvailable === false) {
+        missing.push('Saved crop records could not be retrieved from the database right now (guidance uses scheme rules only).');
+    }
+    if (!state) missing.push('Your state/UT (needed to verify state-specific schemes and state subsidy slabs)');
+    if (!landSize) missing.push('Landholding size or cultivated area (small/marginal vs general category often determines subsidy %) ');
+    if (!farmerCat) missing.push('Farmer social/gender category (SC/ST/Women farmers qualify for higher capital subsidy slabs under several central schemes)');
+    missing.push('Required Aadhaar/bank e-KYC and state agriculture portal registration verification');
+
+    if (!schemes.length) {
+        return {
+            assessment: state
+                ? `Your profile location is ${district ? district + ', ' : ''}${state}. Select or ask about a specific scheme to compare eligibility rules.`
+                : 'General catalog view only. Share your state and crop or sign in with your saved farm location to compare state applicability.',
+            missingDetails: missing
+        };
+    }
+
+    const parts = [];
+    for (const s of schemes.slice(0, 3)) {
+        const isCentral = String(s.level || '').toLowerCase() === 'central' || /all india/i.test(String(s.stateScope || ''));
+        if (!state) {
+            parts.push(`${s.name}: ${isCentral ? 'Available across India (subject to official eligibility checks).' : `Restricted to ${s.stateScope}; confirm your state matches.`}`);
+        } else if (matchesFarmerStateScope(s, state)) {
+            parts.push(`${s.name}: Matches your state (${state}) within "${s.stateScope}". Confirm land record, e-KYC, and portal eligibility rules before applying.`);
+        } else {
+            parts.push(`${s.name}: State mismatch — intended for "${s.stateScope}", whereas your state is "${state}".`);
+        }
+    }
+    if (cropsList.length > 0) {
+        parts.push(`Active crops noted: ${cropsList.join(', ')}.`);
+    }
+
+    return {
+        assessment: parts.join(' '),
+        missingDetails: missing
+    };
+}
+
+function buildSchemeCitations(schemes = []) {
+    return schemes.map(s => ({
+        slug: s.slug,
+        name: s.name,
+        level: s.level || 'Central',
+        stateScope: s.stateScope || 'All India',
+        applicationStatus: s.applicationStatus || 'ONGOING',
+        officialPortal: s.officialApplicationPortal || s.officialWebsite,
+        sourceName: s.sourceName || 'Official Government Portal',
+        lastVerifiedAt: s.lastVerifiedAt || s.referenceReviewedAt || SUBSIDY_REFERENCE_REVIEWED_AT
+    }));
+}
+
+async function buildGroundedFallbackAnswer({ lang, matchedSchemes, farmerProfile, farmerCrops, selfContext, cropContextAvailable = true, fallbackReason }) {
+    const citations = buildSchemeCitations(matchedSchemes);
+    if (!matchedSchemes.length) {
+        return {
+            ok: true,
+            language: lang,
+            answer: ASSISTANT_NO_MATCH_MSG[lang] || ASSISTANT_NO_MATCH_MSG.en,
+            generalInfo: ASSISTANT_NO_MATCH_MSG[lang] || ASSISTANT_NO_MATCH_MSG.en,
+            eligibilityAssessment: '',
+            missingDetails: [],
+            citations: [],
+            provider: 'grounded_reference_fallback',
+            aiFallbackUsed: true,
+            aiUnavailable: true,
+            notice: ASSISTANT_UNAVAILABLE_NOTICES[lang] || ASSISTANT_UNAVAILABLE_NOTICES.en
+        };
+    }
+
+    if (lang === 'en') {
+        const elig = buildEligibilityNote(matchedSchemes, farmerProfile, farmerCrops, selfContext, cropContextAvailable);
+        const generalLines = matchedSchemes.slice(0, 3).map(s => {
+            const docs = Array.isArray(s.requiredDocuments) && s.requiredDocuments.length
+                ? s.requiredDocuments.join(', ')
+                : 'Check official portal for document list';
+            const portal = s.officialApplicationPortal || s.officialWebsite || 'Official portal';
+            const statusText = s.applicationStatus === 'EXTENDED'
+                ? `Deadline extended to ${s.applicationDeadline}`
+                : `${s.applicationStatus}: ${s.applicationDeadline}`;
+            return [
+                `**${s.name}** (${s.level} — ${s.stateScope}):`,
+                `- Benefits: ${s.benefits}`,
+                `- Eligibility (general rule): ${s.eligibility}`,
+                `- Documents: ${docs}`,
+                `- How to apply: ${s.applicationProcedure}`,
+                `- Status & deadline: ${statusText}`,
+                `- Official portal: ${portal} (reviewed ${s.lastVerifiedAt || s.referenceReviewedAt || SUBSIDY_REFERENCE_REVIEWED_AT})`
+            ].join('\n');
+        });
+        return {
+            ok: true,
+            language: 'en',
+            answer: `Based strictly on KrishiVaani's verified government scheme records:\n\n${generalLines.join('\n\n')}`,
+            generalInfo: generalLines.join('\n\n'),
+            eligibilityAssessment: elig.assessment,
+            missingDetails: elig.missingDetails,
+            citations,
+            provider: 'grounded_reference_fallback',
+            model: 'catalog-deterministic',
+            fallbackReason: fallbackReason || 'ai_unavailable',
+            aiFallbackUsed: true,
+            aiUnavailable: false,
+            notice: ASSISTANT_UNAVAILABLE_NOTICES.en
+        };
+    }
+
+    // Regional language fallback: use cached/available translated catalog cards ONLY (never emit silent English)
+    const loc = await localizeSubsidies(matchedSchemes.slice(0, 3), lang);
+    if (!loc.translationUnavailable && Array.isArray(loc.schemes) && loc.schemes.length > 0) {
+        const spec = TRANSLATION_LANG_SPECS[lang];
+        const validRegional = loc.schemes.filter(s => spec && spec.regex.test(String(s.name || '')) && !spec.forbid.test(String(s.name || '')));
+        if (validRegional.length > 0) {
+            const summaryLines = validRegional.map(s => {
+                const docs = Array.isArray(s.requiredDocuments) && s.requiredDocuments.length ? s.requiredDocuments.join(', ') : '';
+                return `${s.name} (${s.stateScope || ''})\n• ${s.benefits}\n• ${s.eligibility}${docs ? `\n• ${docs}` : ''}\n• ${s.applicationProcedure}\n• ${s.applicationDeadline}`;
+            });
+            return {
+                ok: true,
+                language: lang,
+                answer: summaryLines.join('\n\n'),
+                generalInfo: summaryLines.join('\n\n'),
+                eligibilityAssessment: '',
+                missingDetails: [],
+                citations: buildSchemeCitations(validRegional),
+                provider: 'localized_catalog_fallback',
+                aiFallbackUsed: true,
+                aiUnavailable: false,
+                notice: ASSISTANT_UNAVAILABLE_NOTICES[lang] || getTranslationUnavailableNotice(lang, 'partial')
+            };
+        }
+    }
+
+    return {
+        ok: true,
+        language: lang,
+        answer: ASSISTANT_UNAVAILABLE_NOTICES[lang] || getTranslationUnavailableNotice(lang, 'full'),
+        generalInfo: '',
+        eligibilityAssessment: '',
+        missingDetails: [],
+        citations,
+        provider: 'unavailable_notice',
+        aiFallbackUsed: true,
+        aiUnavailable: true,
+        translationUnavailable: true,
+        notice: ASSISTANT_UNAVAILABLE_NOTICES[lang] || getTranslationUnavailableNotice(lang, 'full')
+    };
+}
+
+async function answerSubsidyQuestion({
+    question,
+    schemeSlug = null,
+    lang = 'en',
+    farmerProfile = null,
+    farmerCrops = [],
+    cropContextAvailable = true,
+    selfContext = null,
+    _testLlmCaller = null
+} = {}) {
+    const cleanQ = String(question || '').trim();
+    if (!cleanQ) {
+        return { ok: false, statusCode: 400, error: 'Please enter a question about farmer subsidies or government schemes.' };
+    }
+    if (cleanQ.length > 600) {
+        return { ok: false, statusCode: 400, error: 'Question must be 600 characters or shorter.' };
+    }
+
+    const safeLang = String(lang || 'en').toLowerCase().trim();
+    if (!ASSISTANT_SUPPORTED_LANGS.has(safeLang)) {
+        return {
+            ok: false,
+            statusCode: 400,
+            unsupportedLanguage: true,
+            error: 'Selected language is not supported right now. Supported languages: en, hi, te, kn, ta, ml.'
+        };
+    }
+
+    const catalog = await loadCurrentSubsidiesCatalog();
+    const effectiveState = String(selfContext?.state || farmerProfile?.state || '').trim();
+    const matchedSchemes = selectMatchedSchemesForQuestion(catalog, cleanQ, schemeSlug, effectiveState);
+
+    if (matchedSchemes.length === 0) {
+        return {
+            ok: true,
+            language: safeLang,
+            answer: ASSISTANT_NO_MATCH_MSG[safeLang] || ASSISTANT_NO_MATCH_MSG.en,
+            generalInfo: ASSISTANT_NO_MATCH_MSG[safeLang] || ASSISTANT_NO_MATCH_MSG.en,
+            eligibilityAssessment: '',
+            missingDetails: [],
+            citations: [],
+            matchedSchemesCount: 0,
+            provider: 'catalog_grounding',
+            aiFallbackUsed: false
+        };
+    }
+
+    // Hydrate extension/status history for matched schemes so deadline extensions are reflected truthfully
+    const { extMap, statusMap } = await loadHistoryMapsFromDb();
+    const groundedSchemes = matchedSchemes.map(s => ({
+        slug: s.slug,
+        name: s.name,
+        category: s.category,
+        level: s.level,
+        stateScope: s.stateScope,
+        department: s.department,
+        shortDescription: s.shortDescription,
+        benefits: s.benefits,
+        subsidyAmountOrPercent: s.subsidyAmountOrPercent || null,
+        maxAssistanceAmount: s.maxAssistanceAmount || null,
+        eligibility: s.eligibility,
+        requiredDocuments: s.requiredDocuments || [],
+        applicationProcedure: s.applicationProcedure,
+        applicationStatus: s.applicationStatus,
+        acceptingApplications: Boolean(s.acceptingApplications),
+        applicationDeadline: s.applicationDeadline,
+        applicationDeadlineAt: s.applicationDeadlineAt || null,
+        deadlineVerified: Boolean(s.deadlineVerified),
+        officialPortal: s.officialApplicationPortal || s.officialWebsite,
+        sourceName: s.sourceName,
+        lastVerifiedAt: s.lastVerifiedAt || s.referenceReviewedAt || SUBSIDY_REFERENCE_REVIEWED_AT,
+        extensionHistory: (extMap.get(s.slug)?.length ? extMap.get(s.slug) : s.extensionHistory) || [],
+        statusHistoryCount: ((statusMap.get(s.slug)?.length ? statusMap.get(s.slug) : s.statusHistory) || []).length
+    }));
+
+    const langNames = {
+        en: 'English',
+        hi: 'Hindi (Devanagari script only)',
+        te: 'Telugu (Telugu script only)',
+        kn: 'Kannada (Kannada script only)',
+        ta: 'Tamil (Tamil script only)',
+        ml: 'Malayalam (Malayalam script only)'
+    };
+
+    const safeFarmerSummary = {
+        authenticated: Boolean(farmerProfile),
+        state: effectiveState || null,
+        district: farmerProfile?.district || null,
+        cropContextAvailable: Boolean(cropContextAvailable),
+        crops: cropContextAvailable
+            ? (farmerCrops || []).map(c => c.crop_name || c.cropName || c.name || c).filter(Boolean)
+            : [],
+        registeredCrops: cropContextAvailable
+            ? (farmerCrops || []).map(c => ({
+                crop: c.crop_name || c.cropName || c.name || c,
+                acres: c.acres != null && !Number.isNaN(Number(c.acres)) ? Number(c.acres) : null,
+                sowingDate: c.sowing_date || null
+            })).filter(x => Boolean(x.crop))
+            : [],
+        landSizeAcres: selfContext?.landSizeAcres || null,
+        farmerCategory: selfContext?.farmerCategory || null
+    };
+
+    const systemPrompt = [
+        'You are the KrishiVaani Government Farmer Subsidies Assistant.',
+        `Respond STRICTLY in ${langNames[safeLang]} script. Never respond in Marathi or leak untranslated English paragraphs when a regional language is requested.`,
+        'STRICT GROUNDING RULES:',
+        '1. Use ONLY facts present in the VERIFIED_SCHEMES JSON below and SAFE_FARMER_CONTEXT.',
+        '2. NEVER invent subsidy percentages, Rupee amounts, eligibility rules, deadlines, or portals not in VERIFIED_SCHEMES.',
+        '3. If a detail (e.g. exact district slab, deadline when deadlineVerified is false, or farmer land size/category) is missing, explicitly say what is missing and advise checking the official portal cited.',
+        '4. Clearly separate: (a) generalInfo: verified official rules/benefits/documents/how to apply/deadline, and (b) eligibilityAssessment: how SAFE_FARMER_CONTEXT compares, listing missingDetails needed for full confirmation.',
+        '5. Return ONLY valid JSON with keys:',
+        '{"answer":"string","generalInfo":"string","eligibilityAssessment":"string","missingDetails":["string"]}'
+    ].join('\n');
+
+    const userPrompt = JSON.stringify({
+        question: cleanQ,
+        requestedLanguage: safeLang,
+        SAFE_FARMER_CONTEXT: safeFarmerSummary,
+        VERIFIED_SCHEMES: groundedSchemes
+    });
+
+    const invokeLlm = typeof _testLlmCaller === 'function' ? _testLlmCaller : callWithProviders;
+    const llmRes = await invokeLlm({
+        messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+        ],
+        maxTokens: 900,
+        temperature: 0.15,
+        jsonMode: true,
+        budgetMs: 12000,
+        validateResponse: (rawContent) => {
+            const cleaned = String(rawContent || '').replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+            const start = cleaned.indexOf('{');
+            const end = cleaned.lastIndexOf('}');
+            if (start === -1 || end <= start) return { valid: false, reason: 'invalid_json' };
+            try {
+                const parsed = JSON.parse(cleaned.slice(start, end + 1));
+                const answer = String(parsed.answer || parsed.generalInfo || '').trim();
+                if (!answer || answer.length < 15) return { valid: false, reason: 'empty_answer' };
+                if (safeLang !== 'en') {
+                    const spec = TRANSLATION_LANG_SPECS[safeLang];
+                    if (!spec || !spec.regex.test(answer) || spec.forbid.test(answer)) {
+                        return { valid: false, reason: 'script_mismatch' };
+                    }
+                }
+                return { valid: true, value: parsed };
+            } catch (_) {
+                return { valid: false, reason: 'parse_error' };
+            }
+        }
+    });
+
+    if (llmRes && llmRes.ok && llmRes.validated) {
+        const v = llmRes.validated;
+        return {
+            ok: true,
+            language: safeLang,
+            answer: String(v.answer || v.generalInfo || '').trim(),
+            generalInfo: String(v.generalInfo || '').trim(),
+            eligibilityAssessment: String(v.eligibilityAssessment || '').trim(),
+            missingDetails: Array.isArray(v.missingDetails) ? v.missingDetails.map(x => String(x).trim()).filter(Boolean) : [],
+            citations: buildSchemeCitations(matchedSchemes),
+            matchedSchemesCount: matchedSchemes.length,
+            cropContextAvailable: Boolean(cropContextAvailable),
+            provider: llmRes.provider || 'ai',
+            model: llmRes.model || null,
+            aiFallbackUsed: false,
+            aiUnavailable: false
+        };
+    }
+
+    const fb = await buildGroundedFallbackAnswer({
+        lang: safeLang,
+        matchedSchemes,
+        farmerProfile,
+        farmerCrops,
+        selfContext,
+        cropContextAvailable,
+        fallbackReason: llmRes?.fallbackReason || 'ai_unavailable'
+    });
+    return {
+        ...fb,
+        matchedSchemesCount: matchedSchemes.length,
+        cropContextAvailable: Boolean(cropContextAvailable)
+    };
+}
+
 module.exports = {
     SUBSIDY_CATEGORIES,
     SUBSIDY_LIFECYCLE_STATUSES,
     SUBSIDY_MEM_CACHE_TTL_MS,
+    ASSISTANT_SUPPORTED_LANGS,
     OFFICIAL_VERIFIED_SUBSIDIES,
     normalizeSubsidyCategory,
+    matchesFarmerStateScope,
     isTrustedOfficialExtensionSource,
     getIstDateKey,
     isDeadlineExpired,
@@ -2116,6 +2965,7 @@ module.exports = {
     computeLifecycleStatus,
     evaluateSchemeLifecycle,
     prepareSubsidyLifecycleNotifications,
+    dispatchSubsidyLifecycleNotifications,
     loadCurrentSubsidiesCatalog,
     getCurrentPersistenceMode,
     runDailySubsidiesSync,
@@ -2126,8 +2976,13 @@ module.exports = {
     adminFlagSubsidyForReview,
     getSubsidyHistory,
     localizeSubsidies,
+    answerSubsidyQuestion,
     parsePibRssItems,
     getNextDailySubsidiesScheduleIso,
     computePortalPageDigest,
+    govIpv4Agent,
+    fetchWithRetry,
+    acquireSubsidySyncLease,
+    releaseSubsidySyncLease,
     _clearInMemoryCacheForTests
 };

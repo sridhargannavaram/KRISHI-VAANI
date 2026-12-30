@@ -2,18 +2,17 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const multer = require('multer');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const { requireFarmerAuth } = require('../middleware/farmerAuth');
 
 // Standalone Crop Doctor photo-diagnosis router so protected backend/routes/cropAlerts.js remains untouched.
 // Disabled by default (ENABLE_PHOTO_DIAGNOSIS must be 'true' to accept uploads).
-const photoDiagnosisLimiter = rateLimit({
+const photoDiagnosisLimiter = createSharedRateLimiter('rl_v1_crop_doctor:', {
     windowMs: 60 * 60 * 1000,
     max: 12,
     keyGenerator: (req, res) => (req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res)),
-    message: { success: false, error: 'Too many Crop Doctor photo scans. Please wait before scanning again.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { success: false, error: 'Too many Crop Doctor photo scans. Please wait before scanning again.' }
 });
 
 const photoUpload = multer({
@@ -35,8 +34,7 @@ const PHOTO_LANG_NAMES = {
     kn: 'Kannada (Kannada script)',
     te: 'Telugu (Telugu script)',
     ta: 'Tamil (Tamil script)',
-    ml: 'Malayalam (Malayalam script)',
-    mr: 'Marathi (Devanagari script)'
+    ml: 'Malayalam (Malayalam script)'
 };
 
 router.post('/photo-diagnosis', photoDiagnosisLimiter, requireFarmerAuth, (req, res, next) => {
@@ -81,7 +79,11 @@ router.post('/photo-diagnosis', photoDiagnosisLimiter, requireFarmerAuth, (req, 
         const crop = String(req.body?.crop || 'Crop').trim().slice(0, 80);
         const plantPart = String(req.body?.plantPart || 'Leaf').trim().slice(0, 60);
         const notes = String(req.body?.notes || '').trim().slice(0, 400);
-        const langCode = PHOTO_LANG_NAMES[req.body?.lang] ? req.body.lang : 'en';
+        const requestedLang = typeof req.body?.lang === 'string' ? req.body.lang.trim().toLowerCase() : 'en';
+        if (!PHOTO_LANG_NAMES[requestedLang]) {
+            return res.status(400).json({ success: false, unsupportedLanguage: true, error: 'Selected language is not supported. Supported languages: en, hi, te, kn, ta, ml.' });
+        }
+        const langCode = requestedLang;
         const targetLang = PHOTO_LANG_NAMES[langCode];
 
         const base64DataUrl = `data:${verifiedMime};base64,${req.file.buffer.toString('base64')}`;

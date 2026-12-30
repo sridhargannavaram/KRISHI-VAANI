@@ -6,23 +6,23 @@ const express = require('express');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
-const cors = require('cors');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
+const { createSharedRateLimiter } = require('./services/pgRateLimitStore');
 const { initDb, pool } = require('./config/db');
 
-// Environment startup validation
-if (!process.env.JWT_SECRET) {
+// Ensure JWT_SECRET is strong and present in production (single consolidated startup guard)
+if (!process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET.length < 32)) {
   if (process.env.NODE_ENV === 'production') {
-    console.error('❌ FATAL: JWT_SECRET environment variable is required in production.');
+    console.error('❌ FATAL: A strong JWT_SECRET (minimum 32 characters) is required in production.');
     process.exit(1);
   } else {
-    console.warn('⚠️ WARNING: JWT_SECRET is not set in environment.');
+    console.warn('⚠️ WARNING: JWT_SECRET is not set or under 32 characters in development.');
   }
 }
 
 const app = express();
-app.set('trust proxy', 1); // Trust first proxy (Vercel) - required for rate limiting
+// Trust proxy (required for secure headers & reverse proxies like Vercel)
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 
 // Security Headers with Helmet
@@ -48,26 +48,11 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-// Ensure JWT_SECRET is strong and present in production
-if (!process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET.length < 32)) {
-  if (process.env.NODE_ENV === 'production') {
-    console.error('❌ FATAL: A strong JWT_SECRET (minimum 32 characters) is required in production.');
-    process.exit(1);
-  } else {
-    console.warn('⚠️ WARNING: JWT_SECRET is not set or under 32 characters in development.');
-  }
-}
-
-// Trust proxy (required for secure cookies & reverse proxies like Vercel)
-app.set('trust proxy', 1);
-
-// Differentiated Rate Limiters
+// Differentiated Rate Limiters (shared PostgreSQL store across serverless instances)
 // 1. Strict Login Limiter (10 attempts per minute)
-const loginLimiter = rateLimit({
+const loginLimiter = createSharedRateLimiter('rl_v1_srv_login:', {
   windowMs: 60 * 1000,
   max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: {
     success: false,
     error: 'Too many login attempts. Please wait 1 minute before trying again.'
@@ -75,11 +60,9 @@ const loginLimiter = rateLimit({
 });
 
 // 2. Strict OTP Send Limiter (5 requests per 15 minutes per IP)
-const otpSendLimiter = rateLimit({
+const otpSendLimiter = createSharedRateLimiter('rl_v1_srv_otp_send:', {
   windowMs: 15 * 60 * 1000,
   max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: {
     success: false,
     error: 'Too many OTP requests from this network. Please wait 15 minutes.'
@@ -87,11 +70,9 @@ const otpSendLimiter = rateLimit({
 });
 
 // 3. Strict OTP Verify Limiter (10 attempts per 15 minutes per IP)
-const otpVerifyLimiter = rateLimit({
+const otpVerifyLimiter = createSharedRateLimiter('rl_v1_srv_otp_verify:', {
   windowMs: 15 * 60 * 1000,
   max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
   message: {
     success: false,
     error: 'Too many verification attempts. Please wait 15 minutes.'
@@ -99,12 +80,10 @@ const otpVerifyLimiter = rateLimit({
 });
 
 // 4. Registration Limiter (10 registrations per hour per IP in production)
-const registerLimiter = rateLimit({
+const registerLimiter = createSharedRateLimiter('rl_v1_srv_register:', {
   windowMs: 60 * 60 * 1000,
   max: process.env.NODE_ENV === 'production' ? 10 : 200,
   skip: (req) => process.env.NODE_ENV !== 'production' && (req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1' || !req.ip),
-  standardHeaders: true,
-  legacyHeaders: false,
   message: {
     success: false,
     error: 'Too many accounts created from this IP. Please try again later.'
@@ -221,12 +200,22 @@ if (process.env.RUN_DB_INIT === 'true') {
     .catch((err) => console.error('❌ Supabase PostgreSQL Init Warning:', err.message));
 }
 
-// Dedicated Service Worker endpoint with proper headers
-app.get('/firebase-messaging-sw.js', (req, res) => {
+// Dedicated Service Worker endpoints with strict no-cache headers so updates apply promptly
+function sendNoCacheServiceWorker(res, filePath) {
   res.setHeader('Service-Worker-Allowed', '/');
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-  res.setHeader('Content-Type', 'application/javascript');
-  res.sendFile(path.join(__dirname, '../frontend/firebase-messaging-sw.js'));
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.sendFile(filePath);
+}
+
+app.get('/sw.js', (req, res) => {
+  sendNoCacheServiceWorker(res, path.join(__dirname, '../frontend/sw.js'));
+});
+
+app.get('/firebase-messaging-sw.js', (req, res) => {
+  sendNoCacheServiceWorker(res, path.join(__dirname, '../frontend/firebase-messaging-sw.js'));
 });
 
 // Serve frontend static files
@@ -291,8 +280,6 @@ app.use('/cron', cronRoutes);
 if (fs.existsSync(path.join(__dirname, 'uploads'))) {
   app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 }
-// Serve frontend static files
-app.use(express.static(path.join(__dirname, '../frontend')));
 
 // Centralized error handler (formats CORS blocks and unexpected errors)
 app.use((err, req, res, next) => {

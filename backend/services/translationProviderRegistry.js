@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { query } = require('../config/db');
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const DEFAULT_AZURE_ENDPOINT = 'https://api.cognitive.microsofttranslator.com';
@@ -18,9 +19,104 @@ const TIMEOUT_COOLDOWN_MS = 8 * 1000;
 const AUTH_ERROR_COOLDOWN_MS = 10 * 60 * 1000;
 const NETWORK_ERROR_COOLDOWN_MS = 15 * 1000;
 
-// In-memory provider and model health/cooldown state
+// In-memory provider and model health/cooldown state (synced to PostgreSQL seasonal_cache)
 const cooldownUntilMap = new Map();
 const lastFailureReasonMap = new Map();
+const PROVIDER_HEALTH_CACHE_KEY = 'news_translation_provider_health_v1';
+const PROVIDER_HEALTH_DB_SYNC_TTL_MS = 10 * 1000;
+let lastDbHealthSyncAt = 0;
+let pendingHealthPersistPromise = null;
+
+function pruneExpiredCooldowns(nowMs = Date.now()) {
+    for (const [k, until] of cooldownUntilMap.entries()) {
+        if (!until || nowMs >= Number(until)) {
+            cooldownUntilMap.delete(k);
+            lastFailureReasonMap.delete(k);
+        }
+    }
+}
+
+function serializeCooldownState(nowMs = Date.now()) {
+    pruneExpiredCooldowns(nowMs);
+    const entries = {};
+    let maxUntilMs = 0;
+    for (const [k, until] of cooldownUntilMap.entries()) {
+        const untilNum = Number(until);
+        if (untilNum > nowMs) {
+            entries[k] = {
+                until: untilNum,
+                reason: lastFailureReasonMap.get(k) || null
+            };
+            if (untilNum > maxUntilMs) maxUntilMs = untilNum;
+        }
+    }
+    return { entries, maxUntilMs };
+}
+
+function schedulePersistProviderHealthState() {
+    const nowMs = Date.now();
+    const { entries, maxUntilMs } = serializeCooldownState(nowMs);
+    const ttlSeconds = Math.max(60, Math.min(Math.ceil((maxUntilMs - nowMs) / 1000) + 30, 86400));
+    const payload = { version: 1, updatedAt: new Date(nowMs).toISOString(), cooldowns: entries };
+
+    pendingHealthPersistPromise = (async () => {
+        try {
+            if (Object.keys(entries).length === 0) {
+                await query('DELETE FROM seasonal_cache WHERE key = $1', [PROVIDER_HEALTH_CACHE_KEY]);
+            } else {
+                await query(
+                    `INSERT INTO seasonal_cache (key, payload, expires_at)
+                     VALUES ($1, $2::jsonb, NOW() + ($3 || ' seconds')::interval)
+                     ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, expires_at = EXCLUDED.expires_at`,
+                    [PROVIDER_HEALTH_CACHE_KEY, JSON.stringify(payload), String(ttlSeconds)]
+                );
+            }
+        } catch (_) {
+            // Best-effort persistence when DB is unavailable in unit tests
+        }
+    })();
+    return pendingHealthPersistPromise;
+}
+
+async function flushProviderCooldownsToDb() {
+    if (pendingHealthPersistPromise) {
+        try { await pendingHealthPersistPromise; } catch (_) {}
+    }
+}
+
+async function syncProviderCooldownsFromDb({ force = false } = {}) {
+    const nowMs = Date.now();
+    if (!force && (nowMs - lastDbHealthSyncAt < PROVIDER_HEALTH_DB_SYNC_TTL_MS)) {
+        return;
+    }
+    lastDbHealthSyncAt = nowMs;
+    try {
+        const res = await query(
+            'SELECT payload FROM seasonal_cache WHERE key = $1 AND expires_at > NOW() LIMIT 1',
+            [PROVIDER_HEALTH_CACHE_KEY]
+        );
+        const cooldowns = res.rows[0]?.payload?.cooldowns;
+        if (!cooldowns || typeof cooldowns !== 'object') return;
+        for (const [k, info] of Object.entries(cooldowns)) {
+            const untilNum = Number(info?.until || 0);
+            if (untilNum > nowMs) {
+                const cur = cooldownUntilMap.get(k) || 0;
+                if (untilNum > cur) {
+                    cooldownUntilMap.set(k, untilNum);
+                }
+                if (info?.reason && !lastFailureReasonMap.has(k)) {
+                    lastFailureReasonMap.set(k, String(info.reason));
+                }
+            }
+        }
+    } catch (_) {}
+}
+
+function _resetProviderCooldownsForTests({ clearMemoryOnly = false } = {}) {
+    cooldownUntilMap.clear();
+    lastFailureReasonMap.clear();
+    lastDbHealthSyncAt = clearMemoryOnly ? 0 : Date.now();
+}
 
 function redactSecrets(text = '') {
     return String(text || '')
@@ -71,12 +167,17 @@ function recordProviderFailure(providerId, modelId, status, headers = {}, detail
     cooldownUntilMap.set(key, Date.now() + ms);
     const reason = status ? `http_${status}${detail ? `:${redactSecrets(detail).slice(0, 60)}` : ''}` : redactSecrets(detail || 'network_error').slice(0, 80);
     lastFailureReasonMap.set(key, reason);
+    schedulePersistProviderHealthState();
 }
 
 function clearProviderFailure(providerId, modelId = '') {
     const key = getCooldownKey(providerId, modelId);
+    const hadState = cooldownUntilMap.has(key) || lastFailureReasonMap.has(key);
     cooldownUntilMap.delete(key);
     lastFailureReasonMap.delete(key);
+    if (hadState) {
+        schedulePersistProviderHealthState();
+    }
 }
 
 function getConfiguredOpenRouterModels() {
@@ -728,13 +829,17 @@ function getProviderDiagnostics() {
 
 module.exports = {
     PROVIDER_ADAPTERS,
+    PROVIDER_HEALTH_CACHE_KEY,
     getRequestedProviderOrder,
     resolveActiveProviderChain,
     isProviderCoolingDown,
+    syncProviderCooldownsFromDb,
+    flushProviderCooldownsToDb,
     getProviderDiagnostics,
     getConfiguredOpenRouterModels,
     getConfiguredGeminiModels,
     buildOpenRouterPrompt,
     parseJsonTranslationArray,
-    redactSecrets
+    redactSecrets,
+    _resetProviderCooldownsForTests
 };

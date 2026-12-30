@@ -2785,7 +2785,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -3217,6 +3216,76 @@
             <p style="margin: 0; color: var(--text-secondary); font-size: 0.9rem;" data-i18n="dash_fa_desc">Record harvests, sales, buyer payments, paid expenses, and crop-wise cash balance.</p>
         </div>
 
+        <!-- My Saved Crops (Database-Backed Farmer Crop Management) -->
+        <div class="dashboard-preview-card" id="mySavedCropsSection" style="margin-bottom: 1.5rem;">
+            <div class="section-header" style="flex-wrap: wrap; gap: 0.6rem;">
+                <div class="section-title" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                    <i class="fas fa-seedling" style="color: #22c55e;"></i>
+                    <span id="mySavedCropsTitle">My Saved Crops</span>
+                    <span id="myCropsCountBadge" style="font-size: 0.75rem; font-weight: 700; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgba(34, 197, 94, 0.14); color: #4ade80;">0 Crops</span>
+                    <span id="myCropsAcresBadge" style="font-size: 0.75rem; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #38bdf8;">0 Acres</span>
+                </div>
+                <button type="button" id="btnAddFarmerCrop" class="btn-primary" onclick="openFarmerCropForm()" style="padding: 0.45rem 0.9rem; font-size: 0.82rem; font-weight: 700; border-radius: 8px; display: inline-flex; align-items: center; gap: 0.4rem;">
+                    <i class="fas fa-plus"></i> <span>Add Crop</span>
+                </button>
+            </div>
+
+            <div id="myCropsErrorAlert" style="display: none; margin-top: 0.65rem; padding: 0.65rem 0.85rem; border-radius: 8px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; font-size: 0.82rem; justify-content: space-between; align-items: center; gap: 0.5rem;"></div>
+            <div id="myCropsSuccessAlert" style="display: none; margin-top: 0.65rem; padding: 0.6rem 0.85rem; border-radius: 8px; background: rgba(34, 197, 94, 0.12); border: 1px solid rgba(34, 197, 94, 0.35); color: #4ade80; font-size: 0.82rem;"></div>
+
+            <div id="legacyCropImportBanner" style="display: none; margin-top: 0.7rem; padding: 0.75rem 0.9rem; border-radius: 10px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; font-size: 0.82rem; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.65rem;">
+                <div>
+                    <strong><i class="fas fa-file-import"></i> Legacy browser crops detected:</strong>
+                    <span id="legacyCropNamesText"></span>
+                </div>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    <button type="button" id="btnImportLegacyCrops" onclick="importLegacyBrowserCrops()" class="btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.78rem; border-radius: 6px;">Import to Account</button>
+                    <button type="button" id="btnDismissLegacyCrops" onclick="dismissLegacyBrowserCrops()" class="btn-loc-secondary" style="padding: 0.35rem 0.7rem; font-size: 0.78rem; border-radius: 6px;">Dismiss</button>
+                </div>
+            </div>
+
+            <!-- Add / Edit Crop Inline Form -->
+            <form id="farmerCropForm" onsubmit="submitFarmerCropForm(event)" style="display: none; margin-top: 0.85rem; padding: 0.9rem; border-radius: 10px; background: rgba(15, 23, 42, 0.45); border: 1px solid rgba(148, 163, 184, 0.25);">
+                <input type="hidden" id="cropEditId" value="">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem;">
+                    <div>
+                        <label for="cropFormName" style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem;">Crop Name *</label>
+                        <input type="text" id="cropFormName" class="form-control" required maxlength="100" placeholder="e.g., Tomato, Ragi">
+                    </div>
+                    <div>
+                        <label for="cropFormVariety" style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem;">Variety</label>
+                        <input type="text" id="cropFormVariety" class="form-control" maxlength="100" placeholder="e.g., Arka Rakshak">
+                    </div>
+                    <div>
+                        <label for="cropFormAcres" style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem;">Acreage (Acres)</label>
+                        <input type="number" id="cropFormAcres" class="form-control" min="0" max="100000" step="0.01" placeholder="e.g., 2.5">
+                    </div>
+                    <div>
+                        <label for="cropFormSowingDate" style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem;">Sowing Date</label>
+                        <input type="date" id="cropFormSowingDate" class="form-control">
+                    </div>
+                    <div>
+                        <label for="cropFormHarvestDate" style="display: block; font-size: 0.74rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.25rem;">Expected Harvest</label>
+                        <input type="date" id="cropFormHarvestDate" class="form-control">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.55rem; margin-top: 0.8rem; flex-wrap: wrap;">
+                    <button type="button" id="btnCancelFarmerCrop" onclick="closeFarmerCropForm()" class="btn-loc-secondary" style="padding: 0.42rem 0.85rem; font-size: 0.82rem; border-radius: 7px;">Cancel</button>
+                    <button type="submit" id="btnSubmitFarmerCrop" class="btn-primary" style="padding: 0.42rem 0.95rem; font-size: 0.82rem; font-weight: 700; border-radius: 7px;">
+                        <i class="fas fa-check"></i> <span id="btnSubmitCropLabel">Save Crop</span>
+                    </button>
+                </div>
+            </form>
+
+            <div id="myCropsLoadingState" style="padding: 1rem; text-align: center; color: var(--text-secondary); font-size: 0.84rem;">
+                <i class="fas fa-spinner fa-spin" style="color: #22c55e;"></i> Loading your saved crops...
+            </div>
+            <div id="myCropsEmptyState" style="display: none; padding: 1.1rem; text-align: center; color: var(--text-secondary); font-size: 0.84rem; border: 1px dashed rgba(148, 163, 184, 0.25); border-radius: 10px; margin-top: 0.65rem;">
+                No crops saved in your account yet. Click <strong>Add Crop</strong> to save your farm crops across all devices.
+            </div>
+            <div id="myCropsList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 0.75rem; margin-top: 0.75rem;"></div>
+        </div>
+
         <!-- Nearby Markets / Mandi Prices (Compact & Production-Level with Real Commodity Images) -->
         <div class="dashboard-preview-card" id="mandiSummarySection">
             <div class="section-header">
@@ -3458,54 +3527,41 @@
         }
 
         // Profile Avatar Display
-        const avatarDisplay = document.getElementById('avatarDisplay');
         function showAvatar(imageUrl) {
+            const avatarEl = document.getElementById('avatarDisplay');
+            if (!avatarEl) return;
             if (!imageUrl) {
-                if (avatarDisplay) avatarDisplay.innerText = getInitials(farmer.name || 'Farmer');
+                avatarEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
                 return;
             }
-            let src = imageUrl;
-            if (imageUrl && !imageUrl.startsWith('data:') && !imageUrl.startsWith('http')) {
-                src = `${API_BASE_URL.replace('/api', '')}/uploads/profiles/${imageUrl}`;
+            const src = (typeof getSafeProfileImageUrl === 'function') ? getSafeProfileImageUrl(imageUrl) : imageUrl;
+            if (!src) {
+                avatarEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
+                return;
             }
-            if (avatarDisplay) {
-                avatarDisplay.outerHTML = `<img class="profile-avatar" id="avatarDisplay" src="${src}" alt="Farmer Profile" width="48" height="48" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=\\'avatar-initials\\' id=\\'avatarDisplay\\' loading="lazy">${getInitials(farmer.name || 'Farmer')}</div>'">`;
+            avatarEl.outerHTML = `<img class="profile-avatar" id="avatarDisplay" alt="Farmer Profile" width="48" height="48" loading="lazy" decoding="async">`;
+            const imgEl = document.getElementById('avatarDisplay');
+            if (!imgEl) return;
+            const fallbackInitials = () => {
+                imgEl.outerHTML = `<div class="avatar-initials" id="avatarDisplay">${escapeHtml(getInitials(farmer.name || 'Farmer'))}</div>`;
+            };
+            imgEl.onerror = fallbackInitials;
+            if (typeof window.loadAuthenticatedAvatarIntoImg === 'function') {
+                window.loadAuthenticatedAvatarIntoImg(imgEl, src, fallbackInitials);
+            } else {
+                imgEl.src = src;
             }
         }
 
         showAvatar(farmer.profileImage);
 
-        // Upload Profile Photo
+        // Upload Profile Photo via shared authenticated handler (1 MB limit + Bearer JWT)
         const profileInput = document.getElementById('profileUploadInput');
         if (profileInput) {
-            profileInput.addEventListener('change', async (e) => {
-                const file = e.target.files[0];
-                if (!file) return;
-
-                if (file.size > 5 * 1024 * 1024) {
-                    alert('Image must be less than 5MB');
-                    return;
-                }
-
-                const formData = new FormData();
-                formData.append('profileImage', file);
-
-                try {
-                    const res = await fetch(`${API_BASE_URL}/profile/upload/${farmer.id}`, {
-                        method: 'POST',
-                        body: formData
-                    });
-                    const data = await res.json();
-
-                    if (data.success) {
-                        farmer.profileImage = data.profileImage;
-                        localStorage.setItem('farmer', JSON.stringify(farmer));
-                        showAvatar(data.profileImage);
-                    } else {
-                        alert(data.error || 'Upload failed');
-                    }
-                } catch (err) {
-                    alert('Failed to upload image.');
+            profileInput.setAttribute('accept', '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp');
+            profileInput.addEventListener('change', (e) => {
+                if (typeof window.handleGlobalProfilePhotoUpload === 'function') {
+                    window.handleGlobalProfilePhotoUpload(e);
                 }
             });
         }
@@ -3665,9 +3721,9 @@
             window.lastCropAdviceSpeechText = `${cropName}. ${rawText.replace(/\s+/g, ' ').trim().slice(0, 380)}`;
             window.lastCropAdviceRecord = { crop: cropName, advice: rawText.trim(), temp, humidity, savedAt: new Date().toISOString() };
             const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
-            const humLbl = { te: 'తేమ', kn: 'ತೇವಾಂಶ', hi: 'नमी', ta: 'ஈரப்பதம்', ml: 'ഈർപ്പം', mr: 'आर्द्रता' }[activeLang] || 'Humidity';
-            const listenLbl = { te: 'వినండి', kn: 'ಕೇಳಿ', hi: 'सुनें', ta: 'கேளுங்கள்', ml: 'കേൾക്കുക', mr: 'ऐका' }[activeLang] || 'Listen';
-            const saveLbl = { te: 'లాగ్‌లో సేవ్', kn: 'ದಾಖಲಿಸಿ', hi: 'सेव करें', ta: 'சேமி', ml: 'സേവ്', mr: 'जतन करा' }[activeLang] || 'Save to Log';
+            const humLbl = { te: 'తేమ', kn: 'ತೇವಾಂಶ', hi: 'नमी', ta: 'ஈரப்பதம்', ml: 'ഈർപ്പം' }[activeLang] || 'Humidity';
+            const listenLbl = { te: 'వినండి', kn: 'ಕೇಳಿ', hi: 'सुनें', ta: 'கேளுங்கள்', ml: 'കേൾക്കുക' }[activeLang] || 'Listen';
+            const saveLbl = { te: 'లాగ్‌లో సేవ్', kn: 'ದಾಖಲಿಸಿ', hi: 'सेव करें', ta: 'சேமி', ml: 'സേവ്' }[activeLang] || 'Save to Log';
 
             return `
                 <div class="advisor-result-card">
@@ -4476,8 +4532,7 @@
                                currentLang === 'hi' ? 'पूर्वानुमान पर आधारित: ' :
                                currentLang === 'te' ? 'వాతావరణ సూచన ఆధారంగా: ' :
                                currentLang === 'ta' ? 'வானிலை முன்னறிவிப்பு அடிப்படையில்: ' :
-                               currentLang === 'ml' ? 'കാലാവസ്ഥ പ്രവചനം അടിസ്ഥാനമാക്കി: ' :
-                               currentLang === 'mr' ? 'हवामान अंदाजावर आधारित: ' : 'Based on forecast for ';
+                               currentLang === 'ml' ? 'കാലാവസ്ഥ പ്രവചനം അടിസ്ഥാനമാക്കി: ' : 'Based on forecast for ';
                 distBadge.innerText = prefix + (payload.location?.district || currentDistrict || 'Local District');
             }
 
@@ -4489,8 +4544,7 @@
                                  currentLang === 'hi' ? '• अपडेट किया गया ' :
                                  currentLang === 'te' ? '• నవీకరించబడింది ' :
                                  currentLang === 'ta' ? '• புதுப்பிக்கப்பட்டது ' :
-                                 currentLang === 'ml' ? '• പുതുക്കിയത് ' :
-                                 currentLang === 'mr' ? '• अपडेट केले ' : '• Updated ';
+                                 currentLang === 'ml' ? '• പുതുക്കിയത് ' : '• Updated ';
                 updatedEl.innerText = upPrefix + timeStr;
             }
 
@@ -5183,58 +5237,6 @@
                 default_sowing: 'സീസൺ വിതയ്ക്കൽ സമയം',
                 default_soil: 'നല്ല നീർവാർച്ചയുള്ള ഫലഭൂയിഷ്ഠമായ മണ്ണ്',
                 default_water: 'ഇടത്തരം ജല ആവശ്യകത (400–550 മി.മീ)'
-            },
-            mr: {
-                seasonal_crops_title: "हंगामी पिके",
-                seasonal_crops_subtitle: "हवामान, हंगाम आणि जमिनीच्या स्थितीनुसार शिफारसी",
-                refresh: "रिफ्रेश करा",
-                cat_all: "सर्व पिके",
-                cat_cereals: "धान्य पिके",
-                cat_pulses: "कडधान्ये",
-                cat_vegetables: "भाजीपाला",
-                cat_fruits: "फळे",
-                cat_oilseeds: "गळीत धान्ये",
-                cat_fodder: "चारा पिके",
-                highly_suitable: "● अत्यंत योग्य",
-                suitable: "● योग्य",
-                moderately_suitable: "● मध्यम योग्य",
-                high_suit: "अत्यंत योग्य",
-                suit: "योग्य",
-                mod_suit: "मध्यम योग्य",
-                view_details: "तपशील पहा",
-                view_more: "अधिक पिके पहा ▼",
-                show_less: "कमी दाखवा ▲",
-                farming_tip_header: "शेतकरी सल्ला",
-                weather_advisory_header: "हवामान सल्ला",
-                read_more: "अधिक वाचा →",
-                view_details_link: "तपशील पहा →",
-                why_recommended: "हे पीक का शिफारस केले आहे?",
-                weather_alignment: "हवामान अनुकूलता: सध्याचे तापमान ({temp}°C) आणि {humidity}% आर्द्रता पीकवाढीसाठी उत्तम आहे.",
-                seasonal_window: "हंगामी अनुकूलता: {loc} मधील सध्याच्या {season} हंगामाशी परिपूर्ण जुळते.",
-                agronomic_match: "कृषी अनुकूलता",
-                market_adaptability: "बाजार मागणी: स्थानिक कृषी बाजारपेठेत चांगली मागणी आणि रास्त भाव मिळण्याची शक्यता.",
-                weather_compat: "हवामान सुसंगतता",
-                temp_label: "तापमान",
-                optimal: "अनुकूल",
-                humidity_label: "आर्द्रता",
-                favorable: "चांगले",
-                season_label: "हंगाम",
-                active_window: "चालू काळ",
-                rec_varieties: "शिफारस केलेल्या जाती",
-                farming_info: "शेती माहिती",
-                sowing_window: "पेरणीची वेळ",
-                water_req: "पाण्याची गरज",
-                soil_req: "जमिनीचा प्रकार",
-                ask_ai_btn: "AI सल्लागाराला विचारा",
-                close_btn: "बंद करा",
-                meta_factors: "शिफारस: हवामान • हंगाम • स्थान",
-                seasons: { kharif: 'खरीप', rabi: 'रब्बी', summer: 'उन्हाळी' },
-                default_variety: 'प्रमाणित सुधारित अधिक उत्पादन देणारी जात',
-                default_sowing: 'सध्याचा पेरणीचा काळ',
-                default_soil: 'उत्तम निचरा होणारी सुपीक काळी किंवा कसदार जमीन',
-                default_water: 'मध्यम पाण्याची गरज (400–550 मिमी)',
-                default_tip: 'ट्रायकोडर्माने बीजप्रक्रिया केल्याने उगवण क्षमता वाढते आणि जमिनीतील बुरशीजन्य रोगांपासून संरक्षण मिळते.',
-                default_caution: 'हवामानातील आर्द्रता आणि तापमान पाहून शेतात पाणी साचू न देणे आणि वेळेवर पाणी व्यवस्थापन करणे आवश्यक आहे.'
             }
         };
 
@@ -5246,8 +5248,7 @@
                 kn: 'ಭತ್ತ (Paddy / Rice)',
                 ta: 'நெல் (Paddy / Rice)',
                 ml: 'നെല്ല് (Paddy / Rice)',
-                hi: 'धान / चावल (Paddy / Rice)',
-                mr: 'भात / तांदूळ (Paddy / Rice)'
+                hi: 'धान / चावल (Paddy / Rice)'
             },
             'ragi': {
                 en: 'Ragi (Finger Millet)',
@@ -5255,8 +5256,7 @@
                 kn: 'ರಾಗಿ (Ragi)',
                 ta: 'கேழ்வரகு / ராகி (Ragi)',
                 ml: 'റാഗി / പഞ്ഞപ്പുല്ല് (Ragi)',
-                hi: 'रागी / मडुआ (Finger Millet)',
-                mr: 'नाचणी / रागी (Ragi)'
+                hi: 'रागी / मडुआ (Finger Millet)'
             },
             'tur dal': {
                 en: 'Tur Dal (Pigeon Pea)',
@@ -5264,8 +5264,7 @@
                 kn: 'ತೊಗರಿ ಬೇಳೆ (Tur Dal)',
                 ta: 'துவரை (Tur Dal)',
                 ml: 'തുവരപ്പരിപ്പ് (Tur Dal)',
-                hi: 'अरहर / तुअर दाल (Pigeon Pea)',
-                mr: 'तूर डाळ (Tur Dal / Pigeon Pea)'
+                hi: 'अरहर / तुअर दाल (Pigeon Pea)'
             },
             'okra': {
                 en: 'Okra (Bhindi)',
@@ -5273,8 +5272,7 @@
                 kn: 'ಬೆಂಡೆಕಾಯಿ (Okra)',
                 ta: 'வெண்டைக்காய் (Okra)',
                 ml: 'വെണ്ടയ്ക്ക (Okra)',
-                hi: 'भिंडी (Okra)',
-                mr: 'भेंडी (Okra / Bhindi)'
+                hi: 'भिंडी (Okra)'
             },
             'groundnut': {
                 en: 'Groundnut (Peanut)',
@@ -5282,8 +5280,7 @@
                 kn: 'ಕಡಲೆಕಾಯಿ (Groundnut)',
                 ta: 'வேர்க்கடலை (Groundnut)',
                 ml: 'നിലക്കടല (Groundnut)',
-                hi: 'मूंगफली (Groundnut)',
-                mr: 'भुईमूग (Groundnut)'
+                hi: 'मूंगफली (Groundnut)'
             },
             'green gram': {
                 en: 'Green Gram (Moong)',
@@ -5291,8 +5288,7 @@
                 kn: 'ಹೆಸರು ಕಾಳು (Green Gram)',
                 ta: 'பாசிப்பயறு (Green Gram)',
                 ml: 'ചെറുപയർ (Green Gram)',
-                hi: 'मूंग दाल (Green Gram)',
-                mr: 'मूग (Green Gram / Moong)'
+                hi: 'मूंग दाल (Green Gram)'
             },
             'black gram': {
                 en: 'Black Gram (Urad)',
@@ -5300,8 +5296,7 @@
                 kn: 'ಉದ್ದಿನ ಕಾಳು (Black Gram)',
                 ta: 'உளுந்து (Black Gram)',
                 ml: 'ഉഴുന്ന് (Black Gram)',
-                hi: 'उड़द दाल (Black Gram)',
-                mr: 'उडीद (Black Gram / Urad)'
+                hi: 'उड़द दाल (Black Gram)'
             },
             'bengal gram': {
                 en: 'Bengal Gram (Chickpea)',
@@ -5309,8 +5304,7 @@
                 kn: 'ಕಡಲೆ ಕಾಳು (Bengal Gram)',
                 ta: 'கொண்டைக்கடலை (Bengal Gram)',
                 ml: 'കടല (Bengal Gram)',
-                hi: 'चना / छोले (Bengal Gram)',
-                mr: 'हरभरा / चणा (Bengal Gram / Chickpea)'
+                hi: 'चना / छोले (Bengal Gram)'
             },
             'coconut': {
                 en: 'Coconut',
@@ -5318,8 +5312,7 @@
                 kn: 'ತೆಂಗಿನಕಾಯಿ (Coconut)',
                 ta: 'தேங்காய் (Coconut)',
                 ml: 'തേങ്ങ (Coconut)',
-                hi: 'नारियल (Coconut)',
-                mr: 'नारळ (Coconut)'
+                hi: 'नारियल (Coconut)'
             },
             'arecanut': {
                 en: 'Arecanut (Betel Nut)',
@@ -5327,8 +5320,7 @@
                 kn: 'ಅಡಿಕೆ (Arecanut)',
                 ta: 'பாக்கு (Arecanut)',
                 ml: 'അടയ്ക്ക (Arecanut)',
-                hi: 'सुपारी (Arecanut)',
-                mr: 'सुपारी (Arecanut)'
+                hi: 'सुपारी (Arecanut)'
             },
             'maize': {
                 en: 'Maize (Corn)',
@@ -5336,8 +5328,7 @@
                 kn: 'ಮುಸುಕಿನ ಜೋಳ (Maize)',
                 ta: 'மக்காச்சோளம் (Maize)',
                 ml: 'ചോളം (Maize)',
-                hi: 'मक्का (Maize / Corn)',
-                mr: 'मका (Maize / Corn)'
+                hi: 'मक्का (Maize / Corn)'
             },
             'banana': {
                 en: 'Banana',
@@ -5345,8 +5336,7 @@
                 kn: 'ಬಾಳೆಹಣ್ಣು (Banana)',
                 ta: 'வாழை (Banana)',
                 ml: 'വാഴ (Banana)',
-                hi: 'केला (Banana)',
-                mr: 'केळी (Banana)'
+                hi: 'केला (Banana)'
             },
             'cotton': {
                 en: 'Cotton (Kapas)',
@@ -5354,8 +5344,7 @@
                 kn: 'ಹತ್ತಿ (Cotton)',
                 ta: 'பருத்தி (Cotton)',
                 ml: 'പരുത്തി (Cotton)',
-                hi: 'कपास / रूई (Cotton)',
-                mr: 'कापूस (Cotton)'
+                hi: 'कपास / रूई (Cotton)'
             },
             'tomato': {
                 en: 'Tomato',
@@ -5363,8 +5352,7 @@
                 kn: 'ಟೊಮೆಟೊ (Tomato)',
                 ta: 'தக்காளி (Tomato)',
                 ml: 'തക്കാളി (Tomato)',
-                hi: 'टमाटर (Tomato)',
-                mr: 'टोमॅटो (Tomato)'
+                hi: 'टमाटर (Tomato)'
             },
             'onion': {
                 en: 'Onion',
@@ -5372,8 +5360,7 @@
                 kn: 'ಈರುಳ್ಳಿ (Onion)',
                 ta: 'வெங்காயம் (Onion)',
                 ml: 'സവാള / ഉള്ളി (Onion)',
-                hi: 'प्याज (Onion)',
-                mr: 'कांदा (Onion)'
+                hi: 'प्याज (Onion)'
             },
             'sugarcane': {
                 en: 'Sugarcane',
@@ -5381,8 +5368,7 @@
                 kn: 'ಕಬ್ಬು (Sugarcane)',
                 ta: 'கரும்பு (Sugarcane)',
                 ml: 'കരിമ്പ് (Sugarcane)',
-                hi: 'गन्ना (Sugarcane)',
-                mr: 'ऊस (Sugarcane)'
+                hi: 'गन्ना (Sugarcane)'
             },
             'chilli': {
                 en: 'Chilli (Green / Red)',
@@ -5390,8 +5376,7 @@
                 kn: 'ಮೆಣಸಿನಕಾಯಿ (Chilli)',
                 ta: 'மிளகாய் (Chilli)',
                 ml: 'പച്ചമുളക് (Chilli)',
-                hi: 'मिर्च (Chilli)',
-                mr: 'मिरची (Chilli)'
+                hi: 'मिर्च (Chilli)'
             },
             'wheat': {
                 en: 'Wheat',
@@ -5399,8 +5384,7 @@
                 kn: 'ಗೋಧಿ (Wheat)',
                 ta: 'கோதுமை (Wheat)',
                 ml: 'ഗോതമ്പ് (Wheat)',
-                hi: 'गेहूं (Wheat)',
-                mr: 'गहू (Wheat)'
+                hi: 'गेहूं (Wheat)'
             },
             'potato': {
                 en: 'Potato',
@@ -5408,8 +5392,7 @@
                 kn: 'ಆಲೂಗಡ್ಡೆ (Potato)',
                 ta: 'உருளைக்கிழங்கு (Potato)',
                 ml: 'ഉരുളക്കിഴങ്ങ് (Potato)',
-                hi: 'आलू (Potato)',
-                mr: 'बटाटा (Potato)'
+                hi: 'आलू (Potato)'
             },
             'mustard': {
                 en: 'Mustard',
@@ -5417,8 +5400,7 @@
                 kn: 'ಸಾಸಿವೆ (Mustard)',
                 ta: 'கடுகு (Mustard)',
                 ml: 'കടുക് (Mustard)',
-                hi: 'सरसों (Mustard)',
-                mr: 'मोहरी (Mustard)'
+                hi: 'सरसों (Mustard)'
             },
             'soybean': {
                 en: 'Soybean',
@@ -5426,8 +5408,7 @@
                 kn: 'ಸೋಯಾಬೀನ್ (Soybean)',
                 ta: 'சோயாபீன் (Soybean)',
                 ml: 'സോയാബീൻ (Soybean)',
-                hi: 'सोयाबीन (Soybean)',
-                mr: 'सोयाबीन (Soybean)'
+                hi: 'सोयाबीन (Soybean)'
             },
             'sunflower': {
                 en: 'Sunflower',
@@ -5435,8 +5416,7 @@
                 kn: 'ಸೂರ್ಯಕಾಂತಿ (Sunflower)',
                 ta: 'சூரியகாந்தி (Sunflower)',
                 ml: 'സൂര്യകാന്തി (Sunflower)',
-                hi: 'सूरजमुखी (Sunflower)',
-                mr: 'सूर्यफूल (Sunflower)'
+                hi: 'सूरजमुखी (Sunflower)'
             },
             'ginger': {
                 en: 'Ginger',
@@ -5444,8 +5424,7 @@
                 kn: 'ಶುಂಠಿ (Ginger)',
                 ta: 'இஞ்சி (Ginger)',
                 ml: 'ഇഞ്ചി (Ginger)',
-                hi: 'अदरक (Ginger)',
-                mr: 'आले (Ginger)'
+                hi: 'अदरक (Ginger)'
             },
             'turmeric': {
                 en: 'Turmeric',
@@ -5453,8 +5432,7 @@
                 kn: 'ಅರಿಶಿನ (Turmeric)',
                 ta: 'மஞ்சள் (Turmeric)',
                 ml: 'മഞ്ഞൾ (Turmeric)',
-                hi: 'हल्दी (Turmeric)',
-                mr: 'हळद (Turmeric)'
+                hi: 'हल्दी (Turmeric)'
             },
             'intercropping': {
                 en: 'Vegetables (Intercropping)',
@@ -5462,8 +5440,7 @@
                 kn: 'ತರಕಾರಿಗಳು (ಮಿಶ್ರ ಬೆಳೆ / Intercropping)',
                 ta: 'காய்கறிகள் (ஊடுபயிர் / Intercropping)',
                 ml: 'തെങ്ങിൽ ഇടവിള (Intercropping)',
-                hi: 'सब्जियां (अंतर-फसल / Intercropping)',
-                mr: 'भाज्या (आंतरपीक / Intercropping)'
+                hi: 'सब्जियां (अंतर-फसल / Intercropping)'
             },
             'bajra': {
                 en: 'Bajra (Pearl Millet)',
@@ -5471,8 +5448,7 @@
                 kn: 'ಸಜ್ಜೆ (Bajra)',
                 ta: 'கம்பு (Bajra)',
                 ml: 'കമ്പം (Bajra)',
-                hi: 'बाजरा (Pearl Millet)',
-                mr: 'बाजरी (Bajra / Pearl Millet)'
+                hi: 'बाजरा (Pearl Millet)'
             },
             'jowar': {
                 en: 'Jowar (Sorghum)',
@@ -5480,8 +5456,7 @@
                 kn: 'ಜೋಳ (Jowar)',
                 ta: 'சோளம் (Jowar)',
                 ml: 'ചോളം (Jowar)',
-                hi: 'ज्वार (Sorghum)',
-                mr: 'ज्वारी (Jowar / Sorghum)'
+                hi: 'ज्वार (Sorghum)'
             },
             'sesame': {
                 en: 'Sesame (Til)',
@@ -5489,8 +5464,7 @@
                 kn: 'ಎಳ್ಳು (Sesame / Til)',
                 ta: 'எள் (Sesame / Til)',
                 ml: 'എള്ള് (Sesame / Til)',
-                hi: 'तिल (Sesame / Til)',
-                mr: 'तीळ (Sesame / Til)'
+                hi: 'तिल (Sesame / Til)'
             },
             'cowpea': {
                 en: 'Cowpea (Alsande)',
@@ -5498,8 +5472,7 @@
                 kn: 'ಅಲಸಂದೆ (Cowpea)',
                 ta: 'காராமணி (Cowpea)',
                 ml: 'പയർ (Cowpea)',
-                hi: 'लोबिया / चौलाई (Cowpea)',
-                mr: 'चवळी (Cowpea)'
+                hi: 'लोबिया / चौलाई (Cowpea)'
             },
             'bitter gourd': {
                 en: 'Bitter Gourd (Karela)',
@@ -5507,8 +5480,7 @@
                 kn: 'ಹಾಗಲಕಾಯಿ (Bitter Gourd)',
                 ta: 'பாகற்காய் (Bitter Gourd)',
                 ml: 'പാവയ്ക്ക (Bitter Gourd)',
-                hi: 'करेला (Bitter Gourd)',
-                mr: 'कारले (Bitter Gourd)'
+                hi: 'करेला (Bitter Gourd)'
             },
             'brinjal': {
                 en: 'Brinjal (Eggplant)',
@@ -5516,8 +5488,7 @@
                 kn: 'ಬದನೆಕಾಯಿ (Brinjal)',
                 ta: 'கத்தரிக்காய் (Brinjal)',
                 ml: 'വഴുതനങ്ങ (Brinjal)',
-                hi: 'बैंगन (Brinjal / Eggplant)',
-                mr: 'वांगी (Brinjal / Eggplant)'
+                hi: 'बैंगन (Brinjal / Eggplant)'
             },
             'guava': {
                 en: 'Guava (Amrood)',
@@ -5525,8 +5496,7 @@
                 kn: 'ಸೀಬೆಹಣ್ಣು (Guava)',
                 ta: 'கொய்யா (Guava)',
                 ml: 'പേരയ്ക്ക (Guava)',
-                hi: 'अमरूद (Guava)',
-                mr: 'पेरू (Guava)'
+                hi: 'अमरूद (Guava)'
             },
             'pepper': {
                 en: 'Black Pepper (Kali Mirchi)',
@@ -5534,8 +5504,7 @@
                 kn: 'ಕಾಳುಮೆಣಸು (Black Pepper)',
                 ta: 'மிளகு (Black Pepper)',
                 ml: 'കുരുമുളക് (Black Pepper)',
-                hi: 'काली मिर्च (Black Pepper)',
-                mr: 'काळी मिरी (Black Pepper)'
+                hi: 'काली मिर्च (Black Pepper)'
             },
             'custard apple': {
                 en: 'Custard Apple (Sitaphal)',
@@ -5543,8 +5512,7 @@
                 kn: 'ಸೀತಾಫಲ (Custard Apple)',
                 ta: 'சீத்தாப்பழம் (Custard Apple)',
                 ml: 'സീതപ്പഴം (Custard Apple)',
-                hi: 'सीताफल / शरीफा (Custard Apple)',
-                mr: 'सीताफळ (Custard Apple)'
+                hi: 'सीताफल / शरीफा (Custard Apple)'
             },
             'barley': {
                 en: 'Barley (Jau)',
@@ -5552,8 +5520,7 @@
                 kn: 'ಬಾರ್ಲಿ (Barley)',
                 ta: 'பார்லி (Barley)',
                 ml: 'ബാർലി (Barley)',
-                hi: 'जौ (Barley)',
-                mr: 'सातू / जव (Barley)'
+                hi: 'जौ (Barley)'
             },
             'horsegram': {
                 en: 'Horse Gram (Kulthi)',
@@ -5561,8 +5528,7 @@
                 kn: 'ಹುರುಳಿ (Horse Gram)',
                 ta: 'கொள்ளு (Horse Gram)',
                 ml: 'മുതിര (Horse Gram)',
-                hi: 'कुलथी (Horse Gram)',
-                mr: 'कुळीथ (Horse Gram)'
+                hi: 'कुलथी (Horse Gram)'
             },
             'lentil': {
                 en: 'Lentil (Masur)',
@@ -5570,8 +5536,7 @@
                 kn: 'ಮಸೂರ (Lentil)',
                 ta: 'மைசூர் பருப்பு (Lentil)',
                 ml: 'മസൂർ പരിപ്പ് (Lentil)',
-                hi: 'मसूर (Lentil)',
-                mr: 'मसूर (Lentil)'
+                hi: 'मसूर (Lentil)'
             },
             'carrot': {
                 en: 'Carrot',
@@ -5579,8 +5544,7 @@
                 kn: 'ಕ್ಯಾರೆಟ್ (Carrot)',
                 ta: 'கேரட் (Carrot)',
                 ml: 'കാരറ്റ് (Carrot)',
-                hi: 'गाजर (Carrot)',
-                mr: 'गाजर (Carrot)'
+                hi: 'गाजर (Carrot)'
             },
             'pomegranate': {
                 en: 'Pomegranate (Anar)',
@@ -5588,8 +5552,7 @@
                 kn: 'ದಾಳಿಂಬೆ (Pomegranate)',
                 ta: 'மாதுளை (Pomegranate)',
                 ml: 'മാതളനാരങ്ങ (Pomegranate)',
-                hi: 'अनार (Pomegranate)',
-                mr: 'डाळिंब (Pomegranate)'
+                hi: 'अनार (Pomegranate)'
             },
             'safflower': {
                 en: 'Safflower (Kusum)',
@@ -5597,8 +5560,7 @@
                 kn: 'ಕುಸುಬೆ (Safflower)',
                 ta: 'குசும்பப் பூ (Safflower)',
                 ml: 'കുസുമം (Safflower)',
-                hi: 'कुसुम (Safflower)',
-                mr: 'करडई (Safflower)'
+                hi: 'कुसुम (Safflower)'
             },
             'oat': {
                 en: 'Fodder Oat',
@@ -5606,8 +5568,7 @@
                 kn: 'ಓಟ್ಸ್ ಮೇವು (Oat)',
                 ta: 'ஓட்ஸ் தீவனம் (Oat)',
                 ml: 'ഓട്സ് തീറ്റപ്പുല്ല് (Oat)',
-                hi: 'जई चारा (Oat)',
-                mr: 'ओट चारा (Oat)'
+                hi: 'जई चारा (Oat)'
             },
             'berseem': {
                 en: 'Berseem (Egyptian Clover)',
@@ -5615,8 +5576,7 @@
                 kn: 'ಬರ್ಸೀಮ್ (Berseem)',
                 ta: 'பர்சீம் (Berseem)',
                 ml: 'ബർസീം (Berseem)',
-                hi: 'बरसीम (Berseem)',
-                mr: 'बरसीम (Berseem)'
+                hi: 'बरसीम (Berseem)'
             },
             'papaya': {
                 en: 'Papaya',
@@ -5624,8 +5584,7 @@
                 kn: 'ಪಪ್ಪಾಯಿ (Papaya)',
                 ta: 'பப்பாளி (Papaya)',
                 ml: 'പപ്പായ (Papaya)',
-                hi: 'पपीता (Papaya)',
-                mr: 'पपई (Papaya)'
+                hi: 'पपीता (Papaya)'
             },
             'watermelon': {
                 en: 'Watermelon',
@@ -5633,8 +5592,7 @@
                 kn: 'ಕಲ್ಲಂಗಡಿ (Watermelon)',
                 ta: 'தர்பூசணி (Watermelon)',
                 ml: 'തണ്ണിമത്തൻ (Watermelon)',
-                hi: 'तरबूज (Watermelon)',
-                mr: 'कलिंगड (Watermelon)'
+                hi: 'तरबूज (Watermelon)'
             },
             'muskmelon': {
                 en: 'Muskmelon',
@@ -5642,8 +5600,7 @@
                 kn: 'ಕರ್ಬೂಜ (Muskmelon)',
                 ta: 'முலாம் பழம் (Muskmelon)',
                 ml: 'തണ്ണീർപന്തൽ (Muskmelon)',
-                hi: 'खरबूजा (Muskmelon)',
-                mr: 'खरबूज (Muskmelon)'
+                hi: 'खरबूजा (Muskmelon)'
             },
             'cucumber': {
                 en: 'Cucumber',
@@ -5651,8 +5608,7 @@
                 kn: 'ಸೌತೆಕಾಯಿ (Cucumber)',
                 ta: 'வெள்ளரிக்காய் (Cucumber)',
                 ml: 'വെള്ളരിക്ക (Cucumber)',
-                hi: 'खीरा (Cucumber)',
-                mr: 'काकडी (Cucumber)'
+                hi: 'खीरा (Cucumber)'
             }
         };
 
@@ -5664,8 +5620,7 @@
                 kn: 'ಧಾನ್ಯ ಬೆಳೆ',
                 ta: 'தானியப் பயிர்',
                 ml: 'ധാന്യവിള',
-                hi: 'अनाज फसल',
-                mr: 'धान्य पीक'
+                hi: 'अनाज फसल'
             },
             pulses: {
                 en: 'Pulse Crop',
@@ -5673,8 +5628,7 @@
                 kn: 'ದ್ವಿದಳ ಧಾನ್ಯ ಬೆಳೆ',
                 ta: 'பயறு வகைப் பயிர்',
                 ml: 'പയറുവർഗ്ഗവിള',
-                hi: 'दलहन फसल',
-                mr: 'कडधान्य पीक'
+                hi: 'दलहन फसल'
             },
             vegetables: {
                 en: 'Vegetable Crop',
@@ -5682,8 +5636,7 @@
                 kn: 'ತರಕಾರಿ ಬೆಳೆ',
                 ta: 'காய்கறிப் பயிர்',
                 ml: 'പച്ചക്കറിവിള',
-                hi: 'सब्जी फसल',
-                mr: 'भाजीपाला पीक'
+                hi: 'सब्जी फसल'
             },
             fruits: {
                 en: 'Fruit Crop',
@@ -5691,8 +5644,7 @@
                 kn: 'ಹಣ್ಣಿನ ಬೆಳೆ',
                 ta: 'பழப் பயிர்',
                 ml: 'ഫലവർഗ്ഗവിള',
-                hi: 'फल फसल',
-                mr: 'फळ पीक'
+                hi: 'फल फसल'
             },
             oilseeds: {
                 en: 'Oilseed Crop',
@@ -5700,8 +5652,7 @@
                 kn: 'ಎಣ್ಣೆಕಾಳು ಬೆಳೆ',
                 ta: 'எண்ணெய் வித்துப் பயிர்',
                 ml: 'എണ്ണക്കുരുവിള',
-                hi: 'तिलहन फसल',
-                mr: 'गळीत धान्य पीक'
+                hi: 'तिलहन फसल'
             },
             fodder: {
                 en: 'Fodder Crop',
@@ -5709,8 +5660,7 @@
                 kn: 'ಮೇವು ಬೆಳೆ',
                 ta: 'தீவனப் பயிர்',
                 ml: 'തീറ്റപ്പുൽവിള',
-                hi: 'चारा फसल',
-                mr: 'चारा पीक'
+                hi: 'चारा फसल'
             },
             all: {
                 en: 'Seasonal Crop',
@@ -5718,8 +5668,7 @@
                 kn: 'ಋತುಮಾನದ ಬೆಳೆ',
                 ta: 'பருவகாலப் பயிர்',
                 ml: 'സീസണൽ വിള',
-                hi: 'मौसमी फसल',
-                mr: 'हंगामी पीक'
+                hi: 'मौसमी फसल'
             }
         };
 
@@ -6432,35 +6381,35 @@
         // Built-in client-side fallback list (Item 4) - at least 2 crops per category for current Rabi season
         const CLIENT_SEASONAL_FALLBACK = [
             { id: "fallback-wheat", name: "Wheat", category: "cereals", sowingWindow: "Oct - Nov", reason: "Suited for cool post-monsoon temperatures and residual moisture.",
-              names: { en: "Wheat", hi: "गेहूं (Wheat)", kn: "ಗೋಧಿ (Wheat)", te: "గోధుమలు (Wheat)", ta: "கோதுமை (Wheat)", ml: "ഗോതമ്പ് (Wheat)", mr: "गहू (Wheat)" } },
+              names: { en: "Wheat", hi: "गेहूं (Wheat)", kn: "ಗೋಧಿ (Wheat)", te: "గోధుమలు (Wheat)", ta: "கோதுமை (Wheat)", ml: "ഗോതമ്പ് (Wheat)" } },
             { id: "fallback-barley", name: "Barley (Jau)", category: "cereals", sowingWindow: "Oct - Nov", reason: "Hardy cereal requiring minimal water and tolerant to saline soils.",
-              names: { en: "Barley (Jau)", hi: "जौ (Barley)", kn: "ಬಾರ್ಲಿ (Barley)", te: "బార్లీ (Barley)", ta: "பார்லி (Barley)", ml: "ബാർലി (Barley)", mr: "सातू / जव (Barley)" } },
+              names: { en: "Barley (Jau)", hi: "जौ (Barley)", kn: "ಬಾರ್ಲಿ (Barley)", te: "బార్లీ (Barley)", ta: "பார்லி (Barley)", ml: "ബാർലി (Barley)" } },
             { id: "fallback-chana", name: "Bengal Gram (Chickpea / Chana)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Deep rooting pulse well-adapted to post-monsoon soils.",
-              names: { en: "Bengal Gram (Chana)", hi: "चना (Bengal Gram)", kn: "ಕಡಲೆ ಕಾಳು (Bengal Gram)", te: "శనగలు (Bengal Gram)", ta: "கொண்டைக்கடலை (Bengal Gram)", ml: "കടല (Bengal Gram)", mr: "हरभरा / चणा (Bengal Gram)" } },
+              names: { en: "Bengal Gram (Chana)", hi: "चना (Bengal Gram)", kn: "ಕಡಲೆ ಕಾಳು (Bengal Gram)", te: "శనగలు (Bengal Gram)", ta: "கொண்டைக்கடலை (Bengal Gram)", ml: "കടല (Bengal Gram)" } },
             { id: "fallback-horsegram", name: "Horse Gram (Kulthi)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Extremely hardy post-paddy pulse for regional soils.",
-              names: { en: "Horse Gram (Kulthi)", hi: "कुलथी (Horse Gram)", kn: "ಹುರುಳಿ (Horse Gram)", te: "ఉలవలు (Horse Gram)", ta: "கொள்ளு (Horse Gram)", ml: "മുതിര (Horse Gram)", mr: "कुळीथ (Horse Gram)" } },
+              names: { en: "Horse Gram (Kulthi)", hi: "कुलथी (Horse Gram)", kn: "ಹುರುಳಿ (Horse Gram)", te: "ఉలవలు (Horse Gram)", ta: "கொள்ளு (Horse Gram)", ml: "മുതിര (Horse Gram)" } },
             { id: "fallback-lentil", name: "Lentil (Masur)", category: "pulses", sowingWindow: "Oct - Nov", reason: "Cold-tolerant pulse crop that enriches soil nitrogen in winter.",
-              names: { en: "Lentil (Masur)", hi: "मसूर (Lentil)", kn: "ಮಸೂರ (Lentil)", te: "ఎర్ర కందిపప్పు (Lentil)", ta: "மைசூர் பருப்பு (Lentil)", ml: "മസൂർ പരിപ്പ് (Lentil)", mr: "मसूर (Lentil)" } },
+              names: { en: "Lentil (Masur)", hi: "मसूर (Lentil)", kn: "ಮಸೂರ (Lentil)", te: "ఎర్ర కందిపప్పు (Lentil)", ta: "மைசூர் பருப்பு (Lentil)", ml: "മസൂർ പരിപ്പ് (Lentil)" } },
             { id: "fallback-potato", name: "Potato", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Tubers develop well under sunny days and cool nights.",
-              names: { en: "Potato", hi: "आलू (Potato)", kn: "ಆಲೂಗಡ್ಡೆ (Potato)", te: "బంగాళాదుంప (Potato)", ta: "உருளைக்கிழங்கு (Potato)", ml: "ഉരുളക്കിഴങ്ങ് (Potato)", mr: "बटाटा (Potato)" } },
+              names: { en: "Potato", hi: "आलू (Potato)", kn: "ಆಲೂಗಡ್ಡೆ (Potato)", te: "బంగాళాదుంప (Potato)", ta: "உருளைக்கிழங்கு (Potato)", ml: "ഉരുളക്കിഴങ്ങ് (Potato)" } },
             { id: "fallback-tomato", name: "Tomato", category: "vegetables", sowingWindow: "Oct - Dec", reason: "High value vegetable crop with strong market returns.",
-              names: { en: "Tomato", hi: "टमाटर (Tomato)", kn: "ಟೊಮೆಟೊ (Tomato)", te: "టమోటా (Tomato)", ta: "தக்காளி (Tomato)", ml: "തക്കാളി (Tomato)", mr: "टोमॅटो (Tomato)" } },
+              names: { en: "Tomato", hi: "टमाटर (Tomato)", kn: "ಟೊಮೆಟೊ (Tomato)", te: "టమోటా (Tomato)", ta: "தக்காளி (Tomato)", ml: "തക്കാളി (Tomato)" } },
             { id: "fallback-carrot", name: "Carrot", category: "vegetables", sowingWindow: "Oct - Nov", reason: "Root vegetable thriving in cool weather and loose fertile soils.",
-              names: { en: "Carrot", hi: "गाजर (Carrot)", kn: "ಕ್ಯಾರೆಟ್ (Carrot)", te: "క్యారెట్ (Carrot)", ta: "கேரட் (Carrot)", ml: "കാരറ്റ് (Carrot)", mr: "गाजर (Carrot)" } },
+              names: { en: "Carrot", hi: "गाजर (Carrot)", kn: "ಕ್ಯಾರೆಟ್ (Carrot)", te: "క్యారెట్ (Carrot)", ta: "கேரட் (Carrot)", ml: "കാരറ്റ് (Carrot)" } },
             { id: "fallback-guava", name: "Guava (Amrood)", category: "fruits", sowingWindow: "Oct - Dec", reason: "Winter flush produces crisp sweet fruit with peak market returns.",
-              names: { en: "Guava (Amrood)", hi: "अमरूद (Guava)", kn: "ಸೀಬೆಹಣ್ಣು (Guava)", te: "జామపండు (Guava)", ta: "கொய்யா (Guava)", ml: "പേരയ്ക്ക (Guava)", mr: "पेरू (Guava)" } },
+              names: { en: "Guava (Amrood)", hi: "अमरूद (Guava)", kn: "ಸೀಬೆಹಣ್ಣು (Guava)", te: "జామపండు (Guava)", ta: "கொய்யா (Guava)", ml: "പേരയ്ക്ക (Guava)" } },
             { id: "fallback-pomegranate", name: "Pomegranate (Anar)", category: "fruits", sowingWindow: "Oct - Nov", reason: "Thrives in dry sunny days and cool nights yielding high value fruit.",
-              names: { en: "Pomegranate (Anar)", hi: "अनार (Pomegranate)", kn: "ದಾಳಿಂಬೆ (Pomegranate)", te: "దానిమ్మ (Pomegranate)", ta: "மாதுளை (Pomegranate)", ml: "മാതളനാരങ്ങ (Pomegranate)", mr: "डाळिंब (Pomegranate)" } },
+              names: { en: "Pomegranate (Anar)", hi: "अनार (Pomegranate)", kn: "ದಾಳಿಂಬೆ (Pomegranate)", te: "దానిమ్మ (Pomegranate)", ta: "மாதுளை (Pomegranate)", ml: "മാതളനാരങ്ങ (Pomegranate)" } },
             { id: "fallback-mustard", name: "Mustard", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Major Rabi oilseed requiring cool climate and low irrigation.",
-              names: { en: "Mustard", hi: "सरसों (Mustard)", kn: "ಸಾಸಿವೆ (Mustard)", te: "ఆవాలు (Mustard)", ta: "கடுகு (Mustard)", ml: "കടുക് (Mustard)", mr: "मोहरी (Mustard)" } },
+              names: { en: "Mustard", hi: "सरसों (Mustard)", kn: "ಸಾಸಿವೆ (Mustard)", te: "ఆవాలు (Mustard)", ta: "கடுகு (Mustard)", ml: "കടുക് (Mustard)" } },
             { id: "fallback-sunflower", name: "Sunflower", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Photo-insensitive oilseed crop with drought tolerance.",
-              names: { en: "Sunflower", hi: "सूरजमुखी (Sunflower)", kn: "ಸೂರ್ಯಕಾಂತಿ (Sunflower)", te: "పొద్దుతిరుగుడు (Sunflower)", ta: "சூரியகாந்தி (Sunflower)", ml: "സൂര്യകാന്തി (Sunflower)", mr: "सूर्यफूल (Sunflower)" } },
+              names: { en: "Sunflower", hi: "सूरजमुखी (Sunflower)", kn: "ಸೂರ್ಯಕಾಂತಿ (Sunflower)", te: "పొద్దుతిరుగుడు (Sunflower)", ta: "சூரியகாந்தி (Sunflower)", ml: "സൂര്യകാന്തി (Sunflower)" } },
             { id: "fallback-safflower", name: "Safflower (Kusum)", category: "oilseeds", sowingWindow: "Oct - Nov", reason: "Deep-rooted oilseed extracting subsoil moisture in post-monsoon fields.",
-              names: { en: "Safflower (Kusum)", hi: "कुसुम (Safflower)", kn: "ಕುಸುಬೆ (Safflower)", te: "కుసుమ (Safflower)", ta: "குசும்பப் பூ (Safflower)", ml: "കുസുമം (Safflower)", mr: "करडई (Safflower)" } },
+              names: { en: "Safflower (Kusum)", hi: "कुसुम (Safflower)", kn: "ಕುಸುಬೆ (Safflower)", te: "కుసుమ (Safflower)", ta: "குசும்பப் பூ (Safflower)", ml: "കുസുമം (Safflower)" } },
             { id: "fallback-oat", name: "Fodder Oat", category: "fodder", sowingWindow: "Oct - Nov", reason: "Nutritious multi-cut green fodder for dairy livestock in winter.",
-              names: { en: "Fodder Oat", hi: "जई चारा (Oat)", kn: "ಓಟ್ಸ್ ಮೇವು (Oat)", te: "ఓట్స్ మేత (Oat)", ta: "ஓட்ஸ் தீவனம் (Oat)", ml: "ഓട്സ് തീറ്റപ്പുല്ല് (Oat)", mr: "ओट चारा (Oat)" } },
+              names: { en: "Fodder Oat", hi: "जई चारा (Oat)", kn: "ಓಟ್ಸ್ ಮೇವು (Oat)", te: "ఓట్స్ మేత (Oat)", ta: "ஓட்ஸ் தீவனம் (Oat)", ml: "ഓട്സ് തീറ്റപ്പുല്ല് (Oat)" } },
             { id: "fallback-berseem", name: "Berseem (Egyptian Clover)", category: "fodder", sowingWindow: "Oct - Nov", reason: "High protein palatable green forage for milk-yielding animals.",
-              names: { en: "Berseem (Egyptian Clover)", hi: "बरसीम (Berseem)", kn: "ಬರ್ಸೀಮ್ (Berseem)", te: "బర్సీమ్ (Berseem)", ta: "பர்சீம் (Berseem)", ml: "ബർസീം (Berseem)", mr: "बरसीम (Berseem)" } }
+              names: { en: "Berseem (Egyptian Clover)", hi: "बरसीम (Berseem)", kn: "ಬರ್ಸೀಮ್ (Berseem)", te: "బర్సీమ్ (Berseem)", ta: "பர்சீம் (Berseem)", ml: "ബർസീം (Berseem)" } }
         ];
         window.CLIENT_SEASONAL_FALLBACK = CLIENT_SEASONAL_FALLBACK;
 
@@ -6841,8 +6790,7 @@
             kn: 'AI ಸಲಹೆ ಪಡೆಯಲಾಗುತ್ತಿದೆ...',
             te: 'AI సలహా తీసుకుంటోంది...',
             ta: 'AI ஆலோசனை பெறப்படுகிறது...',
-            ml: 'AI ഉപദേശം ലഭ്യമാക്കുന്നു...',
-            mr: 'AI सल्ला मिळवत आहे...'
+            ml: 'AI ഉപദേശം ലഭ്യമാക്കുന്നു...'
         };
 
         function getSeasonalAiStatusLabel(lang) {
@@ -7056,6 +7004,11 @@
             const prevLat = currentLat;
             const prevLon = currentLon;
             farmer = synced;
+            if (typeof showAvatar === 'function') showAvatar(synced.profileImage);
+            const greetingEl = document.getElementById('greeting');
+            if (greetingEl && typeof t === 'function') {
+                greetingEl.innerText = `${t('dash_welcome')}, ${(synced.name || 'Farmer').split(' ')[0]}!`;
+            }
             const scoped = typeof window.getScopedFarmerGpsLocation === 'function' ? window.getScopedFarmerGpsLocation() : {};
             const hasSyncedProfileLoc = Boolean(
                 (synced.city && String(synced.city).trim())
@@ -7138,123 +7091,7 @@
         // Theme pill UI sync (app.js handles the actual theme logic)
         const savedTheme = localStorage.getItem('theme') || 'light';
         updateThemePills(savedTheme);
-async function openFarmerSettingsModal(e) {
-            if (e) e.preventDefault();
-            const _dd = document.getElementById('navProfileDropdown');
-            const _btn = document.getElementById('profileDropdownBtn');
-            if (_dd) _dd.classList.remove('show');
-            if (_btn) _btn.classList.remove('active');
-            const langSel = document.getElementById('settingsLangSelect');
-            if (langSel && typeof getAppLanguage === 'function') {
-                langSel.value = getAppLanguage();
-            }
-            const alertToggle = document.getElementById('settingAlertToggle');
-            const cropToggle = document.getElementById('settingCropAlertsToggle');
-            const mandiToggle = document.getElementById('settingMandiAlertsToggle');
-            const smsToggle = document.getElementById('settingSmsToggle');
-            const voiceToggle = document.getElementById('settingVoiceToggle');
-            if (alertToggle) {
-                try {
-                    const storedF = JSON.parse(localStorage.getItem('farmer') || '{}');
-                    alertToggle.checked = storedF?.alertPreferences?.rainAlert !== false;
-                } catch (_) {}
-            }
-            document.getElementById('farmerSettingsModal').classList.add('active');
-            const tok = localStorage.getItem('token') || '';
-            if (tok && typeof API_BASE_URL === 'string') {
-                try {
-                    const prefRes = await fetch(`${API_BASE_URL}/notifications/preferences`, {
-                        headers: { 'Authorization': `Bearer ${tok}` }
-                    });
-                    if (prefRes.ok) {
-                        const d = await prefRes.json();
-                        const p = d.preferences || {};
-                        if (alertToggle) alertToggle.checked = p.weather_alerts !== false;
-                        if (cropToggle) cropToggle.checked = p.crop_alerts !== false;
-                        if (mandiToggle) mandiToggle.checked = Boolean(p.mandi_alerts);
-                        if (smsToggle) smsToggle.checked = Boolean(p.sms_enabled);
-                        if (voiceToggle) voiceToggle.checked = Boolean(p.voice_call_enabled);
-                    }
-                } catch (_) {}
-            }
-        }
-
-        function closeFarmerSettingsModal() {
-            const modal = document.getElementById('farmerSettingsModal');
-            if (modal) modal.classList.remove('active');
-        }
-
-        async function saveFarmerSettingsModal() {
-            const langSel = document.getElementById('settingsLangSelect');
-            const alertToggle = document.getElementById('settingAlertToggle');
-            const cropToggle = document.getElementById('settingCropAlertsToggle');
-            const mandiToggle = document.getElementById('settingMandiAlertsToggle');
-            const smsToggle = document.getElementById('settingSmsToggle');
-            const voiceToggle = document.getElementById('settingVoiceToggle');
-
-            const selectedLang = langSel ? langSel.value : (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en');
-            const weatherEnabled = alertToggle ? Boolean(alertToggle.checked) : true;
-            const cropEnabled = cropToggle ? Boolean(cropToggle.checked) : true;
-            const mandiEnabled = mandiToggle ? Boolean(mandiToggle.checked) : false;
-            const smsEnabled = smsToggle ? Boolean(smsToggle.checked) : false;
-            const voiceEnabled = voiceToggle ? Boolean(voiceToggle.checked) : false;
-
-            if (typeof setAppLanguage === 'function') {
-                setAppLanguage(selectedLang);
-            } else {
-                localStorage.setItem('krishiLang', selectedLang);
-            }
-
-            try {
-                const storedF = JSON.parse(localStorage.getItem('farmer') || '{}');
-                storedF.preferred_language = selectedLang;
-                storedF.preferredLanguage = selectedLang;
-                storedF.alertPreferences = Object.assign({}, storedF.alertPreferences || {}, {
-                    rainAlert: weatherEnabled,
-                    windAlert: weatherEnabled
-                });
-                localStorage.setItem('farmer', JSON.stringify(storedF));
-                if (typeof farmer !== 'undefined' && farmer) {
-                    farmer.preferred_language = selectedLang;
-                    farmer.preferredLanguage = selectedLang;
-                    farmer.alertPreferences = storedF.alertPreferences;
-                }
-
-                const tok = localStorage.getItem('token') || '';
-                if (tok && typeof API_BASE_URL === 'string') {
-                    await Promise.all([
-                        fetch(`${API_BASE_URL}/farmer/profile`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${tok}`
-                            },
-                            body: JSON.stringify({
-                                preferredLanguage: selectedLang,
-                                alertPreferences: storedF.alertPreferences
-                            })
-                        }).catch(() => {}),
-                        fetch(`${API_BASE_URL}/notifications/preferences`, {
-                            method: 'PUT',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${tok}`
-                            },
-                            body: JSON.stringify({
-                                weather_alerts: weatherEnabled,
-                                crop_alerts: cropEnabled,
-                                mandi_alerts: mandiEnabled,
-                                sms_enabled: smsEnabled,
-                                voice_call_enabled: voiceEnabled,
-                                preferred_language: selectedLang
-                            })
-                        }).catch(() => {})
-                    ]);
-                }
-            } catch (_) {}
-
-            closeFarmerSettingsModal();
-        }
+        // Shared Farmer Settings Modal (openFarmerSettingsModal / closeFarmerSettingsModal / saveFarmerSettingsModal) is provided by assets/js/app.js
 
 // Duplicate language listener removed (0 extra API calls)
     </script>
@@ -7396,54 +7233,7 @@ async function openFarmerSettingsModal(e) {
     </div>
 
 
-    
-
-    <!-- Clean Settings Modal -->
-    <div class="loc-modal-backdrop" id="farmerSettingsModal">
-        <div class="loc-modal-box">
-            <div class="loc-modal-header">
-                <h3><i class="fas fa-gear" style="color: #60a5fa;"></i> Settings & Preferences</h3>
-                <button style="background:transparent; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer;" onclick="closeFarmerSettingsModal()">&times;</button>
-            </div>
-            <div class="loc-modal-body">
-                <div class="manual-form-group">
-                    <label>Language Preference</label>
-                    <select class="manual-input" id="settingsLangSelect" onchange="setAppLanguage(this.value);">
-                        <option value="en">English</option>
-                        <option value="kn">ಕನ್ನಡ (Kannada)</option>
-                        <option value="ta">தமிழ் (Tamil)</option>
-                        <option value="te">తెలుగు (Telugu)</option>
-                        <option value="ml">മലയാളം (Malayalam)</option>
-                        <option value="hi">हिन्दी (Hindi)</option>
-                    </select>
-                </div>
-                <div class="manual-form-group">
-                    <label>Telemetry & Weather Refresh Interval</label>
-                    <select class="manual-input">
-                        <option value="auto">Automatic (Every 30 mins)</option>
-                        <option value="hourly">Hourly</option>
-                        <option value="manual">Manual Refresh Only</option>
-                    </select>
-                </div>
-                <div class="manual-form-group">
-                    <label>Notification Channels</label>
-                    <div style="font-size: 0.85rem; color: #94a3b8; display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.35rem;">
-                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" checked id="settingAlertToggle" style="accent-color: #4CAF50;"> Weather Alerts</label>
-                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" checked id="settingCropAlertsToggle" style="accent-color: #4CAF50;"> Crop &amp; Disease Alerts</label>
-                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingMandiAlertsToggle" style="accent-color: #4CAF50;"> Mandi Price Alerts</label>
-                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingSmsToggle" style="accent-color: #4CAF50;"> SMS Alerts (High/Critical)</label>
-                        <label style="display:flex;align-items:center;gap:0.5rem;font-weight:500;"><input type="checkbox" id="settingVoiceToggle" style="accent-color: #4CAF50;"> Automated Voice Calls (IVR)</label>
-                    </div>
-                </div>
-            </div>
-            <div class="loc-modal-footer">
-                <button class="btn-loc-secondary" onclick="closeFarmerSettingsModal()">Cancel</button>
-                <button class="btn-loc-confirm" id="saveSettingsPrefBtn" onclick="saveFarmerSettingsModal()">
-                    <i class="fas fa-check"></i> Save Preferences
-                </button>
-            </div>
-        </div>
-    </div>
+    <!-- Settings modal DOM is shared and injected by assets/js/app.js -->
 
     <script>
         // ================= DYNAMIC NEWS & MARKETPLACE PREVIEWS =================
@@ -7455,38 +7245,297 @@ async function openFarmerSettingsModal(e) {
         let marketFetchAbortController = null;
 
         // ============================================================
-        // Dashboard Enhancements: My Crops Pinboard, Brief Audio, Voice Mic, Clickable Cards
+        // Dashboard Crop Management: PostgreSQL-Backed Farmer Crops + Safe Legacy Migration
         // ============================================================
         const DEFAULT_PINNED_CROPS = ['Tomato', 'Ragi', 'Paddy', 'Onion'];
+        let farmerDbCrops = [];
+        let cropsLoadedFromDb = false;
 
-        function getPinnedCrops() {
+        function getLegacyBrowserCropNames() {
             try {
                 const raw = JSON.parse(localStorage.getItem('kv_pinned_crops') || 'null');
-                if (Array.isArray(raw) && raw.length > 0) return raw.slice(0, 5);
-            } catch (e) {}
+                if (!Array.isArray(raw) || raw.length === 0) return [];
+                const clean = [...new Set(raw.map(c => String(c || '').trim()).filter(Boolean))];
+                if (clean.length === 0) return [];
+                const defaultSet = DEFAULT_PINNED_CROPS.map(d => d.toLowerCase()).join('|');
+                const rawSet = clean.map(d => d.toLowerCase()).join('|');
+                if (rawSet === defaultSet) return [];
+                return clean;
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function getPinnedCrops() {
+            if (Array.isArray(farmerDbCrops) && farmerDbCrops.length > 0) {
+                return farmerDbCrops.map(c => c.crop_name || c.cropName).filter(Boolean).slice(0, 8);
+            }
+            const cached = (typeof window.getScopedFarmerCropsCache === 'function')
+                ? window.getScopedFarmerCropsCache()
+                : [];
+            if (Array.isArray(cached) && cached.length > 0) {
+                return cached.map(c => c.crop_name || c.cropName).filter(Boolean).slice(0, 8);
+            }
             return [...DEFAULT_PINNED_CROPS];
         }
 
-        function savePinnedCrops(list) {
-            const clean = [...new Set((list || []).map(c => String(c || '').trim()).filter(Boolean))].slice(0, 5);
-            localStorage.setItem('kv_pinned_crops', JSON.stringify(clean.length ? clean : DEFAULT_PINNED_CROPS));
+        function showMyCropsFeedback(type, msg) {
+            const errBox = document.getElementById('myCropsErrorAlert');
+            const okBox = document.getElementById('myCropsSuccessAlert');
+            if (errBox) errBox.style.display = 'none';
+            if (okBox) okBox.style.display = 'none';
+            if (!msg) return;
+            if (type === 'error' && errBox) {
+                errBox.innerHTML = `<span><i class="fas fa-circle-exclamation"></i> ${escapeHtml(msg)}</span><button type="button" onclick="loadFarmerCropsFromBackend()" class="btn-loc-secondary" style="padding:0.25rem 0.6rem;font-size:0.75rem;border-radius:6px;">Retry</button>`;
+                errBox.style.display = 'flex';
+            } else if (type === 'success' && okBox) {
+                okBox.innerHTML = `<i class="fas fa-circle-check"></i> ${escapeHtml(msg)}`;
+                okBox.style.display = 'block';
+                setTimeout(() => { if (okBox) okBox.style.display = 'none'; }, 3500);
+            }
+        }
+
+        function checkLegacyCropMigrationBanner() {
+            const banner = document.getElementById('legacyCropImportBanner');
+            const textEl = document.getElementById('legacyCropNamesText');
+            if (!banner || !textEl) return;
+            const fid = String(farmer?.id || farmer?._id || '').trim();
+            const dismissed = fid && localStorage.getItem(`kv_legacy_crops_dismissed_${fid}`) === 'true';
+            const legacyNames = getLegacyBrowserCropNames();
+            if (cropsLoadedFromDb && farmerDbCrops.length === 0 && !dismissed && legacyNames.length > 0) {
+                textEl.innerText = legacyNames.join(', ');
+                banner.style.display = 'flex';
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        window.importLegacyBrowserCrops = async function () {
+            const legacyNames = getLegacyBrowserCropNames();
+            if (legacyNames.length === 0) return;
+            const btn = document.getElementById('btnImportLegacyCrops');
+            if (btn) { btn.disabled = true; btn.innerText = 'Importing...'; }
+            showMyCropsFeedback('', '');
+            try {
+                const res = await apiFetch(`${API_BASE_URL}/farmer/crops/import`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ crops: legacyNames })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || `Failed to import crops (HTTP ${res.status})`);
+                }
+                // Only remove legacy browser storage AFTER confirmed DB save
+                localStorage.removeItem('kv_pinned_crops');
+                farmerDbCrops = Array.isArray(data.crops) ? data.crops : [];
+                if (typeof window.setScopedFarmerCropsCache === 'function') {
+                    window.setScopedFarmerCropsCache(farmerDbCrops);
+                }
+                renderFarmerCropsUI();
+                showMyCropsFeedback('success', `Imported ${data.importedCount || 0} crop(s) safely into your account.`);
+            } catch (err) {
+                // Preserve original legacy browser data when import fails
+                showMyCropsFeedback('error', err.message || 'Could not import browser crops; original data preserved.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Import to Account'; }
+            }
+        };
+
+        window.dismissLegacyBrowserCrops = function () {
+            const fid = String(farmer?.id || farmer?._id || '').trim();
+            if (fid) localStorage.setItem(`kv_legacy_crops_dismissed_${fid}`, 'true');
+            const banner = document.getElementById('legacyCropImportBanner');
+            if (banner) banner.style.display = 'none';
+        };
+
+        function renderFarmerCropsUI() {
+            const listEl = document.getElementById('myCropsList');
+            const emptyEl = document.getElementById('myCropsEmptyState');
+            const loadEl = document.getElementById('myCropsLoadingState');
+            const countBadge = document.getElementById('myCropsCountBadge');
+            const acresBadge = document.getElementById('myCropsAcresBadge');
+
+            if (loadEl) loadEl.style.display = 'none';
+
+            const totalAcres = Math.round(farmerDbCrops.reduce((s, c) => s + (Number(c.acres) || 0), 0) * 100) / 100;
+            if (countBadge) countBadge.innerText = `${farmerDbCrops.length} ${farmerDbCrops.length === 1 ? 'Crop' : 'Crops'}`;
+            if (acresBadge) acresBadge.innerText = `${totalAcres} Acres`;
+
+            if (listEl && emptyEl) {
+                if (farmerDbCrops.length === 0) {
+                    listEl.innerHTML = '';
+                    emptyEl.style.display = 'block';
+                } else {
+                    emptyEl.style.display = 'none';
+                    listEl.innerHTML = farmerDbCrops.map(c => {
+                        const cname = escapeHtml(c.crop_name || c.cropName || 'Crop');
+                        const cvar = c.variety ? `<span style="font-size:0.7rem;padding:0.12rem 0.45rem;border-radius:999px;background:rgba(148,163,184,0.16);color:#cbd5e1;">${escapeHtml(c.variety)}</span>` : '';
+                        const acresTxt = (Number(c.acres) || 0) > 0 ? `${Number(c.acres)} ac` : '0 ac';
+                        const sowTxt = c.sowing_date ? `Sown: ${escapeHtml(c.sowing_date)}` : 'Sowing: --';
+                        const harvTxt = c.expected_harvest_date ? `Harvest: ${escapeHtml(c.expected_harvest_date)}` : '';
+                        const imgUrl = (window.CommodityImageService && CommodityImageService.getCommodityImageUrl)
+                            ? CommodityImageService.getCommodityImageUrl(c.crop_name || 'Crop')
+                            : 'assets/images/commodities/paddy.webp';
+                        const safeId = escapeHtml(c.id);
+                        return `
+                            <div class="mandi-preview-item" data-crop-id="${safeId}" style="flex-direction: column; align-items: stretch; gap: 0.55rem; cursor: default;">
+                                <div style="display: flex; align-items: center; gap: 0.65rem;">
+                                    <img src="${imgUrl}" alt="${cname}" class="mandi-preview-thumb" width="40" height="40" onerror="if(window.CommodityImageService) CommodityImageService.handleImageError(this, '${cname}')">
+                                    <div style="min-width: 0; flex: 1;">
+                                        <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap;">
+                                            <strong style="font-size: 0.92rem; color: var(--text-primary);">${cname}</strong>
+                                            ${cvar}
+                                        </div>
+                                        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.15rem;">
+                                            <span><i class="fas fa-ruler-combined"></i> ${escapeHtml(acresTxt)}</span> &bull; <span>${sowTxt}</span>${harvTxt ? ` &bull; <span>${harvTxt}</span>` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; justify-content: flex-end; gap: 0.45rem; border-top: 1px dashed rgba(148, 163, 184, 0.18); padding-top: 0.45rem;">
+                                    <button type="button" class="btn-loc-secondary btn-edit-farmer-crop" data-id="${safeId}" onclick="openFarmerCropForm('${safeId}')" style="padding: 0.28rem 0.65rem; font-size: 0.75rem; border-radius: 6px;">
+                                        <i class="fas fa-pen"></i> Edit
+                                    </button>
+                                    <button type="button" class="btn-loc-secondary btn-delete-farmer-crop" data-id="${safeId}" onclick="deleteFarmerCrop('${safeId}')" style="padding: 0.28rem 0.65rem; font-size: 0.75rem; border-radius: 6px; color: #f87171; border-color: rgba(239, 68, 68, 0.35);">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+            }
+
+            checkLegacyCropMigrationBanner();
             renderPinnedCropsAndAdvisorChips();
             lastMarketRecords = null;
             fetchDashboardMarketPrices();
+            window.dispatchEvent(new CustomEvent('krishi:cropsUpdated', { detail: { crops: farmerDbCrops } }));
         }
 
+        async function loadFarmerCropsFromBackend() {
+            const loadEl = document.getElementById('myCropsLoadingState');
+            if (loadEl && !cropsLoadedFromDb) loadEl.style.display = 'block';
+            try {
+                const res = await apiFetch(`${API_BASE_URL}/farmer/crops`);
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || `Unable to load crops (HTTP ${res.status})`);
+                }
+                farmerDbCrops = Array.isArray(data.crops) ? data.crops : [];
+                cropsLoadedFromDb = true;
+                if (typeof window.setScopedFarmerCropsCache === 'function') {
+                    window.setScopedFarmerCropsCache(farmerDbCrops);
+                }
+                renderFarmerCropsUI();
+            } catch (err) {
+                if (loadEl) loadEl.style.display = 'none';
+                showMyCropsFeedback('error', err.message || 'Failed to load crops from server.');
+            }
+        }
+        window.loadFarmerCropsFromBackend = loadFarmerCropsFromBackend;
+
+        window.openFarmerCropForm = function (cropId = '') {
+            const form = document.getElementById('farmerCropForm');
+            if (!form) return;
+            const idEl = document.getElementById('cropEditId');
+            const nameEl = document.getElementById('cropFormName');
+            const varEl = document.getElementById('cropFormVariety');
+            const acresEl = document.getElementById('cropFormAcres');
+            const sowEl = document.getElementById('cropFormSowingDate');
+            const harvEl = document.getElementById('cropFormHarvestDate');
+            const lblEl = document.getElementById('btnSubmitCropLabel');
+
+            const existing = cropId ? farmerDbCrops.find(c => String(c.id) === String(cropId)) : null;
+            if (existing) {
+                idEl.value = existing.id;
+                nameEl.value = existing.crop_name || existing.cropName || '';
+                varEl.value = existing.variety || '';
+                acresEl.value = existing.acres !== undefined && existing.acres !== null ? existing.acres : 0;
+                sowEl.value = existing.sowing_date || '';
+                harvEl.value = existing.expected_harvest_date || '';
+                if (lblEl) lblEl.innerText = 'Update Crop';
+            } else {
+                idEl.value = '';
+                nameEl.value = '';
+                varEl.value = '';
+                acresEl.value = '';
+                sowEl.value = '';
+                harvEl.value = '';
+                if (lblEl) lblEl.innerText = 'Save Crop';
+            }
+            form.style.display = 'block';
+            nameEl.focus();
+        };
+
+        window.closeFarmerCropForm = function () {
+            const form = document.getElementById('farmerCropForm');
+            if (form) form.style.display = 'none';
+        };
+
+        window.submitFarmerCropForm = async function (e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const cropId = (document.getElementById('cropEditId')?.value || '').trim();
+            const payload = {
+                cropName: (document.getElementById('cropFormName')?.value || '').trim(),
+                variety: (document.getElementById('cropFormVariety')?.value || '').trim(),
+                acres: document.getElementById('cropFormAcres')?.value || 0,
+                sowingDate: document.getElementById('cropFormSowingDate')?.value || null,
+                expectedHarvestDate: document.getElementById('cropFormHarvestDate')?.value || null
+            };
+            const btn = document.getElementById('btnSubmitFarmerCrop');
+            if (btn) btn.disabled = true;
+            showMyCropsFeedback('', '');
+            try {
+                const url = cropId ? `${API_BASE_URL}/farmer/crops/${encodeURIComponent(cropId)}` : `${API_BASE_URL}/farmer/crops`;
+                const method = cropId ? 'PUT' : 'POST';
+                const res = await apiFetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || `Unable to save crop (HTTP ${res.status})`);
+                }
+                window.closeFarmerCropForm();
+                await loadFarmerCropsFromBackend();
+                showMyCropsFeedback('success', cropId ? 'Crop updated successfully.' : 'Crop added to your account.');
+            } catch (err) {
+                showMyCropsFeedback('error', err.message || 'Failed to save crop.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        };
+
+        window.deleteFarmerCrop = async function (cropId) {
+            if (!cropId) return;
+            showMyCropsFeedback('', '');
+            try {
+                const res = await apiFetch(`${API_BASE_URL}/farmer/crops/${encodeURIComponent(cropId)}`, {
+                    method: 'DELETE'
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || `Failed to remove crop (HTTP ${res.status})`);
+                }
+                await loadFarmerCropsFromBackend();
+                showMyCropsFeedback('success', 'Crop removed from your account.');
+            } catch (err) {
+                showMyCropsFeedback('error', err.message || 'Failed to remove crop.');
+            }
+        };
+
         window.promptAddPinnedCrop = function () {
-            const val = prompt('Enter crop name to pin on your dashboard (e.g., Banana, Wheat, Onion):');
-            if (!val || !val.trim()) return;
-            const list = getPinnedCrops();
-            list.unshift(val.trim());
-            savePinnedCrops(list);
+            window.openFarmerCropForm('');
         };
 
         window.removePinnedCrop = function (cropName, evt) {
             if (evt) { evt.preventDefault(); evt.stopPropagation(); }
-            const list = getPinnedCrops().filter(c => c.toLowerCase() !== String(cropName).toLowerCase());
-            savePinnedCrops(list);
+            const target = farmerDbCrops.find(c => String(c.crop_name || '').toLowerCase() === String(cropName).toLowerCase());
+            if (target) {
+                window.deleteFarmerCrop(target.id);
+            }
         };
 
         window.selectQuickAdvisorCrop = function (cropName) {
@@ -7498,6 +7547,7 @@ async function openFarmerSettingsModal(e) {
         };
 
         function renderPinnedCropsAndAdvisorChips() {
+            const hasDbCrops = Array.isArray(farmerDbCrops) && farmerDbCrops.length > 0;
             const pinned = getPinnedCrops();
             const activeLang = typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('krishiLang') || 'en');
             const pinnedBar = document.getElementById('pinnedCropsBar');
@@ -7506,14 +7556,17 @@ async function openFarmerSettingsModal(e) {
             if (pinnedBar) {
                 const chips = pinned.map(c => {
                     const label = typeof translateCommodityName === 'function' ? translateCommodityName(c, activeLang) : c;
+                    const rmBtn = hasDbCrops
+                        ? `<button type="button" class="pinned-crop-remove" onclick="removePinnedCrop('${escapeHtml(c)}', event)" aria-label="Remove ${escapeHtml(c)}">&times;</button>`
+                        : '';
                     return `
                         <span class="pinned-crop-chip" onclick="window.location.href='marketplace.html?commodity=${encodeURIComponent(c)}#trends'" title="Open ${escapeHtml(c)} in Price Trends">
                             <i class="fas fa-thumbtack" style="font-size: 0.66rem;"></i> ${escapeHtml(label)}
-                            <button type="button" class="pinned-crop-remove" onclick="removePinnedCrop('${escapeHtml(c)}', event)" aria-label="Remove ${escapeHtml(c)}">&times;</button>
+                            ${rmBtn}
                         </span>
                     `;
                 }).join('');
-                pinnedBar.innerHTML = `<span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted, #94a3b8);">My Crops:</span> ${chips} <button type="button" class="pinned-crop-chip" onclick="promptAddPinnedCrop()" style="border-style: dashed;"><i class="fas fa-plus"></i> Pin Crop</button>`;
+                pinnedBar.innerHTML = `<span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted, #94a3b8);">${hasDbCrops ? 'My Crops:' : 'Popular Crops:'}</span> ${chips} <button type="button" class="pinned-crop-chip" onclick="promptAddPinnedCrop()" style="border-style: dashed;"><i class="fas fa-plus"></i> Add Crop</button>`;
             }
 
             if (advisorBar) {
@@ -7619,8 +7672,9 @@ async function openFarmerSettingsModal(e) {
             window.speakDashboardText(txt, activeLang, btnEl, '<i class="fas fa-volume-high"></i> Listen');
         };
 
-        // Pre-render My Crops pills right away
+        // Pre-render starter chips immediately, then hydrate real DB crops from /api/farmer/crops
         renderPinnedCropsAndAdvisorChips();
+        loadFarmerCropsFromBackend();
 
         // Render functions for Mandi Previews (Clickable deep links to Price Trends)
         function renderDefaultMandiFallbackItems(lang) {

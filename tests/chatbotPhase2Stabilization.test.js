@@ -617,7 +617,7 @@ async function run() {
         assert(dashSrc.includes('if (movedKm > 2 || prevCity !== currentCity || !lastWeatherData)'), 'Profile sync must refresh weather telemetry');
         assert(mktSrc.includes('if (!hasVerifiedProfileLoc && navigator.geolocation)'), 'Marketplace must not silently overwrite verified profile location');
         assert(dashSrc.includes('chatbotAssistant.js?v=20261229-chat3') && footerSrc.includes('chatbotAssistant.js?v=20261229-chat3'));
-        assert(swSrc.includes("KV_STATIC_CACHE = 'krishi-vaani-shell-v3'"));
+        assert(swSrc.includes("KV_STATIC_CACHE = 'krishi-vaani-shell-v4'"));
         passed.push('location_weather_and_cache_tests_26_to_30');
 
         console.log('PASS [CHATBOT_PHASE2_STABILIZATION]', JSON.stringify({ totalGroups: passed.length, passed }, null, 2));

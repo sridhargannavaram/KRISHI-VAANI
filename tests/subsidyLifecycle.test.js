@@ -14,6 +14,9 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'kv_test_jwt_secret_lifecycle
 
 const db = require('../backend/config/db');
 const Admin = require('../backend/models/Admin');
+const Farmer = require('../backend/models/Farmer');
+const notificationService = require('../backend/services/notificationService');
+const { formatTemplate } = require('../backend/services/notificationTemplates');
 const subsidiesRoutes = require('../backend/routes/subsidies');
 const {
   SUBSIDY_CATEGORIES,
@@ -25,6 +28,8 @@ const {
   computeDeadlineCountdownDays,
   computeLifecycleStatus,
   evaluateSchemeLifecycle,
+  loadCurrentSubsidiesCatalog,
+  runDailySubsidiesSync,
   applyOfficialDeadlineExtension,
   prepareSubsidyLifecycleNotifications,
   getCurrentPersistenceMode,
@@ -38,14 +43,32 @@ async function runLifecycleTests() {
   const extensionHistoryRows = [];
   const statusHistoryRows = [];
   const syncLogs = [];
+  const ADMIN_UUID = '00000000-0000-4000-8000-000000000101';
+  const FARMER_A_UUID = '00000000-0000-4000-8000-000000000201';
+  const FARMER_B_UUID = '00000000-0000-4000-8000-000000000202';
   const adminUsers = new Map([
-    [101, { id: 101, name: 'Test Govt Reviewer', email: 'reviewer@krishivaani.in', role: 'ADMIN', isActive: true }]
+    [ADMIN_UUID, { id: ADMIN_UUID, name: 'Test Govt Reviewer', email: 'reviewer@krishivaani.in', role: 'ADMIN', isActive: true }]
   ]);
+  const farmerUsers = new Map([
+    [FARMER_A_UUID, { id: FARMER_A_UUID, name: 'Crop Context Farmer A', state: 'Karnataka', district: 'Mysuru', village: 'Nanjangud', preferred_language: 'kn', isActive: true }],
+    [FARMER_B_UUID, { id: FARMER_B_UUID, name: 'Empty Crop Farmer B', state: 'Telangana', district: 'Warangal', village: 'Hanamkonda', preferred_language: 'en', isActive: true }]
+  ]);
+  const farmerCropsStore = new Map([
+    [FARMER_A_UUID, [{ id: 'crop-row-a1', crop_name: 'Tomato', acres: 2.5, sowing_date: '2026-10-15', created_at: '2026-10-15T06:00:00Z' }]],
+    [FARMER_B_UUID, []]
+  ]);
+  let simulateFarmerCropsDbError = false;
+  let capturedFarmerCropSql = [];
+  let dispatchTargetFarmers = [];
+  const recentAlertsDedupSet = new Set();
 
   const origPoolQuery = db.pool.query.bind(db.pool);
   const origAdminFindById = Admin.findById;
+  const origFarmerFindById = Farmer.findById;
   const origAxiosGet = axios.get;
   const origAxiosPost = axios.post;
+  const origGetUnifiedPrefs = notificationService.getUnifiedPreferences;
+  const origIsDupAlert = notificationService.isDuplicateRecentAlert;
 
   const prevOrKey = process.env.OPENROUTER_API_KEY;
   const prevGemKey = process.env.GEMINI_API_KEY;
@@ -56,7 +79,19 @@ async function runLifecycleTests() {
 
   let simulateTranslationFailure = false;
 
-  Admin.findById = async (id) => adminUsers.get(Number(id)) || null;
+  Admin.findById = async (id) => adminUsers.get(String(id)) || null;
+  Farmer.findById = async (id) => farmerUsers.get(String(id)) || null;
+  notificationService.getUnifiedPreferences = async (fId) => ({
+    preferences: { weather_alerts: true, crop_alerts: true, mandi_alerts: true, scheme_alerts: true, sms_enabled: false, voice_call_enabled: false },
+    alertPreferences: { weatherAlertsEnabled: true, cropAlertsEnabled: true, mandiAlertsEnabled: true },
+    preferredLanguage: farmerUsers.get(String(fId))?.preferred_language || 'en'
+  });
+  notificationService.isDuplicateRecentAlert = async (fId, _title, type, _hours, meta) => {
+    const key = `${fId}|${type}|${meta?.crop || ''}|${meta?.condition || ''}|${meta?.date || ''}`;
+    if (recentAlertsDedupSet.has(key)) return true;
+    recentAlertsDedupSet.add(key);
+    return false;
+  };
 
   db.pool.query = async (sql, params = []) => {
     const s = String(sql);
@@ -162,6 +197,20 @@ async function runLifecycleTests() {
         updatedAt: new Date().toISOString()
       });
       return { rows: [], rowCount: 1 };
+    }
+    if (s.includes('FROM farmer_crops')) {
+      capturedFarmerCropSql.push(s);
+      if (/land_area|area_unit|\bstatus\b|updated_at/i.test(s)) {
+        throw new Error(`Invalid nonexistent column queried on farmer_crops: ${s}`);
+      }
+      if (simulateFarmerCropsDbError) {
+        throw new Error('Simulated PostgreSQL error on farmer_crops');
+      }
+      const rows = farmerCropsStore.get(String(params[0])) || [];
+      return { rows, rowCount: rows.length };
+    }
+    if (s.includes('FROM farmers f') && s.includes('np.scheme_alerts')) {
+      return { rows: dispatchTargetFarmers, rowCount: dispatchTargetFarmers.length };
     }
     if (s.includes('INSERT INTO subsidy_sync_logs')) {
       syncLogs.push({ status: params[2], triggerSource: params[3] });
@@ -330,7 +379,13 @@ async function runLifecycleTests() {
     });
     assert.strictEqual(rFarmerForbidden.status, 403, 'Non-admin JWT must return 403');
 
-    const adminToken = jwt.sign({ id: 101, role: 'ADMIN' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const legacyNumericAdminToken = jwt.sign({ id: 101, role: 'ADMIN' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const rNumericAdminRejected = await axios.post(`${base}/api/subsidies/admin/schemes`, { slug: 'x' }, {
+      headers: { Authorization: `Bearer ${legacyNumericAdminToken}` }, validateStatus: () => true
+    });
+    assert.strictEqual(rNumericAdminRejected.status, 401, 'Non-UUID admin JWT must return 401 per adminAuth UUID enforcement');
+
+    const adminToken = jwt.sign({ id: ADMIN_UUID, role: 'ADMIN' }, process.env.JWT_SECRET, { expiresIn: '1h' });
     const adminHeaders = { Authorization: `Bearer ${adminToken}` };
 
     // Add a scheme whose deadline is already past -> cron expires it cleanly & removes from default Active list
@@ -452,6 +507,143 @@ async function runLifecycleTests() {
     assert.strictEqual(notifCandidates[0].respectPreferences, true);
     results.push({ test: 'subsidy_lifecycle_notification_dry_run_and_dedup', pass: true });
 
+    // 6b. Automated Cron Transitions (UPCOMING -> ACTIVE & ACTIVE -> EXPIRED even with warm cache + repeated-run idempotency + invalid dates + 6-lang templates)
+    const upcomingOpenStart = '2027-02-01';
+    const upcomingOpenDeadline = '2027-02-28';
+    const createUpcoming = await axios.post(`${base}/api/subsidies/admin/schemes`, {
+      slug: 'lifecycle-auto-window-test-2027',
+      name: 'Lifecycle Auto Window Test Scheme',
+      category: 'machinery',
+      level: 'Central',
+      stateScope: 'All India',
+      department: 'MoA&FW',
+      shortDescription: 'Lifecycle transition verification scheme.',
+      benefits: '50% subsidy on precision planter.',
+      eligibility: 'Registered Indian farmers.',
+      requiredDocuments: ['Aadhaar'],
+      applicationProcedure: 'Apply online via agri portal.',
+      applicationStartDate: upcomingOpenStart,
+      applicationDeadline: '28 Feb 2027',
+      applicationDeadlineAt: upcomingOpenDeadline,
+      deadlineHasExplicitTime: false,
+      deadlineVerified: true,
+      deadlineVerificationStatus: 'VERIFIED_FIXED_DEADLINE',
+      officialWebsite: 'https://agrimachinery.nic.in/',
+      sourceName: 'MoA&FW'
+    }, { headers: adminHeaders });
+    assert.strictEqual(createUpcoming.status, 201);
+    assert.strictEqual(createUpcoming.data.scheme.applicationStatus, 'UPCOMING');
+
+    dispatchTargetFarmers = [
+      { id: FARMER_A_UUID, state: 'Karnataka', district: 'Mysuru', preferred_language: 'kn' }
+    ];
+    recentAlertsDedupSet.clear();
+    const statusCountBeforeOpen = statusHistoryRows.filter(r => r.schemeSlug === 'lifecycle-auto-window-test-2027').length;
+
+    // Warm memory cache AT active time BEFORE cron runs (simulates GET traffic right after opening midnight)
+    const activeWindowDate = new Date('2027-02-05T06:30:00+05:30');
+    const preWarmedActiveCatalog = await loadCurrentSubsidiesCatalog({ now: activeWindowDate });
+    const warmedTarget = preWarmedActiveCatalog.find(s => s.slug === 'lifecycle-auto-window-test-2027');
+    assert.strictEqual(warmedTarget?.applicationStatus, 'ACTIVE', 'Read path must see ACTIVE after startDate');
+
+    // Now run daily cron: MUST still see persisted UPCOMING -> ACTIVE transition & generate SUBSIDY_SCHEME_OPENED
+    const openSyncRes = await runDailySubsidiesSync({ triggerSource: 'vercel-cron', now: activeWindowDate });
+    assert.strictEqual(openSyncRes.status, 'SUCCESS');
+    assert(openSyncRes.preparedNotificationCount >= 1, 'UPCOMING -> ACTIVE transition must generate SUBSIDY_SCHEME_OPENED notification');
+    assert(openSyncRes.notificationsSimulated >= 1, 'Dry-run cron must simulate opted-in farmer notification');
+    const openHist = statusHistoryRows.filter(r => r.schemeSlug === 'lifecycle-auto-window-test-2027' && r.previousStatus === 'UPCOMING' && r.newStatus === 'ACTIVE');
+    assert.strictEqual(openHist.length, 1, 'UPCOMING -> ACTIVE status history transition must be recorded');
+    assert.strictEqual(statusHistoryRows.filter(r => r.schemeSlug === 'lifecycle-auto-window-test-2027').length, statusCountBeforeOpen + 1);
+
+    // Repeat cron run while still ACTIVE (daysRemaining > 7) -> zero new transitions or duplicate notifications
+    const repeatActiveRes = await runDailySubsidiesSync({ triggerSource: 'vercel-cron', now: new Date('2027-02-06T06:30:00+05:30') });
+    assert.strictEqual(repeatActiveRes.preparedNotificationCount, 0, 'Repeat sync without lifecycle transition must not emit notifications');
+    assert.strictEqual(repeatActiveRes.notificationsSimulated, 0);
+
+    // Warm memory cache AFTER IST expiry midnight BEFORE cron runs, then run cron -> MUST detect ACTIVE -> EXPIRED
+    const expiredWindowDate = new Date('2027-03-01T06:30:00+05:30');
+    await loadCurrentSubsidiesCatalog({ now: expiredWindowDate });
+    const expireSyncRes = await runDailySubsidiesSync({ triggerSource: 'vercel-cron', now: expiredWindowDate });
+    assert(expireSyncRes.schemesExpiredNow >= 1, 'ACTIVE -> EXPIRED transition must increment schemesExpiredNow');
+    assert(expireSyncRes.preparedNotificationCount >= 1, 'ACTIVE -> EXPIRED transition must generate SUBSIDY_WINDOW_CLOSED notification');
+    const expireHist = statusHistoryRows.filter(r => r.schemeSlug === 'lifecycle-auto-window-test-2027' && r.previousStatus === 'ACTIVE' && r.newStatus === 'EXPIRED');
+    assert.strictEqual(expireHist.length, 1, 'ACTIVE -> EXPIRED transition must be recorded');
+
+    // Repeat cron run while already EXPIRED -> schemesExpiredNow === 0 and zero duplicate alerts
+    const repeatExpireRes = await runDailySubsidiesSync({ triggerSource: 'vercel-cron', now: new Date('2027-03-02T06:30:00+05:30') });
+    assert.strictEqual(repeatExpireRes.schemesExpiredNow, 0, 'Repeated cron on already expired scheme must not re-expire');
+    assert.strictEqual(repeatExpireRes.preparedNotificationCount, 0, 'Repeated cron on already expired scheme must not emit duplicate close alerts');
+
+    // Missing / invalid application dates safety + Invalid `now`
+    const invalidDateEval = evaluateSchemeLifecycle({
+      slug: 'invalid-date-test',
+      name: 'Invalid Date Safe Test',
+      category: 'machinery',
+      level: 'Central',
+      stateScope: 'All India',
+      officialWebsite: 'https://agrimachinery.nic.in/',
+      sourceName: 'Test',
+      shortDescription: 'd', benefits: 'b', eligibility: 'e', requiredDocuments: ['Aadhaar'], applicationProcedure: 'p',
+      applicationStartDate: '2026-02-31',
+      applicationDeadlineAt: '2026-13-45',
+      deadlineVerified: true,
+      deadlineVerificationStatus: 'VERIFIED_FIXED_DEADLINE',
+      applicationStatus: 'ONGOING'
+    }, new Date('not-a-real-date'));
+    assert.notStrictEqual(invalidDateEval.applicationStatus, 'EXPIRED', 'Invalid dates must never trigger false expiry');
+    assert.strictEqual(invalidDateEval.daysRemaining, null);
+
+    // Verify all 6-language notification templates remain valid
+    for (const tplKey of ['SUBSIDY_SCHEME_OPENED', 'SUBSIDY_WINDOW_CLOSED']) {
+      for (const lg of ['en', 'hi', 'te', 'kn', 'ta', 'ml']) {
+        const rendered = formatTemplate(tplKey, lg, { schemeName: 'Test Scheme', deadlineText: '28 Feb 2027', daysRemaining: '3' });
+        assert(rendered && rendered.title && rendered.body, `Missing 6-lang template ${tplKey}/${lg}`);
+      }
+    }
+    dispatchTargetFarmers = [];
+    results.push({ test: 'cron_upcoming_to_active_and_active_to_expired_transitions_and_invalid_dates', pass: true });
+
+    // 6c. Subsidies Assistant farmer_crops SQL schema correctness, isolation, empty list, & DB error honesty
+    const tokFarmerA = jwt.sign({ id: FARMER_A_UUID, role: 'FARMER' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const tokFarmerB = jwt.sign({ id: FARMER_B_UUID, role: 'FARMER' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+
+    const rCtxA = await axios.get(`${base}/api/subsidies/assistant-context?farmerId=${FARMER_B_UUID}`, {
+      headers: { Authorization: `Bearer ${tokFarmerA}` }
+    });
+    assert.strictEqual(rCtxA.status, 200);
+    assert.strictEqual(rCtxA.data.cropContextAvailable, true);
+    assert.deepStrictEqual(rCtxA.data.farmerContext.cropNames, ['Tomato'], 'Must load Farmer A crop_name cleanly');
+    assert.strictEqual(rCtxA.data.farmerContext.crops[0].acres, 2.5, 'Must map acres column cleanly');
+
+    const rCtxB = await axios.get(`${base}/api/subsidies/assistant-context?farmerId=${FARMER_A_UUID}`, {
+      headers: { Authorization: `Bearer ${tokFarmerB}` }
+    });
+    assert.strictEqual(rCtxB.status, 200);
+    assert.strictEqual(rCtxB.data.cropContextAvailable, true);
+    assert.deepStrictEqual(rCtxB.data.farmerContext.cropNames, [], 'Farmer B must get empty crop list and never access Farmer A crops');
+    assert.strictEqual(rCtxB.data.farmerContext.state, 'Telangana');
+
+    // Simulate DB error on farmer_crops -> assistant-context must report cropContextAvailable:false, /ask must still work
+    simulateFarmerCropsDbError = true;
+    const rCtxErr = await axios.get(`${base}/api/subsidies/assistant-context`, {
+      headers: { Authorization: `Bearer ${tokFarmerA}` }
+    });
+    assert.strictEqual(rCtxErr.status, 200);
+    assert.strictEqual(rCtxErr.data.cropContextAvailable, false, 'DB failure must set cropContextAvailable=false instead of pretending 0 crops');
+    assert(rCtxErr.data.cropContextError, 'DB failure must surface safe unavailability indicator');
+
+    const rAskOnCropErr = await axios.post(`${base}/api/subsidies/ask`, {
+      question: 'Am I eligible for PM-KISAN benefits?',
+      lang: 'en'
+    }, { headers: { Authorization: `Bearer ${tokFarmerA}` } });
+    assert.strictEqual(rAskOnCropErr.status, 200);
+    assert.strictEqual(rAskOnCropErr.data.success, true);
+    assert.strictEqual(rAskOnCropErr.data.cropContextAvailable, false);
+    assert(Array.isArray(rAskOnCropErr.data.citations) && rAskOnCropErr.data.citations.length >= 1);
+    simulateFarmerCropsDbError = false;
+    assert(capturedFarmerCropSql.length >= 4, 'Expected farmer_crops SQL executions');
+    results.push({ test: 'assistant_farmer_crops_schema_isolation_empty_and_db_error_honesty', pass: true });
+
     // 7. Browser UI test on Extended & Expired tabs + countdown & View Details modal
     const chromePath = [
       'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -544,6 +736,9 @@ async function runLifecycleTests() {
       uiSrv.close();
     }
   } finally {
+    notificationService.getUnifiedPreferences = origGetUnifiedPrefs;
+    notificationService.isDuplicateRecentAlert = origIsDupAlert;
+    Farmer.findById = origFarmerFindById;
     axios.post = origAxiosPost;
     axios.get = origAxiosGet;
     Admin.findById = origAdminFindById;

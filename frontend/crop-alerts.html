@@ -841,7 +841,6 @@
                             <option value="te">తెలుగు</option>
                             <option value="ml">മലയാളം</option>
                             <option value="hi">हिन्दी</option>
-                            <option value="mr">मराठी</option>
                         </select>
                         <i class="fas fa-chevron-down nav-lang-arrow"></i>
                     </div>
@@ -1159,13 +1158,24 @@
                         </div>
                     </div>
 
-                    <!-- Delivery Channels Selection -->
+                    <!-- Delivery Channels & Alert Categories Selection -->
                     <div class="channels-box">
                         <div class="channels-title" id="channelsSectionTitle"><i class="fas fa-tower-broadcast" style="color: #16a34a;"></i> Alert Delivery Channels</div>
                         <div class="channels-row">
                             <label class="channel-pill"><input type="checkbox" id="chanPush" checked> <span id="chanPushLbl">Push Alert</span></label>
-                            <label class="channel-pill"><input type="checkbox" id="chanSms" checked> <span id="chanSmsLbl">SMS Alert</span></label>
+                            <label class="channel-pill"><input type="checkbox" id="chanSms"> <span id="chanSmsLbl">SMS Alert</span></label>
                             <label class="channel-pill"><input type="checkbox" id="chanVoice"> <span id="chanVoiceLbl">Voice Call</span></label>
+                        </div>
+                        <div style="margin-top: 0.75rem; padding-top: 0.65rem; border-top: 1px solid rgba(148, 163, 184, 0.16); display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; justify-content: space-between;">
+                            <div class="channels-row" style="gap: 0.55rem;">
+                                <label class="channel-pill"><input type="checkbox" id="prefCropAlertsToggle" checked> <span id="prefCropAlertsLbl">Crop Alerts</span></label>
+                                <label class="channel-pill"><input type="checkbox" id="prefWeatherAlertsToggle" checked> <span id="prefWeatherAlertsLbl">Weather Alerts</span></label>
+                                <label class="channel-pill"><input type="checkbox" id="prefMandiAlertsToggle" checked> <span id="prefMandiAlertsLbl">Mandi Price Alerts</span></label>
+                            </div>
+                            <div id="pushPermRow" style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem;">
+                                <span id="pushPermissionStatusBadge" style="color: #94a3b8;">Browser Push: Checking...</span>
+                                <button type="button" id="btnEnablePushAlerts" class="guard-edit-inline-btn" style="display: none; padding: 0.25rem 0.6rem; font-size: 0.75rem;" onclick="enableBrowserPushFromGuard()">Enable Push</button>
+                            </div>
                         </div>
                     </div>
 
@@ -1841,7 +1851,9 @@
 
         let selectedCropKey = null;
 
-        if (farmer.alertPreferences) {
+        function applyUnifiedPreferencesToGuardForm(alertPrefs, notifPrefs) {
+            const ap = (alertPrefs && typeof alertPrefs === 'object') ? alertPrefs : {};
+            const np = (notifPrefs && typeof notifPrefs === 'object') ? notifPrefs : {};
             const tempEl = document.getElementById('tempThreshold');
             const humEl = document.getElementById('humidityThreshold');
             const windEl = document.getElementById('windSpeedThreshold');
@@ -1849,14 +1861,135 @@
             const pushEl = document.getElementById('chanPush');
             const smsEl = document.getElementById('chanSms');
             const voiceEl = document.getElementById('chanVoice');
-            if (tempEl) tempEl.value = farmer.alertPreferences.temperatureThreshold || 35;
-            if (humEl) humEl.value = farmer.alertPreferences.humidityThreshold || 80;
-            if (windEl) windEl.value = farmer.alertPreferences.windSpeedThreshold || 15;
-            if (rainEl) rainEl.checked = farmer.alertPreferences.rainAlert !== false;
-            if (pushEl && farmer.alertPreferences.channels) pushEl.checked = farmer.alertPreferences.channels.push !== false;
-            if (smsEl && farmer.alertPreferences.channels) smsEl.checked = farmer.alertPreferences.channels.sms !== false;
-            if (voiceEl && farmer.alertPreferences.channels) voiceEl.checked = Boolean(farmer.alertPreferences.channels.voice);
+            const cropPrefEl = document.getElementById('prefCropAlertsToggle');
+            const weatherPrefEl = document.getElementById('prefWeatherAlertsToggle');
+            const mandiPrefEl = document.getElementById('prefMandiAlertsToggle');
+
+            if (tempEl && ap.temperatureThreshold !== undefined && ap.temperatureThreshold !== null && !isNaN(Number(ap.temperatureThreshold))) tempEl.value = ap.temperatureThreshold;
+            if (humEl && ap.humidityThreshold !== undefined && ap.humidityThreshold !== null && !isNaN(Number(ap.humidityThreshold))) humEl.value = ap.humidityThreshold;
+            if (windEl && ap.windSpeedThreshold !== undefined && ap.windSpeedThreshold !== null && !isNaN(Number(ap.windSpeedThreshold))) windEl.value = ap.windSpeedThreshold;
+            if (rainEl && ap.rainAlert !== undefined) rainEl.checked = ap.rainAlert !== false;
+
+            const pushEnabled = np.push_enabled !== undefined
+                ? np.push_enabled !== false
+                : (ap.channels?.push !== undefined ? ap.channels.push !== false : true);
+            const smsEnabled = np.sms_enabled !== undefined ? Boolean(np.sms_enabled) : Boolean(ap.channels?.sms);
+            const voiceEnabled = np.voice_call_enabled !== undefined ? Boolean(np.voice_call_enabled) : Boolean(ap.channels?.voice);
+
+            if (pushEl) pushEl.checked = pushEnabled;
+            if (smsEl) smsEl.checked = smsEnabled;
+            if (voiceEl) voiceEl.checked = voiceEnabled;
+
+            if (cropPrefEl) {
+                cropPrefEl.checked = np.crop_alerts !== undefined
+                    ? np.crop_alerts !== false
+                    : (ap.cropAlertsEnabled !== false);
+            }
+            if (weatherPrefEl) {
+                weatherPrefEl.checked = np.weather_alerts !== undefined
+                    ? np.weather_alerts !== false
+                    : (ap.weatherAlertsEnabled !== false);
+            }
+            if (mandiPrefEl) {
+                mandiPrefEl.checked = np.mandi_alerts !== undefined
+                    ? np.mandi_alerts !== false
+                    : (ap.mandiAlertsEnabled !== false);
+            }
+
+            if (ap.selectedCrop && typeof selectCrop === 'function') {
+                const resolvedKey = window.CropAlertsHub?.resolveCropKey(ap.selectedCrop);
+                if (resolvedKey && cropProfiles[resolvedKey]) {
+                    selectedCropKey = resolvedKey;
+                    const badge = document.getElementById('activeCropBadge');
+                    if (badge) badge.style.display = 'flex';
+                    const badgeIcon = document.getElementById('cropBadgeIcon');
+                    if (badgeIcon) badgeIcon.className = 'fas ' + (cropProfiles[resolvedKey].icon || 'fa-wheat-awn');
+                    const nameEl = document.getElementById('cropBadgeName');
+                    const infoEl = document.getElementById('cropBadgeInfo');
+                    if (nameEl) nameEl.innerText = cropProfiles[resolvedKey].name;
+                    if (infoEl) infoEl.innerText = cropProfiles[resolvedKey].info;
+                }
+            }
         }
+
+        function updatePushPermissionUi() {
+            const badge = document.getElementById('pushPermissionStatusBadge');
+            const enableBtn = document.getElementById('btnEnablePushAlerts');
+            if (!badge) return;
+            if (typeof Notification === 'undefined') {
+                badge.textContent = 'Browser Push: Not supported';
+                badge.style.color = '#94a3b8';
+                if (enableBtn) enableBtn.style.display = 'none';
+                return;
+            }
+            const perm = Notification.permission;
+            if (perm === 'granted') {
+                badge.textContent = 'Browser Push: Allowed';
+                badge.style.color = '#4ade80';
+                if (enableBtn) enableBtn.style.display = 'none';
+            } else if (perm === 'denied') {
+                badge.textContent = 'Browser Push: Blocked in browser';
+                badge.style.color = '#f87171';
+                if (enableBtn) enableBtn.style.display = 'none';
+            } else {
+                badge.textContent = 'Browser Push: Permission needed';
+                badge.style.color = '#fbbf24';
+                if (enableBtn) enableBtn.style.display = 'inline-flex';
+            }
+        }
+
+        window.enableBrowserPushFromGuard = async function () {
+            if (window.krishiFCM && typeof window.krishiFCM.requestPermissionAndRegister === 'function') {
+                await window.krishiFCM.requestPermissionAndRegister().catch(() => {});
+            } else if (typeof Notification !== 'undefined' && typeof Notification.requestPermission === 'function') {
+                await Notification.requestPermission().catch(() => {});
+            }
+            updatePushPermissionUi();
+        };
+
+        async function hydrateCropAlertsPreferencesFromServer() {
+            updatePushPermissionUi();
+            applyUnifiedPreferencesToGuardForm(farmer.alertPreferences, null);
+
+            const tok = localStorage.getItem('token') || '';
+            if (!tok) return;
+
+            try {
+                const [prefRes, cropsRes] = await Promise.all([
+                    apiFetch('/api/notifications/preferences'),
+                    apiFetch('/api/farmer/crops').catch(() => null)
+                ]);
+                if (cropsRes && cropsRes.ok) {
+                    const cropsData = await cropsRes.json().catch(() => ({}));
+                    if (Array.isArray(cropsData.crops)) {
+                        if (typeof window.setScopedFarmerCropsCache === 'function') {
+                            window.setScopedFarmerCropsCache(cropsData.crops);
+                        }
+                        if (!farmer?.alertPreferences?.selectedCrop && cropsData.crops.length > 0 && window.CropAlertsHub?.resolveCropKey) {
+                            const firstDbKey = window.CropAlertsHub.resolveCropKey(cropsData.crops[0].crop_name || cropsData.crops[0].cropName);
+                            if (firstDbKey) selectedCrop = firstDbKey;
+                        }
+                        syncCropSelectorChips();
+                    }
+                }
+                if (!prefRes || !prefRes.ok) return;
+                const data = await prefRes.json().catch(() => ({}));
+                if (data.alertPreferences) {
+                    farmer.alertPreferences = data.alertPreferences;
+                    if (data.preferredLanguage) {
+                        farmer.preferredLanguage = data.preferredLanguage;
+                        farmer.preferred_language = data.preferredLanguage;
+                    }
+                    localStorage.setItem('farmer', JSON.stringify(farmer));
+                }
+                applyUnifiedPreferencesToGuardForm(data.alertPreferences || farmer.alertPreferences, data.preferences || null);
+                refreshGuardingBanner();
+            } catch (_) {}
+        }
+
+        applyUnifiedPreferencesToGuardForm(farmer.alertPreferences, null);
+        updatePushPermissionUi();
+        hydrateCropAlertsPreferencesFromServer();
 
         const cropInput = document.getElementById('cropNameInput');
         const suggestionsBox = document.getElementById('cropSuggestions');
@@ -1983,16 +2116,31 @@
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving & Checking Weather...';
             btn.disabled = true;
 
+            const weatherAlertsEnabled = Boolean(document.getElementById('prefWeatherAlertsToggle')?.checked ?? true);
+            const cropAlertsEnabled = Boolean(document.getElementById('prefCropAlertsToggle')?.checked ?? true);
+            const mandiAlertsEnabled = Boolean(document.getElementById('prefMandiAlertsToggle')?.checked ?? true);
+            const pushEnabled = Boolean(document.getElementById('chanPush')?.checked ?? true);
+            const smsEnabled = Boolean(document.getElementById('chanSms')?.checked);
+            const voiceEnabled = Boolean(document.getElementById('chanVoice')?.checked);
+
+            const existingAlertPrefs = (farmer && farmer.alertPreferences && typeof farmer.alertPreferences === 'object')
+                ? farmer.alertPreferences
+                : {};
             const preferences = {
+                ...existingAlertPrefs,
                 temperatureThreshold: parseFloat(document.getElementById('tempThreshold').value),
                 humidityThreshold: parseFloat(document.getElementById('humidityThreshold').value),
                 windSpeedThreshold: parseFloat(document.getElementById('windSpeedThreshold').value),
                 rainAlert: document.getElementById('rainAlert').checked,
                 selectedCrop: selectedCropKey ? cropProfiles[selectedCropKey].name : null,
+                weatherAlertsEnabled,
+                cropAlertsEnabled,
+                mandiAlertsEnabled,
                 channels: {
-                    push: Boolean(document.getElementById('chanPush')?.checked),
-                    sms: Boolean(document.getElementById('chanSms')?.checked),
-                    voice: Boolean(document.getElementById('chanVoice')?.checked)
+                    ...(existingAlertPrefs.channels || {}),
+                    push: pushEnabled,
+                    sms: smsEnabled,
+                    voice: voiceEnabled
                 }
             };
 
@@ -2000,16 +2148,44 @@
                 const saveRes = await apiFetch('/api/farmer/profile', {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ alertPreferences: preferences })
+                    body: JSON.stringify({
+                        alertPreferences: preferences,
+                        preferredLanguage: getActiveLangCode()
+                    })
                 });
-                if (!saveRes.ok) {
-                    const errBody = await saveRes.json().catch(() => ({}));
+                if (saveRes.status === 401) {
+                    throw new Error('Session expired. Please log in again.');
+                }
+                const prefRes = await apiFetch('/api/notifications/preferences', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        weather_alerts: weatherAlertsEnabled,
+                        crop_alerts: cropAlertsEnabled,
+                        mandi_alerts: mandiAlertsEnabled,
+                        push_enabled: pushEnabled,
+                        sms_enabled: smsEnabled,
+                        voice_call_enabled: voiceEnabled,
+                        preferred_language: getActiveLangCode()
+                    })
+                });
+                if (prefRes.status === 401) {
+                    throw new Error('Session expired. Please log in again.');
+                }
+                if (!saveRes.ok || !prefRes.ok) {
+                    const badRes = !prefRes.ok ? prefRes : saveRes;
+                    const errBody = await badRes.json().catch(() => ({}));
                     throw new Error(errBody.error || 'Failed to save preferences');
                 }
 
-                farmer.alertPreferences = preferences;
+                const prefJson = await prefRes.json().catch(() => ({}));
+                farmer.alertPreferences = prefJson.alertPreferences || preferences;
                 localStorage.setItem('farmer', JSON.stringify(farmer));
+                applyUnifiedPreferencesToGuardForm(farmer.alertPreferences, prefJson.preferences || null);
                 refreshGuardingBanner();
+                window.dispatchEvent(new CustomEvent('krishi:alertPreferencesUpdated', {
+                    detail: { alertPreferences: farmer.alertPreferences, preferences: prefJson.preferences || null }
+                }));
 
                 const scopedAlertGps = (typeof window.getScopedFarmerGpsLocation === 'function') ? window.getScopedFarmerGpsLocation() : {};
                 const alertLat = farmer.latitude || farmer.location?.coordinates?.[1] || scopedAlertGps.lat || loc[1] || 12.9716;
@@ -2136,9 +2312,27 @@
             updateCropAlertsTranslations();
         });
 
-        // Sync pre-selected crop badge inside AlertGuard if resolved from saved prefs/pinned crop
+        window.addEventListener('krishi:settingsSaved', (e) => {
+            try {
+                farmer = JSON.parse(localStorage.getItem('farmer') || '{}') || {};
+            } catch (_) {}
+            if (e?.detail?.alertPreferences || e?.detail?.preferences) {
+                applyUnifiedPreferencesToGuardForm(e.detail.alertPreferences || farmer.alertPreferences, e.detail.preferences || null);
+                refreshGuardingBanner();
+            } else {
+                hydrateCropAlertsPreferencesFromServer();
+            }
+            updateCropAlertsTranslations();
+        });
+
+        // Sync pre-selected crop badge inside AlertGuard without overwriting farmer's custom saved thresholds
         if (cropProfiles[selectedCrop]) {
-            selectCrop(selectedCrop, false);
+            if (farmer?.alertPreferences && farmer.alertPreferences.temperatureThreshold !== undefined) {
+                selectedCropKey = selectedCrop;
+                applyUnifiedPreferencesToGuardForm(farmer.alertPreferences, null);
+            } else {
+                selectCrop(selectedCrop, false);
+            }
         }
         // Initial load (respect #guard hash if redirected from AlertGuard links)
         updateCropAlertsTranslations();

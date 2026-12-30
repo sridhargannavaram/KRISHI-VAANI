@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const { query } = require('../config/db');
 const { requireAdminAuth } = require('../middleware/adminAuth');
+const Admin = require('../models/Admin');
 const CommodityService = require('../../frontend/assets/js/commodityImages.js');
 
 // Apply requireAdminAuth to all /api/admin/* routes
@@ -170,7 +171,16 @@ router.get(['/users', '/farmers'], async (req, res) => {
     const search = req.query.search ? req.query.search.trim() : '';
     const status = req.query.status ? req.query.status.toLowerCase().trim() : 'all';
     const period = req.query.period ? req.query.period.toLowerCase().trim() : 'all';
+    const city = req.query.city ? req.query.city.trim() : '';
     const state = req.query.state ? req.query.state.trim() : '';
+
+    const allowedStatuses = new Set([
+      '', 'all', 'online', 'recent', 'recently_active', 'offline',
+      'active', 'enabled', 'disabled', 'inactive', 'verified', 'unverified'
+    ]);
+    if (!allowedStatuses.has(status)) {
+      return res.status(400).json({ success: false, error: `Invalid status filter: ${status}` });
+    }
 
     const conditions = ['1=1'];
     const params = [];
@@ -179,16 +189,22 @@ router.get(['/users', '/farmers'], async (req, res) => {
     if (search) {
       params.push(`%${search}%`);
       const pIdx = params.length;
-      conditions.push(`(name ILIKE $${pIdx} OR phone ILIKE $${pIdx} OR city ILIKE $${pIdx} OR id::text ILIKE $${pIdx})`);
+      conditions.push(`(name ILIKE $${pIdx} OR phone ILIKE $${pIdx} OR city ILIKE $${pIdx} OR COALESCE(state, '') ILIKE $${pIdx} OR COALESCE(district, '') ILIKE $${pIdx} OR id::text ILIKE $${pIdx})`);
     }
 
-    // Location / State filter
-    if (state && state !== 'all') {
-      params.push(`%${state}%`);
+    // Independent City filter
+    if (city && city.toLowerCase() !== 'all') {
+      params.push(`%${city}%`);
       conditions.push(`city ILIKE $${params.length}`);
     }
 
-    // Status filter
+    // State filter (queries actual state column rather than city)
+    if (state && state.toLowerCase() !== 'all') {
+      params.push(`%${state}%`);
+      conditions.push(`COALESCE(state, '') ILIKE $${params.length}`);
+    }
+
+    // Status filter (presence & account lifecycle status fields)
     if (status === 'online') {
       params.push(ONLINE_THRESHOLD_MINUTES);
       conditions.push(`last_seen_at >= NOW() - ($${params.length} * INTERVAL '1 minute')`);
@@ -202,7 +218,15 @@ router.get(['/users', '/farmers'], async (req, res) => {
       params.push(RECENT_THRESHOLD_MINUTES);
       conditions.push(`(last_seen_at < NOW() - ($${params.length} * INTERVAL '1 minute') OR last_seen_at IS NULL)`);
     } else if (status === 'active') {
-      conditions.push(`last_activity_at >= NOW() - INTERVAL '30 days'`);
+      conditions.push(`COALESCE(is_active, TRUE) = TRUE AND last_activity_at >= NOW() - INTERVAL '30 days'`);
+    } else if (status === 'enabled') {
+      conditions.push(`COALESCE(is_active, TRUE) = TRUE`);
+    } else if (status === 'disabled' || status === 'inactive') {
+      conditions.push(`COALESCE(is_active, TRUE) = FALSE`);
+    } else if (status === 'verified') {
+      conditions.push(`is_verified = TRUE`);
+    } else if (status === 'unverified') {
+      conditions.push(`COALESCE(is_verified, FALSE) = FALSE`);
     }
 
     // Period filter
@@ -223,7 +247,7 @@ router.get(['/users', '/farmers'], async (req, res) => {
     // List query
     const listParams = [...params, limit, offset];
     const listRes = await query(`
-      SELECT id, name, phone, city, latitude, longitude, is_verified, is_active, login_count, 
+      SELECT id, name, phone, city, state, district, latitude, longitude, is_verified, is_active, login_count,
              last_seen_at, last_activity_at, last_login_at, created_at
       FROM farmers
       ${whereClause}
@@ -242,6 +266,8 @@ router.get(['/users', '/farmers'], async (req, res) => {
         phone: maskPhone(user.phone),
         rawPhoneAvailable: false,
         city: user.city || 'Karnataka',
+        state: user.state || '',
+        district: user.district || '',
         isVerified: !!user.is_verified,
         isActive: user.is_active !== false,
         loginCount: parseInt(user.login_count || 1, 10),
@@ -278,7 +304,10 @@ router.get(['/users', '/farmers'], async (req, res) => {
  */
 router.get(['/users/:id', '/farmers/:id'], async (req, res) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id || '').trim();
+    if (!Admin.isValidUuid(id)) {
+      return res.status(400).json({ success: false, error: 'Invalid user ID format.' });
+    }
     const farmerRes = await query('SELECT * FROM farmers WHERE id = $1 LIMIT 1', [id]);
     if (farmerRes.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'User not found' });
@@ -361,8 +390,14 @@ router.get(['/users/:id', '/farmers/:id'], async (req, res) => {
  */
 router.post(['/users/:id/toggle-status', '/farmers/:id/toggle-status'], async (req, res) => {
   try {
-    const { id } = req.params;
-    const { is_active } = req.body;
+    const id = String(req.params.id || '').trim();
+    if (!Admin.isValidUuid(id)) {
+      return res.status(400).json({ success: false, error: 'Invalid user ID format.' });
+    }
+    const { is_active } = req.body || {};
+    if (is_active !== undefined && typeof is_active !== 'boolean') {
+      return res.status(400).json({ success: false, error: 'is_active must be a boolean value.' });
+    }
 
     const updatedRes = await query(`
       UPDATE farmers 

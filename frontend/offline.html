@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline | KRISHI VAANI</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#2E7D32">
+    <link rel="icon" type="image/png" href="/assets/images/favicon-32.png">
+    <link rel="stylesheet" href="/assets/css/styles.css">
+    <style>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #062b1b 0%, #0f172a 100%);
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        .offline-card {
+            max-width: 520px;
+            width: 100%;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(52, 211, 153, 0.25);
+            border-radius: 18px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+        }
+        .offline-badge {
+            display: inline-block;
+            padding: 0.35rem 0.85rem;
+            border-radius: 999px;
+            background: rgba(251, 191, 36, 0.16);
+            color: #fde68a;
+            font-size: 0.82rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        .offline-card h1 {
+            margin: 0.25rem 0 0.75rem;
+            font-size: 1.5rem;
+            color: #ffffff;
+        }
+        .offline-card p {
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            line-height: 1.55;
+            margin-bottom: 1.25rem;
+        }
+        .offline-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 1.25rem;
+        }
+        .offline-btn {
+            display: inline-block;
+            padding: 0.65rem 1.2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            background: rgba(16, 185, 129, 0.18);
+            color: #ecfdf5;
+        }
+        .offline-btn-primary {
+            background: #16a34a;
+            border-color: #16a34a;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <main class="offline-card" role="main">
+        <img src="/assets/images/logo.png" alt="Krishi Vaani" width="56" height="56" style="border-radius:12px;margin-bottom:0.75rem;" onerror="this.style.display='none'">
+        <div><span class="offline-badge">You are currently offline</span></div>
+        <h1>No Internet Connection</h1>
+        <p>
+            Krishi Vaani cannot reach the server right now. To protect accuracy, live mandi prices,
+            weather forecasts, news updates, and subsidy deadlines are not simulated while offline.
+        </p>
+        <p style="font-size:0.85rem;color:#94a3b8;">
+            Previously visited public pages may still open from saved app storage. Live data will load automatically when you reconnect.
+        </p>
+        <div class="offline-actions">
+            <button type="button" class="offline-btn offline-btn-primary" onclick="window.location.reload()">Retry Connection</button>
+            <a href="/index.html" class="offline-btn">Home</a>
+            <a href="/news.html" class="offline-btn">Saved News</a>
+            <a href="/subsidies.html" class="offline-btn">Saved Subsidies</a>
+        </div>
+    </main>
+    <script>
+        window.addEventListener('online', () => {
+            try { window.location.reload(); } catch (_) {}
+        });
+    </script>
+</body>
+</html>

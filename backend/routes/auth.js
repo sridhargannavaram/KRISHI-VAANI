@@ -2,16 +2,16 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
+const { resolveEffectiveLanguage } = require('../services/notificationTemplates');
 
-// Rate limiter for login attempts (10 per minute per IP)
-const loginLimiter = rateLimit({
+// Rate limiter for login attempts (10 per minute per IP, shared PostgreSQL store)
+const loginLimiter = createSharedRateLimiter('rl_v1_auth_login:', {
     windowMs: 60 * 1000,
     max: 10,
-    standardHeaders: true,
-    legacyHeaders: false,
     message: {
         success: false,
         error: 'Too many login attempts. Please wait 1 minute before trying again.'
@@ -86,7 +86,8 @@ router.post('/register', async (req, res) => {
                 formattedAddress: farmer.formattedAddress,
                 location: farmer.location,
                 profileImage: farmer.profileImage,
-                isVerified: farmer.isVerified
+                isVerified: farmer.isVerified,
+                preferred_language: resolveEffectiveLanguage(farmer.preferred_language)
             }
         });
     } catch (error) {
@@ -165,7 +166,8 @@ router.post('/login', loginLimiter, async (req, res) => {
                 locationSource: farmer.locationSource,
                 locationUpdatedAt: farmer.locationUpdatedAt,
                 alertPreferences: farmer.alertPreferences,
-                profileImage: farmer.profileImage
+                profileImage: farmer.profileImage,
+                preferred_language: resolveEffectiveLanguage(farmer.preferred_language)
             }
         });
     } catch (error) {
@@ -246,6 +248,35 @@ if (process.env.ENABLE_DEV_LOGIN === 'true' && process.env.NODE_ENV !== 'product
 }
 
 const { requireFarmerAuth } = require('../middleware/farmerAuth');
+
+/**
+ * POST /api/auth/logout
+ * Unregisters only the authenticated farmer's current device FCM token (if supplied and owned)
+ * without failing logout if the token is missing, already removed, or cleanup encounters an error.
+ */
+router.post('/logout', requireFarmerAuth, async (req, res) => {
+    const rawToken = typeof req.body?.fcmToken === 'string' ? req.body.fcmToken.trim() : '';
+    let deviceUnregistered = false;
+
+    if (rawToken) {
+        try {
+            const notificationService = require('../services/notificationService');
+            const resOut = await notificationService.unregisterDeviceToken(req.farmerId, rawToken);
+            if (resOut?.forbidden) {
+                return res.status(403).json({ success: false, error: 'Forbidden: Cannot unregister another farmer device token.' });
+            }
+            deviceUnregistered = Boolean(resOut?.unregistered);
+        } catch (cleanupErr) {
+            console.warn('Logout device cleanup notice:', cleanupErr.message);
+        }
+    }
+
+    return res.json({
+        success: true,
+        message: 'Logged out successfully.',
+        deviceUnregistered
+    });
+});
 
 /**
  * POST /api/auth/heartbeat
@@ -397,13 +428,11 @@ router.get('/admin/me', requireAdminAuth, async (req, res) => {
     });
 });
 
-const changePasswordLimiter = rateLimit({
+const changePasswordLimiter = createSharedRateLimiter('rl_v1_auth_pwd:', {
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 5,
     keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
-    message: { success: false, error: 'Too many password change attempts. Please try again in 15 minutes.' },
-    standardHeaders: true,
-    legacyHeaders: false,
+    message: { success: false, error: 'Too many password change attempts. Please try again in 15 minutes.' }
 });
 
 /**
@@ -460,6 +489,9 @@ router.post('/change-password', requireFarmerAuth, changePasswordLimiter, async 
 router.get('/me', requireFarmerAuth, async (req, res) => {
     try {
         const farmer = req.farmer;
+        const preferredLanguage = resolveEffectiveLanguage(farmer.preferred_language);
+        res.setHeader('Cache-Control', 'private, no-store');
+        res.setHeader('Vary', 'Authorization');
         res.json({
             success: true,
             farmer: {
@@ -475,6 +507,7 @@ router.get('/me', requireFarmerAuth, async (req, res) => {
                 location: farmer.location,
                 profileImage: farmer.profileImage,
                 isVerified: farmer.isVerified,
+                preferred_language: preferredLanguage,
                 alertPreferences: farmer.alertPreferences
             }
         });

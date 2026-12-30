@@ -57,8 +57,10 @@ function maskPhone(phone) {
   return str.replace(/(\+?\d{2,4})\d+(\d{4})$/, '$1*****$2');
 }
 
-// Protection middleware for sync endpoint: requires admin JWT or valid CRON_SECRET
-function requireAdminOrCron(req, res, next) {
+const Admin = require('../models/Admin');
+
+// Protection middleware for sync endpoint: requires verified admin JWT or valid CRON_SECRET
+async function requireAdminOrCron(req, res, next) {
   const authHeader = req.headers['authorization'];
   const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
   const cronSecret = process.env.CRON_SECRET;
@@ -77,15 +79,37 @@ function requireAdminOrCron(req, res, next) {
     return res.status(401).json({ success: false, error: 'Unauthorized: Admin authentication token or CRON_SECRET required.' });
   }
 
+  let decoded;
   try {
-    const decoded = jwt.verify(bearerToken, process.env.JWT_SECRET);
-    if (decoded && decoded.role === 'ADMIN') {
-      req.admin = decoded;
-      return next();
-    }
-    return res.status(403).json({ success: false, error: 'Forbidden: Admin privileges required.' });
+    decoded = jwt.verify(bearerToken, process.env.JWT_SECRET);
   } catch (err) {
     return res.status(401).json({ success: false, error: 'Unauthorized: Invalid token.' });
+  }
+
+  if (!decoded || typeof decoded !== 'object' || decoded.role !== 'ADMIN') {
+    return res.status(403).json({ success: false, error: 'Forbidden: Admin privileges required.' });
+  }
+
+  if (!Admin.isValidUuid(decoded.id)) {
+    return res.status(401).json({ success: false, error: 'Unauthorized: Invalid administrator identity in token.' });
+  }
+
+  try {
+    const admin = await Admin.findById(decoded.id.trim());
+    if (!admin) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: Admin account not found.' });
+    }
+    if (admin.role !== 'ADMIN') {
+      return res.status(403).json({ success: false, error: 'Forbidden: Admin privileges required.' });
+    }
+    if (!admin.isActive) {
+      return res.status(403).json({ success: false, error: 'Forbidden: Admin account is disabled.' });
+    }
+    req.admin = admin;
+    return next();
+  } catch (err) {
+    console.error('Admin/Cron Auth Middleware Error:', err);
+    return res.status(500).json({ success: false, error: 'Internal server error during authorization.' });
   }
 }
 
@@ -823,7 +847,8 @@ router.post('/sync', requireAdminOrCron, async (req, res) => {
 router.get('/sync-cron', requireCronSecret, async (req, res) => {
   const startTime = Date.now();
   const TIME_BUDGET_MS = 48000;
-  const SOFT_DEADLINE_MS = 40000;
+  const SOFT_DEADLINE_MS = 36000;
+  const HARD_DEADLINE_MS = TIME_BUDGET_MS - 3000;
   const scheduledAt = getScheduledIstTimestamp(new Date(startTime));
   const triggerSource = resolveSyncTriggerSource(req);
 
@@ -848,7 +873,9 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
       resume: allowResume,
       triggerSource,
       scheduledAt,
-      softDeadlineMs: SOFT_DEADLINE_MS
+      softDeadlineMs: SOFT_DEADLINE_MS,
+      hardDeadlineMs: HARD_DEADLINE_MS,
+      timeout: 12000
     }).finally(() => {
       clearTimeout(timeoutHandle);
     });
@@ -884,6 +911,8 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
         recordsUpdated: result?.updated || 0,
         recordsFailed: result?.failed || 0,
         recordsSkipped: result?.skippedInvalid || 0,
+        pagesProcessed: result?.pagesProcessed || 0,
+        totalAvailable: result?.totalAvailable ?? null,
         startOffset: result?.startOffset || 0,
         nextOffset: result?.nextOffset || 0,
         retryCount: result?.retryCount || 0,
@@ -920,6 +949,8 @@ router.get('/sync-cron', requireCronSecret, async (req, res) => {
       recordsFailed: result.failed,
       recordsSkipped: result.skippedInvalid || 0,
       skippedInvalid: result.skippedInvalid || 0,
+      pagesProcessed: result.pagesProcessed || 0,
+      totalAvailable: result.totalAvailable ?? null,
       startOffset: result.startOffset || 0,
       nextOffset: result.nextOffset || 0,
       resumedFromOffset: result.resumedFromOffset || 0,
@@ -1061,72 +1092,362 @@ router.get('/sync-status', requireAdminOrCron, async (req, res) => {
   }
 });
 
-// -------------------------------------------------------------
-// 12. GET /api/marketplace/listings (Farmer Community Listings)
-// -------------------------------------------------------------
-router.get('/listings', optionalFarmerAuth, async (req, res) => {
-  try {
-    const { type, commodity, state, page = 1, limit = 20 } = req.query;
-    const pageNum = Math.max(1, parseInt(page) || 1);
-    const limitNum = Math.min(50, Math.max(1, parseInt(limit) || 20));
-    const offset = (pageNum - 1) * limitNum;
+const LISTING_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UNIT_TO_QTL_FACTOR = {
+  qtl: 1,
+  quintal: 1,
+  quintals: 1,
+  kg: 0.01,
+  kgs: 0.01,
+  kilogram: 0.01,
+  kilograms: 0.01,
+  ton: 10,
+  tons: 10,
+  tonne: 10,
+  tonnes: 10
+};
+const VALID_STATUSES_BY_TYPE = {
+  SELL: new Set(['ACTIVE', 'SOLD', 'CLOSED']),
+  BUY: new Set(['ACTIVE', 'FULFILLED', 'CLOSED'])
+};
 
-    const conditions = ["status = 'ACTIVE'"];
-    const params = [];
-    let p = 1;
+function parseListingPayload(body = {}, { partial = false, existing = null, defaultPhone = '', defaultCity = 'Bengaluru', defaultState = 'Karnataka' } = {}) {
+  const src = (body && typeof body === 'object' && !Array.isArray(body)) ? body : {};
 
-    if (type && (type === 'SELL' || type === 'BUY')) {
-      conditions.push(`type = $${p++}`);
-      params.push(type);
+  let listingType = existing?.type ? String(existing.type).toUpperCase() : 'SELL';
+  if (src.type !== undefined) {
+    const rawType = String(src.type || '').trim().toUpperCase();
+    if (rawType !== 'SELL' && rawType !== 'BUY') {
+      return { error: 'Listing type must be SELL or BUY.' };
     }
-    if (commodity && commodity.trim()) {
-      conditions.push(`LOWER(commodity) = LOWER($${p++})`);
-      params.push(commodity.trim());
+    listingType = rawType;
+  }
+
+  let cleanCommodity = existing?.commodity || '';
+  if (!partial || src.commodity !== undefined) {
+    cleanCommodity = String(src.commodity || '').trim();
+    if (cleanCommodity.length < 2 || cleanCommodity.length > 100 || /[<>\x00-\x1f]/.test(cleanCommodity)) {
+      return { error: 'Commodity must be 2 to 100 valid characters.' };
     }
-    if (state && state.trim()) {
-      conditions.push(`LOWER(state) = LOWER($${p++})`);
-      params.push(state.trim());
+  }
+
+  let cleanVariety = existing?.variety || 'Standard';
+  if (src.variety !== undefined) {
+    cleanVariety = String(src.variety || 'Standard').trim();
+    if (cleanVariety.length > 100 || /[<>\x00-\x1f]/.test(cleanVariety)) {
+      return { error: 'Variety must be at most 100 valid characters.' };
     }
+    if (!cleanVariety) cleanVariety = 'Standard';
+  }
 
-    const where = `WHERE ${conditions.join(' AND ')}`;
-    const countRes = await query(`SELECT COUNT(*) as total FROM marketplace_listings ${where}`, params);
-    const total = parseInt(countRes.rows[0].total) || 0;
+  const rawUnit = String(src.unit || src.quantityUnit || 'qtl').trim().toLowerCase();
+  const unitFactor = UNIT_TO_QTL_FACTOR[rawUnit];
+  if (!unitFactor) {
+    return { error: 'Unsupported unit. Allowed units: Qtl (Quintal), kg, or Ton.' };
+  }
 
-    const sql = `
-      SELECT 
-        l.id, l.farmer_id, l.type, l.commodity, l.variety,
-        l.quantity_qtl, l.price_per_qtl, l.description,
-        l.contact_phone, l.city, l.state, l.created_at,
-        f.name as farmer_name
-      FROM marketplace_listings l
-      LEFT JOIN farmers f ON l.farmer_id = f.id
-      ${where}
-      ORDER BY l.created_at DESC
-      LIMIT $${p++} OFFSET $${p++}
-    `;
+  let numQuantity = existing ? Number(existing.quantity_qtl) : NaN;
+  const rawQtyInput = src.quantityQtl !== undefined ? src.quantityQtl : src.quantity;
+  if (!partial || rawQtyInput !== undefined) {
+    const parsedQty = Number(rawQtyInput);
+    if (!Number.isFinite(parsedQty) || parsedQty <= 0) {
+      return { error: 'Quantity must be a positive number.' };
+    }
+    numQuantity = Math.round(parsedQty * unitFactor * 100) / 100;
+    if (numQuantity <= 0 || numQuantity > 100000) {
+      return { error: 'Quantity must be between 0.01 and 100,000 quintals.' };
+    }
+  }
 
-    const data = await query(sql, [...params, limitNum, offset]);
+  let numPrice = existing ? Number(existing.price_per_qtl) : NaN;
+  const rawPriceInput = src.pricePerQtl !== undefined ? src.pricePerQtl : src.price;
+  if (!partial || rawPriceInput !== undefined) {
+    const parsedPrice = Number(rawPriceInput);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      return { error: 'Price must be a positive number.' };
+    }
+    // Price entered per selected unit normalizes to ₹/Quintal (e.g. ₹25/kg = ₹2500/Qtl; ₹20000/Ton = ₹2000/Qtl)
+    numPrice = Math.round((parsedPrice / unitFactor) * 100) / 100;
+    if (numPrice <= 0 || numPrice > 1000000) {
+      return { error: 'Price must be between 1 and 1,000,000 per quintal.' };
+    }
+  }
 
-    // Mask phone numbers for unauthenticated callers
-    const listings = data.rows.map(row => {
-      if (!req.farmerId) {
-        return {
-          ...row,
-          contact_phone: maskPhone(row.contact_phone)
-        };
+  let cleanDescription = existing?.description || '';
+  if (src.description !== undefined) {
+    cleanDescription = String(src.description || '').trim();
+    if (cleanDescription.length > 500) {
+      return { error: 'Description cannot exceed 500 characters.' };
+    }
+  }
+
+  let cleanPhone = existing?.contact_phone || '';
+  if (!partial || src.contactPhone !== undefined || src.contact_phone !== undefined) {
+    const supplied = src.contactPhone !== undefined ? src.contactPhone : src.contact_phone;
+    cleanPhone = String(supplied !== undefined && supplied !== '' ? supplied : defaultPhone).trim().slice(0, 20);
+    const digits = cleanPhone.replace(/[^\d]/g, '');
+    if (digits.length < 10 || digits.length > 15) {
+      return { error: 'Valid contact phone number (at least 10 digits) is required.' };
+    }
+  }
+
+  let cleanCity = existing?.city || defaultCity || 'Bengaluru';
+  if (src.city !== undefined || src.marketName !== undefined || src.district !== undefined) {
+    const cVal = src.city !== undefined ? src.city : (src.marketName !== undefined ? src.marketName : src.district);
+    cleanCity = String(cVal || defaultCity || 'Bengaluru').trim().slice(0, 100);
+  }
+
+  let cleanState = existing?.state || defaultState || 'Karnataka';
+  if (src.state !== undefined) {
+    cleanState = String(src.state || defaultState || 'Karnataka').trim().slice(0, 100);
+  }
+
+  return {
+    type: listingType,
+    commodity: cleanCommodity,
+    variety: cleanVariety,
+    quantityQtl: numQuantity,
+    pricePerQtl: numPrice,
+    description: cleanDescription,
+    contactPhone: cleanPhone,
+    city: cleanCity,
+    state: cleanState
+  };
+}
+
+async function queryMarketplaceListings(req, { forceMine = false } = {}) {
+  const {
+    type,
+    commodity,
+    state,
+    city,
+    district,
+    search,
+    minPrice,
+    maxPrice,
+    minQty,
+    maxQty,
+    sort = 'recent',
+    status,
+    mine,
+    page = 1,
+    limit = 20
+  } = req.query;
+
+  const isMine = forceMine || String(mine || '').toLowerCase() === 'true' || mine === '1';
+  if (isMine && !req.farmerId) {
+    return { statusCode: 401, body: { success: false, error: 'Authentication required to view your listings.' } };
+  }
+
+  const pageNum = Math.max(1, parseInt(page, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(limit, 10) || 20));
+  const offset = (pageNum - 1) * limitNum;
+
+  const conditions = [];
+  const params = [];
+  let p = 1;
+
+  if (isMine) {
+    conditions.push(`l.farmer_id = $${p++}`);
+    params.push(req.farmerId);
+    const reqStatus = status ? String(status).trim().toUpperCase() : 'ALL';
+    if (reqStatus && reqStatus !== 'ALL') {
+      if (!['ACTIVE', 'CLOSED', 'SOLD', 'FULFILLED'].includes(reqStatus)) {
+        return { statusCode: 400, body: { success: false, error: `Invalid status filter: ${reqStatus}` } };
       }
-      return row;
-    });
+      conditions.push(`l.status = $${p++}`);
+      params.push(reqStatus);
+    }
+  } else {
+    // Public marketplace views NEVER expose CLOSED, SOLD, or FULFILLED records
+    conditions.push(`l.status = 'ACTIVE'`);
+  }
 
-    res.json({
+  if (type && String(type).trim()) {
+    const normType = String(type).trim().toUpperCase();
+    if (normType === 'SELL' || normType === 'BUY') {
+      conditions.push(`l.type = $${p++}`);
+      params.push(normType);
+    } else if (normType !== 'ALL') {
+      return { statusCode: 400, body: { success: false, error: `Invalid listing type: ${normType}` } };
+    }
+  }
+
+  if (commodity && String(commodity).trim()) {
+    conditions.push(`l.commodity ILIKE $${p++}`);
+    params.push(`%${String(commodity).trim()}%`);
+  }
+
+  if (state && String(state).trim()) {
+    conditions.push(`l.state ILIKE $${p++}`);
+    params.push(`%${String(state).trim()}%`);
+  }
+
+  const cityFilter = String(city || district || '').trim();
+  if (cityFilter) {
+    conditions.push(`l.city ILIKE $${p++}`);
+    params.push(`%${cityFilter}%`);
+  }
+
+  if (search && String(search).trim()) {
+    params.push(`%${String(search).trim()}%`);
+    const sIdx = p++;
+    conditions.push(`(
+      l.commodity ILIKE $${sIdx}
+      OR COALESCE(l.variety, '') ILIKE $${sIdx}
+      OR COALESCE(l.city, '') ILIKE $${sIdx}
+      OR COALESCE(l.state, '') ILIKE $${sIdx}
+      OR COALESCE(l.description, '') ILIKE $${sIdx}
+      OR COALESCE(f.name, '') ILIKE $${sIdx}
+    )`);
+  }
+
+  const parseBound = (raw, label) => {
+    if (raw === undefined || raw === null || String(raw).trim() === '') return null;
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n < 0) {
+      throw new Error(`${label} must be a non-negative number.`);
+    }
+    return n;
+  };
+
+  let minP, maxP, minQ, maxQ;
+  try {
+    minP = parseBound(minPrice, 'minPrice');
+    maxP = parseBound(maxPrice, 'maxPrice');
+    minQ = parseBound(minQty, 'minQty');
+    maxQ = parseBound(maxQty, 'maxQty');
+    if (minP !== null && maxP !== null && minP > maxP) {
+      return { statusCode: 400, body: { success: false, error: 'minPrice cannot exceed maxPrice.' } };
+    }
+    if (minQ !== null && maxQ !== null && minQ > maxQ) {
+      return { statusCode: 400, body: { success: false, error: 'minQty cannot exceed maxQty.' } };
+    }
+  } catch (boundErr) {
+    return { statusCode: 400, body: { success: false, error: boundErr.message } };
+  }
+
+  if (minP !== null) { conditions.push(`l.price_per_qtl >= $${p++}`); params.push(minP); }
+  if (maxP !== null) { conditions.push(`l.price_per_qtl <= $${p++}`); params.push(maxP); }
+  if (minQ !== null) { conditions.push(`l.quantity_qtl >= $${p++}`); params.push(minQ); }
+  if (maxQ !== null) { conditions.push(`l.quantity_qtl <= $${p++}`); params.push(maxQ); }
+
+  const sortMap = {
+    recent: 'l.created_at DESC, l.id DESC',
+    highest: 'l.price_per_qtl DESC, l.created_at DESC',
+    lowest: 'l.price_per_qtl ASC, l.created_at DESC',
+    quantity_desc: 'l.quantity_qtl DESC, l.created_at DESC'
+  };
+  const orderBy = sortMap[String(sort || 'recent').toLowerCase()] || sortMap.recent;
+
+  const where = `WHERE ${conditions.join(' AND ')}`;
+  const countSql = `
+    SELECT COUNT(*) AS total
+    FROM marketplace_listings l
+    LEFT JOIN farmers f ON l.farmer_id = f.id
+    ${where}
+  `;
+  const countRes = await query(countSql, params);
+  const total = parseInt(countRes.rows[0]?.total || 0, 10);
+  const totalPages = Math.max(1, Math.ceil(total / limitNum));
+
+  const sql = `
+    SELECT
+      l.id, l.farmer_id, l.type, l.commodity, l.variety,
+      l.quantity_qtl, l.price_per_qtl, l.description,
+      l.contact_phone, l.city, l.state, l.status, l.created_at, l.updated_at,
+      f.name AS farmer_name
+    FROM marketplace_listings l
+    LEFT JOIN farmers f ON l.farmer_id = f.id
+    ${where}
+    ORDER BY ${orderBy}
+    LIMIT $${p++} OFFSET $${p++}
+  `;
+
+  const data = await query(sql, [...params, limitNum, offset]);
+
+  const listings = data.rows.map(row => ({
+    ...row,
+    contact_phone: req.farmerId ? row.contact_phone : maskPhone(row.contact_phone),
+    isOwner: Boolean(req.farmerId && String(row.farmer_id) === String(req.farmerId))
+  }));
+
+  return {
+    statusCode: 200,
+    body: {
       success: true,
       total,
+      totalPages,
       page: pageNum,
       limit: limitNum,
       listings
+    }
+  };
+}
+
+// -------------------------------------------------------------
+// 12. GET /api/marketplace/listings (Farmer Community Listings with server-side search/filter/pagination)
+// -------------------------------------------------------------
+router.get('/listings', optionalFarmerAuth, async (req, res) => {
+  try {
+    const out = await queryMarketplaceListings(req, { forceMine: false });
+    res.status(out.statusCode).json(out.body);
+  } catch (error) {
+    console.error('Retrieve Listings Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to retrieve marketplace listings.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 12b. GET /api/marketplace/listings/mine (Authenticated Owner Listings & Buyer Requirements)
+// -------------------------------------------------------------
+router.get('/listings/mine', requireFarmerAuth, async (req, res) => {
+  try {
+    const out = await queryMarketplaceListings(req, { forceMine: true });
+    res.status(out.statusCode).json(out.body);
+  } catch (error) {
+    console.error('Retrieve My Listings Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to retrieve your marketplace listings.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 12c. GET /api/marketplace/listings/:id
+// -------------------------------------------------------------
+router.get('/listings/:id', optionalFarmerAuth, async (req, res) => {
+  try {
+    const listingId = String(req.params.id || '').trim();
+    if (!LISTING_UUID_RE.test(listingId)) {
+      return res.status(400).json({ success: false, error: 'Invalid listing ID format.' });
+    }
+    const resRow = await query(`
+      SELECT l.id, l.farmer_id, l.type, l.commodity, l.variety,
+             l.quantity_qtl, l.price_per_qtl, l.description,
+             l.contact_phone, l.city, l.state, l.status, l.created_at, l.updated_at,
+             f.name AS farmer_name
+      FROM marketplace_listings l
+      LEFT JOIN farmers f ON l.farmer_id = f.id
+      WHERE l.id = $1 LIMIT 1
+    `, [listingId]);
+    if (resRow.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Listing not found.' });
+    }
+    const row = resRow.rows[0];
+    const isOwner = Boolean(req.farmerId && String(row.farmer_id) === String(req.farmerId));
+    if (row.status !== 'ACTIVE' && !isOwner) {
+      return res.status(404).json({ success: false, error: 'Listing is no longer active.' });
+    }
+    res.json({
+      success: true,
+      listing: {
+        ...row,
+        contact_phone: req.farmerId ? row.contact_phone : maskPhone(row.contact_phone),
+        isOwner
+      }
     });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to retrieve marketplace listings.' });
+    console.error('Get Listing Detail Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to retrieve listing.' });
   }
 });
 
@@ -1135,76 +1456,223 @@ router.get('/listings', optionalFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 router.post('/listings', requireFarmerAuth, async (req, res) => {
   try {
-    const {
-      type = 'SELL',
-      commodity,
-      variety = 'Standard',
-      quantityQtl,
-      pricePerQtl,
-      description = '',
-      contactPhone,
-      city,
-      state
-    } = req.body;
-
-    const farmerId = req.farmerId;
-
-    if (!commodity || !quantityQtl || !pricePerQtl) {
-      return res.status(400).json({ error: 'Missing required listing fields: commodity, quantityQtl, and pricePerQtl are required.' });
+    const parsed = parseListingPayload(req.body, {
+      partial: false,
+      defaultPhone: req.farmer?.phone || '',
+      defaultCity: req.farmer?.city || 'Bengaluru',
+      defaultState: req.farmer?.state || 'Karnataka'
+    });
+    if (parsed.error) {
+      return res.status(400).json({ success: false, error: parsed.error });
     }
-
-    const cleanCommodity = String(commodity).trim().slice(0, 100);
-    const cleanVariety = String(variety || 'Standard').trim().slice(0, 100);
-    const numQuantity = parseFloat(quantityQtl);
-    const numPrice = parseFloat(pricePerQtl);
-    const cleanDescription = String(description || '').trim().slice(0, 500);
-    const rawPhone = String(contactPhone || req.farmer?.phone || '').trim().slice(0, 20);
-    const cleanCity = String(city || req.farmer?.city || 'Bengaluru').trim().slice(0, 100);
-    const cleanState = String(state || req.farmer?.state || 'Karnataka').trim().slice(0, 100);
-
-    if (isNaN(numQuantity) || numQuantity <= 0 || numQuantity > 100000) {
-      return res.status(400).json({ error: 'Quantity must be a positive number up to 100,000 quintals.' });
-    }
-
-    if (isNaN(numPrice) || numPrice <= 0 || numPrice > 1000000) {
-      return res.status(400).json({ error: 'Price must be a positive number up to 1,000,000 per quintal.' });
-    }
-
-    if (!rawPhone) {
-      return res.status(400).json({ error: 'Valid contact phone number is required.' });
-    }
-
-    const listingType = String(type).toUpperCase() === 'BUY' ? 'BUY' : 'SELL';
 
     const insertRes = await query(`
       INSERT INTO marketplace_listings (
         farmer_id, type, commodity, variety, quantity_qtl,
-        price_per_qtl, description, contact_phone, city, state
+        price_per_qtl, description, contact_phone, city, state, status
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'ACTIVE'
       )
       RETURNING *
     `, [
-      farmerId,
-      listingType,
-      cleanCommodity,
-      cleanVariety,
-      numQuantity,
-      numPrice,
-      cleanDescription,
-      rawPhone,
-      cleanCity,
-      cleanState
+      req.farmerId,
+      parsed.type,
+      parsed.commodity,
+      parsed.variety,
+      parsed.quantityQtl,
+      parsed.pricePerQtl,
+      parsed.description,
+      parsed.contactPhone,
+      parsed.city,
+      parsed.state
     ]);
 
     res.status(201).json({
       success: true,
-      message: 'Marketplace listing published successfully!',
-      listing: insertRes.rows[0]
+      message: parsed.type === 'BUY' ? 'Buyer requirement published successfully!' : 'Marketplace listing published successfully!',
+      listing: { ...insertRes.rows[0], farmer_name: req.farmer?.name || '', isOwner: true }
     });
   } catch (error) {
     console.error('Create Listing Error:', error.message);
-    res.status(500).json({ error: 'Failed to create marketplace listing.' });
+    res.status(500).json({ success: false, error: 'Failed to create marketplace listing.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 13b. PUT /api/marketplace/listings/:id (Owner Edit Listing or Buyer Requirement)
+// -------------------------------------------------------------
+router.put('/listings/:id', requireFarmerAuth, async (req, res) => {
+  try {
+    const listingId = String(req.params.id || '').trim();
+    if (!LISTING_UUID_RE.test(listingId)) {
+      return res.status(400).json({ success: false, error: 'Invalid listing ID format.' });
+    }
+
+    const existingRes = await query('SELECT * FROM marketplace_listings WHERE id = $1 LIMIT 1', [listingId]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Listing not found.' });
+    }
+    const existing = existingRes.rows[0];
+    if (String(existing.farmer_id) !== String(req.farmerId)) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You can only edit your own listings.' });
+    }
+
+    const parsed = parseListingPayload(req.body, {
+      partial: true,
+      existing,
+      defaultPhone: req.farmer?.phone || existing.contact_phone,
+      defaultCity: existing.city || req.farmer?.city || 'Bengaluru',
+      defaultState: existing.state || req.farmer?.state || 'Karnataka'
+    });
+    if (parsed.error) {
+      return res.status(400).json({ success: false, error: parsed.error });
+    }
+
+    let nextStatus = existing.status || 'ACTIVE';
+    if (req.body?.status !== undefined) {
+      const candidateStatus = String(req.body.status || '').trim().toUpperCase();
+      const allowedSet = VALID_STATUSES_BY_TYPE[parsed.type];
+      if (!allowedSet || !allowedSet.has(candidateStatus)) {
+        return res.status(400).json({
+          success: false,
+          error: `Status "${candidateStatus}" is invalid for ${parsed.type} listings.`
+        });
+      }
+      nextStatus = candidateStatus;
+    } else if (!VALID_STATUSES_BY_TYPE[parsed.type].has(nextStatus)) {
+      nextStatus = 'ACTIVE';
+    }
+
+    const updRes = await query(`
+      UPDATE marketplace_listings
+      SET type = $1,
+          commodity = $2,
+          variety = $3,
+          quantity_qtl = $4,
+          price_per_qtl = $5,
+          description = $6,
+          contact_phone = $7,
+          city = $8,
+          state = $9,
+          status = $10,
+          updated_at = NOW()
+      WHERE id = $11 AND farmer_id = $12
+      RETURNING *
+    `, [
+      parsed.type,
+      parsed.commodity,
+      parsed.variety,
+      parsed.quantityQtl,
+      parsed.pricePerQtl,
+      parsed.description,
+      parsed.contactPhone,
+      parsed.city,
+      parsed.state,
+      nextStatus,
+      listingId,
+      req.farmerId
+    ]);
+
+    res.json({
+      success: true,
+      message: parsed.type === 'BUY' ? 'Buyer requirement updated successfully!' : 'Listing updated successfully!',
+      listing: { ...updRes.rows[0], farmer_name: req.farmer?.name || '', isOwner: true }
+    });
+  } catch (error) {
+    console.error('Update Listing Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to update marketplace listing.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 13c. PATCH & POST /api/marketplace/listings/:id/status (Lifecycle Transitions)
+// -------------------------------------------------------------
+const updateListingStatusHandler = async (req, res) => {
+  try {
+    const listingId = String(req.params.id || '').trim();
+    if (!LISTING_UUID_RE.test(listingId)) {
+      return res.status(400).json({ success: false, error: 'Invalid listing ID format.' });
+    }
+
+    const existingRes = await query('SELECT * FROM marketplace_listings WHERE id = $1 LIMIT 1', [listingId]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Listing not found.' });
+    }
+    const existing = existingRes.rows[0];
+    if (String(existing.farmer_id) !== String(req.farmerId)) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You can only update status on your own listings.' });
+    }
+
+    const targetStatus = String(req.body?.status || '').trim().toUpperCase();
+    const listingType = String(existing.type || 'SELL').toUpperCase();
+    const allowedSet = VALID_STATUSES_BY_TYPE[listingType] || VALID_STATUSES_BY_TYPE.SELL;
+    if (!allowedSet.has(targetStatus)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid status "${targetStatus}" for ${listingType} record. Allowed: ${[...allowedSet].join(', ')}.`
+      });
+    }
+
+    const updRes = await query(`
+      UPDATE marketplace_listings
+      SET status = $1, updated_at = NOW()
+      WHERE id = $2 AND farmer_id = $3
+      RETURNING *
+    `, [targetStatus, listingId, req.farmerId]);
+
+    res.json({
+      success: true,
+      message: `Marked ${listingType === 'BUY' ? 'requirement' : 'listing'} as ${targetStatus}.`,
+      listing: { ...updRes.rows[0], farmer_name: req.farmer?.name || '', isOwner: true }
+    });
+  } catch (error) {
+    console.error('Update Listing Status Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to update listing status.' });
+  }
+};
+
+router.patch('/listings/:id/status', requireFarmerAuth, updateListingStatusHandler);
+router.post('/listings/:id/status', requireFarmerAuth, updateListingStatusHandler);
+
+// -------------------------------------------------------------
+// 13d. DELETE /api/marketplace/listings/:id (Owner Delete with FK Safety Fallback)
+// -------------------------------------------------------------
+router.delete('/listings/:id', requireFarmerAuth, async (req, res) => {
+  try {
+    const listingId = String(req.params.id || '').trim();
+    if (!LISTING_UUID_RE.test(listingId)) {
+      return res.status(400).json({ success: false, error: 'Invalid listing ID format.' });
+    }
+
+    const existingRes = await query('SELECT id, farmer_id, type, status FROM marketplace_listings WHERE id = $1 LIMIT 1', [listingId]);
+    if (existingRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Listing not found.' });
+    }
+    if (String(existingRes.rows[0].farmer_id) !== String(req.farmerId)) {
+      return res.status(403).json({ success: false, error: 'Forbidden: You can only delete your own listings.' });
+    }
+
+    try {
+      await query('DELETE FROM marketplace_listings WHERE id = $1 AND farmer_id = $2', [listingId, req.farmerId]);
+      return res.json({ success: true, deletedId: listingId, softClosed: false, message: 'Listing deleted successfully.' });
+    } catch (delErr) {
+      if (delErr.code === '23503') {
+        const closedRes = await query(
+          `UPDATE marketplace_listings SET status = 'CLOSED', updated_at = NOW() WHERE id = $1 AND farmer_id = $2 RETURNING *`,
+          [listingId, req.farmerId]
+        );
+        return res.json({
+          success: true,
+          softClosed: true,
+          listing: closedRes.rows[0],
+          message: 'Listing had linked references and was safely closed instead of deleted.'
+        });
+      }
+      throw delErr;
+    }
+  } catch (error) {
+    console.error('Delete Listing Error:', error.message);
+    res.status(500).json({ success: false, error: 'Failed to delete listing.' });
   }
 });
 

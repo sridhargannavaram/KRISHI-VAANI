@@ -1,17 +1,23 @@
 const express = require('express');
 const router = express.Router();
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 const notificationService = require('../services/notificationService');
+const { SUPPORTED_LANGUAGES } = require('../services/notificationTemplates');
 
-// Per-farmer rate limiter for test & self-evaluation endpoints (in-memory per server instance)
-const farmerActionLimiter = rateLimit({
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isProductionEnvironment() {
+    return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+}
+
+// Per-farmer rate limiter for test & self-evaluation endpoints (shared PostgreSQL store)
+const farmerActionLimiter = createSharedRateLimiter('rl_v1_notif_action:', {
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 10,
     keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
-    message: { success: false, error: 'Too many notification evaluation/test requests. Please wait 15 minutes.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { success: false, error: 'Too many notification evaluation/test requests. Please wait 15 minutes.' }
 });
 
 // Apply strict isolation & no-cache headers to ALL notification endpoints
@@ -76,13 +82,20 @@ router.post('/register-device', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 router.post('/unregister-device', requireFarmerAuth, async (req, res) => {
     try {
-        const { fcmToken } = req.body;
-        if (!fcmToken) {
+        const { fcmToken } = req.body || {};
+        if (!fcmToken || typeof fcmToken !== 'string' || !fcmToken.trim()) {
             return res.status(400).json({ error: 'fcmToken is required.' });
         }
 
-        await notificationService.unregisterDeviceToken(req.farmerId, fcmToken);
-        res.json({ message: 'Device unregistered successfully.' });
+        const out = await notificationService.unregisterDeviceToken(req.farmerId, fcmToken);
+        if (out?.forbidden) {
+            return res.status(403).json({ error: 'Forbidden: Cannot unregister another farmer device token.' });
+        }
+        res.json({
+            success: true,
+            message: 'Device unregistered successfully.',
+            alreadyRemoved: Boolean(out?.alreadyRemoved)
+        });
     } catch (error) {
         console.error('Device Unregister Error:', error);
         res.status(500).json({ error: 'Failed to unregister notification device.' });
@@ -146,6 +159,9 @@ router.get('/history', requireFarmerAuth, async (req, res) => {
 router.patch('/:id/read', requireFarmerAuth, async (req, res) => {
     try {
         const { id } = req.params;
+        if (!UUID_RE.test(String(id || ''))) {
+            return res.status(400).json({ error: 'Invalid notification ID format.' });
+        }
         const updated = await notificationService.markNotificationAsRead(req.farmerId, id);
         if (!updated) {
             return res.status(404).json({ error: 'Notification not found or access denied.' });
@@ -174,8 +190,8 @@ router.patch('/read-all', requireFarmerAuth, async (req, res) => {
 // 7. POST /api/notifications/test-alert (Send a Test Notification to Self)
 // -------------------------------------------------------------
 router.post('/test-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
-    if (process.env.NODE_ENV === 'production') {
-        return res.status(403).json({ error: 'Test alert endpoints are disabled in production.' });
+    if (isProductionEnvironment()) {
+        return res.status(403).json({ success: false, error: 'Test alert endpoints are disabled in production.' });
     }
     try {
         const { title, message, priority = 'LOW' } = req.body;
@@ -206,8 +222,8 @@ router.post('/test-alert', requireFarmerAuth, farmerActionLimiter, async (req, r
 // 8. POST /api/notifications/test-weather-alert (Send a Random Weather Alert in Farmer's Language)
 // -------------------------------------------------------------
 router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
-    if (process.env.NODE_ENV === 'production') {
-        return res.status(403).json({ error: 'Test weather alert endpoints are disabled in production.' });
+    if (isProductionEnvironment()) {
+        return res.status(403).json({ success: false, error: 'Test weather alert endpoints are disabled in production.' });
     }
     try {
         const { templateKey } = req.body;
@@ -251,9 +267,12 @@ router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async
 });
 
 // -------------------------------------------------------------
-// 8b. POST /api/notifications/test-mandi-alert (Trigger Verified Mandi Alert for Farmer)
+// 8b. POST /api/notifications/test-mandi-alert (Test-only Mandi Alert; disabled in Production)
 // -------------------------------------------------------------
 router.post('/test-mandi-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
+    if (isProductionEnvironment()) {
+        return res.status(403).json({ success: false, error: 'Test mandi alert endpoints are disabled in production.' });
+    }
     try {
         const { crop = 'Tomato', mandi = 'APMC Market', price = 2500, change = 15 } = req.body;
         const result = await notificationService.triggerMandiPriceAlert(req.farmerId, {
@@ -278,9 +297,12 @@ router.post('/test-mandi-alert', requireFarmerAuth, farmerActionLimiter, async (
 // -------------------------------------------------------------
 router.get('/preferences', requireFarmerAuth, async (req, res) => {
     try {
-        const prefs = await notificationService.getFarmerNotificationPreferences(req.farmerId);
-        const lang = await notificationService.getFarmerPreferredLanguage(req.farmerId);
-        res.json({ preferences: prefs, preferredLanguage: lang });
+        const unified = await notificationService.getUnifiedPreferences(req.farmerId);
+        res.json({
+            preferences: unified.preferences,
+            alertPreferences: unified.alertPreferences,
+            preferredLanguage: unified.preferredLanguage
+        });
     } catch (error) {
         console.error('Fetch Preferences Error:', error);
         res.status(500).json({ error: 'Failed to fetch notification preferences.' });
@@ -292,13 +314,29 @@ router.get('/preferences', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 router.put('/preferences', requireFarmerAuth, async (req, res) => {
     try {
-        const updated = await notificationService.updateFarmerNotificationPreferences(req.farmerId, req.body);
-        if (req.body.preferred_language) {
-            await notificationService.updateFarmerPreferredLanguage(req.farmerId, req.body.preferred_language);
+        const body = req.body || {};
+        const rawLang = body.preferred_language ?? body.preferredLanguage ?? body.language;
+        if (rawLang !== undefined && rawLang !== null && String(rawLang).trim() !== '') {
+            const cleanLang = String(rawLang).trim().toLowerCase();
+            if (!SUPPORTED_LANGUAGES.includes(cleanLang)) {
+                return res.status(400).json({
+                    success: false,
+                    unsupportedLanguage: true,
+                    error: 'Selected language is not supported. Supported languages: en, hi, te, kn, ta, ml.'
+                });
+            }
         }
+        const updated = await notificationService.updateFarmerNotificationPreferences(req.farmerId, body);
+        if (rawLang !== undefined && rawLang !== null && String(rawLang).trim() !== '') {
+            await notificationService.updateFarmerPreferredLanguage(req.farmerId, String(rawLang).trim().toLowerCase());
+        }
+        await notificationService.syncFromNotificationPreferences(req.farmerId, body, updated);
+        const unified = await notificationService.getUnifiedPreferences(req.farmerId);
         res.json({
             message: 'Notification preferences updated successfully.',
-            preferences: updated
+            preferences: unified.preferences,
+            alertPreferences: unified.alertPreferences,
+            preferredLanguage: unified.preferredLanguage
         });
     } catch (error) {
         console.error('Update Preferences Error:', error);
@@ -311,9 +349,17 @@ router.put('/preferences', requireFarmerAuth, async (req, res) => {
 // -------------------------------------------------------------
 router.patch('/language', requireFarmerAuth, async (req, res) => {
     try {
-        const { language = 'en' } = req.body;
-        await notificationService.updateFarmerPreferredLanguage(req.farmerId, language);
-        res.json({ message: 'Preferred language synced successfully.', language });
+        const rawLang = req.body?.language;
+        const cleanLang = String(rawLang || 'en').trim().toLowerCase();
+        if (!SUPPORTED_LANGUAGES.includes(cleanLang)) {
+            return res.status(400).json({
+                success: false,
+                unsupportedLanguage: true,
+                error: 'Selected language is not supported. Supported languages: en, hi, te, kn, ta, ml.'
+            });
+        }
+        await notificationService.updateFarmerPreferredLanguage(req.farmerId, cleanLang);
+        res.json({ message: 'Preferred language synced successfully.', language: cleanLang });
     } catch (error) {
         console.error('Language Sync Error:', error);
         res.status(500).json({ error: 'Failed to sync preferred language.' });
@@ -348,7 +394,7 @@ router.get('/voice-audio/:tokenFile', async (req, res) => {
 });
 
 router.post('/test-telecom-alert', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
-    if (process.env.NODE_ENV === 'production') {
+    if (isProductionEnvironment()) {
         return res.status(403).json({ success: false, error: 'Test telecom endpoint is disabled in production.' });
     }
     try {

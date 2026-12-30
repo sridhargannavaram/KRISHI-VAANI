@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
+const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const notificationService = require('../services/notificationService');
@@ -9,22 +10,18 @@ const { getCurrentWeather, getForecastWeather } = require('../services/weatherSe
 const { computeCropLifecycle } = require('../services/agronomyAdvancedService');
 const { CROP_PROFILES, evaluateCropRisk, getActiveSeasonInfo } = require('../services/cropRiskService');
 
-const sendAlertLimiter = rateLimit({
+const sendAlertLimiter = createSharedRateLimiter('rl_v1_alert_send:', {
     windowMs: 60 * 60 * 1000, // 1 hour
     max: 5,
     keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
-    message: { error: 'Too many alert requests. Maximum 5 requests per hour.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { error: 'Too many alert requests. Maximum 5 requests per hour.' }
 });
 
-const analyzeLimiter = rateLimit({
+const analyzeLimiter = createSharedRateLimiter('rl_v1_alert_analyze:', {
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 45,
     keyGenerator: (req, res) => req.farmerId ? `farmer_${req.farmerId}` : ipKeyGenerator(req, res),
-    message: { error: 'Too many crop risk analysis requests. Please wait a few minutes and try again.' },
-    standardHeaders: true,
-    legacyHeaders: false
+    message: { error: 'Too many crop risk analysis requests. Please wait a few minutes and try again.' }
 });
 
 // Canonical CROP_PROFILES imported from services/cropRiskService.js

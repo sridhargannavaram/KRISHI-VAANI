@@ -93,13 +93,13 @@ async function run() {
     console.log(JSON.stringify(results, null, 2));
 
     // Test Language Chips Clicking on Dashboard
-    console.log('\n=== TESTING 7 LANGUAGE CHIPS CLICKING ===');
+    console.log('\n=== TESTING 6 LANGUAGE CHIPS CLICKING ===');
     await page.setViewport({ width: 1280, height: 800 });
     const dashUrl = 'http://localhost:4000/dashboard.html';
     await page.goto(dashUrl, { waitUntil: 'domcontentloaded' });
     await new Promise(r => setTimeout(r, 600));
 
-    const langCodes = ['en', 'kn', 'hi', 'te', 'ta', 'ml', 'mr'];
+    const langCodes = ['en', 'kn', 'hi', 'te', 'ta', 'ml'];
     const langResults = [];
 
     for (const code of langCodes) {

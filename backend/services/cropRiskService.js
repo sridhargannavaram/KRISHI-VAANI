@@ -949,13 +949,26 @@ function evaluateCropRisk({
 }
 
 /**
- * Fetch farmer crops for one farmer or all verified farmers cleanly (single query).
+ * Fetch farmer crops for one farmer, a batch of farmer UUIDs, or all farmers cleanly (single query).
  */
-async function fetchFarmerCropsMap(farmerId = null) {
+async function fetchFarmerCropsMap(farmerIdOrIds = null, dbQuery = query) {
     const map = new Map();
-    const res = farmerId
-        ? await query(`SELECT farmer_id, crop_name, sowing_date FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC`, [farmerId])
-        : await query(`SELECT farmer_id, crop_name, sowing_date FROM farmer_crops ORDER BY created_at DESC`);
+    let res;
+    if (Array.isArray(farmerIdOrIds)) {
+        const cleanIds = farmerIdOrIds.map((id) => String(id || '').trim()).filter(Boolean);
+        if (cleanIds.length === 0) return map;
+        res = await dbQuery(
+            `SELECT farmer_id, crop_name, sowing_date FROM farmer_crops WHERE farmer_id = ANY($1::uuid[]) ORDER BY created_at DESC`,
+            [cleanIds]
+        );
+    } else if (farmerIdOrIds) {
+        res = await dbQuery(
+            `SELECT farmer_id, crop_name, sowing_date FROM farmer_crops WHERE farmer_id = $1 ORDER BY created_at DESC`,
+            [farmerIdOrIds]
+        );
+    } else {
+        res = await dbQuery(`SELECT farmer_id, crop_name, sowing_date FROM farmer_crops ORDER BY created_at DESC`);
+    }
     for (const row of res.rows) {
         const fid = String(row.farmer_id);
         if (!map.has(fid)) map.set(fid, []);

@@ -1,7 +1,7 @@
 // =============================================================
-// KRISHI VAANI — Multi-Language Notification Templates (7 Languages)
+// KRISHI VAANI — Multi-Language Notification Templates (6 Languages)
 // Supported: English (en), Hindi (hi), Kannada (kn), Telugu (te),
-//            Tamil (ta), Malayalam (ml), Marathi (mr)
+//            Tamil (ta), Malayalam (ml)
 //
 // Design Standards (Task 18C):
 //   1. No invented numbers (temp, rainfall, wind, price, humidity, change)
@@ -12,7 +12,12 @@
 //   6. Title <= 45 chars, Body <= 140 chars across all combinations
 // =============================================================
 
-const SUPPORTED_LANGUAGES = ['en', 'hi', 'kn', 'te', 'ta', 'ml', 'mr'];
+const SUPPORTED_LANGUAGES = ['en', 'hi', 'kn', 'te', 'ta', 'ml'];
+
+function resolveEffectiveLanguage(lang) {
+    const clean = String(lang || '').trim().toLowerCase();
+    return SUPPORTED_LANGUAGES.includes(clean) ? clean : 'en';
+}
 
 const DISTRICT_FALLBACKS = {
     en: 'your area',
@@ -20,8 +25,7 @@ const DISTRICT_FALLBACKS = {
     kn: 'ನಿಮ್ಮ ಪ್ರದೇಶ',
     te: 'మీ ప్రాంతం',
     ta: 'உங்கள் பகுதி',
-    ml: 'നിങ്ങളുടെ പ്രദേശം',
-    mr: 'आपल्या भागात'
+    ml: 'നിങ്ങളുടെ പ്രദേശം'
 };
 
 const RISK_FALLBACKS = {
@@ -30,8 +34,7 @@ const RISK_FALLBACKS = {
     kn: 'ರೋಗ',
     te: 'తెగులు',
     ta: 'நோய்',
-    ml: 'രോഗം',
-    mr: 'रोग'
+    ml: 'രോഗം'
 };
 
 const MANDI_FALLBACKS = {
@@ -40,8 +43,7 @@ const MANDI_FALLBACKS = {
     kn: 'ಸ್ಥಳೀಯ ಮಾರುಕಟ್ಟೆ',
     te: 'స్థానిక మార్కెట్',
     ta: 'உள்ளூர் சந்தை',
-    ml: 'പ്രാദേശിക വിപണി',
-    mr: 'स्थानिक बाजार'
+    ml: 'പ്രാദേശിക വിപണി'
 };
 
 const SCHEME_FALLBACKS = {
@@ -50,8 +52,7 @@ const SCHEME_FALLBACKS = {
     kn: 'ಕೃಷಿ ಯೋಜನೆ',
     te: 'రైతు పథకం',
     ta: 'விவசாயத் திட்டம்',
-    ml: 'കർഷക പദ്ധതി',
-    mr: 'कृषी योजना'
+    ml: 'കർഷക പദ്ധതി'
 };
 
 // Raw base templates with variants
@@ -108,14 +109,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ ({rainfall}mm) സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
             noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ കനത്ത മഴ സാധ്യത. തളിക്കൽ മാറ്റിവയ്ക്കുക.'
-        },
-        mr: {
-            title: '🌧️ मुसळधार पावसाची सूचना',
-            withRain: '{district} मध्ये {hours} तासांत जोरदार पाऊस ({rainfall}mm) शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
-            noRain: '{district} मध्ये {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
-            noDistrictWithRain: 'आपल्या भागात {hours} तासांत जोरदार पाऊस ({rainfall}mm) शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
-            noDistrictNoRain: 'आपल्या भागात {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.',
-            noDistrict: 'आपल्या भागात {hours} तासांत जोरदार पाऊस शक्य. फवारणी थांबवा, कापणी झाकून ठेवा.'
         }
     },
 
@@ -168,14 +161,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ ({rainfall}mm) സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
             noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {hours} മണിക്കൂറിൽ മഴ സാധ്യത. നനയ്ക്കലും തളിക്കലും ക്രമീകരിക്കുക.'
-        },
-        mr: {
-            title: '🌧️ पावसाची शक्यता',
-            withRain: '{district} मध्ये {hours} तासांत पाऊस ({rainfall}mm) शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
-            noRain: '{district} मध्ये {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
-            noDistrictWithRain: 'आपल्या भागात {hours} तासांत पाऊस ({rainfall}mm) शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
-            noDistrictNoRain: 'आपल्या भागात {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.',
-            noDistrict: 'आपल्या भागात {hours} तासांत पाऊस शक्य. सिंचन आणि फवारणीचे नियोजन करा.'
         }
     },
 
@@ -228,14 +213,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithRain: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ ({rainfall}mm) സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
             noDistrictNoRain: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് അതിതീവ്ര മഴ സാധ്യത. വെള്ളക്കെട്ട് ഒഴിവാക്കാൻ ചാലുകൾ കീറുക.'
-        },
-        mr: {
-            title: '🚨 अति मुसळधार पावसाचा इशारा',
-            withRain: '{district} मध्ये अति मुसळधार पाऊस ({rainfall}mm) संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
-            noRain: '{district} मध्ये अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
-            noDistrictWithRain: 'आपल्या भागात अति मुसळधार पाऊस ({rainfall}mm) संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
-            noDistrictNoRain: 'आपल्या भागात अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.',
-            noDistrict: 'आपल्या भागात अति मुसळधार पाऊस संभव. शेतात पाणी साचू नये म्हणून निचरा करा.'
         }
     },
 
@@ -288,14 +265,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithTemp: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് {temp}°C വരെ ചൂട് ഉയരാം. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrictNoTemp: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് കഠിന ചൂട് സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് ഇന്ന് കഠിന ചൂട് സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
-        },
-        mr: {
-            title: '🌡️ तीव्र उष्णतेची सूचना',
-            withTemp: '{district}: आज {temp}°C पर्यंत तापमान शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noTemp: '{district}: आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictWithTemp: 'आपल्या भागात आज {temp}°C पर्यंत तापमान शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictNoTemp: 'आपल्या भागात आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrict: 'आपल्या भागात आज तीव्र उष्णता शक्य. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
@@ -348,14 +317,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithWind: 'നിങ്ങളുടെ പ്രദേശത്ത് {wind}km/h വരെ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
             noDistrictNoWind: 'നിങ്ങളുടെ പ്രദേശത്ത് ശക്തമായ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് ശക്തമായ കാറ്റ് സാധ്യത. വാഴ, കരിമ്പ് വിളകൾക്ക് താങ്ങ് നൽകുക.'
-        },
-        mr: {
-            title: '💨 जोरदार वाऱ्याची सूचना',
-            withWind: '{district} मध्ये {wind}km/h वेगाने वारे शक्य. केळी, ऊस यांना आधार द्या.',
-            noWind: '{district} मध्ये जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.',
-            noDistrictWithWind: 'आपल्या भागात {wind}km/h वेगाने वारे शक्य. केळी, ऊस यांना आधार द्या.',
-            noDistrictNoWind: 'आपल्या भागात जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.',
-            noDistrict: 'आपल्या भागात जोरदार वारे वाहण्याची शक्यता. केळी, ऊस यांना आधार द्या.'
         }
     },
 
@@ -396,12 +357,6 @@ const NOTIFICATION_TEMPLATES = {
             body: '{district} ൽ കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.',
             noDistrictBody: 'നിങ്ങളുടെ പ്രദേശത്ത് കടുത്ത കൊടുങ്കാറ്റ് അടുക്കുന്നു. ധാന്യം സുരക്ഷിതമാക്കുക, കന്നുകാലികളെ മാറ്റുക.'
-        },
-        mr: {
-            title: '🚨 चक्रीवादळ / तीव्र वादळ',
-            body: '{district} जवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.',
-            noDistrict: 'आपल्या भागाजवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.',
-            noDistrictBody: 'आपल्या भागाजवळ तीव्र वादळ येत आहे. धान्य सुरक्षित करा, जनावरांना निवाऱ्यात आणा.'
         }
     },
 
@@ -487,19 +442,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictNoCropHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {humidity}% ഈർപ്പം: {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrictNoCropNoHum: 'നിങ്ങളുടെ പ്രദേശത്ത് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് {risk} സാധ്യത. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
-        },
-        mr: {
-            titleCrop: '🔬 {crop} रोगाचा धोका',
-            titleNoCrop: '🔬 रोग इशारा',
-            withCropHum: '{district} मध्ये {humidity}% आर्द्रतेमुळे {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            withCropNoHum: '{district} मध्ये {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noCropHum: '{district} मध्ये {humidity}% आर्द्रतेमुळे {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noCropNoHum: '{district} मध्ये {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictWithCropHum: 'आपल्या भागात {humidity}% आर्द्रतेमुळे {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictWithCropNoHum: 'आपल्या भागात {crop} पिकाला {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictNoCropHum: 'आपल्या भागात {humidity}% आर्द्रतेमुळे {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictNoCropNoHum: 'आपल्या भागात {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrict: 'आपल्या भागात {risk} चा धोका. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
@@ -552,14 +494,6 @@ const NOTIFICATION_TEMPLATES = {
             noDistrictWithCrop: 'നിങ്ങളുടെ പ്രദേശത്ത് {crop} വിളയ്ക്ക് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrictNoCrop: 'നിങ്ങളുടെ പ്രദേശത്ത് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.',
             noDistrict: 'നിങ്ങളുടെ പ്രദേശത്ത് മണ്ണ് ഈർപ്പം കുറവ്. ആപ്പിൽ ശുപാർശ ചെയ്ത നടപടികൾ കാണുക.'
-        },
-        mr: {
-            title: '💧 सिंचन सल्ला',
-            withCrop: '{district} मध्ये {crop} साठी मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noCrop: '{district} मध्ये मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictWithCrop: 'आपल्या भागात {crop} साठी मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrictNoCrop: 'आपल्या भागात मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.',
-            noDistrict: 'आपल्या भागात मातीतील ओलावा कमी. अ‍ॅपमध्ये शिफारस केलेल्या उपाययोजना पहा.'
         }
     },
 
@@ -615,14 +549,6 @@ const NOTIFICATION_TEMPLATES = {
             withCropNoPrice: '{mandi} ൽ {crop} വില ഉയരുന്നു. സ്റ്റോക്ക് ഉണ്ടെങ്കിൽ വിൽപ്പന ആലോചിക്കുക.',
             noCropPrice: '{mandi} ൽ വില വർധന: ₹{price}/ക്വിന്റൽ ({change}% വർധന). വിൽപ്പന ആലോചിക്കുക.',
             noCropNoPrice: '{mandi} ൽ വിപണി വിലകൾ ഉയരുന്നു. വിൽപ്പന ആലോചിക്കുക.'
-        },
-        mr: {
-            titleCrop: '📈 {crop} भाव वाढला',
-            titleNoCrop: '📈 {mandi} मध्ये भाव वाढला',
-            withCropPrice: '{mandi} मध्ये {crop}: ₹{price}/क्विंटल ({change}% वाढ). माल तयार असल्यास विक्री विचारा.',
-            withCropNoPrice: '{mandi} मध्ये {crop} चे भाव वाढत आहेत. माल तयार असल्यास विक्री विचारा.',
-            noCropPrice: '{mandi} मध्ये भाव वाढले: ₹{price}/क्विंटल ({change}% वाढ). विक्री विचारा.',
-            noCropNoPrice: '{mandi} मध्ये बाजार भाव वाढत आहेत. विक्री विचारा.'
         }
     },
 
@@ -675,14 +601,6 @@ const NOTIFICATION_TEMPLATES = {
             withCropNoPrice: '{mandi} ൽ {crop} വില കുറയുന്നു. സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.',
             noCropPrice: '{mandi} ൽ വില ഇടിവ്: ₹{price}/ക്വിന്റൽ ({change}% ഇടിവ്). സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.',
             noCropNoPrice: '{mandi} ൽ വിപണി വിലകൾ കുറയുന്നു. സൂക്ഷിക്കാനാകുമെങ്കിൽ കൈവശം വയ്ക്കുക.'
-        },
-        mr: {
-            titleCrop: '📉 {crop} भाव पडला',
-            titleNoCrop: '📉 {mandi} मध्ये भाव पडला',
-            withCropPrice: '{mandi} मध्ये {crop}: ₹{price}/क्विंटल ({change}% घसरण). साठवणूक शक्य असल्यास थांबा.',
-            withCropNoPrice: '{mandi} मध्ये {crop} चे भाव पडत आहेत. साठवणूक शक्य असल्यास थांबा.',
-            noCropPrice: '{mandi} मध्ये भाव घसरले: ₹{price}/क्विंटल ({change}% घसरण). साठवणूक शक्य असल्यास थांबा.',
-            noCropNoPrice: '{mandi} मध्ये बाजार भाव घसरत आहेत. साठवणूक शक्य असल्यास थांबा.'
         }
     },
 
@@ -714,10 +632,146 @@ const NOTIFICATION_TEMPLATES = {
         ml: {
             title: '🏛️ പുതിയ പദ്ധതി: {schemeName}',
             body: '{schemeName} — അപേക്ഷ ആരംഭിച്ചു. യോഗ്യത പരിശോധിച്ച് സമയത്തിന് മുമ്പ് അപേക്ഷിക്കുക.'
+        }
+    },
+
+    SUBSIDY_SCHEME_OPENED: {
+        severity: 'INFO',
+        en: {
+            title: '🏛️ Applications Open: {schemeName}',
+            body: '{schemeName} applications are now open ({deadlineText}). Check eligibility and required documents in Subsidies.'
         },
-        mr: {
-            title: '🏛️ नवीन योजना: {schemeName}',
-            body: '{schemeName} — अर्ज सुरू. पात्रता तपासा आणि मुदतीपूर्वी अर्ज करा.'
+        hi: {
+            title: '🏛️ आवेदन शुरू: {schemeName}',
+            body: '{schemeName} के लिए आवेदन अब खुले हैं ({deadlineText})। पात्रता और दस्तावेज़ देखें।'
+        },
+        kn: {
+            title: '🏛️ ಅರ್ಜಿ ಆರಂಭ: {schemeName}',
+            body: '{schemeName} ಗೆ ಅರ್ಜಿ ಸಲ್ಲಿಕೆ ಆರಂಭವಾಗಿದೆ ({deadlineText}). ಅರ್ಹತೆ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ.'
+        },
+        te: {
+            title: '🏛️ దరఖాస్తులు ప్రారంభం: {schemeName}',
+            body: '{schemeName} దరఖాస్తులు తెరిచి ఉన్నాయి ({deadlineText}). అర్హత మరియు పత్రాలను చూడండి.'
+        },
+        ta: {
+            title: '🏛️ விண்ணப்பம் தொடக்கம்: {schemeName}',
+            body: '{schemeName} விண்ணப்பம் இப்போது திறந்துள்ளது ({deadlineText}). தகுதி மற்றும் ஆவணங்களைப் பார்க்கவும்.'
+        },
+        ml: {
+            title: '🏛️ അപേക്ഷ തുറന്നു: {schemeName}',
+            body: '{schemeName} അപേക്ഷകൾ ഇപ്പോൾ തുറന്നിരിക്കുന്നു ({deadlineText}). യോഗ്യതയും രേഖകളും പരിശോധിക്കുക.'
+        }
+    },
+
+    SUBSIDY_DEADLINE_EXTENDED: {
+        severity: 'INFO',
+        en: {
+            title: '📅 Deadline Extended: {schemeName}',
+            body: 'Official deadline for {schemeName} has been extended to {deadlineText}. Apply before the updated cutoff.'
+        },
+        hi: {
+            title: '📅 अंतिम तिथि बढ़ी: {schemeName}',
+            body: '{schemeName} की आधिकारिक अंतिम तिथि {deadlineText} तक बढ़ा दी गई है। समय से पहले आवेदन करें।'
+        },
+        kn: {
+            title: '📅 ಕೊನೆಯ ದಿನಾಂಕ ವಿಸ್ತರಣೆ: {schemeName}',
+            body: '{schemeName} ಅಧಿಕೃತ ಕೊನೆಯ ದಿನಾಂಕವನ್ನು {deadlineText} ವರೆಗೆ ವಿಸ್ತರಿಸಲಾಗಿದೆ. ಮುನ್ನ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.'
+        },
+        te: {
+            title: '📅 గడువు పొడిగింపు: {schemeName}',
+            body: '{schemeName} అధికారిక గడువు {deadlineText} వరకు పొడిగించబడింది. గడువులోగా దరఖాస్తు చేయండి.'
+        },
+        ta: {
+            title: '📅 கடைசி தேதி நீட்டிப்பு: {schemeName}',
+            body: '{schemeName} அதிகாரப்பூர்வ கடைசி தேதி {deadlineText} வரை நீட்டிக்கப்பட்டுள்ளது. அதற்குள் விண்ணப்பிக்கவும்.'
+        },
+        ml: {
+            title: '📅 അവസാന തീയതി നീട്ടി: {schemeName}',
+            body: '{schemeName} ഔദ്യോഗിക അവസാന തീയതി {deadlineText} വരെ നീട്ടിയിട്ടുണ്ട്. അതിന് മുമ്പ് അപേക്ഷിക്കുക.'
+        }
+    },
+
+    SUBSIDY_WINDOW_CLOSED: {
+        severity: 'INFO',
+        en: {
+            title: '⏳ Applications Closed: {schemeName}',
+            body: 'Verified deadline for {schemeName} ({deadlineText}) has passed. Check the official portal for next cycle updates.'
+        },
+        hi: {
+            title: '⏳ आवेदन बंद: {schemeName}',
+            body: '{schemeName} की सत्यापित अंतिम तिथि ({deadlineText}) समाप्त हो गई है। अगले चरण के लिए पोर्टल देखें।'
+        },
+        kn: {
+            title: '⏳ ಅರ್ಜಿ ಮುಕ್ತಾಯ: {schemeName}',
+            body: '{schemeName} ಪರಿಶೀಲಿತ ಕೊನೆಯ ದಿನಾಂಕ ({deadlineText}) ಮುಗಿದಿದೆ. ಮುಂದಿನ ಸುತ್ತಿಗಾಗಿ ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ನೋಡಿ.'
+        },
+        te: {
+            title: '⏳ దరఖాస్తు గడువు ముగిసింది: {schemeName}',
+            body: '{schemeName} ధృవీకరించిన గడువు ({deadlineText}) ముగిసింది. తదుపరి దశ కోసం అధికారిక పోర్టల్ చూడండి.'
+        },
+        ta: {
+            title: '⏳ விண்ணப்பம் முடிந்தது: {schemeName}',
+            body: '{schemeName} சரிபார்க்கப்பட்ட கடைசி தேதி ({deadlineText}) முடிந்தது. அடுத்த கட்டத்திற்கு அதிகாரப்பூர்வ தளத்தைப் பார்க்கவும்.'
+        },
+        ml: {
+            title: '⏳ അപേക്ഷ അവസാനിച്ചു: {schemeName}',
+            body: '{schemeName} സ്ഥിരീകരിച്ച അവസാന തീയതി ({deadlineText}) കഴിഞ്ഞു. അടുത്ത ഘട്ടത്തിന് ഔദ്യോഗിക പോർട്ടൽ നോക്കുക.'
+        }
+    },
+
+    SUBSIDY_DEADLINE_REMINDER: {
+        severity: 'WARNING',
+        en: {
+            title: '⏰ {daysRemaining} Days Left: {schemeName}',
+            body: '{schemeName} application deadline is {deadlineText}. Review documents and apply on the official portal.'
+        },
+        hi: {
+            title: '⏰ {daysRemaining} दिन शेष: {schemeName}',
+            body: '{schemeName} आवेदन की अंतिम तिथि {deadlineText} है। दस्तावेज़ जांचें और आधिकारिक पोर्टल पर आवेदन करें।'
+        },
+        kn: {
+            title: '⏰ {daysRemaining} ದಿನ ಬಾಕಿ: {schemeName}',
+            body: '{schemeName} ಅರ್ಜಿ ಕೊನೆಯ ದಿನಾಂಕ {deadlineText}. ದಾಖಲೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.'
+        },
+        te: {
+            title: '⏰ {daysRemaining} రోజులు మాత్రమే: {schemeName}',
+            body: '{schemeName} దరఖాస్తు గడువు {deadlineText}. పత్రాలను సిద్ధం చేసి అధికారిక పోర్టల్‌లో దరఖాస్తు చేయండి.'
+        },
+        ta: {
+            title: '⏰ {daysRemaining} நாட்கள் உள்ளன: {schemeName}',
+            body: '{schemeName} விண்ணப்பக் கடைசி தேதி {deadlineText}. ஆவணங்களைச் சரிபார்த்து அதிகாரப்பூர்வ தளத்தில் விண்ணப்பிக்கவும்.'
+        },
+        ml: {
+            title: '⏰ {daysRemaining} ദിവസം ബാക്കി: {schemeName}',
+            body: '{schemeName} അപേക്ഷാ അവസാന തീയതി {deadlineText} ആണ്. രേഖകൾ പരിശോധിച്ച് ഔദ്യോഗിക പോർട്ടലിൽ അപേക്ഷിക്കുക.'
+        }
+    },
+
+    SUBSIDY_OFFICIAL_ANNOUNCEMENT: {
+        severity: 'INFO',
+        en: {
+            title: '📢 Official Update: {schemeName}',
+            body: '{schemeName} update published ({summary}). Open Subsidies for verified portal links.'
+        },
+        hi: {
+            title: '📢 आधिकारिक अपडेट: {schemeName}',
+            body: '{schemeName} पर नया आधिकारिक अपडेट जारी ({summary})। सत्यापित पोर्टल लिंक देखें।'
+        },
+        kn: {
+            title: '📢 ಅಧಿಕೃತ ನವೀಕರಣ: {schemeName}',
+            body: '{schemeName} ಕುರಿತು ಅಧಿಕೃತ ಪ್ರಕಟಣೆ ({summary}). ಪರಿಶೀಲಿತ ಪೋರ್ಟಲ್ ಲಿಂಕ್ ನೋಡಿ.'
+        },
+        te: {
+            title: '📢 అధికారిక అప్‌డేట్: {schemeName}',
+            body: '{schemeName} కొత్త అధికారిక ప్రకటన ({summary}). ధృవీకరించిన పోర్ಟల్ లింక్ చూడండి.'
+        },
+        ta: {
+            title: '📢 அதிகாரப்பூர்வ அறிவிப்பு: {schemeName}',
+            body: '{schemeName} குறித்த புதிய அறிவிப்பு ({summary}). சரிபார்க்கப்பட்ட இணையதள இணைப்பைப் பார்க்கவும்.'
+        },
+        ml: {
+            title: '📢 ഔദ്യോഗിക അറിയിപ്പ്: {schemeName}',
+            body: '{schemeName} പുതിയ ഔദ്യോഗിക അറിയിപ്പ് ({summary}). സ്ഥിരീകരിച്ച പോർട്ടൽ ലിങ്ക് പരിശോധിക്കുക.'
         }
     },
 
@@ -749,10 +803,6 @@ const NOTIFICATION_TEMPLATES = {
         ml: {
             title: '🌱 അറിയിപ്പ് പരീക്ഷ വിജയം',
             body: 'പുഷ് അലേർട്ടുകൾ നിങ്ങളുടെ ഉപകരണത്തിൽ പ്രവർത്തിക്കുന്നു. കാലാവസ്ഥ, വിള, വിപണി അലേർട്ടുകൾ ലഭിക്കും.'
-        },
-        mr: {
-            title: '🌱 सूचना चाचणी यशस्वी',
-            body: 'पुश अलर्ट तुमच्या डिव्हाइसवर कार्यरत आहे. हवामान, पीक आणि बाजार अलर्ट आपोआप येतील.'
         }
     },
 
@@ -784,10 +834,6 @@ const NOTIFICATION_TEMPLATES = {
         ml: {
             title: '🙏 കൃഷി വാണിയിലേക്ക് സ്വാഗതം',
             body: 'നിങ്ങളുടെ കാർഷിക ഉപദേശം തയ്യാർ. വ്യക്തിഗത അലേർട്ടുകൾക്ക് ക്രമീകരണത്തിൽ സ്ഥലവും വിളയും സജ്ജമാക്കുക.'
-        },
-        mr: {
-            title: '🙏 कृषी वाणीमध्ये स्वागत',
-            body: 'तुमचा शेती सल्ला तयार आहे. वैयक्तिक अलर्टसाठी सेटिंग्जमध्ये स्थान व पीक निवडा.'
         }
     }
 };
@@ -803,8 +849,13 @@ const TEMPLATE_VARIABLES = {
     IRRIGATION_ADVICE:     ['district'],
     MANDI_PRICE_SPIKE:     ['mandi'],
     MANDI_PRICE_DROP:      ['mandi'],
-    GOVT_SCHEME:           ['schemeName'],
-    TEST_NOTIFICATION:     [],
+    GOVT_SCHEME:                   ['schemeName'],
+    SUBSIDY_SCHEME_OPENED:         ['schemeName'],
+    SUBSIDY_DEADLINE_EXTENDED:     ['schemeName'],
+    SUBSIDY_WINDOW_CLOSED:         ['schemeName'],
+    SUBSIDY_DEADLINE_REMINDER:     ['schemeName'],
+    SUBSIDY_OFFICIAL_ANNOUNCEMENT: ['schemeName'],
+    TEST_NOTIFICATION:             [],
     WELCOME:               []
 };
 
@@ -972,6 +1023,11 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
             break;
 
         case 'GOVT_SCHEME':
+        case 'SUBSIDY_SCHEME_OPENED':
+        case 'SUBSIDY_DEADLINE_EXTENDED':
+        case 'SUBSIDY_WINDOW_CLOSED':
+        case 'SUBSIDY_DEADLINE_REMINDER':
+        case 'SUBSIDY_OFFICIAL_ANNOUNCEMENT':
         case 'TEST_NOTIFICATION':
         case 'WELCOME':
         default:
@@ -993,7 +1049,10 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
         mandi,
         price: hasPrice || '',
         change: hasChange || '',
-        schemeName
+        schemeName,
+        deadlineText: cleanVal(variables.deadlineText) || 'official portal schedule',
+        daysRemaining: cleanVal(variables.daysRemaining) || 'few',
+        summary: cleanVal(variables.summary) || 'latest notice'
     };
 
     for (const [k, v] of Object.entries(replacements)) {
@@ -1119,6 +1178,7 @@ function evaluateRainAlert(rainfallMm) {
 module.exports = {
     NOTIFICATION_TEMPLATES,
     SUPPORTED_LANGUAGES,
+    resolveEffectiveLanguage,
     TEMPLATE_VARIABLES,
     DISTRICT_FALLBACKS,
     RAIN_THRESHOLDS,

@@ -1,10 +1,15 @@
 const express = require('express');
 const crypto = require('crypto');
 const router = express.Router();
+const { query } = require('../config/db');
+const Farmer = require('../models/Farmer');
 const { requireAdminAuth } = require('../middleware/adminAuth');
+const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
+const notificationService = require('../services/notificationService');
 const {
     SUBSIDY_CATEGORIES,
     SUBSIDY_LIFECYCLE_STATUSES,
+    ASSISTANT_SUPPORTED_LANGS,
     normalizeSubsidyCategory,
     loadCurrentSubsidiesCatalog,
     getCurrentPersistenceMode,
@@ -16,6 +21,7 @@ const {
     adminFlagSubsidyForReview,
     getSubsidyHistory,
     localizeSubsidies,
+    answerSubsidyQuestion,
     getNextDailySubsidiesScheduleIso
 } = require('../services/subsidiesSyncService');
 
@@ -69,8 +75,11 @@ router.all('/sync-cron', verifyCronSecret, async (req, res) => {
     try {
         const triggerSource = resolveTriggerSource(req);
         const result = await runDailySubsidiesSync({ triggerSource });
-        return res.status(result.status === 'FAILED' ? 500 : 200).json({
-            success: result.status !== 'FAILED',
+        const httpStatus = result.status === 'LOCK_UNAVAILABLE'
+            ? 503
+            : (result.status === 'FAILED' ? 500 : 200);
+        return res.status(httpStatus).json({
+            success: result.status !== 'FAILED' && result.status !== 'LOCK_UNAVAILABLE',
             ...result
         });
     } catch (err) {
@@ -185,6 +194,143 @@ router.get('/admin/schemes/:slug/history', requireAdminAuth, async (req, res) =>
     }
 });
 
+async function loadAuthenticatedFarmerAssistantContext(farmerId) {
+    if (!farmerId) {
+        return {
+            farmerProfile: null,
+            farmerCrops: [],
+            profileAvailable: false,
+            cropContextAvailable: true,
+            cropContextError: null
+        };
+    }
+    let farmerProfile = null;
+    let profileAvailable = false;
+    try {
+        farmerProfile = await Farmer.findById(farmerId);
+        profileAvailable = true;
+    } catch (err) {
+        console.warn('Subsidies farmer profile lookup failed:', err.message);
+    }
+    let farmerCrops = [];
+    let cropContextAvailable = false;
+    let cropContextError = null;
+    try {
+        const cropRes = await query(
+            `SELECT id, crop_name, acres, sowing_date, created_at
+             FROM farmer_crops
+             WHERE farmer_id = $1
+             ORDER BY created_at DESC NULLS LAST
+             LIMIT 10`,
+            [farmerId]
+        );
+        farmerCrops = cropRes.rows || [];
+        cropContextAvailable = true;
+    } catch (err) {
+        console.warn('Subsidies farmer_crops lookup failed:', err.message);
+        cropContextError = 'Saved farm crop records are temporarily unavailable.';
+    }
+    return { farmerProfile, farmerCrops, profileAvailable, cropContextAvailable, cropContextError };
+}
+
+// GET /api/subsidies/assistant-context (Private authenticated farmer context for personalized guidance)
+router.get('/assistant-context', requireFarmerAuth, async (req, res) => {
+    try {
+        const { farmerProfile, farmerCrops, cropContextAvailable, cropContextError } = await loadAuthenticatedFarmerAssistantContext(req.farmerId);
+        const unified = await notificationService.getUnifiedPreferences(req.farmerId);
+        res.set('Cache-Control', 'no-store');
+        return res.json({
+            success: true,
+            cropContextAvailable,
+            ...(cropContextAvailable ? {} : { cropContextError }),
+            farmerContext: {
+                state: farmerProfile?.state || '',
+                district: farmerProfile?.district || '',
+                village: farmerProfile?.village || '',
+                cropNames: cropContextAvailable ? farmerCrops.map(c => c.crop_name).filter(Boolean) : [],
+                crops: cropContextAvailable
+                    ? farmerCrops.map(c => ({
+                        id: c.id,
+                        cropName: c.crop_name,
+                        acres: c.acres != null && !Number.isNaN(Number(c.acres)) ? Number(c.acres) : 0,
+                        sowingDate: c.sowing_date || null
+                    }))
+                    : [],
+                cropContextAvailable,
+                ...(cropContextAvailable ? {} : { cropContextError }),
+                schemeAlertsEnabled: unified?.preferences?.scheme_alerts === true
+            }
+        });
+    } catch (err) {
+        return res.status(500).json({ success: false, error: 'Failed to load farmer subsidies context.' });
+    }
+});
+
+// POST /api/subsidies/ask (Grounded AI Subsidies & Schemes Q&A Assistant; supports 6 languages only)
+router.post('/ask', optionalFarmerAuth, async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store');
+        const body = req.body || {};
+        const question = body.question;
+        const schemeSlug = body.schemeSlug || null;
+        const requestedLang = body.lang ? String(body.lang).toLowerCase().trim() : null;
+
+        let effectiveLang = requestedLang || 'en';
+        let farmerProfile = null;
+        let farmerCrops = [];
+        let cropContextAvailable = true;
+
+        if (req.farmerId) {
+            const ctx = await loadAuthenticatedFarmerAssistantContext(req.farmerId);
+            farmerProfile = ctx.farmerProfile;
+            farmerCrops = ctx.farmerCrops;
+            cropContextAvailable = ctx.cropContextAvailable;
+            if (!requestedLang) {
+                const prefLang = await notificationService.getFarmerPreferredLanguage(req.farmerId);
+                effectiveLang = ASSISTANT_SUPPORTED_LANGS.has(prefLang) ? prefLang : 'en';
+            }
+        }
+
+        const selfContext = (body.selfContext && typeof body.selfContext === 'object' && !Array.isArray(body.selfContext))
+            ? {
+                state: body.selfContext.state ? String(body.selfContext.state).trim().slice(0, 60) : '',
+                landSizeAcres: body.selfContext.landSizeAcres !== undefined ? String(body.selfContext.landSizeAcres).trim().slice(0, 20) : '',
+                farmerCategory: body.selfContext.farmerCategory ? String(body.selfContext.farmerCategory).trim().slice(0, 40) : '',
+                crop: body.selfContext.crop ? String(body.selfContext.crop).trim().slice(0, 40) : ''
+            }
+            : null;
+
+        const result = await answerSubsidyQuestion({
+            question,
+            schemeSlug,
+            lang: effectiveLang,
+            farmerProfile,
+            farmerCrops,
+            cropContextAvailable,
+            selfContext
+        });
+
+        if (!result.ok) {
+            return res.status(result.statusCode || 400).json({
+                success: false,
+                unsupportedLanguage: Boolean(result.unsupportedLanguage),
+                error: result.error
+            });
+        }
+
+        return res.json({
+            success: true,
+            ...result
+        });
+    } catch (err) {
+        console.error('Subsidies Ask Assistant Error:', err.message);
+        return res.status(500).json({
+            success: false,
+            error: 'Unable to answer your subsidy question right now.'
+        });
+    }
+});
+
 // GET /api/subsidies
 router.get('/', async (req, res) => {
     try {
@@ -196,7 +342,7 @@ router.get('/', async (req, res) => {
         const search = String(req.query.search || req.query.q || '').toLowerCase().trim();
         const lang = String(req.query.lang || 'en').toLowerCase().trim();
 
-        const supportedLangs = new Set(['en', 'hi', 'te', 'kn', 'ta', 'ml', 'mr']);
+        const supportedLangs = new Set(['en', 'hi', 'te', 'kn', 'ta', 'ml']);
         if (!supportedLangs.has(lang)) {
             res.set('Cache-Control', 'no-store');
             return res.status(400).json({
@@ -261,13 +407,30 @@ router.get('/', async (req, res) => {
         }
 
         if (search) {
-            filtered = filtered.filter(s => {
-                const hay = [
-                    s.name, s.shortDescription, s.eligibility, s.benefits, s.department,
-                    s.subsidyAmountOrPercent, s.stateScope, s.sourceName, ...(s.requiredDocuments || []), ...(s.keywords || [])
+            const scoreSearchRelevance = (s) => {
+                const name = String(s.name || '').toLowerCase();
+                const slug = String(s.slug || '').toLowerCase();
+                const schemeId = String(s.schemeId || '').toLowerCase();
+                const keywords = Array.isArray(s.keywords) ? s.keywords.join(' ').toLowerCase() : '';
+                const shortDesc = String(s.shortDescription || '').toLowerCase();
+                const dept = String(s.department || '').toLowerCase();
+                const bodyHay = [
+                    s.benefits, s.eligibility, s.subsidyAmountOrPercent, s.stateScope,
+                    s.sourceName, ...(s.requiredDocuments || [])
                 ].join(' ').toLowerCase();
-                return hay.includes(search);
-            });
+
+                if (name.includes(search)) return 5;
+                if (slug.includes(search) || schemeId.includes(search)) return 4;
+                if (keywords.includes(search)) return 3;
+                if (shortDesc.includes(search) || dept.includes(search)) return 2;
+                if (bodyHay.includes(search)) return 1;
+                return 0;
+            };
+            filtered = filtered
+                .map((s, idx) => ({ s, idx, score: scoreSearchRelevance(s) }))
+                .filter(entry => entry.score > 0)
+                .sort((a, b) => (b.score - a.score) || (a.idx - b.idx))
+                .map(entry => entry.s);
         }
 
         const localized = await localizeSubsidies(filtered, lang);

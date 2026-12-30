@@ -146,12 +146,15 @@ async function run() {
         // PRIORITY 4: Authoritative Auth-Scoped GPS Location Privacy
         // ---------------------------------------------------------
         const appJsSrc = fs.readFileSync(path.join(ROOT, 'frontend/assets/js/app.js'), 'utf8');
-        const gpsBlockMatch = appJsSrc.match(/function parseValidAuthJwt\(\)[\s\S]*?ensureFarmerLocationScope\(\);\r?\n\r?\nfunction logout\(e\)[\s\S]*?\r?\n\}/);
+        const gpsBlockMatch = appJsSrc.match(/function parseValidAuthJwt\(\)[\s\S]*?ensureFarmerLocationScope\(\);\r?\n\r?\n(?:async\s+)?function logout\(e\)[\s\S]*?\r?\n\}/);
         assert(gpsBlockMatch, 'Authoritative JWT GPS scoping block must exist in app.js');
 
         const lsStore = new Map();
         const ssStore = new Map();
+        let capturedLogoutFetch = null;
         const makeStorage = (m) => ({
+            get length() { return m.size; },
+            key: (i) => (Array.from(m.keys())[i] ?? null),
             getItem: (k) => (m.has(k) ? m.get(k) : null),
             setItem: (k, v) => { m.set(k, String(v)); },
             removeItem: (k) => { m.delete(k); },
@@ -161,6 +164,13 @@ async function run() {
             localStorage: makeStorage(lsStore),
             sessionStorage: makeStorage(ssStore),
             location: { href: '' },
+            API_BASE_URL: '/api',
+            fetch: async (url, opts) => {
+                capturedLogoutFetch = { url, opts };
+                return { ok: true };
+            },
+            setTimeout,
+            Promise,
             atob: (s) => Buffer.from(s, 'base64').toString('binary'),
             window: null
         };
@@ -171,12 +181,15 @@ async function run() {
         const pastExp = Math.floor(Date.now() / 1000) - 60;
 
         // Scenario 1-5: Farmer A authenticated GPS -> Farmer A logout -> Farmer B with no GPS gets {}
-        lsStore.set('token', makeFakeJwt({ id: 'farmer-A', exp: futureExp }));
+        const farmerAToken = makeFakeJwt({ id: 'farmer-A', exp: futureExp });
+        lsStore.set('token', farmerAToken);
         lsStore.set('farmer', JSON.stringify({ id: 'farmer-A', name: 'Farmer A' }));
         winCtx.setScopedFarmerGpsLocation({ lat: 13.0, lon: 77.5, city: 'Polanahalli', state: 'Karnataka' });
         assert.strictEqual(winCtx.getScopedFarmerGpsLocation().city, 'Polanahalli');
 
-        winCtx.logout();
+        await winCtx.logout();
+        assert(capturedLogoutFetch && capturedLogoutFetch.url === '/api/auth/logout', 'Logout must notify /api/auth/logout');
+        assert.strictEqual(capturedLogoutFetch.opts?.headers?.Authorization, `Bearer ${farmerAToken}`, 'Logout must send Bearer JWT header');
         assert.strictEqual(lsStore.get('farmer_gps_location'), undefined);
 
         lsStore.set('token', makeFakeJwt({ id: 'farmer-B', exp: futureExp }));

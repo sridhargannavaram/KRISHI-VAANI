@@ -1,5 +1,6 @@
 const { query } = require('../config/db');
 const bcrypt = require('bcrypt');
+const { resolveEffectiveLanguage } = require('../services/notificationTemplates');
 
 function formatFarmer(row) {
   if (!row) return null;
@@ -20,6 +21,11 @@ function formatFarmer(row) {
     rainAlert: true,
     windAlert: true
   };
+
+  const profileImgVal = row.profile_image_url || row.profile_image || '';
+  const safeProfileImg = profileImgVal.startsWith('data:image/')
+    ? `/api/profile/avatar/${row.id}`
+    : profileImgVal;
 
   return {
     id: row.id,
@@ -42,9 +48,10 @@ function formatFarmer(row) {
     },
     isVerified: !!row.is_verified,
     isActive: row.is_active !== false,
+    preferred_language: resolveEffectiveLanguage(row.preferred_language),
     alertPreferences: { ...defaultPrefs, ...alertPrefs },
-    profileImage: row.profile_image_url || row.profile_image || '',
-    profileImageUrl: row.profile_image_url || row.profile_image || '',
+    profileImage: safeProfileImg,
+    profileImageUrl: safeProfileImg,
     loginCount: parseInt(row.login_count || 1, 10),
     failedLoginAttempts: parseInt(row.failed_login_attempts || 0, 10),
     lockedUntil: row.locked_until ? new Date(row.locked_until) : null,
@@ -82,6 +89,38 @@ const Farmer = {
   findVerified: async () => {
     const res = await query('SELECT * FROM farmers WHERE is_verified = TRUE AND is_active = TRUE');
     return res.rows.map(formatFarmer);
+  },
+
+  // Count all verified active farmers cleanly for scheduler observability
+  countVerified: async (dbQuery = query) => {
+    const res = await dbQuery('SELECT COUNT(*)::int AS total FROM farmers WHERE is_verified = TRUE AND is_active = TRUE');
+    return parseInt(res.rows[0]?.total, 10) || 0;
+  },
+
+  // Keyset-paginated verified farmers batch query ordered by (created_at, id) so new registrations are never skipped behind an older cursor
+  findVerifiedBatch: async ({ limit = 25, cursorCreatedAt = null, cursorId = null, dbQuery = query } = {}) => {
+    const safeLimit = Math.max(1, Math.min(parseInt(limit, 10) || 25, 500));
+    const hasCursor = Boolean(cursorCreatedAt && cursorId);
+    const res = await dbQuery(`
+      SELECT *,
+        TO_CHAR(COALESCE(created_at, '1970-01-01T00:00:00Z'::timestamptz) AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_created_at
+      FROM farmers
+      WHERE is_verified = TRUE
+        AND is_active = TRUE
+        AND (
+          $1::timestamptz IS NULL
+          OR $2::uuid IS NULL
+          OR (COALESCE(created_at, '1970-01-01T00:00:00Z'::timestamptz), id) > ($1::timestamptz, $2::uuid)
+        )
+      ORDER BY COALESCE(created_at, '1970-01-01T00:00:00Z'::timestamptz) ASC, id ASC
+      LIMIT $3
+    `, [hasCursor ? cursorCreatedAt : null, hasCursor ? cursorId : null, safeLimit]);
+
+    return res.rows.map((row) => {
+      const formatted = formatFarmer(row);
+      formatted.cursorCreatedAt = row.cursor_created_at || (row.created_at ? new Date(row.created_at).toISOString() : '1970-01-01T00:00:00.000000Z');
+      return formatted;
+    });
   },
 
   // Create a new farmer record
@@ -203,8 +242,35 @@ const Farmer = {
     return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
   },
 
-  // Update profile image
-    // Update password with secure bcrypt hashing
+  // Update basic personal info (name / phone only; never role/id/security fields)
+  updateProfileInfo: async (id, { name, phone }) => {
+    const updates = [];
+    const params = [];
+    let idx = 1;
+    if (typeof name === 'string' && name.trim()) {
+      updates.push(`name = $${idx++}`);
+      params.push(name.trim());
+    }
+    if (typeof phone === 'string' && phone.trim()) {
+      updates.push(`phone = $${idx++}`);
+      params.push(phone.trim());
+    }
+    if (updates.length === 0) return Farmer.findById(id);
+    updates.push('last_activity_at = NOW()', 'updated_at = NOW()');
+    params.push(id);
+    const res = await query(`
+      UPDATE farmers
+      SET ${updates.join(', ')}
+      WHERE id = $${idx}
+      RETURNING *
+    `, params);
+
+    if (res.rows.length === 0) return null;
+    await Farmer.logActivity(id, 'PROFILE_UPDATE', { updatedFields: [name ? 'name' : null, phone ? 'phone' : null].filter(Boolean) });
+    return formatFarmer(res.rows[0]);
+  },
+
+  // Update password with secure bcrypt hashing
   updatePassword: async (id, newPassword) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(newPassword, salt);
@@ -218,10 +284,31 @@ const Farmer = {
     return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
   },
 
+  _getAvatarColumnSupport: async () => {
+    if (Farmer._avatarColsCache) return Farmer._avatarColsCache;
+    const res = await query(`
+      SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = current_schema()
+        AND table_name = 'farmers'
+        AND column_name IN ('profile_image', 'profile_image_url', 'profile_image_backup')
+    `);
+    const cols = new Set(res.rows.map(r => r.column_name));
+    Farmer._avatarColsCache = {
+      hasProfileImage: cols.has('profile_image'),
+      hasProfileImageUrl: cols.has('profile_image_url'),
+      hasProfileImageBackup: cols.has('profile_image_backup')
+    };
+    return Farmer._avatarColsCache;
+  },
+
   updateProfileImage: async (id, profileImage) => {
+    const cols = await Farmer._getAvatarColumnSupport();
+    const sets = ['profile_image = $1', 'last_activity_at = NOW()', 'updated_at = NOW()'];
+    if (cols.hasProfileImageUrl) sets.push('profile_image_url = $1');
     const res = await query(`
       UPDATE farmers
-      SET profile_image = $1, profile_image_url = $1, last_activity_at = NOW(), updated_at = NOW()
+      SET ${sets.join(', ')}
       WHERE id = $2
       RETURNING *
     `, [profileImage, id]);
@@ -230,24 +317,45 @@ const Farmer = {
   },
 
   saveAvatar: async (id, base64Data) => {
+    const cols = await Farmer._getAvatarColumnSupport();
     const avatarUrl = `/api/profile/avatar/${id}`;
+
+    if (cols.hasProfileImageBackup) {
+      const sets = ['profile_image_backup = $1', 'profile_image = $2', 'last_activity_at = NOW()', 'updated_at = NOW()'];
+      if (cols.hasProfileImageUrl) sets.push('profile_image_url = $2');
+      const res = await query(`
+        UPDATE farmers
+        SET ${sets.join(', ')}
+        WHERE id = $3
+        RETURNING *
+      `, [base64Data, avatarUrl, id]);
+      return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
+    }
+
+    // Minimal schema fallback (initDb() only defines profile_image TEXT)
+    const sets = ['profile_image = $1', 'last_activity_at = NOW()', 'updated_at = NOW()'];
+    if (cols.hasProfileImageUrl) sets.push('profile_image_url = $1');
     const res = await query(`
       UPDATE farmers
-      SET profile_image_backup = $1,
-          profile_image_url = $2,
-          profile_image = $2,
-          last_activity_at = NOW(),
-          updated_at = NOW()
-      WHERE id = $3
+      SET ${sets.join(', ')}
+      WHERE id = $2
       RETURNING *
-    `, [base64Data, avatarUrl, id]);
-
+    `, [base64Data, id]);
     return res.rows.length > 0 ? formatFarmer(res.rows[0]) : null;
   },
 
   getAvatarRawData: async (id) => {
+    if (!id || typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
+      return null;
+    }
+    const cols = await Farmer._getAvatarColumnSupport();
+    const selectCols = [
+      cols.hasProfileImageBackup ? 'profile_image_backup' : null,
+      cols.hasProfileImage ? 'profile_image' : null
+    ].filter(Boolean);
+    if (selectCols.length === 0) return null;
     const res = await query(`
-      SELECT profile_image_backup, profile_image
+      SELECT ${selectCols.join(', ')}
       FROM farmers
       WHERE id = $1
     `, [id]);

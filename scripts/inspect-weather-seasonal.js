@@ -87,8 +87,8 @@ async function run() {
     });
     await new Promise(r => setTimeout(r, 800));
 
-    // Test across languages: English, Kannada, Hindi, Telugu, Marathi
-    const testLangs = ['en', 'kn', 'hi', 'te', 'mr'];
+    // Test across languages: English, Kannada, Hindi, Telugu
+    const testLangs = ['en', 'kn', 'hi', 'te'];
     const cropLangsOutput = {};
 
     for (const lang of testLangs) {

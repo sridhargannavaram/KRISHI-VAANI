@@ -362,6 +362,267 @@ async function runTests() {
   assert.strictEqual(secondConcurrentRun.duplicatePrevented, true);
   results.push({ test: 'db_failure_and_duplicate_locks', pass: true });
 
+  // 10. >2,500 Records Multi-Run Checkpoint (total=3200): limit=2500 preserves nextOffset=2500, Run 2 finishes 700 rows & resets to 0, Run 3 starts at 0
+  const multiRunDb = makeMockDb();
+  const r1 = await syncMandiData({
+    maxRecords: 2500,
+    pageSize: 500,
+    apiKey: 'mock-key-only',
+    triggerSource: 'multi-run-1',
+    skipAlertEvaluation: true,
+    dbQuery: multiRunDb.dbQuery,
+    httpGet: async (url) => {
+      const m = url.match(/offset=(\d+)/);
+      const off = m ? parseInt(m[1], 10) : 0;
+      const rem = Math.max(0, Math.min(500, 3200 - off));
+      return { status: 200, data: { total: 3200, records: makePageRecords(off, rem) } };
+    }
+  });
+  assert.strictEqual(r1.success, true);
+  assert.strictEqual(r1.received, 2500);
+  assert.strictEqual(r1.pagesProcessed, 5);
+  assert.strictEqual(r1.totalAvailable, 3200);
+  assert.strictEqual(r1.nextOffset, 2500, 'When limit=2500 hits before total=3200 without soft-deadline stop, nextOffset must persist as 2500');
+
+  const r2 = await syncMandiData({
+    maxRecords: 2500,
+    pageSize: 500,
+    apiKey: 'mock-key-only',
+    triggerSource: 'multi-run-2',
+    skipAlertEvaluation: true,
+    dbQuery: multiRunDb.dbQuery,
+    httpGet: async (url) => {
+      const m = url.match(/offset=(\d+)/);
+      const off = m ? parseInt(m[1], 10) : 0;
+      const rem = Math.max(0, Math.min(500, 3200 - off));
+      return { status: 200, data: { total: 3200, records: makePageRecords(off, rem) } };
+    }
+  });
+  assert.strictEqual(r2.success, true);
+  assert.strictEqual(r2.resumedFromOffset, 2500);
+  assert.strictEqual(r2.received, 700);
+  assert.strictEqual(r2.pagesProcessed, 2);
+  assert.strictEqual(r2.nextOffset, 0, 'Run 2 hitting totalAvailable=3200 must reset nextOffset to 0');
+
+  const r3Offsets = [];
+  const r3 = await syncMandiData({
+    maxRecords: 2500,
+    pageSize: 500,
+    apiKey: 'mock-key-only',
+    triggerSource: 'multi-run-3',
+    skipAlertEvaluation: true,
+    dbQuery: multiRunDb.dbQuery,
+    httpGet: async (url) => {
+      const m = url.match(/offset=(\d+)/);
+      const off = m ? parseInt(m[1], 10) : 0;
+      r3Offsets.push(off);
+      const rem = Math.max(0, Math.min(500, 3200 - off));
+      return { status: 200, data: { total: 3200, records: makePageRecords(off, rem) } };
+    }
+  });
+  assert.strictEqual(r3.success, true);
+  assert.strictEqual(r3.resumedFromOffset, 0);
+  assert.strictEqual(r3Offsets[0], 0, '3rd same-day run must start fresh at offset 0');
+  results.push({ test: 'multi_run_3200_checkpoint_and_reset', pass: true, r1Next: r1.nextOffset, r2Next: r2.nextOffset, r3Start: r3.startOffset });
+
+  // 11. Exact-boundary empty continuation after checkpoint resume resets cleanly
+  const boundaryDb = makeMockDb({ initialResumeOffset: 2500 });
+  const boundaryRes = await syncMandiData({
+    maxRecords: 2500,
+    pageSize: 500,
+    apiKey: 'mock-key-only',
+    triggerSource: 'boundary-resume',
+    skipAlertEvaluation: true,
+    dbQuery: boundaryDb.dbQuery,
+    httpGet: async () => ({ status: 200, data: { records: [] } })
+  });
+  assert.strictEqual(boundaryRes.success, true);
+  assert.strictEqual(boundaryRes.resumedEndReached, true);
+  assert.strictEqual(boundaryRes.nextOffset, 0);
+  results.push({ test: 'exact_boundary_resume_empty_reset', pass: true });
+
+  // 12. 429 rate-limit retry recovery & hardDeadlineMs cutoff
+  let rateCalls = 0;
+  const rateDb = makeMockDb();
+  const rateRes = await syncMandiData({
+    maxRecords: 10,
+    apiKey: 'mock-key-only',
+    triggerSource: 'unit-429-test',
+    backoffBaseMs: 5,
+    skipAlertEvaluation: true,
+    dbQuery: rateDb.dbQuery,
+    httpGet: async () => {
+      rateCalls++;
+      if (rateCalls === 1) {
+        const err = new Error('Too Many Requests');
+        err.response = { status: 429 };
+        throw err;
+      }
+      return { status: 200, data: { total: 2, records: makePageRecords(0, 2) } };
+    }
+  });
+  assert.strictEqual(rateRes.success, true);
+  assert.strictEqual(rateRes.retryCount, 1);
+
+  let deadlineCalls = 0;
+  const deadlineDb = makeMockDb();
+  const deadlineRes = await syncMandiData({
+    maxRecords: 10,
+    apiKey: 'mock-key-only',
+    triggerSource: 'unit-deadline-test',
+    backoffBaseMs: 250,
+    hardDeadlineMs: 120,
+    skipAlertEvaluation: true,
+    dbQuery: deadlineDb.dbQuery,
+    httpGet: async () => {
+      deadlineCalls++;
+      await new Promise(r => setTimeout(r, 40));
+      const err = new Error('ETIMEDOUT simulated');
+      err.code = 'ETIMEDOUT';
+      throw err;
+    }
+  });
+  assert.strictEqual(deadlineRes.success, false);
+  assert.strictEqual(deadlineCalls, 1, 'First attempt runs, then retry sleep is aborted cleanly when budget would be exceeded');
+  assert(deadlineRes.durationMs >= 30 && deadlineRes.durationMs < 500, `Hard deadline must abort retry sleep promptly, got ${deadlineRes.durationMs}ms`);
+  results.push({ test: 'rate_limit_429_recovery_and_budget_cutoff', pass: true, rateRetries: rateRes.retryCount, deadlineCalls, budgetMs: deadlineRes.durationMs });
+
+  // 13. Malformed payload guard (HTML string / missing records array)
+  let malCalls = 0;
+  const malDb = makeMockDb();
+  const malRes = await syncMandiData({
+    maxRecords: 10,
+    apiKey: 'mock-key-only',
+    triggerSource: 'unit-malformed-test',
+    backoffBaseMs: 5,
+    skipAlertEvaluation: true,
+    dbQuery: malDb.dbQuery,
+    httpGet: async () => {
+      malCalls++;
+      return { status: 200, data: '<html><body>Gateway Busy</body></html>' };
+    }
+  });
+  assert.strictEqual(malRes.success, false);
+  assert.strictEqual(malCalls, 1, 'Malformed payload should fail fast without wasting retries');
+  assert.strictEqual(malDb.logs[0].status, 'FAILED');
+  results.push({ test: 'malformed_payload_rejected_safely', pass: true });
+
+  // 14. Optional Live TEST_DATABASE_URL Integration (stale checkpoint SQL fix + idempotent upsert + /api/market-prices route contract)
+  const testDbUrl = process.env.TEST_DATABASE_URL;
+  const prodDbUrl = process.env.DATABASE_URL;
+  if (testDbUrl && testDbUrl !== prodDbUrl) {
+    const { Pool } = require('pg');
+    const pool = new Pool({ connectionString: testDbUrl, ssl: testDbUrl.includes('localhost') || testDbUrl.includes('127.0.0.1') ? false : { rejectUnauthorized: false } });
+    const testMarket = `__TASK3_TEST_MANDI_${Date.now()}__`;
+    const createdLogIds = [];
+    try {
+      const dbQ = (text, params) => pool.query(text, params);
+      const { acquireSyncLease, getTodayIstStartIso } = require('../backend/services/mandiSyncService');
+
+      // Ensure table is clean of stale running locks in test DB
+      await dbQ(`UPDATE market_sync_logs SET status = 'FAILED', completed_at = NOW() WHERE status = 'RUNNING'`);
+
+      // Simulate earlier partial SUCCESS (next_offset=2500) followed by newer complete SUCCESS (next_offset=0)
+      const p1 = await dbQ(
+        `INSERT INTO market_sync_logs (trigger_source, status, started_at, completed_at, next_offset) VALUES ('test-ckpt-1', 'SUCCESS', NOW() - INTERVAL '2 minutes', NOW() - INTERVAL '2 minutes', 2500) RETURNING id`
+      );
+      const p2 = await dbQ(
+        `INSERT INTO market_sync_logs (trigger_source, status, started_at, completed_at, next_offset) VALUES ('test-ckpt-2', 'SUCCESS', NOW() - INTERVAL '1 minute', NOW() - INTERVAL '1 minute', 0) RETURNING id`
+      );
+      createdLogIds.push(p1.rows[0].id, p2.rows[0].id);
+
+      const leaseCheck = await acquireSyncLease(dbQ, {
+        triggerSource: 'test-ckpt-verify',
+        scheduledAt: new Date().toISOString(),
+        nextScheduledAt: new Date().toISOString(),
+        todayIstStartIso: getTodayIstStartIso()
+      });
+      createdLogIds.push(leaseCheck.logId);
+      assert.strictEqual(leaseCheck.resumeOffset, 0, 'Latest SUCCESS next_offset=0 must override earlier next_offset=2500 (no stale checkpoint loop)');
+      await dbQ(`UPDATE market_sync_logs SET status = 'FAILED', completed_at = NOW() WHERE id = $1`, [leaseCheck.logId]);
+
+      // Run idempotent upsert twice against real market_prices
+      const sampleRows = [
+        { state: 'Karnataka', district: 'Bengaluru', market: testMarket, commodity: 'Tomato', variety: 'Hybrid', grade: 'FAQ', arrival_date: '29/12/2026', min_price: '1200', max_price: '1800', modal_price: '1500' },
+        { state: 'Karnataka', district: 'Bengaluru', market: testMarket, commodity: 'Onion', variety: 'Red', grade: 'FAQ', arrival_date: '29/12/2026', min_price: '1600', max_price: '2200', modal_price: '1900' }
+      ];
+      const dbSync1 = await syncMandiData({
+        maxRecords: 10,
+        apiKey: 'mock-key-only',
+        triggerSource: 'test-db-idemp-1',
+        skipAlertEvaluation: true,
+        dbQuery: dbQ,
+        httpGet: async () => ({ status: 200, data: { total: 2, records: sampleRows } })
+      });
+      createdLogIds.push(dbSync1.logId);
+      assert.strictEqual(dbSync1.success, true);
+
+      const dbSync2 = await syncMandiData({
+        maxRecords: 10,
+        apiKey: 'mock-key-only',
+        triggerSource: 'test-db-idemp-2',
+        skipAlertEvaluation: true,
+        dbQuery: dbQ,
+        httpGet: async () => ({ status: 200, data: { total: 2, records: sampleRows } })
+      });
+      createdLogIds.push(dbSync2.logId);
+      assert.strictEqual(dbSync2.success, true);
+
+      const cntRes = await dbQ(`SELECT COUNT(*)::int AS cnt FROM market_prices WHERE market = $1`, [testMarket]);
+      assert.strictEqual(cntRes.rows[0].cnt, 2, 'Duplicate second sync must update existing rows cleanly with zero duplicates');
+
+      // Verify existing /api/market-prices & /api/market-prices/summary & /sync-cron auth endpoints via ephemeral HTTP server using TEST_DATABASE_URL
+      const prevDbUrl = process.env.DATABASE_URL;
+      process.env.DATABASE_URL = testDbUrl;
+      const express = require('express');
+      const http = require('http');
+      const mandiRouter = require('../backend/routes/mandi');
+      const app = express();
+      app.use('/api/market-prices', mandiRouter);
+      const srv = await new Promise((resolve) => {
+        const s = app.listen(0, '127.0.0.1', () => resolve(s));
+      });
+      try {
+        const { port } = srv.address();
+        const getJson = (reqPath, headers = {}) => new Promise((resolve, reject) => {
+          const req = http.get(`http://127.0.0.1:${port}${reqPath}`, { headers }, (res) => {
+            let body = '';
+            res.on('data', c => { body += c; });
+            res.on('end', () => {
+              try { resolve({ status: res.statusCode, data: JSON.parse(body || '{}') }); }
+              catch (e) { resolve({ status: res.statusCode, raw: body }); }
+            });
+          });
+          req.on('error', reject);
+        });
+
+        const listRes = await getJson(`/api/market-prices?limit=5`);
+        assert.strictEqual(listRes.status, 200);
+        assert.strictEqual(listRes.data.success, true);
+        assert(Array.isArray(listRes.data.records));
+
+        const sumRes = await getJson(`/api/market-prices/summary`);
+        assert.strictEqual(sumRes.status, 200);
+        assert(sumRes.data.summary !== undefined);
+
+        const unauthCronRes = await getJson(`/api/market-prices/sync-cron`);
+        assert([401, 403, 503].includes(unauthCronRes.status), `Expected 401/403/503 without CRON_SECRET, got ${unauthCronRes.status}`);
+      } finally {
+        await new Promise(r => srv.close(r));
+        await require('../backend/config/db').pool?.end?.().catch(() => {});
+        process.env.DATABASE_URL = prevDbUrl;
+      }
+
+      results.push({ test: 'test_db_stale_checkpoint_idempotent_upsert_and_routes', pass: true, rowCount: cntRes.rows[0].cnt });
+    } finally {
+      await pool.query(`DELETE FROM market_prices WHERE market = $1`, [testMarket]).catch(() => {});
+      if (createdLogIds.length > 0) {
+        await pool.query(`DELETE FROM market_sync_logs WHERE id = ANY($1::int[])`, [createdLogIds]).catch(() => {});
+      }
+      await pool.end().catch(() => {});
+    }
+  }
+
   console.log('PASS [MANDI_OPT_SUITE]', JSON.stringify(results, null, 2));
 }
 
