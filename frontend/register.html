@@ -34,6 +34,232 @@
     <meta property="og:url" content="https://krishi-vaanii.vercel.app/register.html">
     <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
+    <style>
+        .kv-state-dropdown {
+            position: relative;
+            width: 100%;
+        }
+
+        .kv-native-state-select {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+            pointer-events: none;
+        }
+
+        .kv-state-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            text-align: left;
+            cursor: pointer;
+            min-height: 44px;
+        }
+
+        .kv-state-trigger-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text-secondary);
+        }
+
+        .kv-state-trigger.has-value .kv-state-trigger-text {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        [data-theme='dark'] .kv-state-trigger.has-value .kv-state-trigger-text {
+            color: #F1F5F9;
+        }
+
+        .kv-state-chevron {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            transition: transform 0.18s ease;
+        }
+
+        .kv-state-dropdown.is-open .kv-state-chevron {
+            transform: rotate(180deg);
+        }
+
+        .kv-state-panel {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 250;
+            background: var(--bg-surface, #ffffff);
+            border: 1px solid var(--border-color, #cbd5e1);
+            border-radius: 10px;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+            overflow: hidden;
+        }
+
+        .kv-state-panel[hidden] {
+            display: none !important;
+        }
+
+        [data-theme='dark'] .kv-state-panel {
+            background: #16242B;
+            border-color: #2E404B;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+        }
+
+        .kv-state-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 0.55rem;
+            border-bottom: 1px solid var(--border-color, #e2e8f0);
+            background: var(--bg-surface, #ffffff);
+        }
+
+        [data-theme='dark'] .kv-state-search-wrap {
+            background: #1B2B33;
+            border-bottom-color: #2E404B;
+        }
+
+        .kv-state-search-icon {
+            position: absolute;
+            left: 1.15rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            pointer-events: none;
+        }
+
+        .kv-state-search-input {
+            width: 100%;
+            padding: 0.55rem 2rem 0.55rem 2.05rem;
+            border: 1px solid var(--border-color, #cbd5e1);
+            border-radius: 8px;
+            background: var(--bg-subtle, #f8fafc);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.94rem;
+            outline: none;
+        }
+
+        .kv-state-search-input:focus {
+            border-color: var(--primary, #16a34a);
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.14);
+        }
+
+        [data-theme='dark'] .kv-state-search-input {
+            background: #0F1A20;
+            border-color: #2E404B;
+            color: #F1F5F9;
+        }
+
+        .kv-state-search-clear {
+            position: absolute;
+            right: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.25rem 0.35rem;
+            font-size: 0.85rem;
+            line-height: 1;
+        }
+
+        .kv-state-search-clear[hidden] {
+            display: none;
+        }
+
+        .kv-state-listbox {
+            max-height: min(260px, 44vh);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 0.35rem;
+        }
+
+        .kv-state-group-label {
+            padding: 0.45rem 0.65rem 0.25rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-secondary);
+        }
+
+        .kv-state-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.58rem 0.75rem;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .kv-state-option:hover,
+        .kv-state-option.is-active {
+            background: rgba(22, 163, 74, 0.11);
+            color: var(--primary, #15803d);
+        }
+
+        .kv-state-option[aria-selected="true"] {
+            background: rgba(22, 163, 74, 0.16);
+            color: var(--primary, #15803d);
+            font-weight: 600;
+        }
+
+        [data-theme='dark'] .kv-state-option {
+            color: #E2E8F0;
+        }
+
+        [data-theme='dark'] .kv-state-option:hover,
+        [data-theme='dark'] .kv-state-option.is-active {
+            background: rgba(34, 197, 94, 0.18);
+            color: #86efac;
+        }
+
+        [data-theme='dark'] .kv-state-option[aria-selected="true"] {
+            background: rgba(34, 197, 94, 0.24);
+            color: #4ade80;
+        }
+
+        .kv-state-empty {
+            padding: 1.1rem 0.75rem;
+            text-align: center;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .kv-state-empty[hidden] {
+            display: none;
+        }
+
+        @media (max-width: 640px) {
+            .kv-state-search-input {
+                font-size: 16px;
+            }
+            .kv-state-listbox {
+                max-height: min(230px, 40vh);
+            }
+            .kv-state-option {
+                padding: 0.65rem 0.75rem;
+                min-height: 42px;
+            }
+        }
+    </style>
 </head>
 <body>
     <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -81,23 +307,25 @@
                     <small id="pwStrengthHint" style="display: block; margin-top: 4px; font-size: 0.78rem; color: var(--text-secondary);">Use at least 8 characters.</small>
                 </div>
                 <div class="form-group">
-                    <label for="stateSelect" id="regStateLabel">State</label>
-                    <select id="stateSelect" class="form-control">
-                        <option value="">-- Select State --</option>
-                        <option value="Karnataka" data-lat="12.9716" data-lng="77.5946" data-city="Bengaluru">Karnataka</option>
-                        <option value="Maharashtra" data-lat="19.0760" data-lng="72.8777" data-city="Pune">Maharashtra</option>
-                        <option value="Andhra Pradesh" data-lat="16.5062" data-lng="80.6480" data-city="Vijayawada">Andhra Pradesh</option>
-                        <option value="Telangana" data-lat="17.3850" data-lng="78.4867" data-city="Hyderabad">Telangana</option>
-                        <option value="Tamil Nadu" data-lat="11.0168" data-lng="76.9558" data-city="Coimbatore">Tamil Nadu</option>
-                        <option value="Kerala" data-lat="10.8505" data-lng="76.2711" data-city="Thrissur">Kerala</option>
-                        <option value="Punjab" data-lat="30.9010" data-lng="75.8573" data-city="Ludhiana">Punjab</option>
-                        <option value="Madhya Pradesh" data-lat="23.2599" data-lng="77.4126" data-city="Bhopal">Madhya Pradesh</option>
-                        <option value="Uttar Pradesh" data-lat="26.8467" data-lng="80.9462" data-city="Lucknow">Uttar Pradesh</option>
-                        <option value="Gujarat" data-lat="23.0225" data-lng="72.5714" data-city="Ahmedabad">Gujarat</option>
-                        <option value="Rajasthan" data-lat="26.9124" data-lng="75.7873" data-city="Jaipur">Rajasthan</option>
-                        <option value="West Bengal" data-lat="22.5726" data-lng="88.3639" data-city="Kolkata">West Bengal</option>
-                        <option value="Odisha" data-lat="20.2961" data-lng="85.8245" data-city="Bhubaneswar">Odisha</option>
-                    </select>
+                    <label for="stateTriggerBtn" id="regStateLabel">State</label>
+                    <div class="kv-state-dropdown" id="stateDropdownWrap">
+                        <select id="stateSelect" class="kv-native-state-select" aria-hidden="true" tabindex="-1">
+                            <option value="">-- Select State --</option>
+                        </select>
+                        <button type="button" id="stateTriggerBtn" class="form-control kv-state-trigger" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="stateListbox" aria-labelledby="regStateLabel stateTriggerText">
+                            <span id="stateTriggerText" class="kv-state-trigger-text">-- Select State --</span>
+                            <i class="fas fa-chevron-down kv-state-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="kv-state-panel" id="stateDropdownPanel" hidden>
+                            <div class="kv-state-search-wrap">
+                                <i class="fas fa-magnifying-glass kv-state-search-icon" aria-hidden="true"></i>
+                                <input type="text" id="stateSearchInput" class="kv-state-search-input" autocomplete="off" spellcheck="false" placeholder="Search state or union territory..." aria-label="Search state or union territory...">
+                                <button type="button" id="stateSearchClear" class="kv-state-search-clear" aria-label="Clear search" hidden><i class="fas fa-times" aria-hidden="true"></i></button>
+                            </div>
+                            <div class="kv-state-listbox" id="stateListbox" role="listbox" aria-labelledby="regStateLabel"></div>
+                            <div class="kv-state-empty" id="stateEmptyMsg" role="status" hidden>No states found</div>
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label for="city" id="regCityLabel">District / City / Village</label>
@@ -123,17 +351,67 @@
 
     <script src="assets/js/app.js"></script>
     <script>
-        const REG_I18N = {
-            en: { h: 'Create Account', sub: 'Get local weather alerts, AI crop advice, and nearby mandi prices.', name: 'Full Name', phone: 'Phone Number', pw: 'Password (Minimum 8 characters)', state: 'State', city: 'District / City / Village', btn: 'Sign Up', login: 'Login', hint: 'Use at least 8 characters.' },
-            kn: { h: 'ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ', sub: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, AI ಬೆಳೆ ಸಲಹೆ ಮತ್ತು ಮಂಡಿ ದರಗಳನ್ನು ಪಡೆಯಿರಿ.', name: 'ಪೂರ್ಣ ಹೆಸರು', phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', pw: 'ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು)', state: 'ರಾಜ್ಯ', city: 'ಜಿಲ್ಲೆ / ನಗರ / ಗ್ರಾಮ', btn: 'ನೋಂದಾಯಿಸಿ', login: 'ಲಾಗಿನ್', hint: 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.' },
-            hi: { h: 'नया खाता बनाएं', sub: 'स्थानीय मौसम अलर्ट, AI फसल सलाह और नज़दीकी मंडी भाव प्राप्त करें।', name: 'पूरा नाम', phone: 'फ़ोन नंबर', pw: 'पासवर्ड (कम से कम 8 अक्षर)', state: 'राज्य', city: 'ज़िला / शहर / गाँव', btn: 'साइन अप करें', login: 'लॉग इन', hint: 'कम से कम 8 अक्षर दर्ज करें।' },
-            te: { h: 'ఖాతా తెరవండి', sub: 'స్థానిక వాతావరణ హెచ్చరికలు, AI పంట సలహాలు మరియు మండి ధరలను పొందండి.', name: 'పూర్తి పేరు', phone: 'ఫోన్ నంబర్', pw: 'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)', state: 'రాష్ట్రం', city: 'జిల్లా / పట్టణం / గ్రామం', btn: 'నమోదు చేసుకోండి', login: 'లాగిన్', hint: 'కనీసం 8 అక్షరాలు ఉపయోగించండి.' },
-            ta: { h: 'கணக்கை உருவாக்கவும்', sub: 'உள்ளூர் வானிலை எச்சரிக்கைகள், AI பயிர் ஆலோசனை மற்றும் மண்டி விலைகளைப் பெறுங்கள்.', name: 'முழுப் பெயர்', phone: 'கைபேசி எண்', pw: 'கடவுச்சொல் (குறைந்தது 8 எழுத்துகள்)', state: 'மாநிலம்', city: 'மாவட்டம் / நகரம் / கிராமம்', btn: 'பதிவு செய்', login: 'உள்நுழைக', hint: 'குறைந்தது 8 எழுத்துகளைப் பயன்படுத்தவும்.' },
-            ml: { h: 'അക്കൗണ്ട് സൃഷ്ടിക്കുക', sub: 'പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, AI വിള ഉപദേശം, മണ്ടി വിലകൾ എന്നിവ നേടുക.', name: 'മുഴുവൻ പേര്', phone: 'ഫോൺ നമ്പർ', pw: 'പാസ്‌വേഡ് (കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ)', state: 'സംസ്ഥാനം', city: 'ജില്ല / നഗരം / ഗ്രാമം', btn: 'രജിസ്റ്റർ ചെയ്യുക', login: 'ലോഗിൻ', hint: 'കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ നൽകുക.' }
+        const INDIAN_STATES_AND_UTS = {
+            states: [
+                { name: 'Andhra Pradesh', lat: '16.5062', lng: '80.6480', city: 'Vijayawada' },
+                { name: 'Arunachal Pradesh', lat: '27.0844', lng: '93.6053', city: 'Itanagar' },
+                { name: 'Assam', lat: '26.1445', lng: '91.7362', city: 'Guwahati' },
+                { name: 'Bihar', lat: '25.5941', lng: '85.1376', city: 'Patna' },
+                { name: 'Chhattisgarh', lat: '21.2514', lng: '81.6296', city: 'Raipur' },
+                { name: 'Goa', lat: '15.4909', lng: '73.8278', city: 'Panaji' },
+                { name: 'Gujarat', lat: '23.0225', lng: '72.5714', city: 'Ahmedabad' },
+                { name: 'Haryana', lat: '29.0588', lng: '76.0856', city: 'Karnal' },
+                { name: 'Himachal Pradesh', lat: '31.1048', lng: '77.1734', city: 'Shimla' },
+                { name: 'Jharkhand', lat: '23.3441', lng: '85.3096', city: 'Ranchi' },
+                { name: 'Karnataka', lat: '12.9716', lng: '77.5946', city: 'Bengaluru' },
+                { name: 'Kerala', lat: '10.8505', lng: '76.2711', city: 'Thrissur' },
+                { name: 'Madhya Pradesh', lat: '23.2599', lng: '77.4126', city: 'Bhopal' },
+                { name: 'Maharashtra', lat: '19.0760', lng: '72.8777', city: 'Pune' },
+                { name: 'Manipur', lat: '24.8170', lng: '93.9368', city: 'Imphal' },
+                { name: 'Meghalaya', lat: '25.5788', lng: '91.8933', city: 'Shillong' },
+                { name: 'Mizoram', lat: '23.7271', lng: '92.7176', city: 'Aizawl' },
+                { name: 'Nagaland', lat: '25.6751', lng: '94.1086', city: 'Kohima' },
+                { name: 'Odisha', lat: '20.2961', lng: '85.8245', city: 'Bhubaneswar', aliases: ['orissa'] },
+                { name: 'Punjab', lat: '30.9010', lng: '75.8573', city: 'Ludhiana' },
+                { name: 'Rajasthan', lat: '26.9124', lng: '75.7873', city: 'Jaipur' },
+                { name: 'Sikkim', lat: '27.3389', lng: '88.6065', city: 'Gangtok' },
+                { name: 'Tamil Nadu', lat: '11.0168', lng: '76.9558', city: 'Coimbatore' },
+                { name: 'Telangana', lat: '17.3850', lng: '78.4867', city: 'Hyderabad' },
+                { name: 'Tripura', lat: '23.8315', lng: '91.2868', city: 'Agartala' },
+                { name: 'Uttar Pradesh', lat: '26.8467', lng: '80.9462', city: 'Lucknow' },
+                { name: 'Uttarakhand', lat: '30.3165', lng: '78.0322', city: 'Dehradun', aliases: ['uttaranchal'] },
+                { name: 'West Bengal', lat: '22.5726', lng: '88.3639', city: 'Kolkata' }
+            ].sort((a, b) => a.name.localeCompare(b.name, 'en')),
+            uts: [
+                { name: 'Andaman and Nicobar Islands', lat: '11.6234', lng: '92.7265', city: 'Sri Vijaya Puram' },
+                { name: 'Chandigarh', lat: '30.7333', lng: '76.7794', city: 'Chandigarh' },
+                { name: 'Dadra and Nagar Haveli and Daman and Diu', lat: '20.3974', lng: '72.8328', city: 'Daman' },
+                { name: 'Delhi', lat: '28.6139', lng: '77.2090', city: 'New Delhi' },
+                { name: 'Jammu and Kashmir', lat: '34.0837', lng: '74.7973', city: 'Srinagar' },
+                { name: 'Ladakh', lat: '34.1526', lng: '77.5771', city: 'Leh' },
+                { name: 'Lakshadweep', lat: '10.5667', lng: '72.6417', city: 'Kavaratti' },
+                { name: 'Puducherry', lat: '11.9416', lng: '79.8083', city: 'Puducherry', aliases: ['pondicherry'] }
+            ].sort((a, b) => a.name.localeCompare(b.name, 'en'))
         };
 
+        const REG_I18N = {
+            en: { h: 'Create Account', sub: 'Get local weather alerts, AI crop advice, and nearby mandi prices.', name: 'Full Name', phone: 'Phone Number', pw: 'Password (Minimum 8 characters)', state: 'State', selectState: '-- Select State --', stateSearchPh: 'Search state or union territory...', stateEmpty: 'No states found', grpStates: 'States (28)', grpUts: 'Union Territories (8)', stateSet: 'State set', city: 'District / City / Village', btn: 'Sign Up', login: 'Login', hint: 'Use at least 8 characters.' },
+            kn: { h: 'ಹೊಸ ಖಾತೆ ತೆರೆಯಿರಿ', sub: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, AI ಬೆಳೆ ಸಲಹೆ ಮತ್ತು ಮಂಡಿ ದರಗಳನ್ನು ಪಡೆಯಿರಿ.', name: 'ಪೂರ್ಣ ಹೆಸರು', phone: 'ಮೊಬೈಲ್ ಸಂಖ್ಯೆ', pw: 'ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳು)', state: 'ರಾಜ್ಯ', selectState: '-- ರಾಜ್ಯ ಆಯ್ಕೆಮಾಡಿ --', stateSearchPh: 'ರಾಜ್ಯ ಅಥವಾ ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶವನ್ನು ಹುಡುಕಿ...', stateEmpty: 'ಯಾವುದೇ ರಾಜ್ಯ ಕಂಡುಬಂದಿಲ್ಲ', grpStates: 'ರಾಜ್ಯಗಳು (28)', grpUts: 'ಕೇಂದ್ರಾಡಳಿತ ಪ್ರದೇಶಗಳು (8)', stateSet: 'ಆಯ್ಕೆಮಾಡಿದ ರಾಜ್ಯ', city: 'ಜಿಲ್ಲೆ / ನಗರ / ಗ್ರಾಮ', btn: 'ನೋಂದಾಯಿಸಿ', login: 'ಲಾಗಿನ್', hint: 'ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳನ್ನು ಬಳಸಿ.' },
+            hi: { h: 'नया खाता बनाएं', sub: 'स्थानीय मौसम अलर्ट, AI फसल सलाह और नज़दीकी मंडी भाव प्राप्त करें।', name: 'पूरा नाम', phone: 'फ़ोन नंबर', pw: 'पासवर्ड (कम से कम 8 अक्षर)', state: 'राज्य', selectState: '-- राज्य चुनें --', stateSearchPh: 'राज्य या केंद्र शासित प्रदेश खोजें...', stateEmpty: 'कोई राज्य नहीं मिला', grpStates: 'राज्य (28)', grpUts: 'केंद्र शासित प्रदेश (8)', stateSet: 'चयनित राज्य', city: 'ज़िला / शहर / गाँव', btn: 'साइन अप करें', login: 'लॉग इन', hint: 'कम से कम 8 अक्षर दर्ज करें।' },
+            te: { h: 'ఖాతా తెరవండి', sub: 'స్థానిక వాతావరణ హెచ్చరికలు, AI పంట సలహాలు మరియు మండి ధరలను పొందండి.', name: 'పూర్తి పేరు', phone: 'ఫోన్ నంబర్', pw: 'పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు)', state: 'రాష్ట్రం', selectState: '-- రాష్ట్రం ఎంచుకోండి --', stateSearchPh: 'రాష్ట్రం లేదా కేంద్రపాలిత ప్రాంతాన్ని వెతకండి...', stateEmpty: 'రాష్ట్రాలు కనుగొనబడలేదు', grpStates: 'రాష్ట్రాలు (28)', grpUts: 'కేంద్రపాలిత ప్రాంతాలు (8)', stateSet: 'ఎంచుకున్న రాష్ట్రం', city: 'జిల్లా / పట్టణం / గ్రామం', btn: 'నమోదు చేసుకోండి', login: 'లాగిన్', hint: 'కనీసం 8 అక్షరాలు ఉపయోగించండి.' },
+            ta: { h: 'கணக்கை உருவாக்கவும்', sub: 'உள்ளூர் வானிலை எச்சரிக்கைகள், AI பயிர் ஆலோசனை மற்றும் மண்டி விலைகளைப் பெறுங்கள்.', name: 'முழுப் பெயர்', phone: 'கைபேசி எண்', pw: 'கடவுச்சொல் (குறைந்தது 8 எழுத்துகள்)', state: 'மாநிலம்', selectState: '-- மாநிலத்தைத் தேர்ந்தெடுக்கவும் --', stateSearchPh: 'மாநிலம் அல்லது யூனியன் பிரதேசத்தைத் தேடுங்கள்...', stateEmpty: 'மாநிலங்கள் எதுவும் கிடைக்கவில்லை', grpStates: 'மாநிலங்கள் (28)', grpUts: 'யூனியன் பிரதேசங்கள் (8)', stateSet: 'தேர்ந்தெடுத்த மாநிலம்', city: 'மாவட்டம் / நகரம் / கிராமம்', btn: 'பதிவு செய்', login: 'உள்நுழைக', hint: 'குறைந்தது 8 எழுத்துகளைப் பயன்படுத்தவும்.' },
+            ml: { h: 'അക്കൗണ്ട് സൃഷ്ടിക്കുക', sub: 'പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, AI വിള ഉപദേശം, മണ്ടി വിലകൾ എന്നിവ നേടുക.', name: 'മുഴുവൻ പേര്', phone: 'ഫോൺ നമ്പർ', pw: 'പാസ്‌വേഡ് (കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ)', state: 'സംസ്ഥാനം', selectState: '-- സംസ്ഥാനം തിരഞ്ഞെടുക്കുക --', stateSearchPh: 'സംസ്ഥാനം അല്ലെങ്കിൽ കേന്ദ്രഭരണ പ്രദേശം തിരയുക...', stateEmpty: 'സംസ്ഥാനങ്ങളൊന്നും കണ്ടെത്തിയില്ല', grpStates: 'സംസ്ഥാനങ്ങൾ (28)', grpUts: 'കേന്ദ്രഭരണ പ്രദേശങ്ങൾ (8)', stateSet: 'തിരഞ്ഞെടുത്ത സംസ്ഥാനം', city: 'ജില്ല / നഗരം / ഗ്രാമം', btn: 'രജിസ്റ്റർ ചെയ്യുക', login: 'ലോഗിൻ', hint: 'കുറഞ്ഞത് 8 അക്ഷരങ്ങൾ നൽകുക.' }
+        };
+
+        let currentRegLang = 'en';
+
+        function getRegDict(lang) {
+            return REG_I18N[lang] || REG_I18N.en;
+        }
+
         function applyRegLang(lang) {
-            const c = REG_I18N[lang] || REG_I18N.en;
+            currentRegLang = REG_I18N[lang] ? lang : 'en';
+            const c = getRegDict(currentRegLang);
             const set = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
             set('regHeading', c.h);
             set('regSubheading', c.sub);
@@ -145,6 +423,24 @@
             set('submitBtn', c.btn);
             set('navLoginLink', c.login);
             set('pwStrengthHint', c.hint);
+            set('stateEmptyMsg', c.stateEmpty);
+
+            const searchInput = document.getElementById('stateSearchInput');
+            if (searchInput) {
+                searchInput.placeholder = c.stateSearchPh;
+                searchInput.setAttribute('aria-label', c.stateSearchPh);
+            }
+            const stateSelect = document.getElementById('stateSelect');
+            if (stateSelect) {
+                if (stateSelect.options[0]) stateSelect.options[0].textContent = c.selectState;
+                const grpS = stateSelect.querySelector('optgroup[data-group="states"]');
+                const grpU = stateSelect.querySelector('optgroup[data-group="uts"]');
+                if (grpS) grpS.label = c.grpStates;
+                if (grpU) grpU.label = c.grpUts;
+            }
+            if (typeof window.__syncStateDropdownUI === 'function') {
+                window.__syncStateDropdownUI();
+            }
         }
 
         applyRegLang((window.getAppLanguage && window.getAppLanguage()) || localStorage.getItem('krishiLang') || 'en');
@@ -173,18 +469,271 @@
                 });
             }
             const stateSelect = document.getElementById('stateSelect');
+            const dropdownWrap = document.getElementById('stateDropdownWrap');
+            const triggerBtn = document.getElementById('stateTriggerBtn');
+            const triggerText = document.getElementById('stateTriggerText');
+            const panel = document.getElementById('stateDropdownPanel');
+            const searchInput = document.getElementById('stateSearchInput');
+            const searchClear = document.getElementById('stateSearchClear');
+            const listbox = document.getElementById('stateListbox');
+            const emptyMsg = document.getElementById('stateEmptyMsg');
+
+            function populateNativeSelect() {
+                if (!stateSelect) return;
+                const c = getRegDict(currentRegLang);
+                stateSelect.innerHTML = '';
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.textContent = c.selectState;
+                stateSelect.appendChild(defaultOpt);
+
+                const addGroup = (groupKey, label, list) => {
+                    const og = document.createElement('optgroup');
+                    og.label = label;
+                    og.setAttribute('data-group', groupKey);
+                    list.forEach((item) => {
+                        const opt = document.createElement('option');
+                        opt.value = item.name;
+                        opt.textContent = item.name;
+                        opt.dataset.lat = item.lat;
+                        opt.dataset.lng = item.lng;
+                        opt.dataset.city = item.city;
+                        og.appendChild(opt);
+                    });
+                    stateSelect.appendChild(og);
+                };
+
+                addGroup('states', c.grpStates, INDIAN_STATES_AND_UTS.states);
+                addGroup('uts', c.grpUts, INDIAN_STATES_AND_UTS.uts);
+            }
+
+            let activeOptionIndex = -1;
+            let visibleOptionButtons = [];
+
+            function updateTriggerDisplay() {
+                if (!stateSelect || !triggerBtn || !triggerText) return;
+                const val = stateSelect.value;
+                const c = getRegDict(currentRegLang);
+                if (val) {
+                    triggerText.textContent = val;
+                    triggerBtn.classList.add('has-value');
+                } else {
+                    triggerText.textContent = c.selectState;
+                    triggerBtn.classList.remove('has-value');
+                }
+            }
+
+            function setActiveOption(nextIdx, shouldScroll) {
+                if (!visibleOptionButtons.length) {
+                    activeOptionIndex = -1;
+                    if (searchInput) searchInput.removeAttribute('aria-activedescendant');
+                    return;
+                }
+                const clamped = ((nextIdx % visibleOptionButtons.length) + visibleOptionButtons.length) % visibleOptionButtons.length;
+                activeOptionIndex = clamped;
+                visibleOptionButtons.forEach((btn, idx) => {
+                    btn.classList.toggle('is-active', idx === clamped);
+                });
+                const activeEl = visibleOptionButtons[clamped];
+                if (activeEl) {
+                    if (searchInput) searchInput.setAttribute('aria-activedescendant', activeEl.id);
+                    if (shouldScroll) activeEl.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            function renderStateOptions(queryText) {
+                if (!listbox || !stateSelect) return;
+                const q = (queryText || '').trim().toLowerCase();
+                const c = getRegDict(currentRegLang);
+                const selectedVal = stateSelect.value;
+                listbox.innerHTML = '';
+                visibleOptionButtons = [];
+                activeOptionIndex = -1;
+
+                if (searchClear) searchClear.hidden = !q;
+
+                const matches = (item) => {
+                    if (!q) return true;
+                    if (item.name.toLowerCase().includes(q)) return true;
+                    return Array.isArray(item.aliases) && item.aliases.some((alias) => alias.includes(q));
+                };
+
+                const filteredStates = INDIAN_STATES_AND_UTS.states.filter(matches);
+                const filteredUts = INDIAN_STATES_AND_UTS.uts.filter(matches);
+                let optCounter = 0;
+
+                const appendSection = (labelText, items) => {
+                    if (!items.length) return;
+                    const grp = document.createElement('div');
+                    grp.className = 'kv-state-group-label';
+                    grp.setAttribute('role', 'presentation');
+                    grp.textContent = labelText;
+                    listbox.appendChild(grp);
+
+                    items.forEach((item) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'kv-state-option';
+                        btn.id = `state-opt-${optCounter++}`;
+                        btn.setAttribute('role', 'option');
+                        btn.setAttribute('data-value', item.name);
+                        const isSelected = item.name === selectedVal;
+                        btn.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+
+                        const nameSpan = document.createElement('span');
+                        nameSpan.textContent = item.name;
+                        btn.appendChild(nameSpan);
+
+                        if (isSelected) {
+                            const chk = document.createElement('i');
+                            chk.className = 'fas fa-check';
+                            chk.setAttribute('aria-hidden', 'true');
+                            btn.appendChild(chk);
+                        }
+
+                        btn.addEventListener('click', () => {
+                            selectStateValue(item.name);
+                        });
+
+                        listbox.appendChild(btn);
+                        visibleOptionButtons.push(btn);
+                    });
+                };
+
+                appendSection(c.grpStates, filteredStates);
+                appendSection(c.grpUts, filteredUts);
+
+                const totalMatches = filteredStates.length + filteredUts.length;
+                if (emptyMsg) {
+                    emptyMsg.textContent = c.stateEmpty;
+                    emptyMsg.hidden = totalMatches > 0;
+                }
+
+                if (totalMatches > 0) {
+                    const selectedIdx = visibleOptionButtons.findIndex((b) => b.getAttribute('data-value') === selectedVal);
+                    setActiveOption(selectedIdx >= 0 ? selectedIdx : 0, true);
+                } else if (searchInput) {
+                    searchInput.removeAttribute('aria-activedescendant');
+                }
+            }
+
+            function selectStateValue(val) {
+                if (!stateSelect) return;
+                stateSelect.value = val;
+                stateSelect.dispatchEvent(new Event('change', { bubbles: true }));
+                closeStateDropdown(true);
+            }
+
+            function openStateDropdown() {
+                if (!panel || !triggerBtn || !dropdownWrap) return;
+                if (!panel.hidden) return;
+                if (searchInput) searchInput.value = '';
+                renderStateOptions('');
+                panel.hidden = false;
+                dropdownWrap.classList.add('is-open');
+                triggerBtn.setAttribute('aria-expanded', 'true');
+                requestAnimationFrame(() => {
+                    if (searchInput) searchInput.focus({ preventScroll: true });
+                });
+            }
+
+            function closeStateDropdown(restoreFocus) {
+                if (!panel || !triggerBtn || !dropdownWrap) return;
+                if (panel.hidden) return;
+                panel.hidden = true;
+                dropdownWrap.classList.remove('is-open');
+                triggerBtn.setAttribute('aria-expanded', 'false');
+                if (restoreFocus) triggerBtn.focus({ preventScroll: true });
+            }
+
+            window.__syncStateDropdownUI = () => {
+                updateTriggerDisplay();
+                if (panel && !panel.hidden && searchInput) {
+                    renderStateOptions(searchInput.value);
+                }
+            };
+
+            populateNativeSelect();
+            updateTriggerDisplay();
+
+            if (triggerBtn) {
+                triggerBtn.addEventListener('click', () => {
+                    if (panel && panel.hidden) openStateDropdown();
+                    else closeStateDropdown(false);
+                });
+                triggerBtn.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openStateDropdown();
+                    }
+                });
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    renderStateOptions(searchInput.value);
+                });
+                searchInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setActiveOption(activeOptionIndex + 1, true);
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setActiveOption(activeOptionIndex - 1, true);
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        setActiveOption(0, true);
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        setActiveOption(visibleOptionButtons.length - 1, true);
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const targetBtn = visibleOptionButtons[activeOptionIndex] || (visibleOptionButtons.length === 1 ? visibleOptionButtons[0] : null);
+                        if (targetBtn) selectStateValue(targetBtn.getAttribute('data-value'));
+                    } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        closeStateDropdown(true);
+                    } else if (e.key === 'Tab') {
+                        closeStateDropdown(false);
+                    }
+                });
+            }
+
+            if (searchClear && searchInput) {
+                searchClear.addEventListener('click', () => {
+                    searchInput.value = '';
+                    renderStateOptions('');
+                    searchInput.focus({ preventScroll: true });
+                });
+            }
+
+            document.addEventListener('click', (e) => {
+                if (dropdownWrap && !dropdownWrap.contains(e.target)) {
+                    closeStateDropdown(false);
+                }
+            });
+
             if (stateSelect) {
                 stateSelect.addEventListener('change', () => {
+                    updateTriggerDisplay();
                     const opt = stateSelect.options[stateSelect.selectedIndex];
-                    if (opt && opt.dataset.lat && opt.dataset.lng) {
-                        if (!document.getElementById('lat').value) document.getElementById('lat').value = opt.dataset.lat;
-                        if (!document.getElementById('lng').value) document.getElementById('lng').value = opt.dataset.lng;
+                    if (opt && opt.value) {
+                        if (opt.dataset.lat) document.getElementById('lat').value = opt.dataset.lat;
+                        if (opt.dataset.lng) document.getElementById('lng').value = opt.dataset.lng;
                         const cityInput = document.getElementById('city');
                         if (cityInput && !cityInput.value.trim() && opt.dataset.city) {
                             cityInput.placeholder = opt.dataset.city;
                         }
                         const badge = document.getElementById('locDetectedBadge');
-                        if (badge) badge.innerHTML = `<i class="fas fa-check-circle" style="color:#4ade80;"></i> State set: ${opt.value}`;
+                        const c = getRegDict(currentRegLang);
+                        if (badge) {
+                            badge.innerHTML = '';
+                            const icon = document.createElement('i');
+                            icon.className = 'fas fa-check-circle';
+                            icon.style.color = '#4ade80';
+                            badge.appendChild(icon);
+                            badge.appendChild(document.createTextNode(` ${c.stateSet}: ${opt.value}`));
+                        }
                     }
                 });
             }

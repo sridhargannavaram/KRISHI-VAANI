@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="kv-home-html">
 <head>
     <script>
         // Instant PWA / App session redirect: if already logged in, go straight to dashboard
@@ -26,19 +26,20 @@
     <link rel="stylesheet" href="assets/css/styles.css">
     <link rel="stylesheet" href="assets/css/footer.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <meta name="description" content="Krishi Vaani is a smart agriculture platform empowering Indian farmers with real-time APMC mandi prices, hyper-local weather alerts, AI farming advice, and crop recommendations.">
-    <meta name="theme-color" content="#16a34a">
+    <meta name="description" content="Krishi Vaani is a smart agriculture platform empowering Indian farmers with weather intelligence, live APMC mandi prices, AI farming guidance, and timely crop alerts in 6 Indian languages.">
+    <meta name="theme-color" content="#0f2e1c">
     <meta name="mobile-web-app-capable" content="yes">
     <meta property="og:title" content="Krishi Vaani — Smart Agriculture Platform for Indian Farmers">
-    <meta property="og:description" content="Access localized weather forecasts, AI-powered agricultural guidance, mandi market prices, and timely crop alerts in 7 Indian languages.">
+    <meta property="og:description" content="Access weather intelligence, mandi market prices, AI-powered agricultural guidance, and timely crop alerts in 6 Indian languages.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://krishi-vaanii.vercel.app/">
     <meta property="og:image" content="https://krishi-vaanii.vercel.app/assets/images/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
 </head>
-<body>
-    <a href="#main-content" class="skip-link">Skip to main content</a>
-    <!-- Compact Professional Sticky Header -->
+<body class="home-page">
+    <a href="#main-content" class="skip-link" data-home-i18n="skip_to_main">Skip to main content</a>
+
+    <!-- A. Sticky Public Navigation Header -->
     <header class="home-header" id="homeHeader">
         <div class="home-nav-container">
             <a href="index.html" class="home-brand" aria-label="Krishi Vaani Homepage">
@@ -48,10 +49,10 @@
 
             <nav aria-label="Primary Navigation">
                 <ul class="home-nav-menu">
-                    <li><a href="index.html" class="home-nav-link active"><i class="fas fa-home"></i> Home</a></li>
-                    <li><a href="#features" class="home-nav-link"><i class="fas fa-th-large"></i> Features</a></li>
-                    <li><a href="#about" class="home-nav-link"><i class="fas fa-circle-info"></i> About</a></li>
-                    <li><a href="#preparedness" class="home-nav-link"><i class="fas fa-seedling"></i> Advisory</a></li>
+                    <li><a href="index.html" class="home-nav-link active" data-home-section="top"><i class="fas fa-home" aria-hidden="true"></i> <span data-home-i18n="nav_home">Home</span></a></li>
+                    <li><a href="#features" class="home-nav-link" data-home-section="features"><i class="fas fa-th-large" aria-hidden="true"></i> <span data-home-i18n="nav_features">Features</span></a></li>
+                    <li><a href="#how-it-works" class="home-nav-link" data-home-section="how-it-works"><i class="fas fa-list-check" aria-hidden="true"></i> <span data-home-i18n="nav_how_it_works">How It Works</span></a></li>
+                    <li><a href="#about" class="home-nav-link" data-home-section="about"><i class="fas fa-circle-info" aria-hidden="true"></i> <span data-home-i18n="nav_about">About</span></a></li>
                 </ul>
             </nav>
 
@@ -66,18 +67,18 @@
                 </select>
 
                 <button type="button" class="home-theme-btn" id="themeToggle" aria-label="Toggle Theme">
-                    <i class="fas fa-moon"></i>
+                    <i class="fas fa-moon" aria-hidden="true"></i>
                 </button>
 
-                <a href="login.html" class="btn-nav-login">
-                    <i class="fas fa-right-to-bracket"></i> Login
+                <a href="login.html" class="btn-nav-login" id="navLoginBtn">
+                    <i class="fas fa-right-to-bracket" aria-hidden="true"></i> <span data-home-i18n="action_login">Login</span>
                 </a>
-                <a href="register.html" class="btn-nav-signup">
-                    Get Started <i class="fas fa-arrow-right"></i>
+                <a href="register.html" class="btn-nav-signup" id="navGetStartedBtn">
+                    <span data-home-i18n="action_get_started">Get Started</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
                 </a>
 
-                <button type="button" class="home-nav-hamburger" id="mobileNavToggle" aria-label="Toggle mobile navigation menu" aria-expanded="false">
-                    <i class="fas fa-bars"></i>
+                <button type="button" class="home-nav-hamburger" id="mobileNavToggle" aria-label="Toggle mobile navigation menu" aria-expanded="false" aria-controls="mobileNavDrawer">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -87,31 +88,31 @@
     <div class="mobile-nav-backdrop" id="mobileNavBackdrop" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"></div>
 
     <!-- Mobile Navigation Drawer -->
-    <div class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-label="Mobile Navigation Menu">
+    <div class="mobile-nav-drawer" id="mobileNavDrawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation Menu">
         <div class="mobile-drawer-header">
             <div class="mobile-drawer-brand">
                 <img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="28" height="28" class="home-brand-logo">
                 <span style="font-weight: 800; font-size: 1rem; color: var(--primary);">KRISHI <span style="color: var(--text-primary);">VAANI</span></span>
             </div>
             <button type="button" class="mobile-drawer-close" id="mobileNavClose" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()" aria-label="Close menu">
-                <i class="fas fa-times"></i>
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
 
         <div style="display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 0;">
-            <a href="index.html" class="mobile-drawer-link" onclick="closeMobileDrawer()"><i class="fas fa-home"></i> Home</a>
-            <a href="#features" class="mobile-drawer-link" onclick="closeMobileDrawer()"><i class="fas fa-th-large"></i> Features</a>
-            <a href="#about" class="mobile-drawer-link" onclick="closeMobileDrawer()"><i class="fas fa-circle-info"></i> About Krishi Vaani</a>
-            <a href="#preparedness" class="mobile-drawer-link" onclick="closeMobileDrawer()"><i class="fas fa-seedling"></i> Farming Advisory</a>
+            <a href="index.html" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-home" aria-hidden="true"></i> <span data-home-i18n="nav_home">Home</span></a>
+            <a href="#features" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-th-large" aria-hidden="true"></i> <span data-home-i18n="nav_features">Features</span></a>
+            <a href="#how-it-works" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-list-check" aria-hidden="true"></i> <span data-home-i18n="nav_how_it_works">How It Works</span></a>
+            <a href="#about" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-circle-info" aria-hidden="true"></i> <span data-home-i18n="nav_about">About</span></a>
         </div>
 
         <div class="mobile-drawer-actions" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid var(--border-color);">
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.25rem;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem;">
                 <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
-                    <i class="fas fa-language"></i>
-                    <span>Language</span>
+                    <i class="fas fa-language" aria-hidden="true"></i>
+                    <span data-home-i18n="drawer_language">Language</span>
                 </div>
-                <select class="nav-lang-select" aria-label="Select Language" style="padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem;" onchange="if(typeof setAppLanguage==='function')setAppLanguage(this.value)">
+                <select class="nav-lang-select" id="mobileLangSelect" aria-label="Select Language" style="padding: 0.45rem 0.65rem; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface); color: var(--text-primary); font-size: 0.85rem;">
                     <option value="en">English</option>
                     <option value="hi">हिंदी (Hindi)</option>
                     <option value="kn">ಕನ್ನಡ (Kannada)</option>
@@ -120,392 +121,1793 @@
                     <option value="ml">മലയാളം (Malayalam)</option>
                 </select>
             </div>
-            <div class="mobile-drawer-theme-box" style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem 0.25rem;">
+            <div class="mobile-drawer-theme-box" style="display: flex; align-items: center; justify-content: space-between; padding: 0.25rem;">
                 <div class="mobile-drawer-theme-label" style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); font-size: 0.9rem;">
-                    <i class="fas fa-circle-half-stroke"></i>
-                    <span>Appearance</span>
+                    <i class="fas fa-circle-half-stroke" aria-hidden="true"></i>
+                    <span data-home-i18n="drawer_appearance">Appearance</span>
                 </div>
                 <button type="button" class="home-theme-btn" onclick="document.getElementById('themeToggle')?.click()" aria-label="Toggle Theme">
-                    <i class="fas fa-circle-half-stroke"></i>
+                    <i class="fas fa-circle-half-stroke" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
 
         <div style="margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 0.75rem;">
-            <a href="login.html" class="btn btn-glass" style="text-align: center; justify-content: center; padding: 0.75rem; font-weight: 600;">Login</a>
-            <a href="register.html" class="btn btn-primary" style="text-align: center; justify-content: center; padding: 0.75rem; font-weight: 600;">Get Started</a>
+            <a href="login.html" class="btn btn-glass" style="text-align: center; justify-content: center; padding: 0.75rem; font-weight: 600;" data-home-i18n="action_login">Login</a>
+            <a href="register.html" class="btn btn-primary" style="text-align: center; justify-content: center; padding: 0.75rem; font-weight: 600;" data-home-i18n="action_get_started">Get Started</a>
         </div>
     </div>
 
-    <!-- Hero Section -->
     <main id="main-content">
-    <section class="home-hero">
-        <div class="home-hero-content">
-            <div class="home-hero-badge">
-                <i class="fas fa-seedling"></i> SMART AGRICULTURE PLATFORM
-            </div>
-            <h1 class="home-hero-title">Smarter Farming with Krishi Vaani</h1>
-            <p class="home-hero-desc">
-                Access localized weather forecasts, AI-powered agricultural guidance, mandi market prices, and timely crop alerts — all in one place.
-            </p>
-            <div class="home-hero-cta">
-                <a href="register.html" class="btn-hero-primary" id="heroGetStartedBtn">
-                    Get Started <i class="fas fa-arrow-right"></i>
-                </a>
-                <a href="login.html" class="btn-hero-secondary" id="heroLoginBtn">
-                    <i class="fas fa-right-to-bracket"></i> Login
-                </a>
-            </div>
-            <div class="home-hero-pills">
-                <div class="home-hero-pill">
-                    <i class="fas fa-cloud-sun-rain"></i> Hyper-local Weather
-                </div>
-                <div class="home-hero-pill">
-                    <i class="fas fa-chart-line"></i> APMC Mandi Rates
-                </div>
-                <div class="home-hero-pill">
-                    <i class="fas fa-robot"></i> AI Agronomy Advice
-                </div>
-                <div class="home-hero-pill">
-                    <i class="fas fa-shield-halved"></i> Timely Crop Alerts
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Verified Live Statistics Strip -->
-    <section class="home-stats-strip" aria-label="Platform Statistics">
-        <div class="home-stats-grid">
-            <div class="home-stat-item">
-                <div class="home-stat-num" id="statMarkets">1,090+</div>
-                <div class="home-stat-label">Regulated Mandis</div>
-                <div class="home-stat-sub">Across Indian APMC Markets</div>
-            </div>
-            <div class="home-stat-item">
-                <div class="home-stat-num" id="statCommodities">160+</div>
-                <div class="home-stat-label">Commodities Tracked</div>
-                <div class="home-stat-sub">Daily Arrival & Modal Rates</div>
-            </div>
-            <div class="home-stat-item">
-                <div class="home-stat-num" id="statStates">21+</div>
-                <div class="home-stat-label">States & UTs</div>
-                <div class="home-stat-sub">Nationwide Market Data</div>
-            </div>
-            <div class="home-stat-item">
-                <div class="home-stat-num" id="statAccess">100%</div>
-                <div class="home-stat-label">Free for Farmers</div>
-                <div class="home-stat-sub">Public Digital Good</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Features Section -->
-    <section class="home-section" id="features">
-        <div class="home-section-header reveal-on-scroll">
-            <span class="home-eyebrow">FEATURES & TOOLS</span>
-            <h2 class="home-title">Our Smart Agriculture Features</h2>
-            <p class="home-subtitle">
-                Everything you need to access agricultural information and make informed farming decisions.
-            </p>
-        </div>
-
-        <div class="home-features-grid">
-            <!-- 1. Smart Weather Forecasts -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-cloud-sun-rain"></i>
-                </div>
-                <h3 class="home-feature-title">Smart Weather Forecasts</h3>
-                <p class="home-feature-desc">
-                    Hyper-local hourly forecasts, rain probability, wind speed, and humidity to plan irrigation and harvesting.
-                </p>
-                <a href="crop-alerts.html" class="home-feature-link">
-                    Explore Forecasts <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 2. AI Agricultural Assistant -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-robot"></i>
-                </div>
-                <h3 class="home-feature-title">AI Agricultural Assistant</h3>
-                <p class="home-feature-desc">
-                    Conversational AI agronomist for immediate guidance on pest management, soil health, fertilizer dosing, and crop cycles.
-                </p>
-                <a href="dashboard.html" class="home-feature-link">
-                    Ask Assistant <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 3. Seasonal Crop Recommendations -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-seedling"></i>
-                </div>
-                <h3 class="home-feature-title">Seasonal Crop Recommendations</h3>
-                <p class="home-feature-desc">
-                    Climate-aligned crop suitability intelligence to help select high-performing crops tailored to your district.
-                </p>
-                <a href="dashboard.html" class="home-feature-link">
-                    View Recommendations <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 4. APMC Mandi Prices -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <h3 class="home-feature-title">APMC Mandi Prices</h3>
-                <p class="home-feature-desc">
-                    Live modal prices and daily arrivals across Indian mandis. Compare rates across states, districts, and commodities.
-                </p>
-                <a href="marketplace.html" class="home-feature-link">
-                    Check Mandi Rates <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 5. Farmer Buy/Sell Marketplace -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-store"></i>
-                </div>
-                <h3 class="home-feature-title">Farmer Marketplace</h3>
-                <p class="home-feature-desc">
-                    Connect directly with neighboring growers and buyers to publish produce offers and discover local farm commodities.
-                </p>
-                <a href="marketplace.html" class="home-feature-link">
-                    Browse Marketplace <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 6. Crop Weather Alerts -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-triangle-exclamation"></i>
-                </div>
-                <h3 class="home-feature-title">Crop Weather Alerts</h3>
-                <p class="home-feature-desc">
-                    Targeted advisory alerts on rainfall, temperature shocks, and disease risk tailored to specific crop vulnerabilities.
-                </p>
-                <a href="crop-alerts.html" class="home-feature-link">
-                    View Crop Alerts <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 7. Custom Weather Alerts -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-bell"></i>
-                </div>
-                <h3 class="home-feature-title">Custom Weather Alerts</h3>
-                <p class="home-feature-desc">
-                    Configure personal weather thresholds for rain, extreme heat, or high winds via AlertGuard notification channels.
-                </p>
-                <a href="alert-guard.html" class="home-feature-link">
-                    Configure Alerts <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-
-            <!-- 8. Agricultural News -->
-            <div class="home-feature-card reveal-on-scroll">
-                <div class="home-feature-icon">
-                    <i class="fas fa-newspaper"></i>
-                </div>
-                <h3 class="home-feature-title">Agricultural News</h3>
-                <p class="home-feature-desc">
-                    Stay up to date with national agriculture policies, procurement announcements, MSP updates, and modern agronomy trends.
-                </p>
-                <a href="news.html" class="home-feature-link">
-                    Read Agri News <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- About Section -->
-    <section class="home-section" id="about">
-        <div class="home-about-grid">
-            <div class="home-about-media reveal-on-scroll">
-                <img src="assets/images/about-farmer.jpg" alt="Indian farmer in fertile agricultural field" class="home-about-img" loading="lazy">
-                <div class="home-about-badge">
-                    <div class="home-about-badge-icon">
-                        <i class="fas fa-shield-heart"></i>
+        <!-- B. Cinematic Agricultural Hero -->
+        <section class="home-hero" aria-label="Introduction">
+            <div class="home-hero-inner">
+                <div class="home-hero-content">
+                    <div class="home-hero-badge">
+                        <i class="fas fa-seedling" aria-hidden="true"></i>
+                        <span data-home-i18n="hero_badge">SMART AGRICULTURE PLATFORM</span>
                     </div>
-                    <div class="home-about-badge-text">
-                        <strong>Dedicated to Indian Farmers</strong>
-                        <span>Open & Accessible Agricultural Intelligence</span>
+                    <h1 class="home-hero-title" data-home-i18n="hero_title">Empowering Farmers with Smarter Agricultural Decisions.</h1>
+                    <p class="home-hero-desc" data-home-i18n="hero_desc">
+                        Access weather intelligence, mandi market prices, AI-powered agricultural guidance and timely crop alerts — everything farmers need in one platform.
+                    </p>
+                    <div class="home-hero-cta">
+                        <a href="#features" class="btn-hero-primary" id="heroExploreBtn">
+                            <span data-home-i18n="hero_explore">Explore Krishi Vaani</span> <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                        </a>
+                        <a href="register.html" class="btn-hero-secondary" id="heroGetStartedBtn">
+                            <span data-home-i18n="action_get_started">Get Started</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                    <div class="home-hero-langs" role="group" aria-label="Quick language switch">
+                        <span class="home-hero-langs-label" data-home-i18n="hero_langs_label">Available in:</span>
+                        <button type="button" class="home-lang-chip active" data-lang-btn="en" aria-pressed="true">English</button>
+                        <button type="button" class="home-lang-chip" data-lang-btn="hi" aria-pressed="false">हिंदी</button>
+                        <button type="button" class="home-lang-chip" data-lang-btn="kn" aria-pressed="false">ಕನ್ನಡ</button>
+                        <button type="button" class="home-lang-chip" data-lang-btn="te" aria-pressed="false">తెలుగు</button>
+                        <button type="button" class="home-lang-chip" data-lang-btn="ta" aria-pressed="false">தமிழ்</button>
+                        <button type="button" class="home-lang-chip" data-lang-btn="ml" aria-pressed="false">മലയാളം</button>
                     </div>
                 </div>
+
+                <aside class="home-hero-panel" aria-label="Platform Capabilities Quick Access">
+                    <div class="home-panel-head">
+                        <span class="home-panel-title">
+                            <i class="fas fa-compass" aria-hidden="true"></i>
+                            <span data-home-i18n="panel_title">FIELD WORKSPACE</span>
+                        </span>
+                        <span class="home-panel-sync" id="heroSyncTag" hidden></span>
+                    </div>
+                    <div class="home-panel-list">
+                        <a href="crop-alerts.html" class="home-panel-row">
+                            <span class="home-panel-icon"><i class="fas fa-cloud-sun-rain" aria-hidden="true"></i></span>
+                            <span class="home-panel-text">
+                                <strong data-home-i18n="tool_weather_forecast_title">Smart Weather Forecasts</strong>
+                                <span data-home-i18n="panel_weather_sub">Hourly rain, humidity &amp; spraying timing</span>
+                            </span>
+                            <i class="fas fa-chevron-right home-panel-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="marketplace.html" class="home-panel-row">
+                            <span class="home-panel-icon"><i class="fas fa-indian-rupee-sign" aria-hidden="true"></i></span>
+                            <span class="home-panel-text">
+                                <strong data-home-i18n="tool_mandi_title">APMC Mandi Prices</strong>
+                                <span data-home-i18n="panel_mandi_sub">Modal rates &amp; farmer marketplace</span>
+                            </span>
+                            <i class="fas fa-chevron-right home-panel-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="alert-guard.html" class="home-panel-row">
+                            <span class="home-panel-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></span>
+                            <span class="home-panel-text">
+                                <strong data-home-i18n="tool_custom_alerts_title">Custom Weather Alerts</strong>
+                                <span data-home-i18n="panel_alerts_sub">AlertGuard rain, heat &amp; wind rules</span>
+                            </span>
+                            <i class="fas fa-chevron-right home-panel-arrow" aria-hidden="true"></i>
+                        </a>
+                        <a href="dashboard.html" class="home-panel-row">
+                            <span class="home-panel-icon"><i class="fas fa-robot" aria-hidden="true"></i></span>
+                            <span class="home-panel-text">
+                                <strong data-home-i18n="tool_ai_title">AI Agricultural Assistant</strong>
+                                <span data-home-i18n="panel_ai_sub">Seasonal crops &amp; multilingual Q&amp;A</span>
+                            </span>
+                            <i class="fas fa-chevron-right home-panel-arrow" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- C. Live-Data Platform Trust Statistics (Verified /api/mandi/summary) -->
+        <section class="home-stats-strip" id="statsStrip" aria-label="Platform Statistics">
+            <div class="home-stats-grid">
+                <div class="home-stat-item">
+                    <div class="home-stat-num" id="statMarkets">—</div>
+                    <div class="home-stat-label" data-home-i18n="stat_markets_label">Markets Tracked</div>
+                    <div class="home-stat-sub" data-home-i18n="stat_markets_sub">Across Indian APMC Markets</div>
+                </div>
+                <div class="home-stat-item">
+                    <div class="home-stat-num" id="statCommodities">—</div>
+                    <div class="home-stat-label" data-home-i18n="stat_commodities_label">Commodities Tracked</div>
+                    <div class="home-stat-sub" data-home-i18n="stat_commodities_sub">Daily Arrival &amp; Modal Rates</div>
+                </div>
+                <div class="home-stat-item">
+                    <div class="home-stat-num" id="statStates">—</div>
+                    <div class="home-stat-label" data-home-i18n="stat_states_label">States &amp; UTs</div>
+                    <div class="home-stat-sub" data-home-i18n="stat_states_sub">Nationwide Market Data</div>
+                </div>
+                <div class="home-stat-item">
+                    <div class="home-stat-num" id="statDistricts">—</div>
+                    <div class="home-stat-label" data-home-i18n="stat_districts_label">Districts Covered</div>
+                    <div class="home-stat-sub" data-home-i18n="stat_districts_sub">Active Reporting Districts</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- D. Interactive Agricultural Intelligence Showcase + 4-Pillar Bento Features -->
+        <section class="home-section" id="features">
+            <div class="home-section-header reveal-on-scroll">
+                <span class="home-eyebrow" data-home-i18n="features_eyebrow">FEATURES &amp; TOOLS</span>
+                <h2 class="home-title" data-home-i18n="features_title">Built Around Every Stage of Farming</h2>
+                <p class="home-subtitle" data-home-i18n="features_subtitle">
+                    Explore interactive modules and eight focused tools organized across four pillars — helping farmers plan field work, protect crops, and sell with confidence.
+                </p>
             </div>
 
-            <div class="home-about-content reveal-on-scroll">
-                <span class="home-eyebrow">ABOUT &middot; <span style="text-transform: none;">KRISHI VAANI v1.11</span></span>
-                <h2 class="home-title">Agricultural Insights for Better Decisions</h2>
-                <p class="home-about-text">
-                    Krishi Vaani is an open, farmer-first digital platform providing verified mandi market intelligence, hyper-local weather alerts, and AI-driven agronomic guidance. We empower growers across India to protect crops, cut input waste, and capture fair market prices.
-                </p>
+            <!-- Interactive Intelligence Showcase -->
+            <div class="home-showcase-shell reveal-on-scroll" id="showcase">
+                <div class="home-showcase-tabs" role="tablist" aria-label="Agricultural intelligence modules">
+                    <button type="button" class="home-showcase-tab active" role="tab" id="tab-weather" aria-selected="true" aria-controls="showcasePanel" data-showcase="weather">
+                        <span class="home-showcase-tab-icon"><i class="fas fa-cloud-sun-rain" aria-hidden="true"></i></span>
+                        <span class="home-showcase-tab-text">
+                            <strong data-home-i18n="grp_weather_title">Weather Intelligence</strong>
+                            <span data-home-i18n="sc_tab_weather_sub">Forecasts &amp; AlertGuard</span>
+                        </span>
+                    </button>
+                    <button type="button" class="home-showcase-tab" role="tab" id="tab-market" aria-selected="false" aria-controls="showcasePanel" data-showcase="market">
+                        <span class="home-showcase-tab-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+                        <span class="home-showcase-tab-text">
+                            <strong data-home-i18n="grp_market_title">Market Intelligence</strong>
+                            <span data-home-i18n="sc_tab_market_sub">Mandi rates &amp; trading</span>
+                        </span>
+                    </button>
+                    <button type="button" class="home-showcase-tab" role="tab" id="tab-crop" aria-selected="false" aria-controls="showcasePanel" data-showcase="crop">
+                        <span class="home-showcase-tab-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></span>
+                        <span class="home-showcase-tab-text">
+                            <strong data-home-i18n="grp_crop_title">Crop Protection</strong>
+                            <span data-home-i18n="sc_tab_crop_sub">Risks &amp; seasonal crops</span>
+                        </span>
+                    </button>
+                    <button type="button" class="home-showcase-tab" role="tab" id="tab-knowledge" aria-selected="false" aria-controls="showcasePanel" data-showcase="knowledge">
+                        <span class="home-showcase-tab-icon"><i class="fas fa-book-open-reader" aria-hidden="true"></i></span>
+                        <span class="home-showcase-tab-text">
+                            <strong data-home-i18n="grp_knowledge_title">Agricultural Knowledge</strong>
+                            <span data-home-i18n="sc_tab_knowledge_sub">AI advisor &amp; agri-news</span>
+                        </span>
+                    </button>
+                </div>
 
-                <div class="home-about-cards">
-                    <div class="home-about-card">
-                        <div class="home-about-card-icon">
-                            <i class="fas fa-wheat-awn"></i>
-                        </div>
+                <div class="home-showcase-panel" id="showcasePanel" role="tabpanel" aria-labelledby="tab-weather">
+                    <div>
+                        <span class="home-showcase-eyebrow" id="scEyebrow">WEATHER &amp; FIELD TIMING</span>
+                        <h3 class="home-showcase-heading" id="scTitle">Plan irrigation, spraying, and harvest windows with clarity</h3>
+                        <p class="home-showcase-summary" id="scDesc">
+                            Combine hourly hyper-local weather telemetry with custom AlertGuard thresholds so critical farm alerts reach you before storms, heat waves, or strong winds affect standing crops.
+                        </p>
+                        <ul class="home-showcase-points" id="scPoints"></ul>
+                    </div>
+                    <div class="home-showcase-live" id="scLivePrices" hidden></div>
+                    <div class="home-showcase-actions" id="scActions"></div>
+                </div>
+            </div>
+
+            <!-- Asymmetric 4-Pillar Bento Capabilities Grid -->
+            <div class="home-groups-grid">
+                <!-- Pillar 1: Weather Intelligence -->
+                <article class="home-group-card home-pillar-weather reveal-on-scroll">
+                    <div class="home-group-head">
+                        <div class="home-group-icon"><i class="fas fa-cloud-sun-rain" aria-hidden="true"></i></div>
                         <div>
-                            <h3 class="home-about-card-title">Farmer-Centric Advisory</h3>
-                            <p class="home-about-card-desc">
-                                Hyper-local weather telemetry paired with intelligent agronomic recommendations tailored for your specific district and crop cycle.
-                            </p>
+                            <h3 class="home-group-title" data-home-i18n="grp_weather_title">Weather Intelligence</h3>
+                            <p class="home-group-sub" data-home-i18n="grp_weather_sub">Hyper-local forecasts and custom farm weather thresholds.</p>
                         </div>
                     </div>
-
-                    <div class="home-about-card">
-                        <div class="home-about-card-icon">
-                            <i class="fas fa-scale-balanced"></i>
+                    <div class="home-group-tools">
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-cloud-sun" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_weather_forecast_title">Smart Weather Forecasts</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_weather_forecast_desc">
+                                Hyper-local hourly forecasts, rain probability, wind speed, and humidity to plan irrigation and harvesting.
+                            </p>
+                            <a href="crop-alerts.html" class="home-feature-link">
+                                <span data-home-i18n="tool_weather_forecast_cta">Explore Forecasts</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
                         </div>
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-bell" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_custom_alerts_title">Custom Weather Alerts</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_custom_alerts_desc">
+                                Configure personal thresholds for heavy rain, extreme heat, or strong winds via AlertGuard notifications.
+                            </p>
+                            <a href="alert-guard.html" class="home-feature-link">
+                                <span data-home-i18n="tool_custom_alerts_cta">Configure Alerts</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Pillar 2: Market Intelligence -->
+                <article class="home-group-card home-pillar-market reveal-on-scroll">
+                    <div class="home-group-head">
+                        <div class="home-group-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></div>
                         <div>
-                            <h3 class="home-about-card-title">Transparent Market Access</h3>
-                            <p class="home-about-card-desc">
-                                Direct access to real-time APMC mandi prices and community marketplace to eliminate guesswork when selling produce.
+                            <h3 class="home-group-title" data-home-i18n="grp_market_title">Market Intelligence</h3>
+                            <p class="home-group-sub" data-home-i18n="grp_market_sub">Transparent APMC rates and direct farmer-to-buyer listings.</p>
+                        </div>
+                    </div>
+                    <div class="home-group-tools">
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-indian-rupee-sign" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_mandi_title">APMC Mandi Prices</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_mandi_desc">
+                                Daily modal prices and arrivals across Indian mandis. Compare rates across states, districts, and commodities.
                             </p>
+                            <a href="marketplace.html" class="home-feature-link">
+                                <span data-home-i18n="tool_mandi_cta">Check Mandi Rates</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-store" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_marketplace_title">Farmer Marketplace</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_marketplace_desc">
+                                Connect directly with neighboring growers and buyers to publish produce offers and find local commodities.
+                            </p>
+                            <a href="marketplace.html" class="home-feature-link">
+                                <span data-home-i18n="tool_marketplace_cta">Browse Marketplace</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Pillar 3: Crop Protection -->
+                <article class="home-group-card home-pillar-crop reveal-on-scroll">
+                    <div class="home-group-head">
+                        <div class="home-group-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></div>
+                        <div>
+                            <h3 class="home-group-title" data-home-i18n="grp_crop_title">Crop Protection</h3>
+                            <p class="home-group-sub" data-home-i18n="grp_crop_sub">Proactive crop risk alerts and district seasonal guidance.</p>
+                        </div>
+                    </div>
+                    <div class="home-group-tools">
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_crop_alerts_title">Crop Weather Alerts</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_crop_alerts_desc">
+                                Targeted advisory alerts on rainfall, temperature shocks, and disease risk tailored to your crop vulnerabilities.
+                            </p>
+                            <a href="crop-alerts.html" class="home-feature-link">
+                                <span data-home-i18n="tool_crop_alerts_cta">View Crop Alerts</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-seedling" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_seasonal_title">Seasonal Crop Recommendations</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_seasonal_desc">
+                                Climate-aligned crop suitability guidance to help select high-performing crops suited to your district.
+                            </p>
+                            <a href="dashboard.html" class="home-feature-link">
+                                <span data-home-i18n="tool_seasonal_cta">View Recommendations</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Pillar 4: Agricultural Knowledge -->
+                <article class="home-group-card home-pillar-knowledge reveal-on-scroll">
+                    <div class="home-group-head">
+                        <div class="home-group-icon"><i class="fas fa-book-open-reader" aria-hidden="true"></i></div>
+                        <div>
+                            <h3 class="home-group-title" data-home-i18n="grp_knowledge_title">Agricultural Knowledge</h3>
+                            <p class="home-group-sub" data-home-i18n="grp_knowledge_sub">Practical AI agronomy answers and verified farm news.</p>
+                        </div>
+                    </div>
+                    <div class="home-group-tools">
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-robot" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_ai_title">AI Agricultural Assistant</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_ai_desc">
+                                Conversational AI agronomist for clear guidance on pest management, soil health, nutrition, and crop cycles.
+                            </p>
+                            <a href="dashboard.html" class="home-feature-link">
+                                <span data-home-i18n="tool_ai_cta">Ask Assistant</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                        <div class="home-tool-item">
+                            <div class="home-tool-top">
+                                <div class="home-tool-icon"><i class="fas fa-newspaper" aria-hidden="true"></i></div>
+                                <h4 class="home-tool-title" data-home-i18n="tool_news_title">Agricultural News</h4>
+                            </div>
+                            <p class="home-tool-desc" data-home-i18n="tool_news_desc">
+                                Stay informed on agricultural policy updates, procurement notices, MSP revisions, and practical agronomy.
+                            </p>
+                            <a href="news.html" class="home-feature-link">
+                                <span data-home-i18n="tool_news_cta">Read Agri News</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- E. How It Works (Connected Storytelling Timeline) -->
+        <section class="home-band-cream" id="how-it-works">
+            <div class="home-band-inner">
+                <div class="home-section-header reveal-on-scroll">
+                    <span class="home-eyebrow" data-home-i18n="hiw_eyebrow">HOW IT WORKS</span>
+                    <h2 class="home-title" data-home-i18n="hiw_title">From Setup to Confident Field Decisions</h2>
+                    <p class="home-subtitle" data-home-i18n="hiw_subtitle">
+                        Designed for speed and clarity in the field — start in minutes using your preferred Indian language.
+                    </p>
+                </div>
+
+                <div class="home-steps-grid">
+                    <div class="home-step-card reveal-on-scroll">
+                        <div class="home-step-head">
+                            <span class="home-step-num" aria-hidden="true">01</span>
+                            <div class="home-step-icon"><i class="fas fa-user-plus" aria-hidden="true"></i></div>
+                        </div>
+                        <h3 class="home-step-title" data-home-i18n="step1_title">Register and create your farmer account.</h3>
+                        <p class="home-step-desc" data-home-i18n="step1_desc">
+                            Create your profile in under a minute, set your district or village location, and choose your preferred language.
+                        </p>
+                    </div>
+
+                    <div class="home-step-card reveal-on-scroll">
+                        <div class="home-step-head">
+                            <span class="home-step-num" aria-hidden="true">02</span>
+                            <div class="home-step-icon"><i class="fas fa-compass" aria-hidden="true"></i></div>
+                        </div>
+                        <h3 class="home-step-title" data-home-i18n="step2_title">Explore agricultural information and tools.</h3>
+                        <p class="home-step-desc" data-home-i18n="step2_desc">
+                            Review local weather telemetry, APMC mandi rates, seasonal crop suitability, and agricultural news in one place.
+                        </p>
+                    </div>
+
+                    <div class="home-step-card reveal-on-scroll">
+                        <div class="home-step-head">
+                            <span class="home-step-num" aria-hidden="true">03</span>
+                            <div class="home-step-icon"><i class="fas fa-circle-check" aria-hidden="true"></i></div>
+                        </div>
+                        <h3 class="home-step-title" data-home-i18n="step3_title">Make informed farming decisions.</h3>
+                        <p class="home-step-desc" data-home-i18n="step3_desc">
+                            Receive timely weather and crop risk alerts, schedule spraying and harvesting windows, and compare market prices.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- F. About Krishi Vaani -->
+        <section class="home-section" id="about">
+            <div class="home-about-grid">
+                <div class="home-about-media reveal-on-scroll">
+                    <img src="assets/images/about-farmer.jpg" alt="Indian farmer inspecting healthy crops in a green agricultural field" class="home-about-img" width="800" height="600" loading="lazy">
+                    <div class="home-about-badge">
+                        <div class="home-about-badge-icon">
+                            <i class="fas fa-shield-heart" aria-hidden="true"></i>
+                        </div>
+                        <div class="home-about-badge-text">
+                            <strong data-home-i18n="about_badge_title">Dedicated to Indian Farmers</strong>
+                            <span data-home-i18n="about_badge_sub">Open &amp; Accessible Agricultural Intelligence</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="home-about-content reveal-on-scroll">
+                    <span class="home-eyebrow"><span data-home-i18n="about_eyebrow">ABOUT</span> &middot; KRISHI VAANI v1.11</span>
+                    <h2 class="home-title" data-home-i18n="about_title">A Farmer-First Platform for Everyday Field Decisions</h2>
+                    <p class="home-about-text" data-home-i18n="about_desc">
+                        Our mission is to make verified agricultural information simple, actionable, and accessible for every farmer. Krishi Vaani brings together weather intelligence, APMC mandi market data, and localized agronomic guidance with zero barriers.
+                    </p>
+
+                    <div class="home-about-cards">
+                        <div class="home-about-card">
+                            <div class="home-about-card-icon">
+                                <i class="fas fa-language" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h3 class="home-about-card-title" data-home-i18n="about_benefit1_title">Farmer-First &amp; Six-Language Support</h3>
+                                <p class="home-about-card-desc" data-home-i18n="about_benefit1_desc">
+                                    Designed for clarity across English, Hindi, Kannada, Telugu, Tamil, and Malayalam so guidance reaches growers in their own language.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="home-about-card">
+                            <div class="home-about-card-icon">
+                                <i class="fas fa-wheat-awn" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h3 class="home-about-card-title" data-home-i18n="about_benefit2_title">Timely Crop &amp; Weather Protection</h3>
+                                <p class="home-about-card-desc" data-home-i18n="about_benefit2_desc">
+                                    Hyper-local weather telemetry paired with crop vulnerability checks helps protect fields before rain, heat, or humidity spikes strike.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="home-about-card">
+                            <div class="home-about-card-icon">
+                                <i class="fas fa-scale-balanced" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h3 class="home-about-card-title" data-home-i18n="about_benefit3_title">Transparent Market Intelligence</h3>
+                                <p class="home-about-card-desc" data-home-i18n="about_benefit3_desc">
+                                    Direct access to tracked APMC mandi modal rates and a farmer-to-buyer marketplace reduces guesswork when selling produce.
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Farming Preparedness Section -->
-    <section class="home-prep-section" id="preparedness">
-        <div class="home-section-header reveal-on-scroll">
-            <span class="home-eyebrow">AGRONOMIC BEST PRACTICES</span>
-            <h2 class="home-title">Farming Preparedness & Seasonal Planning</h2>
-            <p class="home-subtitle">
-                Practical, science-backed guidance to protect your crops and maximize yield across every season.
-            </p>
-        </div>
-
-        <div class="home-prep-grid">
-            <div class="home-prep-card reveal-on-scroll">
-                <div class="home-prep-header">
-                    <div class="home-prep-icon"><i class="fas fa-droplet"></i></div>
-                    <h3 class="home-prep-card-title">Sowing & Soil Preparedness</h3>
+        <!-- G. Agricultural Knowledge & Best Practices -->
+        <section class="home-band-cream" id="preparedness">
+            <div class="home-band-inner">
+                <div class="home-section-header reveal-on-scroll">
+                    <span class="home-eyebrow" data-home-i18n="prep_eyebrow">AGRONOMIC BEST PRACTICES</span>
+                    <h2 class="home-title" data-home-i18n="prep_title">Farming Preparedness &amp; Seasonal Planning</h2>
+                    <p class="home-subtitle" data-home-i18n="prep_subtitle">
+                        Practical, science-backed guidance to protect your crops and preserve grain quality across every season.
+                    </p>
                 </div>
-                <p class="home-prep-card-desc">
-                    Track ground moisture and soil temperature before sowing to maximize germination rate, root depth, and fertilizer absorption.
-                </p>
-            </div>
 
-            <div class="home-prep-card reveal-on-scroll">
-                <div class="home-prep-header">
-                    <div class="home-prep-icon"><i class="fas fa-shield-virus"></i></div>
-                    <h3 class="home-prep-card-title">Pest & Disease Prevention</h3>
+                <div class="home-prep-grid">
+                    <article class="home-prep-card reveal-on-scroll">
+                        <div class="home-prep-media">
+                            <img src="assets/images/practice-sowing.webp" alt="Farmer hands sowing seeds into prepared dark soil furrows" class="home-prep-img" width="720" height="450" loading="lazy">
+                            <span class="home-prep-tag" data-home-i18n="prep1_tag">SOIL &amp; SOWING</span>
+                        </div>
+                        <div class="home-prep-body">
+                            <div class="home-prep-header">
+                                <div class="home-prep-icon"><i class="fas fa-droplet" aria-hidden="true"></i></div>
+                                <h3 class="home-prep-card-title" data-home-i18n="prep1_title">Sowing and Soil Preparedness</h3>
+                            </div>
+                            <p class="home-prep-card-desc" data-home-i18n="prep1_desc">
+                                Track soil moisture and forecast rain windows before sowing to support even germination, deeper roots, and steady early growth.
+                            </p>
+                            <div class="home-prep-tip">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                <span data-home-i18n="prep1_tip">Check 24h rain forecast before seeding</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="home-prep-card reveal-on-scroll">
+                        <div class="home-prep-media">
+                            <img src="assets/images/practice-pest.webp" alt="Close-up inspection of healthy green crop leaves in morning dew" class="home-prep-img" width="720" height="450" loading="lazy">
+                            <span class="home-prep-tag" data-home-i18n="prep2_tag">CROP DEFENSE</span>
+                        </div>
+                        <div class="home-prep-body">
+                            <div class="home-prep-header">
+                                <div class="home-prep-icon"><i class="fas fa-shield-virus" aria-hidden="true"></i></div>
+                                <h3 class="home-prep-card-title" data-home-i18n="prep2_title">Pest and Disease Prevention</h3>
+                            </div>
+                            <p class="home-prep-card-desc" data-home-i18n="prep2_desc">
+                                Watch early humidity surges and rainfall patterns linked to fungal and pest outbreaks so preventive care happens on time.
+                            </p>
+                            <div class="home-prep-tip">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                <span data-home-i18n="prep2_tip">Monitor crop-specific humidity alerts</span>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="home-prep-card reveal-on-scroll">
+                        <div class="home-prep-media">
+                            <img src="assets/images/practice-harvest.webp" alt="Harvested wheat grain and woven jute sacks neatly stacked on pallets inside a dry barn" class="home-prep-img" width="720" height="450" loading="lazy">
+                            <span class="home-prep-tag" data-home-i18n="prep3_tag">POST-HARVEST</span>
+                        </div>
+                        <div class="home-prep-body">
+                            <div class="home-prep-header">
+                                <div class="home-prep-icon"><i class="fas fa-calendar-check" aria-hidden="true"></i></div>
+                                <h3 class="home-prep-card-title" data-home-i18n="prep3_title">Harvest Timing and Storage</h3>
+                            </div>
+                            <p class="home-prep-card-desc" data-home-i18n="prep3_desc">
+                                Schedule harvesting around dry weather windows to prevent moisture spoilage, preserve grain grade, and plan market sales cleanly.
+                            </p>
+                            <div class="home-prep-tip">
+                                <i class="fas fa-check-circle" aria-hidden="true"></i>
+                                <span data-home-i18n="prep3_tip">Compare mandi prices before dispatch</span>
+                            </div>
+                        </div>
+                    </article>
                 </div>
-                <p class="home-prep-card-desc">
-                    Early alerts for humidity peaks and rainfall patterns known to foster fungal and pest outbreaks, enabling timely preventive sprays.
-                </p>
             </div>
+        </section>
 
-            <div class="home-prep-card reveal-on-scroll">
-                <div class="home-prep-header">
-                    <div class="home-prep-icon"><i class="fas fa-calendar-check"></i></div>
-                    <h3 class="home-prep-card-title">Harvest Timing & Storage</h3>
+        <!-- H. Final Call to Action Section -->
+        <section class="home-cta-wrap" id="cta">
+            <div class="home-cta-card reveal-on-scroll">
+                <h2 class="home-cta-title" data-home-i18n="cta_title">Your Farming Journey Deserves Smarter Information.</h2>
+                <p class="home-cta-desc" data-home-i18n="cta_desc">
+                    Get started with hyper-local weather alerts, live APMC mandi prices, and AI agronomic guidance built for Indian farmers.
+                </p>
+                <div class="home-cta-actions">
+                    <a href="register.html" class="btn-cta-primary" id="ctaRegisterBtn">
+                        <span data-home-i18n="action_get_started">Get Started</span> <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                    <a href="login.html" class="btn-cta-secondary" id="ctaLoginBtn">
+                        <i class="fas fa-right-to-bracket" aria-hidden="true"></i> <span data-home-i18n="action_login">Login</span>
+                    </a>
                 </div>
-                <p class="home-prep-card-desc">
-                    Time critical harvesting windows between rain events to prevent moisture spoiling, maintain crop grade, and avoid distress selling.
-                </p>
             </div>
-        </div>
-    </section>
-
-    <!-- Final Call to Action Section -->
-    <section class="home-cta-wrap" id="cta">
-        <div class="home-cta-card reveal-on-scroll">
-            <h2 class="home-cta-title">Make Smarter Farming Decisions with Krishi Vaani</h2>
-            <p class="home-cta-desc">
-                Get started with agricultural insights, market information, and weather-aware farming guidance.
-            </p>
-            <div class="home-cta-actions">
-                <a href="register.html" class="btn-cta-primary" id="ctaRegisterBtn">
-                    Get Started <i class="fas fa-arrow-right"></i>
-                </a>
-                <a href="login.html" class="btn-cta-secondary" id="ctaLoginBtn">
-                    <i class="fas fa-right-to-bracket"></i> Login
-                </a>
-            </div>
-        </div>
-    </section>
+        </section>
     </main>
 
-    <!-- Application Scripts -->
+    <!-- I. Shared Accessible Footer & Application Scripts -->
     <script src="assets/js/app.js"></script>
     <script src="assets/js/footerConfig.js"></script>
     <script src="assets/js/footer.js"></script>
 
-    <!-- Page Specific Script: Live Statistics & Smooth Scroll Animations -->
+    <!-- Homepage Localization, Interactive Showcase, Verified Live Stats, Active Nav & Smooth Reveal -->
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-            // 1. Live Mandi Platform Statistics Fetcher
-            async function fetchLiveSummary() {
-                try {
-                    const res = await fetch((window.API_BASE_URL || '/api') + '/mandi/summary');
-                    if (res.ok) {
-                        const data = await res.json();
-                        const summary = (data && data.summary) ? data.summary : data;
-                        if (summary && typeof summary === 'object') {
-                            const marketsEl = document.getElementById('statMarkets');
-                            const commoditiesEl = document.getElementById('statCommodities');
-                            const statesEl = document.getElementById('statStates');
-                            
-                            if (marketsEl && summary.marketsCount) {
-                                marketsEl.textContent = Number(summary.marketsCount).toLocaleString('en-IN') + '+';
-                            }
-                            if (commoditiesEl && summary.commoditiesCount) {
-                                commoditiesEl.textContent = Number(summary.commoditiesCount).toLocaleString('en-IN') + '+';
-                            }
-                            if (statesEl && summary.statesCount) {
-                                statesEl.textContent = Number(summary.statesCount).toLocaleString('en-IN') + '+';
-                            }
-                        }
+        (function () {
+            'use strict';
+
+            var HOME_I18N = {
+                en: {
+                    doc_title: 'Krishi Vaani — Smart Agriculture Platform for Indian Farmers',
+                    skip_to_main: 'Skip to main content',
+                    nav_home: 'Home',
+                    nav_features: 'Features',
+                    nav_about: 'About',
+                    nav_how_it_works: 'How It Works',
+                    drawer_language: 'Language',
+                    drawer_appearance: 'Appearance',
+                    action_login: 'Login',
+                    action_get_started: 'Get Started',
+                    hero_badge: 'SMART AGRICULTURE PLATFORM',
+                    hero_title: 'Empowering Farmers with Smarter Agricultural Decisions.',
+                    hero_desc: 'Access weather intelligence, mandi market prices, AI-powered agricultural guidance and timely crop alerts — everything farmers need in one platform.',
+                    hero_explore: 'Explore Krishi Vaani',
+                    hero_langs_label: 'Available in:',
+                    panel_title: 'FIELD WORKSPACE',
+                    panel_sync_prefix: 'Latest Data:',
+                    panel_weather_sub: 'Hourly rain, humidity & spraying timing',
+                    panel_mandi_sub: 'Modal rates & farmer marketplace',
+                    panel_alerts_sub: 'AlertGuard rain, heat & wind rules',
+                    panel_ai_sub: 'Seasonal crops & multilingual Q&A',
+                    stat_markets_label: 'Markets Tracked',
+                    stat_markets_sub: 'Across Indian APMC Markets',
+                    stat_commodities_label: 'Commodities Tracked',
+                    stat_commodities_sub: 'Daily Arrival & Modal Rates',
+                    stat_states_label: 'States & UTs',
+                    stat_states_sub: 'Nationwide Market Data',
+                    stat_districts_label: 'Districts Covered',
+                    stat_districts_sub: 'Active Reporting Districts',
+                    features_eyebrow: 'FEATURES & TOOLS',
+                    features_title: 'Built Around Every Stage of Farming',
+                    features_subtitle: 'Explore interactive modules and eight focused tools organized across four pillars — helping farmers plan field work, protect crops, and sell with confidence.',
+                    sc_tab_weather_sub: 'Forecasts & AlertGuard',
+                    sc_tab_market_sub: 'Mandi rates & trading',
+                    sc_tab_crop_sub: 'Risks & seasonal crops',
+                    sc_tab_knowledge_sub: 'AI advisor & agri-news',
+                    sc_live_title: 'Recent Recorded Mandi Entries',
+                    grp_weather_title: 'Weather Intelligence',
+                    grp_weather_sub: 'Hyper-local forecasts and custom farm weather thresholds.',
+                    grp_market_title: 'Market Intelligence',
+                    grp_market_sub: 'Transparent APMC rates and direct farmer-to-buyer listings.',
+                    grp_crop_title: 'Crop Protection',
+                    grp_crop_sub: 'Proactive crop risk alerts and district seasonal guidance.',
+                    grp_knowledge_title: 'Agricultural Knowledge',
+                    grp_knowledge_sub: 'Practical AI agronomy answers and verified farm news.',
+                    tool_weather_forecast_title: 'Smart Weather Forecasts',
+                    tool_weather_forecast_desc: 'Hyper-local hourly forecasts, rain probability, wind speed, and humidity to plan irrigation and harvesting.',
+                    tool_weather_forecast_cta: 'Explore Forecasts',
+                    tool_custom_alerts_title: 'Custom Weather Alerts',
+                    tool_custom_alerts_desc: 'Configure personal thresholds for heavy rain, extreme heat, or strong winds via AlertGuard notifications.',
+                    tool_custom_alerts_cta: 'Configure Alerts',
+                    tool_mandi_title: 'APMC Mandi Prices',
+                    tool_mandi_desc: 'Daily modal prices and arrivals across Indian mandis. Compare rates across states, districts, and commodities.',
+                    tool_mandi_cta: 'Check Mandi Rates',
+                    tool_marketplace_title: 'Farmer Marketplace',
+                    tool_marketplace_desc: 'Connect directly with neighboring growers and buyers to publish produce offers and find local commodities.',
+                    tool_marketplace_cta: 'Browse Marketplace',
+                    tool_crop_alerts_title: 'Crop Weather Alerts',
+                    tool_crop_alerts_desc: 'Targeted advisory alerts on rainfall, temperature shocks, and disease risk tailored to your crop vulnerabilities.',
+                    tool_crop_alerts_cta: 'View Crop Alerts',
+                    tool_seasonal_title: 'Seasonal Crop Recommendations',
+                    tool_seasonal_desc: 'Climate-aligned crop suitability guidance to help select high-performing crops suited to your district.',
+                    tool_seasonal_cta: 'View Recommendations',
+                    tool_ai_title: 'AI Agricultural Assistant',
+                    tool_ai_desc: 'Conversational AI agronomist for clear guidance on pest management, soil health, nutrition, and crop cycles.',
+                    tool_ai_cta: 'Ask Assistant',
+                    tool_news_title: 'Agricultural News',
+                    tool_news_desc: 'Stay informed on agricultural policy updates, procurement notices, MSP revisions, and practical agronomy.',
+                    tool_news_cta: 'Read Agri News',
+                    hiw_eyebrow: 'HOW IT WORKS',
+                    hiw_title: 'From Setup to Confident Field Decisions',
+                    hiw_subtitle: 'Designed for speed and clarity in the field — start in minutes using your preferred Indian language.',
+                    step1_title: 'Register and create your farmer account.',
+                    step1_desc: 'Create your profile in under a minute, set your district or village location, and choose your preferred language.',
+                    step2_title: 'Explore agricultural information and tools.',
+                    step2_desc: 'Review local weather telemetry, APMC mandi rates, seasonal crop suitability, and agricultural news in one place.',
+                    step3_title: 'Make informed farming decisions.',
+                    step3_desc: 'Receive timely weather and crop risk alerts, schedule spraying and harvesting windows, and compare market prices.',
+                    about_eyebrow: 'ABOUT',
+                    about_badge_title: 'Dedicated to Indian Farmers',
+                    about_badge_sub: 'Open & Accessible Agricultural Intelligence',
+                    about_title: 'A Farmer-First Platform for Everyday Field Decisions',
+                    about_desc: 'Our mission is to make verified agricultural information simple, actionable, and accessible for every farmer. Krishi Vaani brings together weather intelligence, APMC mandi market data, and localized agronomic guidance with zero barriers.',
+                    about_benefit1_title: 'Farmer-First & Six-Language Support',
+                    about_benefit1_desc: 'Designed for clarity across English, Hindi, Kannada, Telugu, Tamil, and Malayalam so guidance reaches growers in their own language.',
+                    about_benefit2_title: 'Timely Crop & Weather Protection',
+                    about_benefit2_desc: 'Hyper-local weather telemetry paired with crop vulnerability checks helps protect fields before rain, heat, or humidity spikes strike.',
+                    about_benefit3_title: 'Transparent Market Intelligence',
+                    about_benefit3_desc: 'Direct access to tracked APMC mandi modal rates and a farmer-to-buyer marketplace reduces guesswork when selling produce.',
+                    prep_eyebrow: 'AGRONOMIC BEST PRACTICES',
+                    prep_title: 'Farming Preparedness & Seasonal Planning',
+                    prep_subtitle: 'Practical, science-backed guidance to protect your crops and preserve grain quality across every season.',
+                    prep1_tag: 'SOIL & SOWING',
+                    prep1_title: 'Sowing and Soil Preparedness',
+                    prep1_desc: 'Track soil moisture and forecast rain windows before sowing to support even germination, deeper roots, and steady early growth.',
+                    prep1_tip: 'Check 24h rain forecast before seeding',
+                    prep2_tag: 'CROP DEFENSE',
+                    prep2_title: 'Pest and Disease Prevention',
+                    prep2_desc: 'Watch early humidity surges and rainfall patterns linked to fungal and pest outbreaks so preventive care happens on time.',
+                    prep2_tip: 'Monitor crop-specific humidity alerts',
+                    prep3_tag: 'POST-HARVEST',
+                    prep3_title: 'Harvest Timing and Storage',
+                    prep3_desc: 'Schedule harvesting around dry weather windows to prevent moisture spoilage, preserve grain grade, and plan market sales cleanly.',
+                    prep3_tip: 'Compare mandi prices before dispatch',
+                    cta_title: 'Your Farming Journey Deserves Smarter Information.',
+                    cta_desc: 'Get started with hyper-local weather alerts, live APMC mandi prices, and AI agronomic guidance built for Indian farmers.'
+                },
+                hi: {
+                    doc_title: 'कृषि वाणी — भारतीय किसानों के लिए स्मार्ट कृषि मंच',
+                    skip_to_main: 'मुख्य सामग्री पर जाएं',
+                    nav_home: 'होम',
+                    nav_features: 'सुविधाएं',
+                    nav_about: 'हमारे बारे में',
+                    nav_how_it_works: 'यह कैसे काम करता है',
+                    drawer_language: 'भाषा',
+                    drawer_appearance: 'थीम',
+                    action_login: 'लॉगिन',
+                    action_get_started: 'शुरू करें',
+                    hero_badge: 'स्मार्ट कृषि मंच',
+                    hero_title: 'स्मार्ट कृषि निर्णयों के साथ किसानों का सशक्तिकरण।',
+                    hero_desc: 'मौसम की जानकारी, मंडी बाज़ार भाव, एआई-आधारित कृषि मार्गदर्शन और समय पर फसल अलर्ट — किसानों के लिए ज़रूरी सब कुछ एक ही मंच पर।',
+                    hero_explore: 'कृषि वाणी देखें',
+                    hero_langs_label: 'इन भाषाओं में उपलब्ध:',
+                    panel_title: 'कृषि कार्यक्षेत्र',
+                    panel_sync_prefix: 'नवीनतम डेटा:',
+                    panel_weather_sub: 'प्रति घंटा बारिश, नमी और छिड़काव समय',
+                    panel_mandi_sub: 'मॉडल भाव और किसान बाज़ार',
+                    panel_alerts_sub: 'बारिश, गर्मी और हवा के अलर्ट नियम',
+                    panel_ai_sub: 'मौसमी फसलें और बहुभाषी सलाह',
+                    stat_markets_label: 'ट्रैक की गई मंडियां',
+                    stat_markets_sub: 'भारतीय एपीएमसी बाज़ारों में',
+                    stat_commodities_label: 'ट्रैक की गई फसलें',
+                    stat_commodities_sub: 'दैनिक आवक एवं मॉडल भाव',
+                    stat_states_label: 'राज्य और केंद्र शासित प्रदेश',
+                    stat_states_sub: 'देशव्यापी बाज़ार डेटा',
+                    stat_districts_label: 'कवर किए गए ज़िले',
+                    stat_districts_sub: 'सक्रिय रिपोर्टिंग ज़िले',
+                    features_eyebrow: 'सुविधाएं और उपकरण',
+                    features_title: 'खेती के हर चरण के लिए तैयार',
+                    features_subtitle: 'चार स्तंभों में आठ प्रमुख सुविधाएं और इंटरैक्टिव झलक — ताकि किसान खेत की योजना बना सकें, फसल बचा सकें और सही दाम पर बेच सकें।',
+                    sc_tab_weather_sub: 'पूर्वानुमान और अलर्टगार्ड',
+                    sc_tab_market_sub: 'मंडी भाव और व्यापार',
+                    sc_tab_crop_sub: 'जोखिम और मौसमी फसलें',
+                    sc_tab_knowledge_sub: 'एआई सलाह और समाचार',
+                    sc_live_title: 'ताज़ा दर्ज मंडी भाव',
+                    grp_weather_title: 'मौसम जानकारी',
+                    grp_weather_sub: 'स्थानीय मौसम पूर्वानुमान और कस्टम मौसम अलर्ट।',
+                    grp_market_title: 'बाज़ार जानकारी',
+                    grp_market_sub: 'पारदर्शी मंडी भाव और किसान-खरीदार बाज़ार।',
+                    grp_crop_title: 'फसल सुरक्षा',
+                    grp_crop_sub: 'फसल जोखिम अलर्ट और ज़िले के अनुसार मौसमी सलाह।',
+                    grp_knowledge_title: 'कृषि ज्ञान',
+                    grp_knowledge_sub: 'एआई कृषि सलाहकार और प्रमाणित कृषि समाचार।',
+                    tool_weather_forecast_title: 'स्मार्ट मौसम पूर्वानुमान',
+                    tool_weather_forecast_desc: 'सिंचाई और कटाई की योजना के लिए हर घंटे का स्थानीय मौसम, बारिश की संभावना, हवा की गति और नमी।',
+                    tool_weather_forecast_cta: 'पूर्वानुमान देखें',
+                    tool_custom_alerts_title: 'कस्टम मौसम अलर्ट',
+                    tool_custom_alerts_desc: 'अलर्टगार्ड के माध्यम से भारी बारिश, भीषण गर्मी या तेज़ हवा के लिए अपनी व्यक्तिगत सीमा तय करें।',
+                    tool_custom_alerts_cta: 'अलर्ट सेट करें',
+                    tool_mandi_title: 'एपीएमसी मंडी भाव',
+                    tool_mandi_desc: 'भारत की मंडियों में दैनिक मॉडल भाव और आवक देखें। राज्यों, ज़िलों और फसलों के भाव की तुलना करें।',
+                    tool_mandi_cta: 'मंडी भाव देखें',
+                    tool_marketplace_title: 'किसान बाज़ार',
+                    tool_marketplace_desc: 'उपज के ऑफ़र साझा करने और स्थानीय कृषि उत्पाद खोजने के लिए आस-पास के किसानों और खरीदारों से सीधे जुड़ें।',
+                    tool_marketplace_cta: 'बाज़ार देखें',
+                    tool_crop_alerts_title: 'फसल मौसम अलर्ट',
+                    tool_crop_alerts_desc: 'बारिश, तापमान परिवर्तन और रोग जोखिम पर आपकी फसल के अनुरूप समय पर सलाह अलर्ट।',
+                    tool_crop_alerts_cta: 'फसल अलर्ट देखें',
+                    tool_seasonal_title: 'मौसमी फसल सुझाव',
+                    tool_seasonal_desc: 'आपके ज़िले के मौसम के अनुकूल बेहतर उत्पादन देने वाली फसलों के चयन में सहायक सलाह।',
+                    tool_seasonal_cta: 'सुझाव देखें',
+                    tool_ai_title: 'एआई कृषि सहायक',
+                    tool_ai_desc: 'कीट नियंत्रण, मिट्टी की सेहत, खाद और फसल चक्र पर तुरंत मार्गदर्शन के लिए एआई कृषि विशेषज्ञ।',
+                    tool_ai_cta: 'सहायक से पूछें',
+                    tool_news_title: 'कृषि समाचार',
+                    tool_news_desc: 'कृषि नीतियों, खरीद सूचनाओं, एमएसपी अपडेट और आधुनिक खेती की खबरों से जुड़े रहें।',
+                    tool_news_cta: 'समाचार पढ़ें',
+                    hiw_eyebrow: 'यह कैसे काम करता है',
+                    hiw_title: 'सरल शुरुआत से सही कृषि निर्णय तक',
+                    hiw_subtitle: 'खेत में तेज़ और स्पष्ट उपयोग के लिए — अपनी पसंदीदा भारतीय भाषा में मिनटों में शुरू करें।',
+                    step1_title: 'पंजीकरण करें और अपना किसान खाता बनाएं।',
+                    step1_desc: 'एक मिनट से भी कम समय में प्रोफ़ाइल बनाएं, अपना ज़िला या गांव चुनें और अपनी पसंदीदा भाषा सेट करें।',
+                    step2_title: 'कृषि जानकारी और उपकरणों का उपयोग करें।',
+                    step2_desc: 'एक ही स्थान पर स्थानीय मौसम, मंडी भाव, मौसमी फसल सुझाव और कृषि समाचार देखें।',
+                    step3_title: 'सूझबूझ के साथ खेती के निर्णय लें।',
+                    step3_desc: 'समय पर मौसम व फसल जोखिम अलर्ट पाएं, छिड़काव व कटाई का समय तय करें और बाज़ार भाव की तुलना करें।',
+                    about_eyebrow: 'हमारे बारे में',
+                    about_badge_title: 'भारतीय किसानों को समर्पित',
+                    about_badge_sub: 'सभी के लिए सुलभ कृषि जानकारी',
+                    about_title: 'रोज़मर्रा के कृषि निर्णयों के लिए किसान-प्रथम मंच',
+                    about_desc: 'हमारा उद्देश्य हर किसान तक सटीक कृषि जानकारी सरल और सुलभ रूप से पहुंचाना है। कृषि वाणी मौसम, मंडी डेटा और स्थानीय कृषि सलाह को बिना किसी बाधा के एक साथ लाता है।',
+                    about_benefit1_title: 'किसान-प्रथम और 6 भाषाओं का समर्थन',
+                    about_benefit1_desc: 'अंग्रेज़ी, हिंदी, कन्नड़, तेलुगु, तमिल और मलयालम में स्पष्ट जानकारी ताकि हर किसान अपनी भाषा में समझ सके।',
+                    about_benefit2_title: 'समय पर फसल और मौसम सुरक्षा',
+                    about_benefit2_desc: 'स्थानीय मौसम डेटा और फसल जोखिम जांच भारी बारिश, लू या अधिक नमी से पहले खेत की सुरक्षा में मदद करती है।',
+                    about_benefit3_title: 'पारदर्शी बाज़ार जानकारी',
+                    about_benefit3_desc: 'नियमित मंडी भाव और प्रत्यक्ष किसान-खरीदार बाज़ार से उपज बेचते समय सही मूल्य तय करने में मदद मिलती है।',
+                    prep_eyebrow: 'श्रेष्ठ कृषि पद्धतियां',
+                    prep_title: 'खेती की तैयारी और मौसमी योजना',
+                    prep_subtitle: 'हर मौसम में फसल की सुरक्षा और उपज की गुणवत्ता बनाए रखने के लिए व्यावहारिक मार्गदर्शन।',
+                    prep1_tag: 'मिट्टी और बुवाई',
+                    prep1_title: 'बुवाई और मिट्टी की तैयारी',
+                    prep1_desc: 'अंकुरण, गहरी जड़ों और शुरुआती बढ़वार को बेहतर बनाने के लिए बुवाई से पहले मिट्टी की नमी और बारिश के मौसम को जांचें।',
+                    prep1_tip: 'बुवाई से पहले 24 घंटे का बारिश पूर्वानुमान देखें',
+                    prep2_tag: 'फसल सुरक्षा',
+                    prep2_title: 'कीट और रोग की रोकथाम',
+                    prep2_desc: 'फफूंद और कीट प्रकोप से जुड़े नमी व बारिश के संकेतों को पहले पहचानें ताकि समय पर सुरक्षात्मक उपाय किए जा सकें।',
+                    prep2_tip: 'फसल के अनुसार नमी अलर्ट की निगरानी करें',
+                    prep3_tag: 'कटाई एवं भंडारण',
+                    prep3_title: 'कटाई का समय और भंडारण',
+                    prep3_desc: 'नमी से होने वाले नुकसान से बचने और दाने की गुणवत्ता बनाए रखने के लिए सूखे मौसम में कटाई की योजना बनाएं।',
+                    prep3_tip: 'बिक्री से पहले मंडी भाव की तुलना करें',
+                    cta_title: 'आपकी खेती की यात्रा बेहतर जानकारी की हकदार है।',
+                    cta_desc: 'भारतीय किसानों के लिए बनाए गए स्थानीय मौसम अलर्ट, लाइव मंडी भाव और एआई कृषि मार्गदर्शन के साथ आज ही जुड़ें।'
+                },
+                kn: {
+                    doc_title: 'ಕೃಷಿ ವಾಣಿ — ಭಾರತೀಯ ರೈತರಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ಕೃಷಿ ವೇದಿಕೆ',
+                    skip_to_main: 'ಮುಖ್ಯ ವಿಷಯಕ್ಕೆ ಹೋಗಿ',
+                    nav_home: 'ಮುಖಪುಟ',
+                    nav_features: 'ಸೌಲಭ್ಯಗಳು',
+                    nav_about: 'ನಮ್ಮ ಬಗ್ಗೆ',
+                    nav_how_it_works: 'ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+                    drawer_language: 'ಭಾಷೆ',
+                    drawer_appearance: 'ವಿನ್ಯಾಸ',
+                    action_login: 'ಲಾಗಿನ್',
+                    action_get_started: 'ಪ್ರಾರಂಭಿಸಿ',
+                    hero_badge: 'ಸ್ಮಾರ್ಟ್ ಕೃಷಿ ವೇದಿಕೆ',
+                    hero_title: 'ಚುರುಕಾದ ಕೃಷಿ ನಿರ್ಧಾರಗಳೊಂದಿಗೆ ರೈತರ ಸಬಲೀಕರಣ.',
+                    hero_desc: 'ಹವಾಮಾನ ಮಾಹಿತಿ, ಮಂಡಿ ಮಾರುಕಟ್ಟೆ ಬೆಲೆಗಳು, ಎಐ ಕೃಷಿ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಸಕಾಲಿಕ ಬೆಳೆ ಎಚ್ಚರಿಕೆಗಳು — ರೈತರಿಗೆ ಬೇಕಾದ ಎಲ್ಲವೂ ಒಂದೇ ವೇದಿಕೆಯಲ್ಲಿ.',
+                    hero_explore: 'ಕೃಷಿ ವಾಣಿ ನೋಡಿ',
+                    hero_langs_label: 'ಲಭ್ಯವಿರುವ ಭಾಷೆಗಳು:',
+                    panel_title: 'ಕ್ಷೇತ್ರ ಕಾರ್ಯಕ್ಷೇತ್ರ',
+                    panel_sync_prefix: 'ಇತ್ತೀಚಿನ ಡೇಟಾ:',
+                    panel_weather_sub: 'ಗಂಟೆಗೊಮ್ಮೆ ಮಳೆ, ತೇವಾಂಶ ಮತ್ತು ಸಿಂಪಡಣೆ ಸಮಯ',
+                    panel_mandi_sub: 'ಮಾದರಿ ದರಗಳು ಮತ್ತು ರೈತರ ಮಾರುಕಟ್ಟೆ',
+                    panel_alerts_sub: 'ಮಳೆ, ಬಿಸಿಲು ಮತ್ತು ಗಾಳಿ ಎಚ್ಚರಿಕೆ ನಿಯಮಗಳು',
+                    panel_ai_sub: 'ಹಂಗಾಮಿ ಬೆಳೆಗಳು ಮತ್ತು ಬಹುಭಾಷಾ ಸಲಹೆ',
+                    stat_markets_label: 'ಟ್ರ್ಯಾಕ್ ಮಾಡಿದ ಮಂಡಿಗಳು',
+                    stat_markets_sub: 'ಭಾರತೀಯ ಎಪಿಎಂಸಿ ಮಾರುಕಟ್ಟೆಗಳಲ್ಲಿ',
+                    stat_commodities_label: 'ಟ್ರ್ಯಾಕ್ ಮಾಡಿದ ಬೆಳೆಗಳು',
+                    stat_commodities_sub: 'ದೈನಂದಿನ ಆವಕ ಮತ್ತು ಮಾದರಿ ಬೆಲೆ',
+                    stat_states_label: 'ರಾಜ್ಯಗಳು ಮತ್ತು ಕೇಂದ್ರಾಡಳಿತ',
+                    stat_states_sub: 'ರಾಷ್ಟ್ರವ್ಯಾಪಿ ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ',
+                    stat_districts_label: 'ಒಳಗೊಂಡ ಜಿಲ್ಲೆಗಳು',
+                    stat_districts_sub: 'ಸಕ್ರಿಯ ವರದಿ ಜಿಲ್ಲೆಗಳು',
+                    features_eyebrow: 'ಸೌಲಭ್ಯಗಳು ಮತ್ತು ಸಾಧನಗಳು',
+                    features_title: 'ಕೃಷಿಯ ಪ್ರತಿ ಹಂತಕ್ಕೂ ನಿರ್ಮಿತವಾಗಿದೆ',
+                    features_subtitle: 'ನಾಲ್ಕು ವಿಭಾಗಗಳಲ್ಲಿ ಎಂಟು ಪ್ರಮುಖ ಸೌಲಭ್ಯಗಳು — ಬಿತ್ತನೆ ಯೋಜನೆ, ಬೆಳೆ ರಕ್ಷಣೆ ಮತ್ತು ಆತ್ಮವಿಶ್ವಾಸದಿಂದ ಮಾರಾಟ ಮಾಡಲು ನೆರವು.',
+                    sc_tab_weather_sub: 'ಮುನ್ಸೂಚನೆ ಮತ್ತು ಅಲರ್ಟ್‌ಗಾರ್ಡ್',
+                    sc_tab_market_sub: 'ಮಂಡಿ ದರಗಳು ಮತ್ತು ವ್ಯಾಪಾರ',
+                    sc_tab_crop_sub: 'ಅಪಾಯಗಳು ಮತ್ತು ಹಂಗಾಮಿ ಬೆಳೆ',
+                    sc_tab_knowledge_sub: 'ಎಐ ಸಲಹೆಗಾರ ಮತ್ತು ಸುದ್ದಿ',
+                    sc_live_title: 'ಇತ್ತೀಚಿನ ದಾಖಲಾದ ಮಂಡಿ ದರಗಳು',
+                    grp_weather_title: 'ಹವಾಮಾನ ಮಾಹಿತಿ',
+                    grp_weather_sub: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ ಮತ್ತು ಕಸ್ಟಮ್ ಎಚ್ಚರಿಕೆಗಳು.',
+                    grp_market_title: 'ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ',
+                    grp_market_sub: 'ಪಾರದರ್ಶಕ ಎಪಿಎಂಸಿ ದರಗಳು ಮತ್ತು ನೇರ ರೈತ ಮಾರುಕಟ್ಟೆ.',
+                    grp_crop_title: 'ಬೆಳೆ ರಕ್ಷಣೆ',
+                    grp_crop_sub: 'ಬೆಳೆ ಅಪಾಯ ಎಚ್ಚರಿಕೆಗಳು ಮತ್ತು ಜಿಲ್ಲಾ ಹಂಗಾಮಿ ಸಲಹೆ.',
+                    grp_knowledge_title: 'ಕೃಷಿ ಜ್ಞಾನ',
+                    grp_knowledge_sub: 'ಎಐ ಕೃಷಿ ಸಹಾಯಕ ಮತ್ತು ಪ್ರಮಾಣೀಕೃತ ಕೃಷಿ ಸುದ್ದಿ.',
+                    tool_weather_forecast_title: 'ಸ್ಮಾರ್ಟ್ ಹವಾಮಾನ ಮುನ್ಸೂಚನೆ',
+                    tool_weather_forecast_desc: 'ನೀರಾವರಿ ಮತ್ತು ಕೊಯ್ಲು ಯೋಜಿಸಲು ಗಂಟೆಗೊಮ್ಮೆಯ ಸ್ಥಳೀಯ ಮುನ್ಸೂಚನೆ, ಮಳೆ ಸಾಧ್ಯತೆ, ಗಾಳಿ ಮತ್ತು ತೇವಾಂಶ.',
+                    tool_weather_forecast_cta: 'ಮುನ್ಸೂಚನೆ ನೋಡಿ',
+                    tool_custom_alerts_title: 'ಕಸ್ಟಮ್ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು',
+                    tool_custom_alerts_desc: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಮೂಲಕ ಭಾರೀ ಮಳೆ, ತೀವ್ರ ಬಿಸಿಲು ಅಥವಾ ಬಿರುಗಾಳಿಗೆ ನಿಮ್ಮದೇ ಮಿತಿಗಳನ್ನು ನಿಗದಿಪಡಿಸಿ.',
+                    tool_custom_alerts_cta: 'ಎಚ್ಚರಿಕೆ ಹೊಂದಿಸಿ',
+                    tool_mandi_title: 'ಎಪಿಎಂಸಿ ಮಂಡಿ ಬೆಲೆಗಳು',
+                    tool_mandi_desc: 'ಭಾರತೀಯ ಮಂಡಿಗಳಲ್ಲಿ ದೈನಂದಿನ ಮಾದರಿ ಬೆಲೆ ಮತ್ತು ಆವಕವನ್ನು ರಾಜ್ಯ, ಜಿಲ್ಲೆ ಮತ್ತು ಬೆಳೆಗಳ ಪ್ರಕಾರ ಹೋಲಿಸಿ.',
+                    tool_mandi_cta: 'ಮಂಡಿ ದರ ನೋಡಿ',
+                    tool_marketplace_title: 'ರೈತರ ಮಾರುಕಟ್ಟೆ',
+                    tool_marketplace_desc: 'ಬೆಳೆ ಮಾರಾಟ ಪ್ರಕಟಿಸಲು ಮತ್ತು ಸ್ಥಳೀಯ ಉತ್ಪನ್ನಗಳನ್ನು ಹುಡುಕಲು ಸಮೀಪದ ರೈತರು ಹಾಗೂ ಖರೀದಿದಾರರೊಂದಿಗೆ ನೇರ ಸಂಪರ್ಕ ಸಾಧಿಸಿ.',
+                    tool_marketplace_cta: 'ಮಾರುಕಟ್ಟೆ ನೋಡಿ',
+                    tool_crop_alerts_title: 'ಬೆಳೆ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು',
+                    tool_crop_alerts_desc: 'ಮಳೆ, ತಾಪಮಾನ ಬದಲಾವಣೆ ಮತ್ತು ರೋಗ ಅಪಾಯದ ಕುರಿತು ನಿಮ್ಮ ಬೆಳೆಗೆ ತಕ್ಕ ಸಕಾಲಿಕ ಎಚ್ಚರಿಕೆಗಳು.',
+                    tool_crop_alerts_cta: 'ಬೆಳೆ ಎಚ್ಚರಿಕೆ ನೋಡಿ',
+                    tool_seasonal_title: 'ಹಂಗಾಮಿ ಬೆಳೆ ಶಿಫಾರಸುಗಳು',
+                    tool_seasonal_desc: 'ನಿಮ್ಮ ಜಿಲ್ಲೆಯ ಹವಾಮಾನಕ್ಕೆ ಹೊಂದುವ ಉತ್ತಮ ಇಳುವರಿ ನೀಡುವ ಬೆಳೆಗಳನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಮಾರ್ಗದರ್ಶನ.',
+                    tool_seasonal_cta: 'ಶಿಫಾರಸು ನೋಡಿ',
+                    tool_ai_title: 'ಎಐ ಕೃಷಿ ಸಹಾಯಕ',
+                    tool_ai_desc: 'ಕೀಟ ನಿರ್ವಹಣೆ, ಮಣ್ಣಿನ ಆರೋಗ್ಯ, ಗೊಬ್ಬರ ಪ್ರಮಾಣ ಮತ್ತು ಬೆಳೆ ಚಕ್ರದ ಕುರಿತು ತಕ್ಷಣದ ಸಲಹೆಗೆ ಎಐ ಕೃಷಿ ತಜ್ಞ.',
+                    tool_ai_cta: 'ಸಹಾಯಕರನ್ನು ಕೇಳಿ',
+                    tool_news_title: 'ಕೃಷಿ ಸುದ್ದಿಗಳು',
+                    tool_news_desc: 'ಕೃಷಿ ನೀತಿಗಳು, ಖರೀದಿ ಪ್ರಕಟಣೆಗಳು, ಎಂಎಸ್‌ಪಿ ನವೀಕರಣ ಮತ್ತು ಆಧುನಿಕ ಕೃಷಿ ಸುದ್ದಿಗಳನ್ನು ತಿಳಿಯಿರಿ.',
+                    tool_news_cta: 'ಸುದ್ದಿ ಓದಿ',
+                    hiw_eyebrow: 'ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ',
+                    hiw_title: 'ಸರಳ ಆರಂಭದಿಂದ ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ನಿರ್ಧಾರಗಳವರೆಗೆ',
+                    hiw_subtitle: 'ಹೊಲದಲ್ಲಿ ಸುಲಭ ಬಳಕೆಗಾಗಿ ವಿನ್ಯಾಸಗೊಳಿಸಲಾಗಿದೆ — ನಿಮ್ಮ ಆದ್ಯತೆಯ ಭಾಷೆಯಲ್ಲಿ ನಿಮಿಷಗಳಲ್ಲಿ ಪ್ರಾರಂಭಿಸಿ.',
+                    step1_title: 'ನೋಂದಾಯಿಸಿ ಮತ್ತು ನಿಮ್ಮ ರೈತ ಖಾತೆ ರಚಿಸಿ.',
+                    step1_desc: 'ಒಂದು ನಿಮಿಷದೊಳಗೆ ಪ್ರೊಫೈಲ್ ರಚಿಸಿ, ನಿಮ್ಮ ಜಿಲ್ಲೆ ಅಥವಾ ಗ್ರಾಮವನ್ನು ಸೇರಿಸಿ ಮತ್ತು ನಿಮ್ಮ ಭಾಷೆಯನ್ನು ಆಯ್ಕೆಮಾಡಿ.',
+                    step2_title: 'ಕೃಷಿ ಮಾಹಿತಿ ಮತ್ತು ಸಾಧನಗಳನ್ನು ಅನ್ವೇಷಿಸಿ.',
+                    step2_desc: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ, ಎಪಿಎಂಸಿ ಮಂಡಿ ದರಗಳು, ಹಂಗಾಮಿ ಬೆಳೆ ಸಲಹೆ ಮತ್ತು ಕೃಷಿ ಸುದ್ದಿಗಳನ್ನು ಒಂದೇ ಕಡೆ ನೋಡಿ.',
+                    step3_title: 'ಮಾಹಿತಿಯುಕ್ತ ಕೃಷಿ ನಿರ್ಧಾರಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳಿ.',
+                    step3_desc: 'ಸಕಾಲಿಕ ಹವಾಮಾನ ಮತ್ತು ಬೆಳೆ ಅಪಾಯ ಎಚ್ಚರಿಕೆಗಳನ್ನು ಪಡೆಯಿರಿ, ಸಿಂಪಡಣೆ ಮತ್ತು ಕೊಯ್ಲು ಸಮಯವನ್ನು ಯೋಜಿಸಿ.',
+                    about_eyebrow: 'ನಮ್ಮ ಬಗ್ಗೆ',
+                    about_badge_title: 'ಭಾರತೀಯ ರೈತರಿಗೆ ಸಮರ್ಪಿತ',
+                    about_badge_sub: 'ಮುಕ್ತ ಮತ್ತು ಸುಲಭ ಲಭ್ಯ ಕೃಷಿ ಮಾಹಿತಿ',
+                    about_title: 'ದೈನಂದಿನ ಕೃಷಿ ನಿರ್ಧಾರಗಳಿಗಾಗಿ ರೈತ-ಕೇಂದ್ರಿತ ವೇದಿಕೆ',
+                    about_desc: 'ಪ್ರತಿ ರೈತರಿಗೂ ಪ್ರಮಾಣೀಕೃತ ಕೃಷಿ ಮಾಹಿತಿಯನ್ನು ಸರಳವಾಗಿ ತಲುಪಿಸುವುದು ನಮ್ಮ ಧ್ಯೇಯ. ಕೃಷಿ ವಾಣಿ ಹವಾಮಾನ, ಮಂಡಿ ದರ ಮತ್ತು ಸ್ಥಳೀಯ ಕೃಷಿ ಸಲಹೆಯನ್ನು ಒಂದೇ ವೇದಿಕೆಯಲ್ಲಿ ನೀಡುತ್ತದೆ.',
+                    about_benefit1_title: 'ರೈತ-ಮೊದಲು ಮತ್ತು ಆರು ಭಾಷೆಗಳ ಬೆಂಬಲ',
+                    about_benefit1_desc: 'ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ, ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು ಮತ್ತು ಮಲಯಾಳಂ ಭಾಷೆಗಳಲ್ಲಿ ಸ್ಪಷ್ಟ ಮಾಹಿತಿ ಲಭ್ಯವಿದೆ.',
+                    about_benefit2_title: 'ಸಕಾಲಿಕ ಬೆಳೆ ಮತ್ತು ಹವಾಮಾನ ರಕ್ಷಣೆ',
+                    about_benefit2_desc: 'ಸ್ಥಳೀಯ ಹವಾಮಾನ ಮಾಹಿತಿ ಮತ್ತು ಬೆಳೆ ಅಪಾಯ ಪರಿಶೀಲನೆ ಮಳೆ, ಬಿಸಿಲು ಅಥವಾ ತೇವಾಂಶ ಹೆಚ್ಚಳದ ಮುನ್ನವೇ ಬೆಳೆ ರಕ್ಷಿಸಲು ನೆರವಾಗುತ್ತದೆ.',
+                    about_benefit3_title: 'ಪಾರದರ್ಶಕ ಮಾರುಕಟ್ಟೆ ಮಾಹಿತಿ',
+                    about_benefit3_desc: 'ಟ್ರ್ಯಾಕ್ ಮಾಡಿದ ಎಪಿಎಂಸಿ ಮಂಡಿ ದರಗಳು ಮತ್ತು ನೇರ ಮಾರುಕಟ್ಟೆ ಉತ್ಪನ್ನ ಮಾರಾಟದಲ್ಲಿ ಅನಿಶ್ಚಿತತೆಯನ್ನು ಕಡಿಮೆ ಮಾಡುತ್ತದೆ.',
+                    prep_eyebrow: 'ಉತ್ತಮ ಕೃಷಿ ಪದ್ಧತಿಗಳು',
+                    prep_title: 'ಕೃಷಿ ಸಿದ್ಧತೆ ಮತ್ತು ಹಂಗಾಮಿ ಯೋಜನೆ',
+                    prep_subtitle: 'ಪ್ರತಿ ಹಂಗಾಮಿನಲ್ಲಿಯೂ ಬೆಳೆಗಳನ್ನು ರಕ್ಷಿಸಲು ಮತ್ತು ಗುಣಮಟ್ಟವನ್ನು ಕಾಪಾಡಲು ಪ್ರಾಯೋಗಿಕ ಮಾರ್ಗದರ್ಶನ.',
+                    prep1_tag: 'ಮಣ್ಣು ಮತ್ತು ಬಿತ್ತನೆ',
+                    prep1_title: 'ಬಿತ್ತನೆ ಮತ್ತು ಮಣ್ಣಿನ ಸಿದ್ಧತೆ',
+                    prep1_desc: 'ಸಮರ್ಪಕ ಮೊಳಕೆಯೊಡೆಯುವಿಕೆ ಮತ್ತು ಆಳವಾದ ಬೇರುಗಳಿಗಾಗಿ ಬಿತ್ತನೆಗೆ ಮುನ್ನ ಮಣ್ಣಿನ ತೇವಾಂಶ ಮತ್ತು ಮಳೆ ಮುನ್ಸೂಚನೆ ಪರಿಶೀಲಿಸಿ.',
+                    prep1_tip: 'ಬಿತ್ತನೆಗೂ ಮುನ್ನ 24 ಗಂಟೆಗಳ ಮಳೆ ಮುನ್ಸೂಚನೆ ನೋಡಿ',
+                    prep2_tag: 'ಬೆಳೆ ರಕ್ಷಣೆ',
+                    prep2_title: 'ಕೀಟ ಮತ್ತು ರೋಗ ತಡೆಗಟ್ಟುವಿಕೆ',
+                    prep2_desc: 'ಶಿಲೀಂಧ್ರ ಮತ್ತು ಕೀಟ ಬಾಧೆಗೆ ಕಾರಣವಾಗುವ ತೇವಾಂಶ ಹೆಚ್ಚಳ ಹಾಗೂ ಮಳೆ ಮಾದರಿಗಳನ್ನು ಮುಂಚಿತವಾಗಿ ಗಮನಿಸಿ.',
+                    prep2_tip: 'ಬೆಳೆ-ನಿರ್ದಿಷ್ಟ ತೇವಾಂಶ ಎಚ್ಚರಿಕೆ ಗಮನಿಸಿ',
+                    prep3_tag: 'ಕೊಯ್ಲು ನಂತರ',
+                    prep3_title: 'ಕೊಯ್ಲು ಸಮಯ ಮತ್ತು ಸಂಗ್ರಹಣೆ',
+                    prep3_desc: 'ತೇವಾಂಶ ಹಾನಿಯನ್ನು ತಪ್ಪಿಸಲು ಮತ್ತು ಧಾನ್ಯದ ಗುಣಮಟ್ಟವನ್ನು ಕಾಪಾಡಲು ಒಣ ಹವಾಮಾನದಲ್ಲಿ ಕೊಯ್ಲು ಯೋಜಿಸಿ.',
+                    prep3_tip: 'ಮಾರಾಟಕ್ಕೆ ಮುನ್ನ ಮಂಡಿ ಬೆಲೆಗಳನ್ನು ಹೋಲಿಸಿ',
+                    cta_title: 'ನಿಮ್ಮ ಕೃಷಿ ಪಯಣಕ್ಕೆ ಚುರುಕಾದ ಮಾಹಿತಿ ಅಗತ್ಯವಿದೆ.',
+                    cta_desc: 'ಭಾರತೀಯ ರೈತರಿಗಾಗಿ ರೂಪಿಸಲಾದ ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, ನೇರ ಮಂಡಿ ದರಗಳು ಮತ್ತು ಎಐ ಕೃಷಿ ಮಾರ್ಗದರ್ಶನದೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.'
+                },
+                te: {
+                    doc_title: 'కృషి వాణి — భారతీయ రైతుల కోసం స్మార్ట్ వ్యవసాయ వేదిక',
+                    skip_to_main: 'ప్రధాన విషయానికి వెళ్ళండి',
+                    nav_home: 'హోమ్',
+                    nav_features: 'ఫీచర్లు',
+                    nav_about: 'మా గురించి',
+                    nav_how_it_works: 'ఎలా పనిచేస్తుంది',
+                    drawer_language: 'భాష',
+                    drawer_appearance: 'రూపం',
+                    action_login: 'లాగిన్',
+                    action_get_started: 'ప్రారంభించండి',
+                    hero_badge: 'స్మార్ట్ వ్యవసాయ వేదిక',
+                    hero_title: 'తెలివైన వ్యవసాయ నిర్ణయాలతో రైతులకు సాధికారత.',
+                    hero_desc: 'వాతావరణ సమాచారం, మండి మార్కెట్ ధరలు, ఏఐ ఆధారిత వ్యవసాయ మార్గదర్శకత్వం మరియు సమయానుకూల పంట హెచ్చరికలు — రైతులకు అవసరమైనవన్నీ ఒకే వేదికపై.',
+                    hero_explore: 'కృషి వాణి చూడండి',
+                    hero_langs_label: 'అందుబాటులో ఉన్న భాషలు:',
+                    panel_title: 'పొలం వర్క్‌స్పేస్',
+                    panel_sync_prefix: 'తాజా డేటా:',
+                    panel_weather_sub: 'గంటవారీ వర్షం, తేమ & పిచికారీ సమయం',
+                    panel_mandi_sub: 'మోడల్ ధరలు & రైతు మార్కెట్‌ప్లేస్',
+                    panel_alerts_sub: 'వర్షం, వేడి & గాలి అలర్ట్ నియమాలు',
+                    panel_ai_sub: 'సీజనల్ పంటలు & బహుభాషా సలహాలు',
+                    stat_markets_label: 'ట్రాక్ చేసిన మండీలు',
+                    stat_markets_sub: 'భారతీయ ఏపీఎంసీ మార్కెట్లలో',
+                    stat_commodities_label: 'ట్రాక్ చేసిన పంటలు',
+                    stat_commodities_sub: 'రోజువారీ రాక మరియు మోడల్ ధరలు',
+                    stat_states_label: 'రాష్ట్రాలు & యూటీలు',
+                    stat_states_sub: 'దేశవ్యాప్త మార్కెట్ డేటా',
+                    stat_districts_label: 'కవర్ చేసిన జిల్లాలు',
+                    stat_districts_sub: 'నమోదిత రిపోర్టింగ్ జిల్లాలు',
+                    features_eyebrow: 'ఫీచర్లు & సాధనాలు',
+                    features_title: 'వ్యవసాయంలోని ప్రతి దశ కోసం నిర్మించబడింది',
+                    features_subtitle: 'నాలుగు విభాగాల్లో ఎనిమిది ప్రధాన సేవలు మరియు ఇంటరాక్టివ్ ప్రదర్శన — పొలం ప్రణాళిక, పంట రక్షణ మరియు నమ్మకంతో అమ్మకానికి సహాయం.',
+                    sc_tab_weather_sub: 'అంచనాలు & అలర్ట్‌గార్డ్',
+                    sc_tab_market_sub: 'మండి ధరలు & వ్యాపారం',
+                    sc_tab_crop_sub: 'ప్రమాదాలు & సీజనల్ పంటలు',
+                    sc_tab_knowledge_sub: 'ఏఐ సలహాదారు & వార్తలు',
+                    sc_live_title: 'తాజాగా నమోదైన మండి ధరలు',
+                    grp_weather_title: 'వాతావరణ సమాచారం',
+                    grp_weather_sub: 'స్థానిక వాతావరణ అంచనాలు మరియు వ్యక్తిగత అలర్ట్ పరిమితులు.',
+                    grp_market_title: 'మార్కెట్ సమాచారం',
+                    grp_market_sub: 'పారదర్శక ఏపీఎంసీ ధరలు మరియు రైతు-కొనుగోలుదారు మార్కెట్.',
+                    grp_crop_title: 'పంట రక్షణ',
+                    grp_crop_sub: 'ముందస్తు పంట ప్రమాద హెచ్చరికలు మరియు సీజన్ సలహాలు.',
+                    grp_knowledge_title: 'వ్యవసాయ విజ్ఞానం',
+                    grp_knowledge_sub: 'ఏఐ వ్యవసాయ సహాయకుడు మరియు విశ్వసనీయ వార్తలు.',
+                    tool_weather_forecast_title: 'స్మార్ట్ వాతావరణ అంచనాలు',
+                    tool_weather_forecast_desc: 'నీటిపారుదల మరియు కోత ప్రణాళిక కోసం గంటవారీ స్థానిక వాతావరణం, వర్ష సూచన, గాలి వేగం మరియు తేమ.',
+                    tool_weather_forecast_cta: 'అంచనాలు చూడండి',
+                    tool_custom_alerts_title: 'కస్టమ్ వాతావరణ హెచ్చరికలు',
+                    tool_custom_alerts_desc: 'అలర్ట్‌గార్డ్ ద్వారా భారీ వర్షం, అధిక వేడి లేదా బలమైన గాలుల కోసం మీ స్వంత పరిమితులను సెట్ చేసుకోండి.',
+                    tool_custom_alerts_cta: 'హెచ్చరికలు సెట్ చేయండి',
+                    tool_mandi_title: 'ఏపీఎంసీ మండి ధరలు',
+                    tool_mandi_desc: 'భారతీయ మండీల్లో రోజువారీ మోడల్ ధరలు మరియు రాకలను రాష్ట్రాలు, జిల్లాలు మరియు పంటల వారీగా పోల్చండి.',
+                    tool_mandi_cta: 'మండి ధరలు చూడండి',
+                    tool_marketplace_title: 'రైతు మార్కెట్‌ప్లేస్',
+                    tool_marketplace_desc: 'పంట అమ్మకాలను ప్రకటించడానికి మరియు స్థానిక వ్యవసాయ ఉత్పత్తులను కనుగొనడానికి రైతులు, కొనుగోలుదారులతో నేరుగా కలవండి.',
+                    tool_marketplace_cta: 'మార్కెట్ చూడండి',
+                    tool_crop_alerts_title: 'పంట వాతావరణ హెచ్చరికలు',
+                    tool_crop_alerts_desc: 'వర్షపాతం, ఉష్ణోగ్రత మార్పులు మరియు తెగుళ్ల ప్రమాదంపై మీ పంటకు అనుగుణమైన సమయానుకూల హెచ్చరికలు.',
+                    tool_crop_alerts_cta: 'పంట అలర్ట్‌లు చూడండి',
+                    tool_seasonal_title: 'సీజనల్ పంట సూచనలు',
+                    tool_seasonal_desc: 'మీ జిల్లా వాతావరణానికి అనుగుణంగా మంచి దిగుబడినిచ్చే పంటలను ఎంచుకోవడానికి మార్గదర్శకత్వం.',
+                    tool_seasonal_cta: 'సూచనలు చూడండి',
+                    tool_ai_title: 'ఏఐ వ్యవసాయ సహాయకుడు',
+                    tool_ai_desc: 'తెగుళ్ల నివారణ, నేల ఆరోగ్యం, ఎరువుల వాడకం మరియు పంట చక్రాలపై తక్షణ సమాధానాల కోసం ఏఐ సహాయకుడు.',
+                    tool_ai_cta: 'సహాయకుడిని అడగండి',
+                    tool_news_title: 'వ్యవసాయ వార్తలు',
+                    tool_news_desc: 'వ్యవసాయ విధానాలు, కొనుగోలు ప్రకటనలు, ఎంఎస్‌పీ అప్‌డేట్లు మరియు ఆధునిక సాగు వివరాలను తెలుసుకోండి.',
+                    tool_news_cta: 'వార్తలు చదవండి',
+                    hiw_eyebrow: 'ఎలా పనిచేస్తుంది',
+                    hiw_title: 'సులభమైన ప్రారంభం నుండి నమ్మకమైన నిర్ణయాల వరకు',
+                    hiw_subtitle: 'పొలంలో వేగంగా మరియు స్పష్టంగా ఉపయోగించేలా రూపొందించబడింది — మీకు నచ్చిన భారతీయ భాషలో నిమిషాల్లో ప్రారంభించండి.',
+                    step1_title: 'నమోదు చేసి మీ రైతు ఖాతాను సృష్టించండి.',
+                    step1_desc: 'ఒక్క నిమిషంలో ప్రొఫైల్ సృష్టించండి, మీ జిల్లా లేదా గ్రామాన్ని నమోదు చేసి మీ భాషను ఎంచుకోండి.',
+                    step2_title: 'వ్యవసాయ సమాచారం మరియు సాధనాలను అన్వేషించండి.',
+                    step2_desc: 'స్థానిక వాతావరణం, మండి ధరలు, సీజనల్ పంట సూచనలు మరియు వ్యవసాయ వార్తలను ఒకే చోట చూడండి.',
+                    step3_title: 'సమాచారంతో కూడిన సాగు నిర్ణయాలు తీసుకోండి.',
+                    step3_desc: 'సకాలంలో వాతావరణ మరియు పంట ప్రమాద అలర్ట్‌లు పొంది పిచికారీ, కోత సమయాలను సరిగ్గా నిర్ణయించండి.',
+                    about_eyebrow: 'మా గురించి',
+                    about_badge_title: 'భారతీయ రైతులకు అంకితం',
+                    about_badge_sub: 'అందరికీ అందుబాటులో ఉన్న వ్యవసాయ విజ్ఞానం',
+                    about_title: 'రోజువారీ సాగు నిర్ణయాల కోసం రైతు-కేంద్రీకృత వేదిక',
+                    about_desc: 'ప్రతి రైతుకు నిర్ధారిత వ్యవసాయ సమాచారాన్ని సులభంగా అందించడం మా లక్ష్యం. కృషి వాణి వాతావరణం, ఏపీఎంసీ మండి డేటా మరియు స్థానిక వ్యవసాయ మార్గదర్శకత్వాన్ని ఒకే వేదికపై అందిస్తుంది.',
+                    about_benefit1_title: 'రైతు-ప్రథమ మరియు 6 భాషల మద్దతు',
+                    about_benefit1_desc: 'ఇంగ్లీష్, హిందీ, కన్నడ, తెలుగు, తమిళం మరియు మలయాళం భాషల్లో రైతులకు అర్థమయ్యే రీతిలో స్పష్టమైన సమాచారం.',
+                    about_benefit2_title: 'సకాలంలో పంట & వాతావరణ రక్షణ',
+                    about_benefit2_desc: 'స్థానిక వాతావరణ డేటా మరియు పంట ప్రమాద తనిఖీలు వర్షం, వేడి లేదా తేమ పెరగకముందే పొలాన్ని రక్షించడంలో సహాయపడతాయి.',
+                    about_benefit3_title: 'పారదర్శక మార్కెట్ సమాచారం',
+                    about_benefit3_desc: 'ట్రాక్ చేసిన ఏపీఎంసీ మండి ధరలు మరియు ప్రత్యక్ష రైతు మార్కెట్‌ప్లేస్ పంట విక్రయంలో అంచనా పొరపాట్లను తగ్గిస్తాయి.',
+                    prep_eyebrow: 'ఉత్తమ సాగు పద్ధతులు',
+                    prep_title: 'సాగు సన్నద్ధత & సీజనల్ ప్రణాళిక',
+                    prep_subtitle: 'ప్రతి సీజన్‌లో పంటలను రక్షించుకుని నాణ్యమైన దిగుబడిని కాపాడుకునేందుకు ఆచరణాత్మక మార్గదర్శకత్వం.',
+                    prep1_tag: 'నేల & విత్తనం',
+                    prep1_title: 'విత్తనం మరియు నేల సన్నద్ధత',
+                    prep1_desc: 'సమాన మొలకెత్తడం మరియు బలమైన వేరు వ్యవస్థ కోసం విత్తే ముందు నేల తేమ మరియు వర్ష అంచనాలను పరిశీలించండి.',
+                    prep1_tip: 'విత్తే ముందు 24 గం. వర్ష సూచన చూడండి',
+                    prep2_tag: 'పంట రక్షణ',
+                    prep2_title: 'తెగులు మరియు వ్యాధి నివారణ',
+                    prep2_desc: 'శిలీంధ్ర మరియు పురుగుల ఉధృతికి కారణమయ్యే తేమ పెరుగుదల, వర్ష సూచనలను ముందుగానే గుర్తించి నివారణ చర్యలు తీసుకోండి.',
+                    prep2_tip: 'పంట ఆధారిత తేమ హెచ్చరికలను గమనించండి',
+                    prep3_tag: 'కోత & నిల్వ',
+                    prep3_title: 'కోత సమయం మరియు నిల్వ',
+                    prep3_desc: 'తేమ వల్ల పంట దెబ్బతినకుండా ధాన్యం నాణ్యతను కాపాడుకోవడానికి పొడి వాతావరణ సమయాల్లో కోతను ప్రణాళిక చేయండి.',
+                    prep3_tip: 'విక్రయానికి ముందు మండి ధరలను పోల్చండి',
+                    cta_title: 'మీ వ్యవసాయ ప్రయాణానికి మరింత తెలివైన సమాచారం అవసరం.',
+                    cta_desc: 'భారతీయ రైతుల కోసం రూపొందించిన స్థానిక వాతావరణ హెచ్చరికలు, లైవ్ మండి ధరలు మరియు ఏఐ వ్యవసాయ సలహాలతో ప్రారంభించండి.'
+                },
+                ta: {
+                    doc_title: 'கிருஷி வாணி — இந்திய விவசாயிகளுக்கான ஸ்மார்ட் வேளாண் தளம்',
+                    skip_to_main: 'முதன்மை உள்ளடக்கத்திற்குச் செல்லவும்',
+                    nav_home: 'முகப்பு',
+                    nav_features: 'அம்சங்கள்',
+                    nav_about: 'எங்களைப் பற்றி',
+                    nav_how_it_works: 'செயல்பாடு',
+                    drawer_language: 'மொழி',
+                    drawer_appearance: 'தோற்றம்',
+                    action_login: 'உள்நுழைவு',
+                    action_get_started: 'தொடங்குங்கள்',
+                    hero_badge: 'ஸ்மார்ட் வேளாண் தளம்',
+                    hero_title: 'சிறந்த வேளாண் முடிவுகளுடன் விவசாயிகளுக்கு வலிமை.',
+                    hero_desc: 'வானிலை நுண்ணறிவு, மண்டி சந்தை விலைகள், ஏஐ வேளாண் வழிகாட்டுதல் மற்றும் சரியான நேர பயிர் எச்சரிக்கைகள் — விவசாயிகளுக்குத் தேவையான அனைத்தும் ஒரே தளத்தில்.',
+                    hero_explore: 'கிருஷி வாணியைப் பார்க்க',
+                    hero_langs_label: 'கிடைக்கும் மொழிகள்:',
+                    panel_title: 'வயல் பணியிடம்',
+                    panel_sync_prefix: 'சமீபத்திய தரவு:',
+                    panel_weather_sub: 'மணிநேர மழை, ஈரப்பதம் & தெளிப்பு நேரம்',
+                    panel_mandi_sub: 'மாதிரி விலைகள் & விவசாயி சந்தை',
+                    panel_alerts_sub: 'மழை, வெப்பம் & காற்று எச்சரிக்கை விதிகள்',
+                    panel_ai_sub: 'பருவப் பயிர்கள் & பன்மொழி ஆலோசனை',
+                    stat_markets_label: 'கண்காணிக்கப்படும் மண்டிகள்',
+                    stat_markets_sub: 'இந்திய ஏபிஎம்சி சந்தைகளில்',
+                    stat_commodities_label: 'கண்காணிக்கப்படும் பயிர்கள்',
+                    stat_commodities_sub: 'தினசரி வரத்து & மாதிரி விலை',
+                    stat_states_label: 'மாநிலங்கள் & யூனியன் பிரதேசங்கள்',
+                    stat_states_sub: 'நாடு தழுவிய சந்தை தரவு',
+                    stat_districts_label: 'உள்ளடக்கிய மாவட்டங்கள்',
+                    stat_districts_sub: 'செயலில் உள்ள மாவட்டங்கள்',
+                    features_eyebrow: 'அம்சங்கள் & கருவிகள்',
+                    features_title: 'விவசாயத்தின் ஒவ்வொரு நிலைக்கும் உருவாக்கப்பட்டது',
+                    features_subtitle: 'நான்கு பிரிவுகளில் எட்டு முக்கிய வசதிகள் மற்றும் நேரடி செயல் விளக்கம் — வயல் திட்டமிடல், பயிர் பாதுகாப்பு மற்றும் விற்பனைக்கு உதவுகிறது.',
+                    sc_tab_weather_sub: 'முன்னறிவிப்பு & அலர்ட் கார்டு',
+                    sc_tab_market_sub: 'மண்டி விலைகள் & வர்த்தகம்',
+                    sc_tab_crop_sub: 'அபாயங்கள் & பருவப் பயிர்கள்',
+                    sc_tab_knowledge_sub: 'ஏஐ ஆலோசகர் & செய்திகள்',
+                    sc_live_title: 'சமீபத்தில் பதிவான மண்டி விலைகள்',
+                    grp_weather_title: 'வானிலை நுண்ணறிவு',
+                    grp_weather_sub: 'உள்ளூர் முன்னறிவிப்புகள் மற்றும் தனிப்பட்ட வானிலை எச்சரிக்கைகள்.',
+                    grp_market_title: 'சந்தை நுண்ணறிவு',
+                    grp_market_sub: 'வெளிப்படையான மண்டி விலைகள் மற்றும் நேரடி விவசாயி சந்தை.',
+                    grp_crop_title: 'பயிர் பாதுகாப்பு',
+                    grp_crop_sub: 'முன்கூட்டிய பயிர் அபாய எச்சரிக்கைகள் மற்றும் பருவ வழிகாட்டல்.',
+                    grp_knowledge_title: 'வேளாண் அறிவு',
+                    grp_knowledge_sub: 'ஏஐ வேளாண் உதவியாளர் மற்றும் நம்பகமான வேளாண் செய்திகள்.',
+                    tool_weather_forecast_title: 'ஸ்மார்ட் வானிலை முன்னறிவிப்பு',
+                    tool_weather_forecast_desc: 'நீர்ப்பாசனம் மற்றும் அறுவடையைத் திட்டமிட மணிநேர உள்ளூர் வானிலை, மழை வாய்ப்பு, காற்று வேகம் மற்றும் ஈரப்பதம்.',
+                    tool_weather_forecast_cta: 'முன்னறிவிப்பைப் பார்க்க',
+                    tool_custom_alerts_title: 'தனிப்பயன் வானிலை எச்சரிக்கைகள்',
+                    tool_custom_alerts_desc: 'அலர்ட் கார்டு மூலம் கனமழை, கடும் வெப்பம் அல்லது பலத்த காற்றுக்கான தனிப்பட்ட வரம்புகளை அமைக்கவும்.',
+                    tool_custom_alerts_cta: 'எச்சரிக்கை அமைக்க',
+                    tool_mandi_title: 'ஏபிஎம்சி மண்டி விலைகள்',
+                    tool_mandi_desc: 'இந்திய மண்டிகளில் தினசரி மாதிரி விலைகள் மற்றும் வரத்துகளை மாநிலம், மாவட்டம் மற்றும் பயிர்களின் அடிப்படையில் ஒப்பிடுங்கள்.',
+                    tool_mandi_cta: 'மண்டி விலையைப் பார்க்க',
+                    tool_marketplace_title: 'விவசாயி சந்தை',
+                    tool_marketplace_desc: 'விளைபொருள் விற்பனை அறிவிப்புகளை வெளியிடவும் உள்ளூர் பொருட்களைக் கண்டறியவும் விவசாயிகள், வாங்குபவர்களுடன் இணையுங்கள்.',
+                    tool_marketplace_cta: 'சந்தையைப் பார்க்க',
+                    tool_crop_alerts_title: 'பயிர் வானிலை எச்சரிக்கைகள்',
+                    tool_crop_alerts_desc: 'மழை, வெப்பநிலை மாற்றம் மற்றும் நோய் அபாயங்கள் குறித்து உங்கள் பயிருக்கு ஏற்ற சரியான நேர எச்சரிக்கைகள்.',
+                    tool_crop_alerts_cta: 'பயிர் எச்சரிக்கை பார்க்க',
+                    tool_seasonal_title: 'பருவகால பயிர் பரிந்துரைகள்',
+                    tool_seasonal_desc: 'உங்கள் மாவட்டத்தின் காலநிலைக்குப் பொருத்தமான அதிக மகசூல் தரும் பயிர்களைத் தேர்ந்தெடுக்க வழிகாட்டுதல்.',
+                    tool_seasonal_cta: 'பரிந்துரைகளைப் பார்க்க',
+                    tool_ai_title: 'ஏஐ வேளாண் உதவியாளர்',
+                    tool_ai_desc: 'பூச்சி கட்டுப்பாடு, மண் வளம், உர அளவு மற்றும் பயிர் சுழற்சி குறித்த உடனடி ஆலோசனைக்கு ஏஐ உதவியாளர்.',
+                    tool_ai_cta: 'உதவியாளரிடம் கேட்க',
+                    tool_news_title: 'வேளாண் செய்திகள்',
+                    tool_news_desc: 'வேளாண் கொள்கைகள், கொள்முதல் அறிவிப்புகள், குறைந்தபட்ச ஆதரவு விலை மாற்றங்கள் மற்றும் நவீன சாகுபடியை அறியுங்கள்.',
+                    tool_news_cta: 'செய்திகள் படிக்க',
+                    hiw_eyebrow: 'எப்படி செயல்படுகிறது',
+                    hiw_title: 'எளிய தொடக்கத்திலிருந்து உறுதியான வயல் முடிவுகள் வரை',
+                    hiw_subtitle: 'வயலில் எளிதாகவும் தெளிவாகவும் பயன்படுத்த உருவாக்கப்பட்டது — உங்கள் விருப்ப மொழியில் சில நிமிடங்களில் தொடங்குங்கள்.',
+                    step1_title: 'பதிவு செய்து உங்கள் விவசாயி கணக்கை உருவாக்குங்கள்.',
+                    step1_desc: 'ஒரு நிமிடத்திற்குள் சுயவிவரத்தை உருவாக்கி, உங்கள் மாவட்டம் அல்லது கிராமத்தையும் விருப்ப மொழியையும் தேர்ந்தெடுக்கவும்.',
+                    step2_title: 'வேளாண் தகவல்கள் மற்றும் கருவிகளை ஆராயுங்கள்.',
+                    step2_desc: 'உள்ளூர் வானிலை, மண்டி விலைகள், பருவகால பயிர் ஆலோசனை மற்றும் வேளாண் செய்திகளை ஒரே இடத்தில் பாருங்கள்.',
+                    step3_title: 'அறிவுபூர்வமான சாகுபடி முடிவுகளை எடுங்கள்.',
+                    step3_desc: 'சரியான நேர வானிலை மற்றும் பயிர் அபாய எச்சரிக்கைகளைப் பெற்று மருந்து தெளிப்பு, அறுவடையைத் திட்டமிடுங்கள்.',
+                    about_eyebrow: 'எங்களைப் பற்றி',
+                    about_badge_title: 'இந்திய விவசாயிகளுக்காக அர்ப்பணிக்கப்பட்டது',
+                    about_badge_sub: 'அனைவருக்கும் எளிதில் கிடைக்கும் வேளாண் அறிவு',
+                    about_title: 'அன்றாட வயல் முடிவுகளுக்கான விவசாயி-முதன்மை தளம்',
+                    about_desc: 'நம்பகமான வேளாண் தகவல்களை ஒவ்வொரு விவசாயிக்கும் எளிமையாக வழங்குவதே எங்கள் நோக்கம். கிருஷி வாணி வானிலை, மண்டி தரவு மற்றும் உள்ளூர் வழிகாட்டுதலை ஒரே இடத்தில் இணைக்கிறது.',
+                    about_benefit1_title: 'விவசாயி-முதன்மை & ஆறு மொழி ஆதரவு',
+                    about_benefit1_desc: 'ஆங்கிலம், இந்தி, கன்னடம், தெலுங்கு, தமிழ் மற்றும் மலையாளம் ஆகிய ஆறு மொழிகளிலும் தெளிவான வழிகாட்டுதல்.',
+                    about_benefit2_title: 'சரியான நேர பயிர் & வானிலை பாதுகாப்பு',
+                    about_benefit2_desc: 'உள்ளூர் வானிலை தரவும் பயிர் அபாய சோதனையும் மழை, வெப்பம் அல்லது ஈரப்பதம் அதிகரிப்பதற்கு முன் வயலைப் பாதுகாக்க உதவுகிறது.',
+                    about_benefit3_title: 'வெளிப்படையான சந்தை தகவல்',
+                    about_benefit3_desc: 'கண்காணிக்கப்படும் ஏபிஎம்சி மண்டி விலைகள் மற்றும் நேரடி விவசாயி சந்தை விளைபொருள் விற்பனையில் சரியான முடிவு எடுக்க உதவுகிறது.',
+                    prep_eyebrow: 'சிறந்த வேளாண் முறைகள்',
+                    prep_title: 'விவசாய முன்னேற்பாடு & பருவத் திட்டமிடல்',
+                    prep_subtitle: 'ஒவ்வொரு பருவத்திலும் பயிர்களைப் பாதுகாத்து தானிய தரத்தைத் தக்கவைக்க நடைமுறை வழிகாட்டுதல்.',
+                    prep1_tag: 'மண் & விதைப்பு',
+                    prep1_title: 'விதைப்பு மற்றும் மண் தயாரிப்பு',
+                    prep1_desc: 'சீரான முளைப்பு மற்றும் ஆழமான வேர் வளர்ச்சிக்கு விதைப்பதற்கு முன் மண் ஈரப்பதம் மற்றும் மழை முன்னறிவிப்பைச் சரிபார்க்கவும்.',
+                    prep1_tip: 'விதைப்பதற்கு முன் 24 மணி நேர மழை அட்டவணையைப் பார்க்கவும்',
+                    prep2_tag: 'பயிர் பாதுகாப்பு',
+                    prep2_title: 'பூச்சி மற்றும் நோய் தடுப்பு',
+                    prep2_desc: 'பூஞ்சை மற்றும் பூச்சித் தாக்குதல்களுக்கு வழிவகுக்கும் ஈரப்பத உயர்வு மற்றும் மழைப் போக்குகளை முன்கூட்டியே கவனியுங்கள்.',
+                    prep2_tip: 'பயிர் சார்ந்த ஈரப்பத எச்சரிக்கைகளைக் கண்காணிக்கவும்',
+                    prep3_tag: 'அறுவடைக்குப் பின்',
+                    prep3_title: 'அறுவடை நேரம் மற்றும் சேமிப்பு',
+                    prep3_desc: 'ஈரப்பத சேதத்தைத் தவிர்த்து தானிய தரத்தைக் காக்க உலர்ந்த வானிலை இடைவெளிகளில் அறுவடையைத் திட்டமிடுங்கள்.',
+                    prep3_tip: 'விற்பனைக்கு முன் மண்டி விலைகளை ஒப்பிடுங்கள்',
+                    cta_title: 'உங்கள் விவசாயப் பயணம் சிறந்த தகவல்களுக்குத் தகுதியானது.',
+                    cta_desc: 'இந்திய விவசாயிகளுக்காக உருவாக்கப்பட்ட உள்ளூர் வானிலை எச்சரிக்கைகள், நேரடி மண்டி விலைகள் மற்றும் ஏஐ வேளாண் வழிகாட்டுதலுடன் தொடங்குங்கள்.'
+                },
+                ml: {
+                    doc_title: 'കൃഷി വാണി — ഇന്ത്യൻ കർഷകർക്കായുള്ള സ്മാർട്ട് കാർഷിക പ്ലാറ്റ്‌ഫോം',
+                    skip_to_main: 'പ്രധാന ഉള്ളടക്കത്തിലേക്ക് പോകുക',
+                    nav_home: 'ഹോം',
+                    nav_features: 'സവിശേഷതകൾ',
+                    nav_about: 'ഞങ്ങളെക്കുറിച്ച്',
+                    nav_how_it_works: 'പ്രവർത്തനരീതി',
+                    drawer_language: 'ഭാഷ',
+                    drawer_appearance: 'തീം',
+                    action_login: 'ലോഗിൻ',
+                    action_get_started: 'ആരംഭിക്കുക',
+                    hero_badge: 'സ്മാർട്ട് കാർഷിക പ്ലാറ്റ്‌ഫോം',
+                    hero_title: 'മികച്ച കാർഷിക തീരുമാനങ്ങളിലൂടെ കർഷകരെ ശാക്തീകരിക്കുന്നു.',
+                    hero_desc: 'കാലാവസ്ഥാ വിവരങ്ങൾ, മണ്ഡി വിപണി വിലകൾ, എഐ കാർഷിക മാർഗനിർദ്ദേശം, കൃത്യസമയത്തെ വിള മുന്നറിയിപ്പുകൾ — കർഷകർക്ക് ആവശ്യമായതെല്ലാം ഒരൊറ്റ പ്ലാറ്റ്‌ഫോമിൽ.',
+                    hero_explore: 'കൃഷി വാണി കാണുക',
+                    hero_langs_label: 'ലഭ്യമായ ഭാഷകൾ:',
+                    panel_title: 'കൃഷി വർക്ക്‌സ്‌പേസ്',
+                    panel_sync_prefix: 'പുതിയ ഡാറ്റ:',
+                    panel_weather_sub: 'മണിക്കൂർ മഴ, ഈർപ്പം & സ്പ്രേ സമയം',
+                    panel_mandi_sub: 'മോഡൽ വിലകളും കർഷക വിപണിയും',
+                    panel_alerts_sub: 'മഴ, ചൂട് & കാറ്റ് അലേർട്ട് നിയമങ്ങൾ',
+                    panel_ai_sub: 'സീസൺ വിളകളും ബഹുഭാഷാ സഹായവും',
+                    stat_markets_label: 'നിരീക്ഷിക്കുന്ന മണ്ഡികൾ',
+                    stat_markets_sub: 'ഇന്ത്യൻ എപിഎംസി വിപണികളിൽ',
+                    stat_commodities_label: 'നിരീക്ഷിക്കുന്ന വിളകൾ',
+                    stat_commodities_sub: 'പ്രതിദിന വരവും മോഡൽ നിരക്കും',
+                    stat_states_label: 'സംസ്ഥാനങ്ങളും കേന്ദ്രഭരണവും',
+                    stat_states_sub: 'രാജ്യവ്യാപക വിപണി ഡാറ്റ',
+                    stat_districts_label: 'ഉൾപ്പെടുത്തിയ ജില്ലകൾ',
+                    stat_districts_sub: 'സജീവ റിപ്പോർട്ടിംഗ് ജില്ലകൾ',
+                    features_eyebrow: 'സവിശേഷതകളും ഉപകരണങ്ങളും',
+                    features_title: 'കൃഷിയുടെ ഓരോ ഘട്ടത്തിനും അനുയോജ്യമായി നിർമ്മിച്ചത്',
+                    features_subtitle: 'നാല് വിഭാഗങ്ങളിലായി എട്ട് പ്രധാന സേവനങ്ങളും ഇന്ററാക്ടീവ് കാഴ്ചയും — കൃഷി ആസൂത്രണം ചെയ്യാനും വിള സംരക്ഷിക്കാനും സഹായിക്കുന്നു.',
+                    sc_tab_weather_sub: 'പ്രവചനവും അലേർട്ട് ഗാർഡും',
+                    sc_tab_market_sub: 'മണ്ഡി നിരക്കുകളും വിപണനവും',
+                    sc_tab_crop_sub: 'അപകടങ്ങളും സീസൺ വിളകളും',
+                    sc_tab_knowledge_sub: 'എഐ സഹായിയും വാർത്തകളും',
+                    sc_live_title: 'അടുത്തിടെ രേഖപ്പെടുത്തിയ മണ്ഡി വിലകൾ',
+                    grp_weather_title: 'കാലാവസ്ഥാ വിവരങ്ങൾ',
+                    grp_weather_sub: 'പ്രാദേശിക പ്രവചനങ്ങളും വ്യക്തിഗത കാലാവസ്ഥാ മുന്നറിയിപ്പുകളും.',
+                    grp_market_title: 'വിപണി വിവരങ്ങൾ',
+                    grp_market_sub: 'സുതാര്യമായ എപിഎംസി നിരക്കുകളും നേരിട്ടുള്ള വിപണിയും.',
+                    grp_crop_title: 'വിള സംരക്ഷണം',
+                    grp_crop_sub: 'മുൻകൂർ വിള അപകട മുന്നറിയിപ്പുകളും സീസൺ നിർദ്ദേശങ്ങളും.',
+                    grp_knowledge_title: 'കാർഷിക അറിവ്',
+                    grp_knowledge_sub: 'എഐ കാർഷിക സഹായിയും വിശ്വസനീയ കാർഷിക വാർത്തകളും.',
+                    tool_weather_forecast_title: 'സ്മാർട്ട് കാലാവസ്ഥാ പ്രവചനം',
+                    tool_weather_forecast_desc: 'ജലസേചനവും വിളവെടുപ്പും ആസൂത്രണം ചെയ്യാൻ മണിക്കൂർ തോറുമുള്ള പ്രാദേശിക കാലാവസ്ഥ, മഴ സാധ്യത, കാറ്റ്, ഈർപ്പം.',
+                    tool_weather_forecast_cta: 'പ്രവചനം കാണുക',
+                    tool_custom_alerts_title: 'കസ്റ്റം കാലാവസ്ഥാ അലേർട്ടുകൾ',
+                    tool_custom_alerts_desc: 'അലേർട്ട് ഗാർഡ് വഴി കനത്ത മഴ, കടുത്ത ചൂട്, ശക്തമായ കാറ്റ് എന്നിവയ്ക്ക് സ്വന്തം പരിധികൾ സജ്ജമാക്കുക.',
+                    tool_custom_alerts_cta: 'അലേർട്ട് ക്രമീകരിക്കുക',
+                    tool_mandi_title: 'എപിഎംസി മണ്ഡി വിലകൾ',
+                    tool_mandi_desc: 'ഇന്ത്യൻ മണ്ഡികളിലെ പ്രതിദിന മോഡൽ വിലകളും വരവും സംസ്ഥാനം, ജില്ല, വിളകൾ എന്നിവ പ്രകാരം താരതമ്യം ചെയ്യുക.',
+                    tool_mandi_cta: 'മണ്ഡി നിരക്ക് കാണുക',
+                    tool_marketplace_title: 'കർഷക വിപണി',
+                    tool_marketplace_desc: 'വിള വിൽപ്പന പരസ്യപ്പെടുത്താനും പ്രാദേശിക ഉൽപ്പന്നങ്ങൾ കണ്ടെത്താനും സമീപത്തെ കർഷകരുമായും വാങ്ങുന്നവരുമായും നേരിട്ട് ബന്ധപ്പെടുക.',
+                    tool_marketplace_cta: 'വിപണി കാണുക',
+                    tool_crop_alerts_title: 'വിള കാലാവസ്ഥാ അലേർട്ടുകൾ',
+                    tool_crop_alerts_desc: 'മഴ, താപനില വ്യതിയാനം, രോഗസാധ്യത എന്നിവയെക്കുറിച്ച് നിങ്ങളുടെ വിളയ്ക്ക് അനുയോജ്യമായ സമയബന്ധിത മുന്നറിയിപ്പുകൾ.',
+                    tool_crop_alerts_cta: 'വിള അലേർട്ട് കാണുക',
+                    tool_seasonal_title: 'സീസൺ വിള നിർദ്ദേശങ്ങൾ',
+                    tool_seasonal_desc: 'നിങ്ങളുടെ ജില്ലയിലെ കാലാവസ്ഥയ്ക്ക് ഇണങ്ങുന്ന മികച്ച വിളവ് നൽകുന്ന വിളകൾ തിരഞ്ഞെടുക്കാൻ സഹായം.',
+                    tool_seasonal_cta: 'നിർദ്ദേശങ്ങൾ കാണുക',
+                    tool_ai_title: 'എഐ കാർഷിക സഹായി',
+                    tool_ai_desc: 'കീടനിയന്ത്രണം, മണ്ണിന്റെ ആരോഗ്യം, വളപ്രയോഗം, വിള ചക്രം എന്നിവയ്ക്കുള്ള വേഗത്തിലുള്ള എഐ മാർഗനിർദ്ദേശം.',
+                    tool_ai_cta: 'സഹായിയോട് ചോദിക്കുക',
+                    tool_news_title: 'കാർഷിക വാർത്തകൾ',
+                    tool_news_desc: 'കാർഷിക നയങ്ങൾ, സംഭരണ അറിയിപ്പുകൾ, എംഎസ്‌പി മാറ്റങ്ങൾ, ആധുനിക കൃഷി വാർത്തകൾ എന്നിവ അറിയുക.',
+                    tool_news_cta: 'വാർത്തകൾ വായിക്കുക',
+                    hiw_eyebrow: 'പ്രവർത്തനരീതി',
+                    hiw_title: 'ലളിതമായ തുടക്കത്തിൽ നിന്ന് ഉറച്ച കാർഷിക തീരുമാനങ്ങളിലേക്ക്',
+                    hiw_subtitle: 'കൃഷിയിടത്തിൽ വേഗത്തിലും വ്യക്തമായും ഉപയോഗിക്കാൻ രൂപകൽപ്പന ചെയ്തത് — നിങ്ങളുടെ ഭാഷയിൽ മിനിറ്റുകൾക്കുള്ളിൽ തുടങ്ങൂ.',
+                    step1_title: 'രജിസ്റ്റർ ചെയ്ത് നിങ്ങളുടെ കർഷക അക്കൗണ്ട് നിർമ്മിക്കുക.',
+                    step1_desc: 'ഒരു മിനിറ്റിനുള്ളിൽ പ്രൊഫൈൽ തയ്യാറാക്കി, നിങ്ങളുടെ ജില്ലയോ ഗ്രാമമോ നൽകി ഇഷ്ടമുള്ള ഭാഷ തിരഞ്ഞെടുക്കുക.',
+                    step2_title: 'കാർഷിക വിവരങ്ങളും ഉപകരണങ്ങളും പരിശോധിക്കുക.',
+                    step2_desc: 'പ്രാദേശിക കാലാവസ്ഥ, എപിഎംസി മണ്ഡി വിലകൾ, സീസൺ വിള നിർദ്ദേശങ്ങൾ, കാർഷിക വാർത്തകൾ എന്നിവ ഒരിടത്ത് കാണുക.',
+                    step3_title: 'വിവരങ്ങളുടെ അടിസ്ഥാനത്തിൽ തീരുമാനങ്ങളെടുക്കുക.',
+                    step3_desc: 'സമയബന്ധിതമായ കാലാവസ്ഥ-വിള മുന്നറിയിപ്പുകൾ സ്വീകരിച്ച് മരുന്ന് തളിക്കലും വിളവെടുപ്പും വിപണനവും ആസൂത്രണം ചെയ്യുക.',
+                    about_eyebrow: 'ഞങ്ങളെക്കുറിച്ച്',
+                    about_badge_title: 'ഇന്ത്യൻ കർഷകർക്കായി സമർപ്പിക്കപ്പെട്ടത്',
+                    about_badge_sub: 'എല്ലാവർക്കും പ്രാപ്യമായ കാർഷിക അറിവ്',
+                    about_title: 'ദൈനംദിന കൃഷി തീരുമാനങ്ങൾക്കായി കർഷക-സൗഹൃദ വേദി',
+                    about_desc: 'വിശ്വസനീയമായ കാർഷിക വിവരങ്ങൾ ഓരോ കർഷകനും ലളിതമായി എത്തിക്കുക എന്നതാണ് ഞങ്ങളുടെ ലക്ഷ്യം. കൃഷി വാണി കാലാവസ്ഥ, മണ്ഡി ഡാറ്റ, പ്രാദേശിക മാർഗനിർദ്ദേശം എന്നിവ തടസ്സമില്ലാതെ നൽകുന്നു.',
+                    about_benefit1_title: 'കർഷക-പ്രഥമവും ആറ് ഭാഷാ പിന്തുണയും',
+                    about_benefit1_desc: 'ഇംഗ്ലീഷ്, ഹിന്ദി, കന്നഡ, തെലുങ്ക്, തമിഴ്, മലയാളം എന്നീ ഭാഷകളിൽ വ്യക്തമായ വിവരങ്ങൾ ലഭ്യമാണ്.',
+                    about_benefit2_title: 'സമയബന്ധിത വിള-കാലാവസ്ഥാ സംരക്ഷണം',
+                    about_benefit2_desc: 'പ്രാദേശിക കാലാവസ്ഥാ വിവരങ്ങളും വിള അപകട പരിശോധനയും മഴ, ചൂട്, ഈർപ്പം എന്നിവയ്ക്ക് മുമ്പേ കൃഷിയിടം സംരക്ഷിക്കാൻ സഹായിക്കുന്നു.',
+                    about_benefit3_title: 'സുതാര്യമായ വിപണി വിവരങ്ങൾ',
+                    about_benefit3_desc: 'നിരീക്ഷിക്കപ്പെടുന്ന മണ്ഡി വിലകളും നേരിട്ടുള്ള കർഷക വിപണിയും ഉൽപ്പന്നങ്ങൾ വിൽക്കുമ്പോഴുള്ള ആശയക്കുഴപ്പം കുറയ്ക്കുന്നു.',
+                    prep_eyebrow: 'മികച്ച കാർഷിക രീതികൾ',
+                    prep_title: 'കൃഷി തയ്യാറെടുപ്പും സീസൺ ആസൂത്രണവും',
+                    prep_subtitle: 'എല്ലാ സീസണിലും വിളകളെ സംരക്ഷിക്കാനും ധാന്യത്തിന്റെ ഗുണനിലവാരം നിലനിർത്താനുമുള്ള പ്രായോഗിക മാർഗനിർദ്ദേശം.',
+                    prep1_tag: 'മണ്ണും വിതയും',
+                    prep1_title: 'വിതയും മണ്ണ് തയ്യാറെടുപ്പും',
+                    prep1_desc: 'മികച്ച മുളയ്ക്കലിനും ആഴത്തിലുള്ള വേരുകൾക്കുമായി വിതയ്ക്കുന്നതിന് മുമ്പ് മണ്ണിലെ ഈർപ്പവും മഴ പ്രവചനവും പരിശോധിക്കുക.',
+                    prep1_tip: 'വിതയ്ക്കും മുമ്പ് 24 മണിക്കൂർ മഴ പ്രവചനം കാണുക',
+                    prep2_tag: 'വിള സംരക്ഷണം',
+                    prep2_title: 'കീട-രോഗ പ്രതിരോധം',
+                    prep2_desc: 'കുമിൾ, കീട ബാധകൾക്ക് കാരണമാകുന്ന ഈർപ്പ വർദ്ധനവും മഴ രീതികളും നേരത്തെ തിരിച്ചറിഞ്ഞ് പ്രതിരോധ നടപടികൾ സ്വീകരിക്കുക.',
+                    prep2_tip: 'വിള-അടിസ്ഥാന ഈർപ്പ അലേർട്ടുകൾ ശ്രദ്ധിക്കുക',
+                    prep3_tag: 'വിളവെടുപ്പിന് ശേഷം',
+                    prep3_title: 'വിളവെടുപ്പ് സമയവും സംഭരണവും',
+                    prep3_desc: 'ഈർപ്പം മൂലമുള്ള കേടുപാടുകൾ ഒഴിവാക്കാനും ധാന്യത്തിന്റെ ഗുണനിലവാരം കാക്കാനും വരണ്ട കാലാവസ്ഥയിൽ വിളവെടുപ്പ് ക്രമീകരിക്കുക.',
+                    prep3_tip: 'വിൽപ്പനയ്ക്ക് മുമ്പ് മണ്ഡി വിലകൾ താരതമ്യം ചെയ്യുക',
+                    cta_title: 'നിങ്ങളുടെ കാർഷിക യാത്രയ്ക്ക് മികച്ച വിവരങ്ങൾ അർഹമാണ്.',
+                    cta_desc: 'ഇന്ത്യൻ കർഷകർക്കായി നിർമ്മിച്ച പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, തത്സമയ മണ്ഡി വിലകൾ, എഐ കാർഷിക നിർദ്ദേശങ്ങൾ എന്നിവയോടെ ആരംഭിക്കൂ.'
+                }
+            };
+
+            var SHOWCASE_DATA = {
+                en: {
+                    weather: {
+                        eyebrow: 'WEATHER & ALERTGUARD',
+                        title: 'Plan irrigation, spraying, and harvest windows with clarity',
+                        desc: 'Combine hourly hyper-local weather telemetry with custom AlertGuard thresholds so critical farm alerts reach you before rain, heat, or strong winds affect standing crops.',
+                        points: ['Hourly rain probability & wind telemetry', 'Custom rain, heat, and wind rules', 'Instant in-app alerts in 6 languages'],
+                        ctas: [
+                            { label: 'Explore Forecasts', href: 'crop-alerts.html', primary: true },
+                            { label: 'Configure Alerts', href: 'alert-guard.html', primary: false }
+                        ]
+                    },
+                    market: {
+                        eyebrow: 'APMC MANDIS & MARKETPLACE',
+                        title: 'Compare daily mandi rates and connect directly with buyers',
+                        desc: 'Browse modal prices and arrivals across Indian states, districts, and commodities, or list produce directly on the farmer marketplace.',
+                        points: ['State, district & commodity rate filters', 'Daily APMC modal, min & max prices', 'Direct farmer-to-buyer listings'],
+                        ctas: [
+                            { label: 'Check Mandi Rates', href: 'marketplace.html', primary: true },
+                            { label: 'Browse Marketplace', href: 'marketplace.html', primary: false }
+                        ]
+                    },
+                    crop: {
+                        eyebrow: 'CROP PROTECTION & SEASONS',
+                        title: 'Anticipate disease and weather risk for your farm crops',
+                        desc: 'Evaluate weather vulnerability by crop type and season, backed by district seasonal crop recommendations for better planning.',
+                        points: ['Crop-specific weather risk checks', 'District & season suitability advice', 'Actionable fungal & stress guidance'],
+                        ctas: [
+                            { label: 'View Crop Alerts', href: 'crop-alerts.html', primary: true },
+                            { label: 'View Recommendations', href: 'dashboard.html', primary: false }
+                        ]
+                    },
+                    knowledge: {
+                        eyebrow: 'AI AGRONOMY & AGRI-NEWS',
+                        title: 'Trusted farming answers and timely policy announcements',
+                        desc: 'Ask the AI agricultural assistant about pests, fertilizers, or crop cycles, and stay updated on verified agriculture news and MSP announcements.',
+                        points: ['6-language conversational agronomy', 'Curated policy, MSP & crop news', 'Simple mobile-ready workflows'],
+                        ctas: [
+                            { label: 'Ask Assistant', href: 'dashboard.html', primary: true },
+                            { label: 'Read Agri News', href: 'news.html', primary: false }
+                        ]
                     }
-                } catch (e) {
-                    // Gracefully keep fallback values if offline or error occurs
-                    console.warn('[KrishiVaani] Mandi summary stats fallback retained:', e);
+                },
+                hi: {
+                    weather: {
+                        eyebrow: 'मौसम एवं अलर्टगार्ड',
+                        title: 'सिंचाई, छिड़काव और कटाई की स्पष्ट योजना बनाएं',
+                        desc: 'स्थानीय मौसम पूर्वानुमान और कस्टम अलर्टगार्ड सीमाओं को जोड़ें ताकि बारिश, लू या तेज़ हवा से पहले आपको अलर्ट मिल सके।',
+                        points: ['प्रति घंटा बारिश और हवा का डेटा', 'कस्टम बारिश, गर्मी और हवा नियम', '6 भाषाओं में त्वरित अलर्ट'],
+                        ctas: [{ label: 'पूर्वानुमान देखें', href: 'crop-alerts.html', primary: true }, { label: 'अलर्ट सेट करें', href: 'alert-guard.html', primary: false }]
+                    },
+                    market: {
+                        eyebrow: 'मंडी भाव एवं बाज़ार',
+                        title: 'दैनिक मंडी भाव की तुलना करें और सीधे खरीदारों से जुड़ें',
+                        desc: 'राज्यों, ज़िलों और फसलों के अनुसार मॉडल भाव व आवक देखें या किसान बाज़ार में अपनी उपज साझा करें।',
+                        points: ['राज्य, ज़िला और फसल फ़िल्टर', 'दैनिक न्यूनतम, अधिकतम व मॉडल भाव', 'प्रत्यक्ष किसान-खरीदार लिस्टिंग'],
+                        ctas: [{ label: 'मंडी भाव देखें', href: 'marketplace.html', primary: true }, { label: 'बाज़ार देखें', href: 'marketplace.html', primary: false }]
+                    },
+                    crop: {
+                        eyebrow: 'फसल सुरक्षा एवं मौसम',
+                        title: 'अपनी फसलों के लिए रोग व मौसम जोखिम को पहले पहचानें',
+                        desc: 'फसल और मौसम के अनुसार जोखिम जांच और ज़िले के अनुकूल मौसमी फसल सुझाव पाएं।',
+                        points: ['फसल-विशिष्ट जोखिम जांच', 'ज़िला व मौसम आधारित सुझाव', 'रोग और तनाव से बचाव मार्गदर्शन'],
+                        ctas: [{ label: 'फसल अलर्ट देखें', href: 'crop-alerts.html', primary: true }, { label: 'सुझाव देखें', href: 'dashboard.html', primary: false }]
+                    },
+                    knowledge: {
+                        eyebrow: 'एआई कृषि सलाह एवं समाचार',
+                        title: 'विश्वसनीय खेती के उत्तर और कृषि समाचार',
+                        desc: 'कीट, उर्वरक या फसल चक्र पर एआई सहायक से पूछें और प्रमाणित कृषि व एमएसपी समाचार पढ़ें।',
+                        points: ['6 भाषाओं में एआई कृषि विशेषज्ञ', 'नीति, एमएसपी व कृषि समाचार', 'मोबाइल-अनुकूल आसान उपयोग'],
+                        ctas: [{ label: 'सहायक से पूछें', href: 'dashboard.html', primary: true }, { label: 'समाचार पढ़ें', href: 'news.html', primary: false }]
+                    }
+                },
+                kn: {
+                    weather: {
+                        eyebrow: 'ಹವಾಮಾನ ಮತ್ತು ಅಲರ್ಟ್‌ಗಾರ್ಡ್',
+                        title: 'ನೀರಾವರಿ, ಸಿಂಪಡಣೆ ಮತ್ತು ಕೊಯ್ಲು ಸಮಯವನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಯೋಜಿಸಿ',
+                        desc: 'ಗಂಟೆಗೊಮ್ಮೆಯ ಸ್ಥಳೀಯ ಹವಾಮಾನ ಮತ್ತು ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಮಿತಿಗಳೊಂದಿಗೆ ಮಳೆ, ಬಿಸಿಲು ಅಥವಾ ಗಾಳಿಯ ಮುನ್ನ ಎಚ್ಚರಿಕೆ ಪಡೆಯಿರಿ.',
+                        points: ['ಗಂಟೆಗೊಮ್ಮೆ ಮಳೆ ಮತ್ತು ಗಾಳಿ ಮಾಹಿತಿ', 'ಕಸ್ಟಮ್ ಮಳೆ, ಬಿಸಿಲು, ಗಾಳಿ ನಿಯಮ', '6 ಭಾಷೆಗಳಲ್ಲಿ ತಕ್ಷಣದ ಎಚ್ಚರಿಕೆಗಳು'],
+                        ctas: [{ label: 'ಮುನ್ಸೂಚನೆ ನೋಡಿ', href: 'crop-alerts.html', primary: true }, { label: 'ಎಚ್ಚರಿಕೆ ಹೊಂದಿಸಿ', href: 'alert-guard.html', primary: false }]
+                    },
+                    market: {
+                        eyebrow: 'ಎಪಿಎಂಸಿ ಮಂಡಿ ಮತ್ತು ಮಾರುಕಟ್ಟೆ',
+                        title: 'ದೈನಂದಿನ ಮಂಡಿ ದರಗಳನ್ನು ಹೋಲಿಸಿ ಖರೀದಿದಾರರೊಂದಿಗೆ ನೇರ ಸಂಪರ್ಕ ಸಾಧಿಸಿ',
+                        desc: 'ರಾಜ್ಯ, ಜಿಲ್ಲೆ ಮತ್ತು ಬೆಳೆಗಳ ಪ್ರಕಾರ ದೈನಂದಿನ ಮಾದರಿ ಬೆಲೆಗಳನ್ನು ನೋಡಿ ಅಥವಾ ರೈತರ ಮಾರುಕಟ್ಟೆಯಲ್ಲಿ ಉತ್ಪನ್ನ ಪ್ರಕಟಿಸಿ.',
+                        points: ['ರಾಜ್ಯ, ಜಿಲ್ಲೆ ಮತ್ತು ಬೆಳೆ ಫಿಲ್ಟರ್', 'ದೈನಂದಿನ ಕನಿಷ್ಠ, ಗರಿಷ್ಠ, ಮಾದರಿ ದರ', 'ನೇರ ರೈತ-ಖರೀದಿದಾರ ಪಟ್ಟಿಗಳು'],
+                        ctas: [{ label: 'ಮಂಡಿ ದರ ನೋಡಿ', href: 'marketplace.html', primary: true }, { label: 'ಮಾರುಕಟ್ಟೆ ನೋಡಿ', href: 'marketplace.html', primary: false }]
+                    },
+                    crop: {
+                        eyebrow: 'ಬೆಳೆ ರಕ್ಷಣೆ ಮತ್ತು ಹಂಗಾಮು',
+                        title: 'ನಿಮ್ಮ ಬೆಳೆಗಳಿಗೆ ರೋಗ ಮತ್ತು ಹವಾಮಾನ ಅಪಾಯವನ್ನು ಮುಂಚಿತವಾಗಿ ಅಂದಾಜಿಸಿ',
+                        desc: 'ಬೆಳೆ ಮತ್ತು ಹಂಗಾಮಿಗೆ ತಕ್ಕಂತೆ ಹವಾಮಾನ ಅಪಾಯ ಪರಿಶೀಲನೆ ಹಾಗೂ ಜಿಲ್ಲಾ ಹಂಗಾಮಿ ಬೆಳೆ ಶಿಫಾರಸು ಪಡೆಯಿರಿ.',
+                        points: ['ಬೆಳೆ-ನಿರ್ದಿಷ್ಟ ಹವಾಮಾನ ಅಪಾಯ ಪರಿಶೀಲನೆ', 'ಜಿಲ್ಲಾ ಹಂಗಾಮಿ ಬೆಳೆ ಸಲಹೆ', 'ರೋಗ ತಡೆಗಟ್ಟುವ ಪ್ರಾಯೋಗಿಕ ಕ್ರಮಗಳು'],
+                        ctas: [{ label: 'ಬೆಳೆ ಎಚ್ಚರಿಕೆ ನೋಡಿ', href: 'crop-alerts.html', primary: true }, { label: 'ಶಿಫಾರಸು ನೋಡಿ', href: 'dashboard.html', primary: false }]
+                    },
+                    knowledge: {
+                        eyebrow: 'ಎಐ ಕೃಷಿ ಜ್ಞಾನ ಮತ್ತು ಸುದ್ದಿ',
+                        title: 'ವಿಶ್ವಾಸಾರ್ಹ ಕೃಷಿ ಉತ್ತರಗಳು ಮತ್ತು ನೀತಿ ಪ್ರಕಟಣೆಗಳು',
+                        desc: 'ಕೀಟ, ಗೊಬ್ಬರ ಅಥವಾ ಬೆಳೆ ಚಕ್ರದ ಬಗ್ಗೆ ಎಐ ಸಹಾಯಕರನ್ನು ಕೇಳಿ ಮತ್ತು ಪ್ರಮಾಣೀಕೃತ ಕೃಷಿ ಸುದ್ದಿಗಳನ್ನು ಓದಿ.',
+                        points: ['6 ಭಾಷೆಗಳಲ್ಲಿ ಎಐ ಕೃಷಿ ಸಲಹೆ', 'ಎಂಎಸ್‌ಪಿ ಮತ್ತು ಕೃಷಿ ನೀತಿ ಸುದ್ದಿ', 'ಮೊಬೈಲ್-ಸ್ನೇಹಿ ಸುಲಭ ವಿನ್ಯಾಸ'],
+                        ctas: [{ label: 'ಸಹಾಯಕರನ್ನು ಕೇಳಿ', href: 'dashboard.html', primary: true }, { label: 'ಸುದ್ದಿ ಓದಿ', href: 'news.html', primary: false }]
+                    }
+                },
+                te: {
+                    weather: {
+                        eyebrow: 'వాతావరణం & అలర్ట్‌గార్డ్',
+                        title: 'నీటిపారుదల, పిచికారీ మరియు కోత సమయాలను స్పష్టంగా ప్రణాళిక చేయండి',
+                        desc: 'గంటవారీ స్థానిక వాతావరణం మరియు అలర్ట్‌గార్డ్ పరిమితులతో వర్షం, వేడి లేదా గాలులకు ముందే హెచ్చరికలు పొందండి.',
+                        points: ['గంటవారీ వర్ష సూచన & గాలి వేగం', 'వ్యక్తిగత వర్షం, వేడి & గాలి పరిమితులు', '6 భాషల్లో తక్షణ యాప్ హెచ్చరికలు'],
+                        ctas: [{ label: 'అంచనాలు చూడండి', href: 'crop-alerts.html', primary: true }, { label: 'హెచ్చరికలు సెట్ చేయండి', href: 'alert-guard.html', primary: false }]
+                    },
+                    market: {
+                        eyebrow: 'ఏపీఎంసీ మండి & మార్కెట్‌ప్లేస్',
+                        title: 'రోజువారీ మండి ధరలను పోల్చి కొనుగోలుదారులతో నేరుగా కలవండి',
+                        desc: 'రాష్ట్రాలు, జిల్లాలు, పంటల వారీగా మోడల్ ధరలు చూడండి లేదా రైతు మార్కెట్‌ప్లేస్‌లో పంట వివరాలు పోస్ట్ చేయండి.',
+                        points: ['రాష్ట్రం, జిల్లా, పంట ఫిల్టర్లు', 'కనిష్ట, గరిష్ట & మోడల్ మండి ధరలు', 'రైతు-కొనుగోలుదారు ప్రత్యక్ష వివరాలు'],
+                        ctas: [{ label: 'మండి ధరలు చూడండి', href: 'marketplace.html', primary: true }, { label: 'మార్కెట్ చూడండి', href: 'marketplace.html', primary: false }]
+                    },
+                    crop: {
+                        eyebrow: 'పంట రక్షణ & సీజన్లు',
+                        title: 'మీ పంటలకు వచ్చే తెగులు మరియు వాతావరణ ప్రమాదాలను ముందే గుర్తించండి',
+                        desc: 'పంట రకం మరియు సీజన్ ఆధారంగా వాతావరణ ప్రమాద తనిఖీలు, జిల్లాకు సరిపడే పంట సూచనలు పొందండి.',
+                        points: ['పంట-ఆధారిత వాతావరణ ప్రమాద తనిఖీ', 'జిల్లా & సీజన్ పంట సూచనలు', 'తెగుళ్లు & ఒత్తిడి నివారణ చర్యలు'],
+                        ctas: [{ label: 'పంట అలర్ట్‌లు చూడండి', href: 'crop-alerts.html', primary: true }, { label: 'సూచనలు చూడండి', href: 'dashboard.html', primary: false }]
+                    },
+                    knowledge: {
+                        eyebrow: 'ఏఐ వ్యవసాయ విజ్ఞానం & వార్తలు',
+                        title: 'నమ్మకమైన వ్యవసాయ సమాధానాలు మరియు విధాన ప్రకటనలు',
+                        desc: 'తెగుళ్లు, ఎరువులు, పంట చక్రాలపై ఏఐ సహాయకుడిని అడగండి మరియు నిర్ధారిత వ్యవసాయ వార్తలు చదవండి.',
+                        points: ['6 భాషల్లో ఏఐ వ్యవసాయ సలహాలు', 'ఎంఎస్‌పీ & ప్రభుత్వ వ్యవసాయ వార్తలు', 'మొబైల్‌లో సులభమైన వినియోగం'],
+                        ctas: [{ label: 'సహాయకుడిని అడగండి', href: 'dashboard.html', primary: true }, { label: 'వార్తలు చదవండి', href: 'news.html', primary: false }]
+                    }
+                },
+                ta: {
+                    weather: {
+                        eyebrow: 'வானிலை & அலர்ட் கார்டு',
+                        title: 'நீர்ப்பாசனம், தெளிப்பு மற்றும் அறுவடை நேரத்தைத் தெளிவாகத் திட்டமிடுங்கள்',
+                        desc: 'மணிநேர உள்ளூர் வானிலை மற்றும் அலர்ட் கார்டு வரம்புகளுடன் மழை, வெப்பம் அல்லது காற்றுக்கு முன் எச்சரிக்கை பெறுங்கள்.',
+                        points: ['மணிநேர மழை வாய்ப்பு & காற்றுத் தரவு', 'தனிப்பயன் மழை, வெப்பம், காற்று விதி', '6 மொழிகளில் உடனடி எச்சரிக்கைகள்'],
+                        ctas: [{ label: 'முன்னறிவிப்பைப் பார்க்க', href: 'crop-alerts.html', primary: true }, { label: 'எச்சரிக்கை அமைக்க', href: 'alert-guard.html', primary: false }]
+                    },
+                    market: {
+                        eyebrow: 'ஏபிஎம்சி மண்டி & சந்தை',
+                        title: 'தினசரி மண்டி விலைகளை ஒப்பிட்டு வாங்குபவர்களுடன் நேரடியாக இணையுங்கள்',
+                        desc: 'மாநிலம், மாவட்டம் மற்றும் பயிர் வாரியாக மாதிரி விலைகளைப் பாருங்கள் அல்லது விவசாயி சந்தையில் பதிவிடுங்கள்.',
+                        points: ['மாநிலம், மாவட்டம், பயிர் வடிகட்டிகள்', 'குறைந்தபட்ச, அதிகபட்ச & மாதிரி விலை', 'நேரடி விவசாயி-வாங்குபவர் பதிவுகள்'],
+                        ctas: [{ label: 'மண்டி விலையைப் பார்க்க', href: 'marketplace.html', primary: true }, { label: 'சந்தையைப் பார்க்க', href: 'marketplace.html', primary: false }]
+                    },
+                    crop: {
+                        eyebrow: 'பயிர் பாதுகாப்பு & பருவங்கள்',
+                        title: 'உங்கள் பயிர்களுக்கான நோய் மற்றும் வானிலை அபாயங்களை முன்கூட்டியே அறியுங்கள்',
+                        desc: 'பயிர் வகை மற்றும் பருவத்தின் அடிப்படையில் வானிலை அபாய சோதனை மற்றும் மாவட்டப் பயிர் பரிந்துரைகளைப் பெறுங்கள்.',
+                        points: ['பயிர் சார்ந்த வானிலை அபாய சோதனை', 'மாவட்ட & பருவகால பயிர் ஆலோசனை', 'நோய் தடுப்பு நடைமுறை வழிமுறைகள்'],
+                        ctas: [{ label: 'பயிர் எச்சரிக்கை பார்க்க', href: 'crop-alerts.html', primary: true }, { label: 'பரிந்துரைகளைப் பார்க்க', href: 'dashboard.html', primary: false }]
+                    },
+                    knowledge: {
+                        eyebrow: 'ஏஐ வேளாண் அறிவு & செய்திகள்',
+                        title: 'நம்பகமான விவசாய பதில்கள் மற்றும் கொள்கை அறிவிப்புகள்',
+                        desc: 'பூச்சிகள், உரங்கள் அல்லது பயிர் சுழற்சி குறித்து ஏஐ உதவியாளரிடம் கேளுங்கள்; நம்பகமான வேளாண் செய்திகளைப் படியுங்கள்.',
+                        points: ['6 மொழிகளில் ஏஐ வேளாண் வழிகாட்டல்', 'எம்எஸ்பி & வேளாண் கொள்கைச் செய்திகள்', 'எளிய மொபைல் பயன்பாடு'],
+                        ctas: [{ label: 'உதவியாளரிடம் கேட்க', href: 'dashboard.html', primary: true }, { label: 'செய்திகள் படிக்க', href: 'news.html', primary: false }]
+                    }
+                },
+                ml: {
+                    weather: {
+                        eyebrow: 'കാലാവസ്ഥ & അലേർട്ട് ഗാർഡ്',
+                        title: 'ജലസേചനം, സ്പ്രേ, വിളവെടുപ്പ് സമയം വ്യക്തമായി ആസൂത്രണം ചെയ്യുക',
+                        desc: 'മണിക്കൂർ തോറുമുള്ള പ്രാദേശിക കാലാവസ്ഥയും അലേർട്ട് ഗാർഡ് പരിധികളും ചേർത്ത് മഴയ്ക്കും കാറ്റിനും മുമ്പ് മുന്നറിയിപ്പ് നേടുക.',
+                        points: ['മണിക്കൂർ മഴ സാധ്യതയും കാറ്റിന്റെ വേഗവും', 'വ്യക്തിഗത മഴ, ചൂട്, കാറ്റ് നിയമങ്ങൾ', '6 ഭാഷകളിൽ തൽക്ഷണ ആപ്പ് അലേർട്ട്'],
+                        ctas: [{ label: 'പ്രവചനം കാണുക', href: 'crop-alerts.html', primary: true }, { label: 'അലേർട്ട് ക്രമീകരിക്കുക', href: 'alert-guard.html', primary: false }]
+                    },
+                    market: {
+                        eyebrow: 'എപിഎംസി മണ്ടി & വിപണി',
+                        title: 'പ്രതിദിന മണ്ഡി വിലകൾ താരതമ്യം ചെയ്ത് വാങ്ങുന്നവരുമായി നേരിട്ട് ബന്ധപ്പെടുക',
+                        desc: 'സംസ്ഥാനം, ജില്ല, വിള എന്നിവ അനുസരിച്ച് മോഡൽ നിരക്കുകൾ പരിശോധിക്കുകയോ കർഷക വിപണിയിൽ ഉൽപ്പന്നങ്ങൾ പോസ്റ്റ് ചെയ്യുകയോ ചെയ്യുക.',
+                        points: ['സംസ്ഥാനം, ജില്ല, വിള ഫിൽട്ടറുകൾ', 'കുറഞ്ഞ, കൂടിയ & മോഡൽ വിലകൾ', 'നേരിട്ടുള്ള കർഷക-വാങ്ങുന്നവർ ലിസ്റ്റിംഗ്'],
+                        ctas: [{ label: 'മണ്ഡി നിരക്ക് കാണുക', href: 'marketplace.html', primary: true }, { label: 'വിപണി കാണുക', href: 'marketplace.html', primary: false }]
+                    },
+                    crop: {
+                        eyebrow: 'വിള സംരക്ഷണം & സീസൺ',
+                        title: 'നിങ്ങളുടെ വിളകൾക്കുള്ള രോഗ-കാലാവസ്ഥാ അപകടങ്ങൾ മുൻകൂട്ടി അറിയുക',
+                        desc: 'വിളയുടെ ഇനവും സീസണും അനുസരിച്ച് കാലാവസ്ഥാ അപകട പരിശോധനയും ജില്ലാ വിള നിർദ്ദേശങ്ങളും നേടുക.',
+                        points: ['വിള-അധിഷ്ഠിത കാലാവസ്ഥാ പരിശോധന', 'ജില്ലയും സീസണും അനുസരിച്ചുള്ള ഉപദേശം', 'രോഗ പ്രതിരോധ പ്രായോഗിക മാർഗങ്ങൾ'],
+                        ctas: [{ label: 'വിള അലേർട്ട് കാണുക', href: 'crop-alerts.html', primary: true }, { label: 'നിർദ്ദേശങ്ങൾ കാണുക', href: 'dashboard.html', primary: false }]
+                    },
+                    knowledge: {
+                        eyebrow: 'എഐ കൃഷി അറിവ് & വാർത്തകൾ',
+                        title: 'വിശ്വസനീയമായ കാർഷിക ഉത്തരങ്ങളും നയ അറിയിപ്പുകളും',
+                        desc: 'കീടങ്ങൾ, വളം, വിള ചക്രം എന്നിവയെക്കുറിച്ച് എഐ സഹായിയോട് ചോദിക്കുക; വിശ്വസനീയ കാർഷിക വാർത്തകൾ വായിക്കുക.',
+                        points: ['6 ഭാഷകളിൽ എഐ കാർഷിക സഹായി', 'എംഎസ്‌പി & കാർഷിക നയ വാർത്തകൾ', 'ലളിതമായ മൊബൈൽ അനുഭവം'],
+                        ctas: [{ label: 'സഹായിയോട് ചോദിക്കുക', href: 'dashboard.html', primary: true }, { label: 'വാർത്തകൾ വായിക്കുക', href: 'news.html', primary: false }]
+                    }
+                }
+            };
+
+            var activeShowcaseKey = 'weather';
+            var cachedMarketSamples = null;
+
+            function getActiveLang() {
+                try {
+                    var l = (typeof window.getAppLanguage === 'function') ? window.getAppLanguage() : localStorage.getItem('krishiLang');
+                    return HOME_I18N[l] ? l : 'en';
+                } catch (_) {
+                    return 'en';
                 }
             }
-            fetchLiveSummary();
 
-            // 2. Sticky Navbar Scroll Shadow Effect
-            const header = document.getElementById('homeHeader');
-            window.addEventListener('scroll', function() {
-                if (window.scrollY > 20) {
-                    header?.classList.add('scrolled');
-                } else {
-                    header?.classList.remove('scrolled');
+            function renderShowcase(key, lang) {
+                activeShowcaseKey = key || activeShowcaseKey;
+                var activeLang = HOME_I18N[lang] ? lang : getActiveLang();
+                var pack = (SHOWCASE_DATA[activeLang] && SHOWCASE_DATA[activeLang][activeShowcaseKey]) || SHOWCASE_DATA.en[activeShowcaseKey];
+                if (!pack) return;
+
+                document.querySelectorAll('.home-showcase-tab').forEach(function (tab) {
+                    var isMatch = tab.getAttribute('data-showcase') === activeShowcaseKey;
+                    tab.classList.toggle('active', isMatch);
+                    tab.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+                });
+
+                var panel = document.getElementById('showcasePanel');
+                if (panel) panel.setAttribute('aria-labelledby', 'tab-' + activeShowcaseKey);
+
+                var ey = document.getElementById('scEyebrow');
+                var ti = document.getElementById('scTitle');
+                var de = document.getElementById('scDesc');
+                var pts = document.getElementById('scPoints');
+                var acts = document.getElementById('scActions');
+                var liveBox = document.getElementById('scLivePrices');
+
+                if (ey) ey.textContent = pack.eyebrow;
+                if (ti) ti.textContent = pack.title;
+                if (de) de.textContent = pack.desc;
+                if (pts) {
+                    pts.innerHTML = '';
+                    pack.points.forEach(function (text) {
+                        var li = document.createElement('li');
+                        li.className = 'home-showcase-point';
+                        var icon = document.createElement('i');
+                        icon.className = 'fas fa-circle-check';
+                        icon.setAttribute('aria-hidden', 'true');
+                        var span = document.createElement('span');
+                        span.textContent = text;
+                        li.appendChild(icon);
+                        li.appendChild(span);
+                        pts.appendChild(li);
+                    });
                 }
-            }, { passive: true });
+                if (acts) {
+                    acts.innerHTML = '';
+                    pack.ctas.forEach(function (c, idx) {
+                        var a = document.createElement('a');
+                        a.href = c.href;
+                        a.className = idx === 0 ? 'btn-nav-signup' : 'btn-nav-login';
+                        a.textContent = c.label;
+                        var arrow = document.createElement('i');
+                        arrow.className = 'fas fa-arrow-right';
+                        arrow.setAttribute('aria-hidden', 'true');
+                        a.appendChild(document.createTextNode(' '));
+                        a.appendChild(arrow);
+                        acts.appendChild(a);
+                    });
+                }
 
-            // 3. Smooth IntersectionObserver Scroll Reveal
-            if ('IntersectionObserver' in window) {
-                const observer = new IntersectionObserver((entries, obs) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('is-visible');
-                            obs.unobserve(entry.target);
+                if (liveBox) {
+                    if (activeShowcaseKey === 'market' && Array.isArray(cachedMarketSamples) && cachedMarketSamples.length > 0) {
+                        liveBox.innerHTML = '';
+                        var tSpan = document.createElement('span');
+                        tSpan.className = 'home-showcase-live-title';
+                        tSpan.textContent = HOME_I18N[activeLang].sc_live_title || 'Recent Recorded Mandi Entries';
+                        liveBox.appendChild(tSpan);
+                        cachedMarketSamples.forEach(function (row) {
+                            var item = document.createElement('span');
+                            item.className = 'home-showcase-live-item';
+                            var priceNum = Number(row.modal_price || row.modalPrice);
+                            item.textContent = row.commodity + ' (' + row.market + '): \u20B9' + priceNum.toLocaleString('en-IN') + '/Qtl';
+                            liveBox.appendChild(item);
+                        });
+                        liveBox.hidden = false;
+                    } else {
+                        liveBox.hidden = true;
+                    }
+                }
+            }
+
+            function updateHeaderCompactMode() {
+                var hdr = document.getElementById('homeHeader');
+                if (!hdr) return;
+                var container = hdr.querySelector('.home-nav-container');
+                var brand = hdr.querySelector('.home-brand');
+                var nav = hdr.querySelector('nav');
+                var actions = hdr.querySelector('.home-nav-actions');
+                if (!container || !brand || !actions) return;
+
+                var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+
+                function syncDrawerOnExpand() {
+                    var toggleBtn = document.getElementById('mobileNavToggle');
+                    var drawer = document.getElementById('mobileNavDrawer');
+                    if (drawer && drawer.classList.contains('open') && toggleBtn && getComputedStyle(toggleBtn).display === 'none' && typeof window.closeMobileDrawer === 'function') {
+                        window.closeMobileDrawer();
+                    }
+                }
+
+                if (vw < 680) {
+                    hdr.classList.remove('is-compact-nav', 'is-compact-tight');
+                    hdr.classList.add('is-mobile-nav');
+                    return;
+                }
+
+                hdr.classList.remove('is-compact-nav', 'is-compact-tight', 'is-mobile-nav');
+
+                var cs = getComputedStyle(container);
+                var availW = container.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+                var navMenu = nav && nav.querySelector('.home-nav-menu');
+                var navVisible = nav && navMenu && getComputedStyle(nav).display !== 'none' && getComputedStyle(navMenu).display !== 'none';
+
+                if (navVisible) {
+                    var navLinks = Array.from(nav.querySelectorAll('.home-nav-link'));
+                    var linksFit = navLinks.every(function (l) {
+                        return l.scrollWidth <= l.clientWidth + 1 && l.offsetHeight <= 48;
+                    });
+                    var loginBtn = document.getElementById('navLoginBtn');
+                    var signupBtn = document.getElementById('navGetStartedBtn');
+                    var btnsFit = (!loginBtn || loginBtn.scrollWidth <= loginBtn.clientWidth + 1) &&
+                        (!signupBtn || signupBtn.scrollWidth <= signupBtn.clientWidth + 1);
+                    var totalNeeded = brand.offsetWidth + nav.scrollWidth + actions.scrollWidth + 44;
+
+                    if (linksFit && btnsFit && nav.offsetHeight <= 52 && totalNeeded <= availW) {
+                        syncDrawerOnExpand();
+                        return;
+                    }
+                }
+
+                hdr.classList.add('is-compact-nav');
+                if (brand.offsetWidth + actions.scrollWidth + 24 <= availW) {
+                    return;
+                }
+
+                hdr.classList.add('is-compact-tight');
+                if (brand.offsetWidth + actions.scrollWidth + 20 <= availW) {
+                    return;
+                }
+
+                hdr.classList.add('is-mobile-nav');
+            }
+
+            function applyHomeTranslations(lang) {
+                var activeLang = HOME_I18N[lang] ? lang : 'en';
+                var dict = HOME_I18N[activeLang];
+                if (dict.doc_title) document.title = dict.doc_title;
+                document.querySelectorAll('[data-home-i18n]').forEach(function (el) {
+                    var key = el.getAttribute('data-home-i18n');
+                    if (dict[key] !== undefined) {
+                        el.textContent = dict[key];
+                    }
+                });
+                document.querySelectorAll('.nav-lang-select, #langSelect, #mobileLangSelect').forEach(function (sel) {
+                    if (sel.value !== activeLang) sel.value = activeLang;
+                });
+                document.querySelectorAll('.home-lang-chip[data-lang-btn]').forEach(function (chip) {
+                    var isMatch = chip.getAttribute('data-lang-btn') === activeLang;
+                    chip.classList.toggle('active', isMatch);
+                    chip.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+                });
+                renderShowcase(activeShowcaseKey, activeLang);
+                updateHeaderCompactMode();
+            }
+
+            // Apply saved language synchronously on script parse
+            var initialLang = getActiveLang();
+            applyHomeTranslations(initialLang);
+            document.documentElement.classList.remove('kv-i18n-pending');
+
+            window.addEventListener('krishi:languageChanged', function (e) {
+                var nextLang = e && e.detail && e.detail.language ? e.detail.language : 'en';
+                applyHomeTranslations(nextLang);
+            });
+
+            document.addEventListener('DOMContentLoaded', function () {
+                applyHomeTranslations(getActiveLang());
+
+                function changeLanguageTo(nextLang) {
+                    if (typeof window.setAppLanguage === 'function') {
+                        window.setAppLanguage(nextLang);
+                    } else {
+                        localStorage.setItem('krishiLang', nextLang);
+                        applyHomeTranslations(nextLang);
+                    }
+                }
+
+                var mobileSelect = document.getElementById('mobileLangSelect');
+                if (mobileSelect) {
+                    mobileSelect.addEventListener('change', function (e) {
+                        changeLanguageTo(e.target.value);
+                    });
+                }
+
+                document.querySelectorAll('.home-lang-chip[data-lang-btn]').forEach(function (chip) {
+                    chip.addEventListener('click', function () {
+                        changeLanguageTo(chip.getAttribute('data-lang-btn'));
+                    });
+                });
+
+                // Interactive Showcase Tabs & Keyboard Navigation
+                var tabEls = Array.from(document.querySelectorAll('.home-showcase-tab'));
+                tabEls.forEach(function (tab, idx) {
+                    tab.addEventListener('click', function () {
+                        renderShowcase(tab.getAttribute('data-showcase'), getActiveLang());
+                    });
+                    tab.addEventListener('keydown', function (e) {
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                            e.preventDefault();
+                            var next = tabEls[(idx + 1) % tabEls.length];
+                            next.focus();
+                            renderShowcase(next.getAttribute('data-showcase'), getActiveLang());
+                        } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            var prev = tabEls[(idx - 1 + tabEls.length) % tabEls.length];
+                            prev.focus();
+                            renderShowcase(prev.getAttribute('data-showcase'), getActiveLang());
                         }
                     });
-                }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+                });
 
-                document.querySelectorAll('.reveal-on-scroll').forEach(el => {
-                    observer.observe(el);
+                // 1. Live Mandi Platform Statistics Fetcher (exact /api/mandi/summary data, no fallback estimates)
+                async function fetchLiveSummary() {
+                    var stripEl = document.getElementById('statsStrip');
+                    var marketsEl = document.getElementById('statMarkets');
+                    var commoditiesEl = document.getElementById('statCommodities');
+                    var statesEl = document.getElementById('statStates');
+                    var districtsEl = document.getElementById('statDistricts');
+                    var syncTag = document.getElementById('heroSyncTag');
+
+                    function hideStatsStrip() {
+                        if (stripEl) stripEl.hidden = true;
+                    }
+
+                    try {
+                        var res = await fetch((window.API_BASE_URL || '/api') + '/mandi/summary');
+                        if (!res.ok) {
+                            hideStatsStrip();
+                            return;
+                        }
+                        var data = await res.json();
+                        var summary = (data && data.summary) ? data.summary : data;
+                        if (!summary || typeof summary !== 'object') {
+                            hideStatsStrip();
+                            return;
+                        }
+
+                        var markets = Number(summary.marketsCount);
+                        var commodities = Number(summary.commoditiesCount);
+                        var states = Number(summary.statesCount);
+                        var districts = Number(summary.districtsCount);
+
+                        if (!Number.isFinite(markets) || markets <= 0 ||
+                            !Number.isFinite(commodities) || commodities <= 0 ||
+                            !Number.isFinite(states) || states <= 0 ||
+                            !Number.isFinite(districts) || districts <= 0) {
+                            hideStatsStrip();
+                            return;
+                        }
+
+                        if (marketsEl) marketsEl.textContent = markets.toLocaleString('en-IN');
+                        if (commoditiesEl) commoditiesEl.textContent = commodities.toLocaleString('en-IN');
+                        if (statesEl) statesEl.textContent = states.toLocaleString('en-IN');
+                        if (districtsEl) districtsEl.textContent = districts.toLocaleString('en-IN');
+                        if (stripEl) stripEl.hidden = false;
+
+                        if (syncTag && summary.latestArrivalDate) {
+                            syncTag.textContent = summary.latestArrivalDate;
+                            syncTag.hidden = false;
+                        }
+                    } catch (e) {
+                        console.warn('[KrishiVaani] Mandi summary stats unavailable, hiding strip:', e);
+                        hideStatsStrip();
+                    }
+                }
+                fetchLiveSummary();
+
+                // Read-only sample from existing /api/market-prices for Showcase Market tab (no fabricated prices)
+                fetch((window.API_BASE_URL || '/api') + '/market-prices?limit=3')
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) {
+                        var list = d && (Array.isArray(d.records) ? d.records : (Array.isArray(d.data) ? d.data : null));
+                        if (Array.isArray(list)) {
+                            cachedMarketSamples = list.filter(function (x) {
+                                return x && x.commodity && x.market && Number.isFinite(Number(x.modal_price || x.modalPrice));
+                            }).slice(0, 3);
+                            if (activeShowcaseKey === 'market') renderShowcase('market', getActiveLang());
+                        }
+                    })
+                    .catch(function () {});
+
+                // 2. Sticky Header Scroll State + Active Section Highlight
+                var header = document.getElementById('homeHeader');
+                var navLinks = Array.from(document.querySelectorAll('.home-nav-link[data-home-section]'));
+                var trackedSections = ['features', 'how-it-works', 'about'];
+
+                function updateNavState() {
+                    if (window.scrollY > 20) {
+                        header && header.classList.add('scrolled');
+                    } else {
+                        header && header.classList.remove('scrolled');
+                    }
+
+                    var activeSection = 'top';
+                    var scrollPos = window.scrollY + 130;
+                    for (var i = 0; i < trackedSections.length; i++) {
+                        var sec = document.getElementById(trackedSections[i]);
+                        if (sec && sec.offsetTop <= scrollPos) {
+                            activeSection = trackedSections[i];
+                        }
+                    }
+                    navLinks.forEach(function (link) {
+                        link.classList.toggle('active', link.getAttribute('data-home-section') === activeSection);
+                    });
+                }
+
+                window.addEventListener('scroll', updateNavState, { passive: true });
+                updateNavState();
+
+                var compactRaf = 0;
+                function scheduleCompactCheck() {
+                    if (compactRaf) cancelAnimationFrame(compactRaf);
+                    compactRaf = requestAnimationFrame(updateHeaderCompactMode);
+                }
+                window.addEventListener('resize', scheduleCompactCheck, { passive: true });
+                if ('ResizeObserver' in window && header) {
+                    var navContainerEl = header.querySelector('.home-nav-container');
+                    if (navContainerEl) {
+                        new ResizeObserver(scheduleCompactCheck).observe(navContainerEl);
+                    }
+                }
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(updateHeaderCompactMode).catch(function () {});
+                }
+                updateHeaderCompactMode();
+
+                // 3. Keyboard Escape closes mobile navigation drawer
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && typeof window.closeMobileDrawer === 'function') {
+                        window.closeMobileDrawer();
+                    }
                 });
-            } else {
-                document.querySelectorAll('.reveal-on-scroll').forEach(el => {
-                    el.classList.add('is-visible');
-                });
-            }
-        });
+
+                // 4. Subtle Scroll Reveal respecting reduced-motion preference (never leaves scrolled/anchored sections hidden)
+                var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                var revealEls = Array.from(document.querySelectorAll('.reveal-on-scroll'));
+                function revealVisibleNow() {
+                    var vh = window.innerHeight || 900;
+                    revealEls.forEach(function (el) {
+                        if (el.classList.contains('is-visible')) return;
+                        var rect = el.getBoundingClientRect();
+                        if (rect.top <= vh + 80) {
+                            el.classList.add('is-visible');
+                        }
+                    });
+                }
+                if ('IntersectionObserver' in window && !prefersReduced) {
+                    document.documentElement.classList.add('kv-anim-ready');
+                    var observer = new IntersectionObserver(function (entries, obs) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('is-visible');
+                                obs.unobserve(entry.target);
+                            }
+                        });
+                    }, { threshold: 0.02, rootMargin: '0px 0px 80px 0px' });
+
+                    revealEls.forEach(function (el) {
+                        var rect = el.getBoundingClientRect();
+                        if (rect.top <= (window.innerHeight || 900) + 80) {
+                            el.classList.add('is-visible');
+                        } else {
+                            observer.observe(el);
+                        }
+                    });
+                    window.addEventListener('scroll', revealVisibleNow, { passive: true });
+                    window.addEventListener('hashchange', function () { setTimeout(revealVisibleNow, 60); });
+                    document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+                        a.addEventListener('click', function () { setTimeout(revealVisibleNow, 120); setTimeout(revealVisibleNow, 500); });
+                    });
+                } else {
+                    revealEls.forEach(function (el) {
+                        el.classList.add('is-visible');
+                    });
+                }
+            });
+        })();
     </script>
 </body>
 </html>
