@@ -55,6 +55,136 @@ const SCHEME_FALLBACKS = {
     ml: 'കർഷക പദ്ധതി'
 };
 
+const RISK_LABELS_I18N = {
+    humidity_high: {
+        en: 'fungal / humidity disease',
+        hi: 'फफूंद / नमी जनित रोग',
+        kn: 'ಶಿಲೀಂಧ್ರ / ತೇವಾಂಶ ರೋಗ',
+        te: 'శిలీంధ్ర / తేమ తెగులు',
+        ta: 'பூஞ்சை / ஈரப்பத நோய்',
+        ml: 'കുമിൾ / ഈർപ്പം മൂലമുള്ള രോഗം'
+    },
+    fungal_risk: {
+        en: 'fungal disease risk',
+        hi: 'फफूंद रोग का खतरा',
+        kn: 'ಶಿಲೀಂಧ್ರ ರೋಗ ಅಪಾಯ',
+        te: 'శిలీంధ్ర తెగులు ప్రమాదం',
+        ta: 'பூஞ்சை நோய் ஆபத்து',
+        ml: 'കുമിൾ രോഗ സാധ്യത'
+    },
+    temp_high: {
+        en: 'heat stress',
+        hi: 'लू / गर्मी का तनाव',
+        kn: 'ಉಷ್ಣ ಒತ್ತಡ',
+        te: 'ఉష్ణోగ్రత ఒత్తిడి',
+        ta: 'வெப்ப அழுத்தம்',
+        ml: 'ഉഷ്ണ സമ്മർദ്ദം'
+    },
+    temp_low: {
+        en: 'cold stress',
+        hi: 'शीत तनाव',
+        kn: 'ಶೀತ ಒತ್ತಡ',
+        te: 'చలి ఒత్తిడి',
+        ta: 'குளிர் அழுத்தம்',
+        ml: 'ശൈത്യ സമ്മർദ്ദം'
+    },
+    wind_high: {
+        en: 'wind lodging',
+        hi: 'तेज़ हवा से गिरने',
+        kn: 'ಗಾಳಿಯಿಂದ ಬೆಳೆ ಬೀಳುವ',
+        te: 'గాలికి పంట పడిపోయే',
+        ta: 'காற்றால் பயிர் சாயும்',
+        ml: 'കാറ്റിൽ വിള വീഴുന്ന'
+    },
+    heavy_rain: {
+        en: 'heavy rain / waterlogging',
+        hi: 'भारी बारिश / जलभराव',
+        kn: 'ಭಾರಿ ಮಳೆ / ನೀರು ನಿಲ್ಲುವ',
+        te: 'భారీ వర్షం / నీటి నిల్వ',
+        ta: 'கனமழை / நீர் தேங்கும்',
+        ml: 'കനത്ത മഴ / വെള്ളക്കെട്ട്'
+    },
+    waterlogging: {
+        en: 'waterlogging',
+        hi: 'जलभराव',
+        kn: 'ನೀರು ನಿಲ್ಲುವ',
+        te: 'నీరు నిలిచే',
+        ta: 'நீர் தேங்கும்',
+        ml: 'വെള്ളക്കെട്ട്'
+    },
+    blast_disease: {
+        en: 'blast disease',
+        hi: 'ब्लास्ट रोग',
+        kn: 'ಬೆಂಕಿ ರೋಗ',
+        te: 'అగ్గి తెగులు',
+        ta: 'குலை நோய்',
+        ml: 'ബ്ലാസ്റ്റ് രോഗം'
+    },
+    rust_disease: {
+        en: 'rust disease',
+        hi: 'रतुआ रोग',
+        kn: 'ತುಕ್ಕು ರೋಗ',
+        te: 'తుప్పు తెగులు',
+        ta: 'துரு நோய்',
+        ml: 'തുരുമ്പ് രോഗം'
+    },
+    field_risk: {
+        en: 'field risk',
+        hi: 'खेत जोखिम',
+        kn: 'ಬೆಳೆ ಅಪಾಯ',
+        te: 'పంట ముప్పు',
+        ta: 'பயிர் அபாயம்',
+        ml: 'വിള അപകടം'
+    }
+};
+
+const RISK_ALIAS_TO_CANONICAL = {
+    humidity_high: 'humidity_high',
+    'fungal / humidity disease': 'humidity_high',
+    'fungal/humidity disease': 'humidity_high',
+    'fungal disease': 'fungal_risk',
+    'fungal disease risk': 'fungal_risk',
+    temp_high: 'temp_high',
+    'heat stress': 'temp_high',
+    temp_low: 'temp_low',
+    'cold stress': 'temp_low',
+    wind_high: 'wind_high',
+    'wind lodging': 'wind_high',
+    heavy_rain: 'heavy_rain',
+    'heavy rain / waterlogging': 'heavy_rain',
+    'heavy rain/waterlogging': 'heavy_rain',
+    waterlogging: 'waterlogging',
+    'blast disease': 'blast_disease',
+    'rust disease': 'rust_disease',
+    'field risk': 'field_risk'
+};
+
+/**
+ * Resolve a crop/weather risk label into the recipient's target language.
+ * Preserves custom native-script labels if already localized.
+ */
+function localizeRiskLabel(rawRisk, lang = 'en', condition = null) {
+    const validLang = resolveEffectiveLanguage(lang);
+    const cleanRisk = rawRisk != null ? String(rawRisk).trim() : '';
+    const cleanCond = condition != null ? String(condition).trim().toLowerCase() : '';
+
+    const canonical = (cleanRisk && RISK_ALIAS_TO_CANONICAL[cleanRisk.toLowerCase()])
+        || (cleanCond && RISK_ALIAS_TO_CANONICAL[cleanCond])
+        || null;
+
+    if (canonical && RISK_LABELS_I18N[canonical]) {
+        if (validLang === 'en' && cleanRisk && !RISK_LABELS_I18N[cleanRisk]) {
+            return cleanRisk;
+        }
+        return RISK_LABELS_I18N[canonical][validLang] || RISK_LABELS_I18N[canonical].en;
+    }
+
+    if (cleanRisk && cleanRisk.toLowerCase() !== 'disease') {
+        return cleanRisk;
+    }
+    return RISK_FALLBACKS[validLang] || 'disease';
+}
+
 // Raw base templates with variants
 const NOTIFICATION_TEMPLATES = {
     // ---------------------------------------------------------
@@ -967,7 +1097,9 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
     const rawDistrict = cleanVal(variables.district);
     const hasDistrict = !!rawDistrict;
     const district = rawDistrict || DISTRICT_FALLBACKS[validLang] || 'your area';
-    const risk = cleanVal(variables.risk) || RISK_FALLBACKS[validLang] || 'disease';
+    const risk = localizeRiskLabel(cleanVal(variables.risk), validLang, cleanVal(variables.condition || variables.riskKey))
+        || RISK_FALLBACKS[validLang]
+        || 'disease';
     const mandi = cleanVal(variables.mandi) || MANDI_FALLBACKS[validLang] || 'local mandi';
     const hours = cleanVal(variables.hours) || '3';
     const schemeName = cleanVal(variables.schemeName) || SCHEME_FALLBACKS[validLang] || 'Agricultural Scheme';
@@ -1405,10 +1537,22 @@ function formatCustomNotification({
 
     let localizedBody = rawMessage;
     const checkMatch = rawMessage.match(/^AlertGuard test check for (.+?) in (.+?)\s*[—-]\s*delivery active\.?$/i);
+    const diseaseMatch = rawMessage.match(/^High\s+(.+?)\s+risk(?:\s+for\s+(.+?))?\s+in\s+(.+?)(?:\s*\((\d+(?:\.\d+)?)%\s*humidity\))?\.\s*(?:See recommended steps in the app\.?)?$/i);
     if (checkMatch) {
         const matchedCrop = cleanCrop || (checkMatch[1] && checkMatch[1].trim().toLowerCase() !== 'your crop' ? checkMatch[1].trim() : null);
         const matchedArea = cleanDistrict || checkMatch[2].trim();
         localizedBody = dict.alertGuardCheck(matchedCrop, matchedArea);
+    } else if (diseaseMatch) {
+        const tplOut = formatTemplate('CROP_DISEASE_RISK', validLang, {
+            crop: cleanCrop || (diseaseMatch[2] ? diseaseMatch[2].trim() : null),
+            risk: diseaseMatch[1].trim(),
+            district: cleanDistrict || (diseaseMatch[3] && diseaseMatch[3].trim().toLowerCase() !== 'your area' ? diseaseMatch[3].trim() : null),
+            humidity: diseaseMatch[4] || null
+        });
+        return {
+            title: titleHasNative ? rawTitle : tplOut.title,
+            body: tplOut.body
+        };
     } else if (!rawMessage) {
         localizedBody = (NOTIFICATION_TEMPLATES.GENERIC_ALERT[validLang] || NOTIFICATION_TEMPLATES.GENERIC_ALERT.en).body;
     } else if (!msgHasNative) {
@@ -1429,16 +1573,172 @@ function formatCustomNotification({
     };
 }
 
+/**
+ * Safely localize a stored notification record at read-time without mutating DB rows.
+ * 1. Re-renders structured notifications carrying metadata.templateKey + metadata.templateVars.
+ * 2. Safely reconstructs known legacy English notification records from metadata/content patterns.
+ * 3. Preserves native-script records and falls back via formatCustomNotification without data loss.
+ */
+function localizeStoredNotification(record, targetLang = 'en') {
+    if (!record || typeof record !== 'object') return record;
+    const validLang = resolveEffectiveLanguage(targetLang);
+    const meta = (record.metadata && typeof record.metadata === 'object') ? record.metadata : {};
+    const rawTitle = String(record.title || '').trim();
+    const rawMessage = String(record.message || '').trim();
+    const normType = String(record.type || 'GENERAL').toUpperCase();
+    const normPriority = String(record.priority || 'MEDIUM').toUpperCase();
+
+    // 1. Structured template metadata (all newly created notifications)
+    if (meta.templateKey && Object.prototype.hasOwnProperty.call(NOTIFICATION_TEMPLATES, meta.templateKey)) {
+        const storedLang = meta.lang ? resolveEffectiveLanguage(meta.lang) : null;
+        if (storedLang === validLang && rawTitle && rawMessage) {
+            return record;
+        }
+        const tplVars = (meta.templateVars && typeof meta.templateVars === 'object')
+            ? { ...meta.templateVars }
+            : {
+                crop: meta.crop || null,
+                district: meta.district || null,
+                risk: meta.riskType || meta.risk || meta.condition || null,
+                condition: meta.condition || null,
+                humidity: meta.humidity != null ? String(meta.humidity) : null,
+                temp: meta.temp != null ? String(meta.temp) : null,
+                wind: meta.wind != null ? String(meta.wind) : null,
+                rainfall: meta.rainfall != null ? String(meta.rainfall) : null,
+                hours: meta.hours != null ? String(meta.hours) : '3',
+                mandi: meta.mandi || null,
+                price: meta.price != null ? String(meta.price) : null,
+                change: meta.change != null ? String(meta.change) : null,
+                schemeName: meta.schemeName || null
+            };
+        const localized = formatTemplate(meta.templateKey, validLang, tplVars);
+        return {
+            ...record,
+            title: localized.title,
+            message: localized.body
+        };
+    }
+
+    // If stored notification is already in targetLang or non-English native script matches targetLang
+    const nativeRe = LANG_NATIVE_SCRIPT_RE[validLang];
+    if (validLang === 'en' && (!meta.lang || meta.lang === 'en')) {
+        return record;
+    }
+    if (meta.lang === validLang && nativeRe && nativeRe.test(rawTitle) && nativeRe.test(rawMessage)) {
+        return record;
+    }
+
+    // 2. Reconstruct legacy stored English notifications from metadata + known message/title shapes
+    let inferredKey = null;
+    const inferredVars = {
+        crop: meta.crop || null,
+        district: meta.district || null,
+        humidity: meta.humidity != null ? String(meta.humidity) : null,
+        temp: meta.temp != null ? String(meta.temp) : null,
+        wind: meta.wind != null ? String(meta.wind) : null,
+        rainfall: meta.rainfall != null ? String(meta.rainfall) : null,
+        hours: meta.hours != null ? String(meta.hours) : '3',
+        risk: meta.riskType || meta.risk || meta.condition || null,
+        condition: meta.condition || null,
+        mandi: meta.mandi || null,
+        price: meta.price != null ? String(meta.price) : null,
+        change: meta.change != null ? String(meta.change) : null,
+        schemeName: meta.schemeName || null
+    };
+
+    const diseaseMsgMatch = rawMessage.match(/^High\s+(.+?)\s+risk(?:\s+for\s+(.+?))?\s+in\s+(.+?)(?:\s*\((\d+(?:\.\d+)?)%\s*humidity\))?\.\s*(?:See recommended steps in the app\.?)?$/i);
+    if (diseaseMsgMatch || normType === 'CROP' && (meta.condition || /Disease Risk/i.test(rawTitle))) {
+        inferredKey = 'CROP_DISEASE_RISK';
+        if (diseaseMsgMatch) {
+            inferredVars.risk = inferredVars.risk || diseaseMsgMatch[1].trim();
+            inferredVars.crop = inferredVars.crop || (diseaseMsgMatch[2] ? diseaseMsgMatch[2].trim() : null);
+            const parsedDist = diseaseMsgMatch[3] ? diseaseMsgMatch[3].trim() : null;
+            if (!inferredVars.district && parsedDist && parsedDist.toLowerCase() !== 'your area') {
+                inferredVars.district = parsedDist;
+            }
+            if (!inferredVars.humidity && diseaseMsgMatch[4]) {
+                inferredVars.humidity = diseaseMsgMatch[4];
+            }
+        }
+    } else if (normType === 'WEATHER') {
+        const cond = String(meta.condition || '').toLowerCase();
+        if (cond === 'temp_high' || /Extreme Heat Warning/i.test(rawTitle)) inferredKey = 'WEATHER_HEAT';
+        else if (cond === 'wind_high' || /Strong Wind Alert/i.test(rawTitle)) inferredKey = 'WEATHER_WIND';
+        else if (cond === 'humidity_high' || /Disease Risk/i.test(rawTitle)) {
+            inferredKey = 'CROP_DISEASE_RISK';
+            inferredVars.risk = inferredVars.risk || 'fungal disease risk';
+        } else if (cond === 'moderate_rain' || /Rain Expected/i.test(rawTitle)) inferredKey = 'WEATHER_RAIN_MODERATE';
+        else if (/Torrential Rain Alert/i.test(rawTitle)) inferredKey = 'WEATHER_RAIN_EXTREME';
+        else if (/Cyclone|Severe Storm/i.test(rawTitle)) inferredKey = 'WEATHER_CYCLONE';
+        else if (cond === 'heavy_rain' || /Heavy Rain Alert/i.test(rawTitle)) inferredKey = 'WEATHER_RAIN';
+    } else if (normType === 'MANDI' || normType === 'MARKET') {
+        const spikeMatch = rawMessage.match(/^(.+?)\s+at\s+(.+?):\s*₹?(\d+(?:\.\d+)?)\/qtl\s*\(([^)]+?)\s*(up|drop)\)/i);
+        if (spikeMatch) {
+            inferredVars.crop = inferredVars.crop || spikeMatch[1].trim();
+            inferredVars.mandi = inferredVars.mandi || spikeMatch[2].trim();
+            inferredVars.price = inferredVars.price || spikeMatch[3];
+            inferredVars.change = inferredVars.change || spikeMatch[4].replace(/%/g, '').trim();
+            inferredKey = spikeMatch[5].toLowerCase() === 'drop' ? 'MANDI_PRICE_DROP' : 'MANDI_PRICE_SPIKE';
+        } else if (/Price Down|falling/i.test(rawTitle + ' ' + rawMessage)) {
+            inferredKey = 'MANDI_PRICE_DROP';
+        } else if (/Price Up|rising/i.test(rawTitle + ' ' + rawMessage)) {
+            inferredKey = 'MANDI_PRICE_SPIKE';
+        }
+    } else if (normType === 'SCHEME') {
+        const c = String(meta.condition || '').toUpperCase();
+        if (Object.prototype.hasOwnProperty.call(NOTIFICATION_TEMPLATES, c)) {
+            inferredKey = c;
+        }
+    } else if (/Notification Test Passed|Krishi Vaani Test Notification/i.test(rawTitle)) {
+        inferredKey = 'TEST_NOTIFICATION';
+    } else if (/Welcome to Krishi Vaani/i.test(rawTitle)) {
+        inferredKey = 'WELCOME';
+    }
+
+    if (inferredKey) {
+        const localized = formatTemplate(inferredKey, validLang, inferredVars);
+        return {
+            ...record,
+            title: localized.title,
+            message: localized.body
+        };
+    }
+
+    // 3. Safe read-time custom localization without losing original information
+    if (validLang !== 'en') {
+        const customOut = formatCustomNotification({
+            lang: validLang,
+            type: normType,
+            priority: normPriority,
+            crop: inferredVars.crop,
+            district: inferredVars.district,
+            schemeName: inferredVars.schemeName,
+            title: rawTitle,
+            message: rawMessage
+        });
+        return {
+            ...record,
+            title: customOut.title,
+            message: customOut.body
+        };
+    }
+
+    return record;
+}
+
 module.exports = {
     NOTIFICATION_TEMPLATES,
     SUPPORTED_LANGUAGES,
     resolveEffectiveLanguage,
     TEMPLATE_VARIABLES,
     DISTRICT_FALLBACKS,
+    RISK_LABELS_I18N,
     RAIN_THRESHOLDS,
     evaluateRainAlert,
+    localizeRiskLabel,
     formatTemplate,
     formatCustomNotification,
+    localizeStoredNotification,
     validateTemplateVariables,
     getTemplateSeverity,
     normalizeMalayalam,

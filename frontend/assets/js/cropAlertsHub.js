@@ -76,6 +76,9 @@
             editRules: 'Edit Rules', channelsTitle: 'Alert Delivery Channels', pushChan: 'Push Alert', smsChan: 'SMS Alert', voiceChan: 'Voice Call',
             testBtn: 'Send Test Alert', testing: 'Sending Test Alert...', historyTitle: 'Recent Triggered & Test Alerts',
             historyEmpty: 'No recent weather or crop alerts recorded in the last 5 days.',
+            testSaved: 'Test alert queued & saved for {crop} ({city}).',
+            testChecked: 'AlertGuard check dispatched.',
+            testLogged: 'Test alert logged in Alert History.',
             priorities: { HIGH: 'HIGH', MEDIUM: 'MEDIUM', LOW: 'LOW' }
         },
         te: {
@@ -90,6 +93,9 @@
             editRules: 'మార్చండి', channelsTitle: 'అలర్ట్ పంపే మార్గాలు', pushChan: 'పుష్ నోటిఫికేషన్', smsChan: 'SMS అలర్ట్', voiceChan: 'వాయిస్ కాల్',
             testBtn: 'టెస్ట్ అలర్ట్ పంపండి', testing: 'టెస్ట్ అలర్ట్ పంపుతోంది...', historyTitle: 'ఇటీవలి అలర్ట్ చరిత్ర',
             historyEmpty: 'గత 5 రోజులలో పంట లేదా వాతావరణ అలర్ట్‌లు లేవు.',
+            testSaved: '{crop} ({city}) కోసం టెస్ట్ అలర్ట్ సేవ్ చేయబడింది.',
+            testChecked: 'అలర్ట్‌గార్డ్ తనిఖీ పంపబడింది.',
+            testLogged: 'అలర్ట్ చరిత్రలో టెస్ట్ అలర్ట్ నమోదైంది.',
             priorities: { HIGH: 'అధికం', MEDIUM: 'మధ్యస్థం', LOW: 'తక్కువ' }
         },
         kn: {
@@ -104,6 +110,9 @@
             editRules: 'ಬದಲಿಸಿ', channelsTitle: 'ಅಲರ್ಟ್ ಚಾನೆಲ್‌ಗಳು', pushChan: 'ಪುಶ್ ಅಲರ್ಟ್', smsChan: 'SMS ಅಲರ್ಟ್', voiceChan: 'ಧ್ವನಿ ಕರೆ',
             testBtn: 'ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ಕಳುಹಿಸಿ', testing: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...', historyTitle: 'ಇತ್ತೀಚಿನ ಅಲರ್ಟ್ ಇತಿಹಾಸ',
             historyEmpty: 'ಕಳೆದ 5 ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ಹವಾಮಾನ ಅಲರ್ಟ್ ದಾಖಲಾಗಿಲ್ಲ.',
+            testSaved: '{crop} ({city}) ಗಾಗಿ ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ಉಳಿಸಲಾಗಿದೆ.',
+            testChecked: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಪರಿಶೀಲನೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
+            testLogged: 'ಅಲರ್ಟ್ ಇತಿಹಾಸದಲ್ಲಿ ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ದಾಖಲಾಗಿದೆ.',
             priorities: { HIGH: 'ಹೆಚ್ಚು', MEDIUM: 'ಮಧ್ಯಮ', LOW: 'ಕಡಿಮೆ' }
         },
         hi: {
@@ -118,6 +127,9 @@
             editRules: 'बदलें', channelsTitle: 'अलर्ट भेजने के माध्यम', pushChan: 'पुश अलर्ट', smsChan: 'SMS अलर्ट', voiceChan: 'वॉइस कॉल',
             testBtn: 'टेस्ट अलर्ट भेजें', testing: 'भेजा जा रहा है...', historyTitle: 'हाल के अलर्ट इतिहास',
             historyEmpty: 'पिछले 5 दिनों में कोई फसल या मौसम अलर्ट नहीं मिला।',
+            testSaved: '{crop} ({city}) के लिए टेस्ट अलर्ट सहेजा गया।',
+            testChecked: 'अलर्टगार्ड जांच भेजी गई।',
+            testLogged: 'अलर्ट इतिहास में टेस्ट अलर्ट दर्ज किया गया।',
             priorities: { HIGH: 'उच्च', MEDIUM: 'मध्यम', LOW: 'कम' }
         },
         ta: {
@@ -132,6 +144,9 @@
             editRules: 'திருத்து', channelsTitle: 'எச்சரிக்கை வழிகள்', pushChan: 'புஷ்', smsChan: 'SMS', voiceChan: 'குரல் அழைப்பு',
             testBtn: 'சோதனை எச்சரிக்கை அனுப்பு', testing: 'அனுப்புகிறது...', historyTitle: 'சமீபத்திய எச்சரிக்கைகள்',
             historyEmpty: 'கடந்த 5 நாட்களில் எச்சரிக்கைகள் இல்லை.',
+            testSaved: '{crop} ({city}) க்கான சோதனை எச்சரிக்கை சேமிக்கப்பட்டது.',
+            testChecked: 'அலர்ட்கார்டு சோதனை அனுப்பப்பட்டது.',
+            testLogged: 'எச்சரிக்கை வரலாற்றில் சோதனை பதிவு செய்யப்பட்டது.',
             priorities: { HIGH: 'அதிகம்', MEDIUM: 'நடுத்தரம்', LOW: 'குறைவு' }
         },
         ml: {
@@ -146,6 +161,9 @@
             editRules: 'മാറ്റുക', channelsTitle: 'അലർട്ട് മാർഗ്ഗങ്ങൾ', pushChan: 'പുഷ്', smsChan: 'SMS', voiceChan: 'വോയ്സ് കോൾ',
             testBtn: 'ടെസ്റ്റ് അലർട്ട് അയയ്ക്കുക', testing: 'അയയ്ക്കുന്നു...', historyTitle: 'സമീപകാല അലർട്ടുകൾ',
             historyEmpty: 'കഴിഞ്ഞ 5 ദിവസത്തിനുള്ളിൽ അലർട്ടുകൾ ഒന്നും ഇല്ല.',
+            testSaved: '{crop} ({city}) യ്ക്കുള്ള ടെസ്റ്റ് അലേർട്ട് സേവ് ചെയ്തു.',
+            testChecked: 'അലേർട്ട്ഗാർഡ് പരിശോധന അയച്ചു.',
+            testLogged: 'അലേർട്ട് ചരിത്രത്തിൽ ടെസ്റ്റ് അലേർട്ട് രേഖപ്പെടുത്തി.',
             priorities: { HIGH: 'ഉയർന്നത്', MEDIUM: 'മിതമായത്', LOW: 'കുറഞ്ഞത്' }
         }
     };
@@ -539,6 +557,7 @@
     let alertHistoryInFlight = null;
     let lastAlertHistoryAt = 0;
     let lastAlertHistoryToken = '';
+    let lastAlertHistoryLang = '';
 
     async function loadAlertHistory(lang, options = {}) {
         const container = document.getElementById('alertHistoryList');
@@ -554,7 +573,7 @@
         }
 
         const force = Boolean(options && options.force);
-        if (!force && lastAlertHistoryAt > 0 && (Date.now() - lastAlertHistoryAt) < 5000 && lastAlertHistoryToken === token) {
+        if (!force && lastAlertHistoryAt > 0 && (Date.now() - lastAlertHistoryAt) < 5000 && lastAlertHistoryToken === token && lastAlertHistoryLang === (lang || 'en')) {
             return;
         }
         if (alertHistoryInFlight) {
@@ -563,26 +582,29 @@
 
         alertHistoryInFlight = (async () => {
         try {
-            const res = await fetch(`${window.API_BASE_URL || '/api'}/notifications/history?limit=6`, {
+            const res = await fetch(`${window.API_BASE_URL || '/api'}/notifications/history?limit=6&lang=${encodeURIComponent(lang || 'en')}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             const data = await res.json();
             lastAlertHistoryAt = Date.now();
             lastAlertHistoryToken = token;
+            lastAlertHistoryLang = lang || 'en';
             const rows = Array.isArray(data.notifications) ? data.notifications : [];
             if (rows.length === 0) {
                 container.innerHTML = `<div class="history-empty">${escapeHtml(copy.historyEmpty)}</div>`;
                 return;
             }
 
+            const dateLocale = (!lang || lang === 'en') ? 'en-IN' : `${lang}-IN`;
             container.innerHTML = rows.map((n) => {
                 const pr = (n.priority || 'LOW').toUpperCase();
-                const when = n.createdAt ? new Date(n.createdAt).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                const prLabel = (copy.priorities && copy.priorities[pr]) ? copy.priorities[pr] : pr;
+                const when = n.createdAt ? new Date(n.createdAt).toLocaleString(dateLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
                 return `
                     <div class="history-item">
                         <div class="history-item-head">
-                            <strong>${escapeHtml(n.title || 'Crop Alert')}</strong>
-                            <span class="priority-badge badge-${escapeHtml(pr === 'CRITICAL' ? 'HIGH' : pr)}">${escapeHtml(pr)}</span>
+                            <strong>${escapeHtml(n.title || copy.historyTitle)}</strong>
+                            <span class="priority-badge badge-${escapeHtml(pr === 'CRITICAL' ? 'HIGH' : pr)}">${escapeHtml(prLabel)}</span>
                         </div>
                         <div class="history-item-msg">${escapeHtml(n.message || '')}</div>
                         <div class="history-item-time"><i class="far fa-clock"></i> ${escapeHtml(when)} • ${escapeHtml(n.source || 'SYSTEM')}</div>
@@ -602,6 +624,7 @@
     async function sendTestGuardAlert({ selectedCropKey, lang, city, onDone }) {
         const copy = getUi(lang);
         const cropLabel = getCropName(selectedCropKey || 'rice', lang);
+        const canonicalCrop = selectedCropKey || 'rice';
         const token = localStorage.getItem('token');
         const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) };
 
@@ -615,7 +638,7 @@
             });
             if (res.ok) {
                 ok = true;
-                detail = `Test alert queued & saved for ${cropLabel} (${city || 'Farm'}).`;
+                detail = (copy.testSaved || 'Test alert queued & saved for {crop} ({city}).').replace('{crop}', cropLabel).replace('{city}', city || 'Farm');
             }
         } catch (_) {}
 
@@ -625,6 +648,9 @@
                     method: 'POST',
                     headers,
                     body: JSON.stringify({
+                        crop: canonicalCrop,
+                        condition: 'humidity_high',
+                        district: city || 'Farm',
                         message: `AlertGuard test check for ${cropLabel} in ${city || 'your farm'} — delivery active.`,
                         priority: 'MEDIUM'
                     })
@@ -632,13 +658,13 @@
                 const d2 = await res2.json().catch(() => ({}));
                 if (res2.ok && d2.success) {
                     ok = true;
-                    detail = `AlertGuard check dispatched (SMS: ${d2.smsStatus || 'recorded'}).`;
+                    detail = copy.testChecked || 'AlertGuard check dispatched.';
                 }
             } catch (_) {}
         }
 
         await loadAlertHistory(lang, { force: true });
-        if (typeof onDone === 'function') onDone({ ok, detail: detail || 'Test alert logged in Alert History.' });
+        if (typeof onDone === 'function') onDone({ ok, detail: detail || copy.testLogged || 'Test alert logged in Alert History.' });
     }
 
     window.CropAlertsHub = {

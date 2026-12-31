@@ -49,12 +49,12 @@ self.addEventListener('activate', (event) => {
 // Notification Action Labels by Language
 // ---------------------------------------------------------
 const ACTION_LABELS = {
-    en: { view: 'View Details', dismiss: 'Dismiss' },
-    hi: { view: 'विवरण देखें', dismiss: 'खारिज' },
-    kn: { view: 'ವಿವರ ನೋಡಿ', dismiss: 'ವಜಾ' },
-    te: { view: 'వివరాలు చూడండి', dismiss: 'తోసిపుచ్చు' },
-    ta: { view: 'விவரங்கள் பார்க்க', dismiss: 'நிராகரி' },
-    ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക' }
+    en: { view: 'View Details', dismiss: 'Dismiss', defaultTitle: '🌾 Krishi Vaani Alert', defaultBody: 'New agricultural advisory update available.' },
+    hi: { view: 'विवरण देखें', dismiss: 'खारिज', defaultTitle: '🌾 कृषि वाणी अलर्ट', defaultBody: 'नई कृषि सलाह उपलब्ध है।' },
+    kn: { view: 'ವಿವರ ನೋಡಿ', dismiss: 'ವಜಾ', defaultTitle: '🌾 ಕೃಷಿ ವಾಣಿ ಅಲರ್ಟ್', defaultBody: 'ಹೊಸ ಕೃಷಿ ಸಲಹೆ ಲಭ್ಯವಿದೆ.' },
+    te: { view: 'వివరాలు చూడండి', dismiss: 'తోసిపుచ్చు', defaultTitle: '🌾 కృషి వాణి అలర్ట్', defaultBody: 'కొత్త వ్యవసాయ సూచన అందుబాటులో ఉంది.' },
+    ta: { view: 'விவரங்கள் பார்க்க', dismiss: 'நிராகரி', defaultTitle: '🌾 கிருஷி வாணி எச்சரிக்கை', defaultBody: 'புதிய விவசாய ஆலோசனை உள்ளது.' },
+    ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക', defaultTitle: '🌾 കൃഷി വാണി അലേർട്ട്', defaultBody: 'പുതിയ കാർഷിക ഉപദേശം ലഭ്യമാണ്.' }
 };
 
 /**
@@ -66,7 +66,7 @@ function buildNotificationOptions(data, priority) {
     const actionUrl = data?.actionUrl || '/dashboard.html';
 
     return {
-        body: data?.body || data?.message || 'New agricultural advisory update available.',
+        body: data?.body || data?.message || labels.defaultBody,
         icon: '/assets/images/icon-192.png',
         badge: '/assets/images/badge-96.png',
         tag: data?.tag || data?.notificationId || 'krishi-vaani-' + Date.now(),
@@ -92,7 +92,9 @@ if (messaging) {
 
         // If message is data-only (no top-level notification object), manually display the notification
         if (!payload.notification) {
-            const title = payload.data?.title || '🌾 Krishi Vaani Alert';
+            const lang = payload.data?.lang || 'en';
+            const labels = ACTION_LABELS[lang] || ACTION_LABELS.en;
+            const title = payload.data?.title || labels.defaultTitle;
             const priority = payload.data?.priority || 'MEDIUM';
             const options = buildNotificationOptions(payload.data, priority);
             return self.registration.showNotification(title, options);
@@ -121,7 +123,9 @@ self.addEventListener('push', (event) => {
         const notification = data.notification || {};
         const customData = data.data || data;
 
-        const title = notification.title || customData.title || '🌾 Krishi Vaani Alert';
+        const swLang = customData.lang || 'en';
+        const swLabels = ACTION_LABELS[swLang] || ACTION_LABELS.en;
+        const title = notification.title || customData.title || swLabels.defaultTitle;
         const priority = customData.priority || 'MEDIUM';
 
         // Merge notification + customData for buildNotificationOptions

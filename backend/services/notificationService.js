@@ -759,12 +759,14 @@ async function sendNotificationToUser(farmerId, {
 /**
  * Send notification to multiple farmers
  */
-async function sendNotificationToUsers(farmerIds, payload) {
+async function sendNotificationToUsers(farmerIds, payload = {}) {
     if (!Array.isArray(farmerIds) || farmerIds.length === 0) return [];
     const results = [];
     for (const farmerId of farmerIds) {
         try {
-            const res = await sendNotificationToUser(farmerId, payload);
+            const res = payload.useDirectSend === true
+                ? await sendNotificationToUser(farmerId, payload)
+                : await sendSmartNotification(farmerId, payload);
             if (res) results.push(res);
         } catch (err) {
             console.error(`Failed to send notification to farmer ${farmerId}:`, err.message);
@@ -1013,6 +1015,7 @@ async function sendWeatherAlert(farmerId, {
             wind: wind != null ? String(wind) : null,
             rainfall: condRainfall,
             humidity: humidity != null ? String(humidity) : null,
+            condition: cond.condition,
             ...(cond.templateKey === 'CROP_DISEASE_RISK' ? { risk: 'fungal disease risk' } : {})
         };
 
@@ -1120,6 +1123,7 @@ async function sendCropAlert(farmerId, {
         templateVars: {
             crop: cleanCrop,
             risk: cleanRisk,
+            condition: cleanCondition,
             district: cleanDistrict,
             humidity: templateHumidity
         },
@@ -1143,7 +1147,17 @@ async function sendCropAlert(farmerId, {
     });
 }
 
-const { formatTemplate, formatCustomNotification, validateTemplateVariables, getTemplateSeverity, SUPPORTED_LANGUAGES, resolveEffectiveLanguage, evaluateRainAlert, RAIN_THRESHOLDS } = require('./notificationTemplates');
+const {
+    formatTemplate,
+    formatCustomNotification,
+    localizeStoredNotification,
+    validateTemplateVariables,
+    getTemplateSeverity,
+    SUPPORTED_LANGUAGES,
+    resolveEffectiveLanguage,
+    evaluateRainAlert,
+    RAIN_THRESHOLDS
+} = require('./notificationTemplates');
 
 // -------------------------------------------------------------
 // 6. Farmer Notification Preferences & Language Management
@@ -1647,10 +1661,12 @@ async function sendSmartNotification(farmerId, {
     icon = '/assets/images/logo.png',
     dailyCap = 4,
     tag = null,
-    skipPush: explicitSkipPush = false
+    skipPush: explicitSkipPush = false,
+    fcmMessaging = null
 }) {
     if (!farmerId) return null;
 
+    let resolvedLang = null;
     try {
         // 1. Check Unified Farmer Preferences (authoritative delivery gates + push channel opt-in)
         const alertCrop = templateVars?.crop || metadata?.crop || null;
@@ -1662,9 +1678,18 @@ async function sendSmartNotification(farmerId, {
         }
         const skipPush = Boolean(explicitSkipPush) || prefs.push_enabled === false;
 
-        // Merge templateVars into metadata for dedupe & tag generation
+        // Merge templateVars into metadata for dedupe, tag generation & safe read-time localization
+        const cleanTemplateVars = {};
+        if (templateVars && typeof templateVars === 'object') {
+            for (const [k, v] of Object.entries(templateVars)) {
+                if (v !== undefined && v !== null && String(v).trim() !== '') {
+                    cleanTemplateVars[k] = String(v);
+                }
+            }
+        }
         const mergedMeta = {
             ...(metadata || {}),
+            ...(templateKey ? { templateKey, templateVars: cleanTemplateVars } : {}),
             district: templateVars?.district || metadata?.district || '',
             crop: templateVars?.crop || metadata?.crop || '',
             hours: templateVars?.hours !== undefined ? templateVars.hours : metadata?.hours,
@@ -1673,7 +1698,8 @@ async function sendSmartNotification(farmerId, {
 
         // 2. Resolve Farmer Language & Template (done before quiet check so priority is exact)
         const lang = await getFarmerPreferredLanguage(farmerId);
-        mergedMeta.lang = lang;
+        resolvedLang = resolveEffectiveLanguage(lang);
+        mergedMeta.lang = resolvedLang;
 
         let finalTitle = title;
         let finalMessage = message;
@@ -1683,7 +1709,7 @@ async function sendSmartNotification(farmerId, {
             if (validation.missing.length > 0) {
                 console.warn(`⚠️ Template ${templateKey} missing variables: ${validation.missing.join(', ')}`);
             }
-            const localized = formatTemplate(templateKey, lang, templateVars);
+            const localized = formatTemplate(templateKey, resolvedLang, templateVars);
             finalTitle = localized.title || title;
             finalMessage = localized.body || message;
             // Use template severity if no explicit priority was provided
@@ -1694,7 +1720,7 @@ async function sendSmartNotification(farmerId, {
             }
         } else {
             const customLocalized = formatCustomNotification({
-                lang,
+                lang: resolvedLang,
                 type,
                 priority,
                 crop: mergedMeta.crop || null,
@@ -1745,7 +1771,8 @@ async function sendSmartNotification(farmerId, {
             icon,
             dailyCap,
             tag,
-            skipPush
+            skipPush,
+            fcmMessaging
         });
 
         // 5. Optional High-Severity Telecom Escalation (SMS & Voice Call IVR only; WhatsApp excluded)
@@ -1774,19 +1801,38 @@ async function sendSmartNotification(farmerId, {
         return coreResult;
     } catch (err) {
         console.error('⚠️ Smart notification fallback to direct send:', err.message);
-        // Fail-safe fallback to ensure no critical notification is ever lost
+        // Fail-safe fallback preserving recipient language localization
+        const rawFallbackLang = resolvedLang || await getFarmerPreferredLanguage(farmerId).catch(() => 'en');
+        const fallbackLang = resolveEffectiveLanguage(rawFallbackLang);
+        const fallbackOut = templateKey
+            ? formatTemplate(templateKey, fallbackLang, templateVars)
+            : formatCustomNotification({
+                lang: fallbackLang,
+                type,
+                priority,
+                crop: templateVars?.crop || metadata?.crop || null,
+                district: templateVars?.district || metadata?.district || null,
+                schemeName: metadata?.schemeName || null,
+                title,
+                message
+            });
         return await sendNotificationToUser(farmerId, {
-            title,
-            message,
+            title: fallbackOut.title || title,
+            message: fallbackOut.body || message,
             type,
             priority,
             source,
             actionUrl,
-            metadata,
+            metadata: {
+                ...(metadata || {}),
+                lang: fallbackLang,
+                ...(templateKey ? { templateKey, templateVars } : {})
+            },
             preventSpamHours,
             icon,
             dailyCap,
-            tag
+            tag,
+            fcmMessaging
         });
     }
 }
@@ -1887,6 +1933,7 @@ module.exports = {
     evaluateWeatherConditions,
     PERMANENT_INVALID_FCM_CODES,
     getPublicFirebaseWebConfig,
+    localizeStoredNotification,
     getIsFirebaseConfigured: () => isFirebaseConfigured
 };
 

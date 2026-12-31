@@ -35,7 +35,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} times, latest {time}',
         justNow: 'just now',
         mAgo: '{min}m ago',
-        hAgo: '{hours}h ago'
+        hAgo: '{hours}h ago',
+        viewAlerts: 'View Alerts',
+        openMandi: 'Open Mandi',
+        readNews: 'Read News',
+        open: 'Open',
+        alertsEnabledToast: '✅ Live alerts enabled!',
+        defaultAlertTitle: '🌾 Krishi Vaani Alert',
+        pushNotSupported: 'Push notifications not supported',
+        signInRequired: 'Please sign in to view your alert history.',
+        closeLabel: 'Close',
+        unreadLabel: 'Unread',
+        alertFallbackTitle: 'Alert'
     },
     kn: {
         title: 'ಅಲರ್ಟ್‌ಗಳು ಮತ್ತು ಸೂಚನೆಗಳು',
@@ -64,7 +75,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} ಬಾರಿ, ಇತ್ತೀಚಿನದು {time}',
         justNow: 'ಈಗಷ್ಟೇ',
         mAgo: '{min} ನಿಮಿಷದ ಹಿಂದೆ',
-        hAgo: '{hours} ಗಂಟೆಯ ಹಿಂದೆ'
+        hAgo: '{hours} ಗಂಟೆಯ ಹಿಂದೆ',
+        viewAlerts: 'ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಿ',
+        openMandi: 'ಮಂಡಿ ತೆರೆಯಿರಿ',
+        readNews: 'ಸುದ್ದಿ ಓದಿ',
+        open: 'ತೆರೆಯಿರಿ',
+        alertsEnabledToast: '✅ ಲೈವ್ ಅಲರ್ಟ್‌ಗಳು ಸಕ್ರಿಯಗೊಂಡಿವೆ!',
+        defaultAlertTitle: '🌾 ಕೃಷಿ ವಾಣಿ ಅಲರ್ಟ್',
+        pushNotSupported: 'ಪುಶ್ ಅಧಿಸೂಚನೆಗಳಿಗೆ ಬೆಂಬಲವಿಲ್ಲ',
+        signInRequired: 'ನಿಮ್ಮ ಅಲರ್ಟ್ ಇತಿಹಾಸವನ್ನು ನೋಡಲು ದಯವಿಟ್ಟು ಸೈನ್ ಇನ್ ಮಾಡಿ.',
+        closeLabel: 'ಮುಚ್ಚಿ',
+        unreadLabel: 'ಓದದಿರುವುದು',
+        alertFallbackTitle: 'ಅಲರ್ಟ್'
     },
     hi: {
         title: 'अलर्ट और सूचनाएं',
@@ -93,7 +115,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} बार, अंतिम {time}',
         justNow: 'अभी',
         mAgo: '{min} मिनट पहले',
-        hAgo: '{hours} घंटे पहले'
+        hAgo: '{hours} घंटे पहले',
+        viewAlerts: 'अलर्ट देखें',
+        openMandi: 'मंडी खोलें',
+        readNews: 'समाचार पढ़ें',
+        open: 'खोलें',
+        alertsEnabledToast: '✅ लाइव अलर्ट चालू हो गए हैं!',
+        defaultAlertTitle: '🌾 कृषि वाणी अलर्ट',
+        pushNotSupported: 'पुश सूचनाएं समर्थित नहीं हैं',
+        signInRequired: 'अपना अलर्ट इतिहास देखने के लिए कृपया साइन इन करें।',
+        closeLabel: 'बंद करें',
+        unreadLabel: 'अपठित',
+        alertFallbackTitle: 'अलर्ट'
     },
     te: {
         title: 'హెచ్చరికలు మరియు నోటిఫికేషన్‌లు',
@@ -122,7 +155,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} సార్లు, తాజా {time}',
         justNow: 'ఇప్పుడే',
         mAgo: '{min}ని. క్రితం',
-        hAgo: '{hours}గం. క్రితం'
+        hAgo: '{hours}గం. క్రితం',
+        viewAlerts: 'హెచ్చరికలు చూడండి',
+        openMandi: 'మండీ తెరవండి',
+        readNews: 'వార్తలు చదవండి',
+        open: 'తెరవండి',
+        alertsEnabledToast: '✅ లైవ్ అలర్ట్‌లు ప్రారంభమయ్యాయి!',
+        defaultAlertTitle: '🌾 కృషి వాణి అలర్ట్',
+        pushNotSupported: 'పుష్ నోటిఫికేషన్‌లకు మద్దతు లేదు',
+        signInRequired: 'మీ అలర్ట్ చరిత్రను చూడటానికి దయచేసి సైన్ ఇన్ చేయండి.',
+        closeLabel: 'మూసివేయి',
+        unreadLabel: 'చదవనివి',
+        alertFallbackTitle: 'హెచ్చరిక'
     },
     ta: {
         title: 'எச்சரிக்கைகள் மற்றும் அறிவிப்புகள்',
@@ -151,7 +195,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} முறை, அண்மைய {time}',
         justNow: 'சற்று முன்',
         mAgo: '{min} நிமி. முன்பு',
-        hAgo: '{hours} மணி முன்பு'
+        hAgo: '{hours} மணி முன்பு',
+        viewAlerts: 'எச்சரிக்கைகள் பார்க்க',
+        openMandi: 'சந்தையைத் திறக்கவும்',
+        readNews: 'செய்திகள் படிக்கவும்',
+        open: 'திறக்கவும்',
+        alertsEnabledToast: '✅ நேரலை எச்சரிக்கைகள் இயக்கப்பட்டுள்ளன!',
+        defaultAlertTitle: '🌾 கிருஷி வாணி எச்சரிக்கை',
+        pushNotSupported: 'புஷ் அறிவிப்புகள் ஆதரிக்கப்படவில்லை',
+        signInRequired: 'உங்கள் எச்சரிக்கை வரலாற்றைப் பார்க்க உள்நுழையவும்.',
+        closeLabel: 'மூடு',
+        unreadLabel: 'படிக்காதவை',
+        alertFallbackTitle: 'எச்சரிக்கை'
     },
     ml: {
         title: 'അലേർട്ടുകളും അറിയിപ്പുകളും',
@@ -180,7 +235,18 @@ const NOTIF_I18N = {
         timesLatest: '{count} തവണ, ഏറ്റവും പുതിയത് {time}',
         justNow: 'ഇപ്പോൾ',
         mAgo: '{min} മിനിറ്റ് മുൻപ്',
-        hAgo: '{hours} മണിക്കൂർ മുൻപ്'
+        hAgo: '{hours} മണിക്കൂർ മുൻപ്',
+        viewAlerts: 'അലേർട്ടുകൾ കാണുക',
+        openMandi: 'വിപണി തുറക്കുക',
+        readNews: 'വാർത്തകൾ വായിക്കുക',
+        open: 'തുറക്കുക',
+        alertsEnabledToast: '✅ ലൈവ് അലേർട്ടുകൾ സജീവമായി!',
+        defaultAlertTitle: '🌾 കൃഷി വാണി അലേർട്ട്',
+        pushNotSupported: 'പുഷ് അറിയിപ്പുകൾ പിന്തുണയ്ക്കുന്നില്ല',
+        signInRequired: 'നിങ്ങളുടെ അലേർട്ട് ചരിത്രം കാണാൻ ദയവായി സൈൻ ഇൻ ചെയ്യുക.',
+        closeLabel: 'അടയ്ക്കുക',
+        unreadLabel: 'വായിക്കാത്തത്',
+        alertFallbackTitle: 'അലേർട്ട്'
     }
 };
 
@@ -209,6 +275,11 @@ function stripLeadingEmoji(str) {
     return str.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').trim();
 }
 
+function getNotifLocale(lang = 'en') {
+    const map = { en: 'en-GB', hi: 'hi-IN', kn: 'kn-IN', te: 'te-IN', ta: 'ta-IN', ml: 'ml-IN' };
+    return map[String(lang || 'en').trim().toLowerCase()] || 'en-GB';
+}
+
 /**
  * Localized Relative Time: "2 h ago", then "7 Oct, 12:02 PM" after 24h.
  */
@@ -227,7 +298,7 @@ function formatLocalizedTime(dateInput, lang = 'en') {
 
     // After 24h: format e.g. "7 Oct, 12:02 PM"
     if (diffDays >= 1) {
-        const locale = (lang === 'en') ? 'en-GB' : (lang === 'kn' ? 'kn-IN' : (lang === 'hi' ? 'hi-IN' : lang));
+        const locale = getNotifLocale(lang);
         const datePart = date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
         const timePart = date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: true });
         return `${datePart}, ${timePart}`;
@@ -388,6 +459,7 @@ class KrishiNotificationClient {
             const modal = document.getElementById('notificationCenterModal');
             if (modal && modal.classList.contains('active')) {
                 this.renderModalContent();
+                this.fetchNotifications().catch(() => {});
             }
         });
 
@@ -550,7 +622,7 @@ class KrishiNotificationClient {
                     try { localStorage.setItem(storageTokKey, token); } catch (_) {}
                     if (this._wantEnableToast) {
                         this._wantEnableToast = false;
-                        const enabledMsg = '✅ Live alerts enabled!';
+                        const enabledMsg = this.t('alertsEnabledToast');
                         if (typeof showNotification === 'function') {
                             showNotification(enabledMsg, 'success');
                         } else {
@@ -578,8 +650,9 @@ class KrishiNotificationClient {
         await this.obtainAndRegisterToken();
     }
 
-    showInAppToast({ title = '🌾 Krishi Vaani Alert', body = '', priority = 'MEDIUM', toastType = 'info', actionUrl = null, notificationId = null } = {}) {
+    showInAppToast({ title = null, body = '', priority = 'MEDIUM', toastType = 'info', actionUrl = null, notificationId = null } = {}) {
         try {
+            const resolvedTitle = title || this.t('defaultAlertTitle');
             this.injectStyles();
             let container = document.getElementById('krishiFgToastContainer');
             if (!container) {
@@ -603,7 +676,7 @@ class KrishiNotificationClient {
             bodyRow.className = 'krishi-fg-toast-main';
             const titleEl = document.createElement('div');
             titleEl.className = 'krishi-fg-toast-title';
-            titleEl.textContent = title || '🌾 Krishi Vaani Alert';
+            titleEl.textContent = resolvedTitle;
             const msgEl = document.createElement('div');
             msgEl.className = 'krishi-fg-toast-body';
             msgEl.textContent = body || '';
@@ -657,7 +730,7 @@ class KrishiNotificationClient {
     }
 
     handleForegroundMessage(payload) {
-        const title = payload.notification?.title || payload.data?.title || '🌾 Krishi Vaani Alert';
+        const title = payload.notification?.title || payload.data?.title || this.t('defaultAlertTitle');
         const body = payload.notification?.body || payload.data?.body || payload.data?.message || '';
         const priority = payload.data?.priority || 'MEDIUM';
         const actionUrl = payload.data?.actionUrl || '/dashboard.html';
@@ -683,7 +756,7 @@ class KrishiNotificationClient {
 
         if (!('Notification' in window)) {
             bellIcon.style.opacity = '0.5';
-            bellIcon.title = 'Push notifications not supported';
+            bellIcon.title = this.t('pushNotSupported');
             return;
         }
 
@@ -1443,7 +1516,7 @@ class KrishiNotificationClient {
         if (window.__redirectingToLogin) return;
         const authToken = localStorage.getItem('token');
         if (!authToken) {
-            const signInMsg = 'Please sign in to view your alert history.';
+            const signInMsg = this.t('signInRequired');
             if (typeof showNotification === 'function') {
                 showNotification(signInMsg, 'warning');
             } else {
@@ -1505,7 +1578,8 @@ class KrishiNotificationClient {
 
         try {
             const fetchFn = (typeof apiFetch === 'function') ? apiFetch : fetch;
-            const res = await fetchFn(`/api/notifications/history?limit=100&offset=${offset}`);
+            const activeLang = this.getLang();
+            const res = await fetchFn(`/api/notifications/history?limit=100&offset=${offset}&lang=${encodeURIComponent(activeLang)}`);
             if (res.status === 401) {
                 this.clearUserState();
                 return;
@@ -1674,7 +1748,7 @@ class KrishiNotificationClient {
                             <i class="fas fa-check-double"></i> <span>${safeEscape(this.t('markAllRead'))}</span>
                         </button>
                     ` : ''}
-                    <button type="button" id="notifCloseBtn" class="notif-btn-close" onclick="krishiFCM.closeNotificationCenter()" aria-label="Close" title="Close (Esc)">
+                    <button type="button" id="notifCloseBtn" class="notif-btn-close" onclick="krishiFCM.closeNotificationCenter()" aria-label="${safeEscape(this.t('closeLabel'))}" title="${safeEscape(this.t('closeLabel'))} (Esc)">
                         <i class="fas fa-xmark"></i>
                     </button>
                 </div>
@@ -1786,12 +1860,12 @@ class KrishiNotificationClient {
                 else if (group.type === 'SCHEME') iconClass = 'fa-landmark';
 
                 // Clean title without duplicate leading emoji
-                const cleanTitle = stripLeadingEmoji(group.title || item.title || 'Alert');
+                const cleanTitle = stripLeadingEmoji(group.title || item.title || this.t('alertFallbackTitle'));
 
                 // Group repetition count
                 let groupSubtitle = '';
                 if (group.items.length > 1) {
-                    const latestTimeStr = new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    const latestTimeStr = new Date(item.createdAt).toLocaleTimeString(getNotifLocale(lang), { hour: '2-digit', minute: '2-digit' });
                     groupSubtitle = ` · ` + this.t('timesLatest').replace('{count}', group.items.length).replace('{time}', latestTimeStr);
                 }
 
@@ -1802,10 +1876,10 @@ class KrishiNotificationClient {
                     (group.type === 'SCHEME' || group.type === 'GOV') ? '/news.html' : '/dashboard.html'
                 );
                 const actionLabel = resolvedActionUrl.includes('crop-alerts')
-                    ? 'View Alerts'
+                    ? this.t('viewAlerts')
                     : (resolvedActionUrl.includes('marketplace')
-                        ? 'Open Mandi'
-                        : (resolvedActionUrl.includes('news') ? 'Read News' : 'Open'));
+                        ? this.t('openMandi')
+                        : (resolvedActionUrl.includes('news') ? this.t('readNews') : this.t('open')));
 
                 return `
                     <div class="notif-card ${sevClass} ${group.hasUnread ? '' : 'is-read'}" 
@@ -1818,7 +1892,7 @@ class KrishiNotificationClient {
                                 <div class="notif-card-title">
                                     <span>${safeEscape(cleanTitle)}</span>${groupSubtitle ? `<span class="notif-group-badge">${safeEscape(groupSubtitle)}</span>` : ''}
                                 </div>
-                                ${group.hasUnread ? `<span class="notif-unread-dot" aria-label="Unread"></span>` : ''}
+                                ${group.hasUnread ? `<span class="notif-unread-dot" aria-label="${safeEscape(this.t('unreadLabel'))}"></span>` : ''}
                             </div>
                             <div class="notif-card-body">${safeEscape(group.message)}</div>
                             <div class="notif-card-footer">

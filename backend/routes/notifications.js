@@ -4,7 +4,7 @@ const { ipKeyGenerator } = require('express-rate-limit');
 const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const { requireFarmerAuth, optionalFarmerAuth } = require('../middleware/farmerAuth');
 const notificationService = require('../services/notificationService');
-const { SUPPORTED_LANGUAGES } = require('../services/notificationTemplates');
+const { SUPPORTED_LANGUAGES, localizeStoredNotification } = require('../services/notificationTemplates');
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -115,6 +115,10 @@ router.get('/history', requireFarmerAuth, async (req, res) => {
 
         // Strictly derive farmerId from authenticated JWT (never query/body)
         const farmerId = req.farmerId;
+        const requestedLang = typeof req.query.lang === 'string' ? req.query.lang.trim().toLowerCase() : '';
+        const targetLang = SUPPORTED_LANGUAGES.includes(requestedLang)
+            ? requestedLang
+            : await notificationService.getFarmerPreferredLanguage(farmerId);
 
         const notifications = await notificationService.getNotificationHistory(
             farmerId,
@@ -134,18 +138,21 @@ router.get('/history', requireFarmerAuth, async (req, res) => {
             page: Math.floor(offset / limit) + 1,
             pageSize: limit,
             hasMore: (offset + notifications.length) < totalCount,
-            notifications: notifications.map(n => ({
-                id: n.id,
-                title: n.title,
-                message: n.message,
-                type: n.type,
-                priority: n.priority,
-                source: n.source,
-                actionUrl: n.action_url,
-                metadata: n.metadata,
-                isRead: n.is_read,
-                createdAt: n.created_at
-            }))
+            notifications: notifications.map(n => {
+                const localized = localizeStoredNotification(n, targetLang);
+                return {
+                    id: localized.id,
+                    title: localized.title,
+                    message: localized.message,
+                    type: localized.type,
+                    priority: localized.priority,
+                    source: localized.source,
+                    actionUrl: localized.action_url,
+                    metadata: localized.metadata,
+                    isRead: localized.is_read,
+                    createdAt: localized.created_at
+                };
+            })
         });
     } catch (error) {
         console.error('Notification History Error:', error);

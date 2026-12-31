@@ -180,15 +180,36 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
         let callStatus = isDryRun ? 'simulated_dry_run' : 'in_app_only';
 
         const safeCropLabel = req.body?.crop ? String(req.body.crop).trim().slice(0, 50) : '';
+        const safeCondition = req.body?.condition ? String(req.body.condition).trim().slice(0, 40) : '';
+        const safeDistrict = req.body?.district ? String(req.body.district).trim().slice(0, 80) : (farmer.district || farmer.city || null);
+        const safeHumidity = req.body?.humidity != null && Number.isFinite(Number(req.body.humidity))
+            ? String(req.body.humidity)
+            : null;
+        const safeRisk = req.body?.risk ? String(req.body.risk).trim().slice(0, 60) : (safeCondition || null);
         try {
             const dispatchRes = await notificationService.sendSmartNotification(farmer.id, {
+                ...(safeCondition ? {
+                    templateKey: 'CROP_DISEASE_RISK',
+                    templateVars: {
+                        crop: safeCropLabel || null,
+                        risk: safeRisk,
+                        condition: safeCondition,
+                        district: safeDistrict,
+                        humidity: safeHumidity
+                    }
+                } : {}),
                 title: safeCropLabel ? `🌾 ${safeCropLabel} Alert [${validPriority}]` : `🌾 Crop Alert [${validPriority}]`,
                 message: cleanMessage,
                 type: 'CROP',
                 priority: validPriority,
                 source: 'ADVISORY',
                 actionUrl: '/crop-alerts.html',
-                metadata: safeCropLabel ? { crop: safeCropLabel } : {},
+                metadata: {
+                    ...(safeCropLabel ? { crop: safeCropLabel } : {}),
+                    ...(safeCondition ? { condition: safeCondition } : {}),
+                    ...(safeDistrict ? { district: safeDistrict } : {}),
+                    ...(safeHumidity ? { humidity: safeHumidity } : {})
+                },
                 preventSpamHours: 6
             });
             if (dispatchRes?.suppressed) {

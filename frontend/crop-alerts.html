@@ -1434,11 +1434,16 @@
         async function sendAlertByIndex(idx) {
             const alertItem = window.currentCropAlerts?.[idx];
             if (!alertItem) return;
-            sendAlert(alertItem.message, alertItem.priority);
+            sendAlert(alertItem.localizedMessage || alertItem.message, alertItem.priority, {
+                crop: selectedCrop,
+                condition: alertItem.condition,
+                district: lastAnalyzedCity || farmer.district || farmer.city || '',
+                humidity: lastAnalyzedWeather?.humidity
+            });
         }
 
         // Send SMS/Voice alert
-        async function sendAlert(message, priority) {
+        async function sendAlert(message, priority, extra = {}) {
             if (!confirm(`Send ${priority} alert to ${farmer.phone}?\n\nMessage: ${message}`)) return;
 
             try {
@@ -1448,7 +1453,11 @@
                     body: JSON.stringify({
                         phone: farmer.phone,
                         message: message,
-                        priority: priority
+                        priority: priority,
+                        ...(extra.crop ? { crop: extra.crop } : {}),
+                        ...(extra.condition ? { condition: extra.condition } : {}),
+                        ...(extra.district ? { district: extra.district } : {}),
+                        ...(extra.humidity != null ? { humidity: extra.humidity } : {})
                     })
                 });
                 const data = await res.json();

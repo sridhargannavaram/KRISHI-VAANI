@@ -1793,6 +1793,36 @@ function setAppLanguage(lang) {
     localStorage.setItem('krishiLang', lang);
     document.documentElement.setAttribute('lang', lang);
 
+    // Sync cached farmer profile language and persist to backend for notification localization
+    try {
+        const storedFarmerRaw = localStorage.getItem('farmer');
+        if (storedFarmerRaw) {
+            const storedFarmer = JSON.parse(storedFarmerRaw);
+            if (storedFarmer && typeof storedFarmer === 'object') {
+                storedFarmer.preferred_language = lang;
+                storedFarmer.preferredLanguage = lang;
+                localStorage.setItem('farmer', JSON.stringify(storedFarmer));
+            }
+        }
+        if (typeof window.farmer !== 'undefined' && window.farmer && typeof window.farmer === 'object') {
+            window.farmer.preferred_language = lang;
+            window.farmer.preferredLanguage = lang;
+        }
+        const authToken = localStorage.getItem('token');
+        const isAdminPage = window.location.pathname.includes('admin');
+        if (authToken && !isAdminPage && !window.__redirectingToLogin) {
+            fetch(`${API_BASE_URL}/notifications/language`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${authToken}`
+                },
+                body: JSON.stringify({ language: lang }),
+                keepalive: true
+            }).catch(() => {});
+        }
+    } catch (_) {}
+
     // Sync all language dropdowns on page
     document.querySelectorAll('.nav-lang-select, #langSelect, #settingsLangSelect').forEach(el => {
         if (el.value !== lang) el.value = lang;
