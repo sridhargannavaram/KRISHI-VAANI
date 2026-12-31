@@ -21,7 +21,8 @@
         whatsapp: '<svg class="kv-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16.75 13.96c.25.13.41.2.46.3.06.11.04.61-.21 1.18-.25.56-.93 1.11-1.63 1.13-.5.02-1.07-.15-2.58-.78-2.23-.93-3.7-3.17-3.82-3.32-.1-.14-.91-1.22-.91-2.33 0-1.11.58-1.65.78-1.88.2-.23.44-.29.58-.29.14 0 .29 0 .42.01.13.01.32-.05.5.39.19.44.64 1.58.7 1.7.06.12.1.26.02.42-.07.16-.11.26-.23.4-.11.14-.24.31-.34.42-.11.11-.23.23-.1.45.13.22.58.96 1.25 1.56.86.77 1.59 1.01 1.81 1.12.22.11.35.1.48-.05.13-.15.56-.65.71-.88.15-.22.3-.19.5-.11l1.58.78zM12 2a9.96 9.96 0 0 0-8.52 15.17L2 22l4.98-1.42A9.98 9.98 0 1 0 12 2z"/></svg>',
         email: '<svg class="kv-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>',
         address: '<svg class="kv-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>',
-        info: '<svg class="kv-footer-info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>'
+        info: '<svg class="kv-footer-info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>',
+        help: '<svg class="kv-footer-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>'
     };
 
     const FOOTER_I18N = {
@@ -39,6 +40,7 @@
             linkAlertGuard: "Alert Guard",
             askAssistant: "Ask Krishi Assistant",
             installApp: "Install App",
+            helpCentre: "Help Centre / How to Use",
             farmerLogin: "Farmer Sign In",
             linkPrivacy: "Privacy Policy",
             linkTerms: "Terms of Service",
@@ -64,6 +66,7 @@
             linkAlertGuard: "अलर्ट गार्ड",
             askAssistant: "कृषि सहायक से पूछें",
             installApp: "ऐप इंस्टॉल करें",
+            helpCentre: "सहायता केंद्र (उपयोग गाइड)",
             farmerLogin: "किसान लॉगिन",
             linkPrivacy: "गोपनीयता नीति",
             linkTerms: "सेवा की शर्तें",
@@ -89,6 +92,7 @@
             linkAlertGuard: "ಅಲರ್ಟ್ ಗಾರ್ಡ್",
             askAssistant: "ಕೃಷಿ ಸಹಾಯಕನನ್ನು ಕೇಳಿ",
             installApp: "ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+            helpCentre: "ಸಹಾಯ ಕೇಂದ್ರ (ಬಳಕೆ ಮಾರ್ಗದರ್ಶಿ)",
             farmerLogin: "ರೈತರ ಲಾಗಿನ್",
             linkPrivacy: "ಗೌಪ್ಯತಾ ನೀತಿ",
             linkTerms: "ನಿಯಮಗಳು",
@@ -114,6 +118,7 @@
             linkAlertGuard: "అలర్ట్ గార్డ్",
             askAssistant: "కృషి సహాయకుడిని అడగండి",
             installApp: "యాప్ ఇన్‌స్టాల్ చేయండి",
+            helpCentre: "సహాయ కేంద్రం (వినియోగ గైడ్)",
             farmerLogin: "రైతు లాగిన్",
             linkPrivacy: "గోప్యత",
             linkTerms: "నిబంధనలు",
@@ -139,6 +144,7 @@
             linkAlertGuard: "அலர்ட் கார்டு",
             askAssistant: "கிருஷி உதவியாளரிடம் கேளுங்கள்",
             installApp: "செயலியை நிறுவுங்கள்",
+            helpCentre: "உதவி மையம் (பயன்பாட்டு வழிகாட்டி)",
             farmerLogin: "விவசாயி உள்நுழைவு",
             linkPrivacy: "தனியுரிமை",
             linkTerms: "விதிமுறைகள்",
@@ -164,6 +170,7 @@
             linkAlertGuard: "അലേർട്ട് ഗാർഡ്",
             askAssistant: "കൃഷി സഹായിയോട് ചോദിക്കുക",
             installApp: "ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക",
+            helpCentre: "സഹായ കേന്ദ്രം (ഉപയോഗ ഗൈഡ്)",
             farmerLogin: "കർഷക ലോഗിൻ",
             linkPrivacy: "സ്വകാര്യത",
             linkTerms: "വ്യവസ്ഥകൾ",
@@ -244,6 +251,11 @@
                 <button type="button" class="kv-footer-link" id="kvInstallAppBtn">
                     ${ICONS.install}<span data-footer-key="installApp">${t.installApp}</span>
                 </button>
+            </li>
+            <li class="kv-footer-item">
+                <a href="help.html" class="kv-footer-link" id="kvFooterHelpLink" data-footer-key="helpCentre">
+                    ${ICONS.help}<span>${t.helpCentre}</span>
+                </a>
             </li>
             <li class="kv-footer-item">
                 <a href="login.html" class="kv-footer-link" data-footer-key="farmerLogin">
@@ -438,7 +450,7 @@
     // without modifying protected news.html or sw.js.
     function ensureChatbotModuleLoaded() {
         const path = (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
-        if (/\/(login|register|signup|index|admin-login|admin-dashboard)\.html$/.test(path) || path === '/') {
+        if (/\/(login|register|signup|index|help|admin-login|admin-dashboard)\.html$/.test(path) || path === '/') {
             return;
         }
         if (window.__kvChatbotLoaderRequested) return;
