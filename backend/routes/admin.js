@@ -6,6 +6,10 @@ const { query } = require('../config/db');
 const { requireAdminAuth } = require('../middleware/adminAuth');
 const Admin = require('../models/Admin');
 const CommodityService = require('../../frontend/assets/js/commodityImages.js');
+const {
+  listAdminFeedback,
+  exportAdminFeedbackCsv
+} = require('../services/pilotFeedbackService');
 
 // Apply requireAdminAuth to all /api/admin/* routes
 router.use(requireAdminAuth);
@@ -609,6 +613,41 @@ router.get('/settings', async (req, res) => {
       serverTime: new Date().toISOString()
     }
   });
+});
+
+/**
+ * GET /api/admin/feedback
+ * Admin-only paginated pilot feedback viewer with summary metrics
+ */
+router.get('/feedback', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const data = await listAdminFeedback(req.query);
+    return res.json({
+      success: true,
+      ...data
+    });
+  } catch (err) {
+    console.error('Admin Pilot Feedback List Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to load pilot feedback responses.' });
+  }
+});
+
+/**
+ * GET /api/admin/feedback/export
+ * Admin-only sanitized UTF-8 BOM CSV export of pilot feedback
+ */
+router.get('/feedback/export', async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    const csv = await exportAdminFeedbackCsv(req.query);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="krishi-vaani-pilot-feedback.csv"');
+    return res.send(csv);
+  } catch (err) {
+    console.error('Admin Pilot Feedback Export Error:', err);
+    return res.status(500).json({ success: false, error: 'Failed to export pilot feedback CSV.' });
+  }
 });
 
 module.exports = router;

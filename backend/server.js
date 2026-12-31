@@ -251,6 +251,7 @@ const configRoutes = require('./routes/config');
 const advisoryRoutes = require('./routes/advisory');
 const farmAccountsRoutes = require('./routes/farmAccounts');
 const cropDoctorRoutes = require('./routes/cropDoctor');
+const feedbackRoutes = require('./routes/feedback');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/advisory', advisoryRoutes);
@@ -271,6 +272,7 @@ app.use('/api/market-prices', mandiRoutes);
 app.use('/api/mandi', mandiRoutes);
 app.use('/api/marketplace', mandiRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/feedback', feedbackRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/config', configRoutes);
 app.use('/api/cron', cronRoutes);

@@ -104,6 +104,7 @@
             <a href="#features" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-th-large" aria-hidden="true"></i> <span data-home-i18n="nav_features">Features</span></a>
             <a href="#how-it-works" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-list-check" aria-hidden="true"></i> <span data-home-i18n="nav_how_it_works">How It Works</span></a>
             <a href="#about" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-circle-info" aria-hidden="true"></i> <span data-home-i18n="nav_about">About</span></a>
+            <a href="feedback.html" class="mobile-drawer-link" onclick="if(typeof closeMobileDrawer==='function')closeMobileDrawer()"><i class="fas fa-comment-dots" aria-hidden="true"></i> <span data-home-i18n="action_pilot_feedback">Share Pilot Feedback</span></a>
         </div>
 
         <div class="mobile-drawer-actions" style="display: flex; flex-direction: column; gap: 0.75rem; padding: 0.75rem 0; border-top: 1px solid var(--border-color);">
@@ -653,6 +654,12 @@
                         <i class="fas fa-right-to-bracket" aria-hidden="true"></i> <span data-home-i18n="action_login">Login</span>
                     </a>
                 </div>
+                <div style="margin-top: 1rem;">
+                    <a href="feedback.html" id="ctaFeedbackLink" style="color: #dcfce7; font-size: 0.92rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; display: inline-flex; align-items: center; gap: 0.45rem;">
+                        <i class="fas fa-comment-dots" aria-hidden="true"></i>
+                        <span data-home-i18n="action_pilot_feedback">Share Pilot Feedback</span>
+                    </a>
+                </div>
             </div>
         </section>
     </main>
@@ -774,7 +781,8 @@
                     prep3_desc: 'Schedule harvesting around dry weather windows to prevent moisture spoilage, preserve grain grade, and plan market sales cleanly.',
                     prep3_tip: 'Compare mandi prices before dispatch',
                     cta_title: 'Your Farming Journey Deserves Smarter Information.',
-                    cta_desc: 'Get started with hyper-local weather alerts, live APMC mandi prices, and AI agronomic guidance built for Indian farmers.'
+                    cta_desc: 'Get started with hyper-local weather alerts, live APMC mandi prices, and AI agronomic guidance built for Indian farmers.',
+                    action_pilot_feedback: 'Share Pilot Feedback'
                 },
                 hi: {
                     doc_title: 'कृषि वाणी — भारतीय किसानों के लिए स्मार्ट कृषि मंच',
@@ -882,7 +890,8 @@
                     prep3_desc: 'नमी से होने वाले नुकसान से बचने और दाने की गुणवत्ता बनाए रखने के लिए सूखे मौसम में कटाई की योजना बनाएं।',
                     prep3_tip: 'बिक्री से पहले मंडी भाव की तुलना करें',
                     cta_title: 'आपकी खेती की यात्रा बेहतर जानकारी की हकदार है।',
-                    cta_desc: 'भारतीय किसानों के लिए बनाए गए स्थानीय मौसम अलर्ट, लाइव मंडी भाव और एआई कृषि मार्गदर्शन के साथ आज ही जुड़ें।'
+                    cta_desc: 'भारतीय किसानों के लिए बनाए गए स्थानीय मौसम अलर्ट, लाइव मंडी भाव और एआई कृषि मार्गदर्शन के साथ आज ही जुड़ें।',
+                    action_pilot_feedback: 'पायलट फ़ीडबैक साझा करें'
                 },
                 kn: {
                     doc_title: 'ಕೃಷಿ ವಾಣಿ — ಭಾರತೀಯ ರೈತರಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ಕೃಷಿ ವೇದಿಕೆ',
@@ -990,7 +999,8 @@
                     prep3_desc: 'ತೇವಾಂಶ ಹಾನಿಯನ್ನು ತಪ್ಪಿಸಲು ಮತ್ತು ಧಾನ್ಯದ ಗುಣಮಟ್ಟವನ್ನು ಕಾಪಾಡಲು ಒಣ ಹವಾಮಾನದಲ್ಲಿ ಕೊಯ್ಲು ಯೋಜಿಸಿ.',
                     prep3_tip: 'ಮಾರಾಟಕ್ಕೆ ಮುನ್ನ ಮಂಡಿ ಬೆಲೆಗಳನ್ನು ಹೋಲಿಸಿ',
                     cta_title: 'ನಿಮ್ಮ ಕೃಷಿ ಪಯಣಕ್ಕೆ ಚುರುಕಾದ ಮಾಹಿತಿ ಅಗತ್ಯವಿದೆ.',
-                    cta_desc: 'ಭಾರತೀಯ ರೈತರಿಗಾಗಿ ರೂಪಿಸಲಾದ ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, ನೇರ ಮಂಡಿ ದರಗಳು ಮತ್ತು ಎಐ ಕೃಷಿ ಮಾರ್ಗದರ್ಶನದೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.'
+                    cta_desc: 'ಭಾರತೀಯ ರೈತರಿಗಾಗಿ ರೂಪಿಸಲಾದ ಸ್ಥಳೀಯ ಹವಾಮಾನ ಎಚ್ಚರಿಕೆಗಳು, ನೇರ ಮಂಡಿ ದರಗಳು ಮತ್ತು ಎಐ ಕೃಷಿ ಮಾರ್ಗದರ್ಶನದೊಂದಿಗೆ ಪ್ರಾರಂಭಿಸಿ.',
+                    action_pilot_feedback: 'ಪೈಲಟ್ ಪ್ರತಿಕ್ರಿಯೆ ಹಂಚಿಕೊಳ್ಳಿ'
                 },
                 te: {
                     doc_title: 'కృషి వాణి — భారతీయ రైతుల కోసం స్మార్ట్ వ్యవసాయ వేదిక',
@@ -1098,7 +1108,8 @@
                     prep3_desc: 'తేమ వల్ల పంట దెబ్బతినకుండా ధాన్యం నాణ్యతను కాపాడుకోవడానికి పొడి వాతావరణ సమయాల్లో కోతను ప్రణాళిక చేయండి.',
                     prep3_tip: 'విక్రయానికి ముందు మండి ధరలను పోల్చండి',
                     cta_title: 'మీ వ్యవసాయ ప్రయాణానికి మరింత తెలివైన సమాచారం అవసరం.',
-                    cta_desc: 'భారతీయ రైతుల కోసం రూపొందించిన స్థానిక వాతావరణ హెచ్చరికలు, లైవ్ మండి ధరలు మరియు ఏఐ వ్యవసాయ సలహాలతో ప్రారంభించండి.'
+                    cta_desc: 'భారతీయ రైతుల కోసం రూపొందించిన స్థానిక వాతావరణ హెచ్చరికలు, లైవ్ మండి ధరలు మరియు ఏఐ వ్యవసాయ సలహాలతో ప్రారంభించండి.',
+                    action_pilot_feedback: 'పైలట్ అభిప్రాయం పంచుకోండి'
                 },
                 ta: {
                     doc_title: 'கிருஷி வாணி — இந்திய விவசாயிகளுக்கான ஸ்மார்ட் வேளாண் தளம்',
@@ -1206,7 +1217,8 @@
                     prep3_desc: 'ஈரப்பத சேதத்தைத் தவிர்த்து தானிய தரத்தைக் காக்க உலர்ந்த வானிலை இடைவெளிகளில் அறுவடையைத் திட்டமிடுங்கள்.',
                     prep3_tip: 'விற்பனைக்கு முன் மண்டி விலைகளை ஒப்பிடுங்கள்',
                     cta_title: 'உங்கள் விவசாயப் பயணம் சிறந்த தகவல்களுக்குத் தகுதியானது.',
-                    cta_desc: 'இந்திய விவசாயிகளுக்காக உருவாக்கப்பட்ட உள்ளூர் வானிலை எச்சரிக்கைகள், நேரடி மண்டி விலைகள் மற்றும் ஏஐ வேளாண் வழிகாட்டுதலுடன் தொடங்குங்கள்.'
+                    cta_desc: 'இந்திய விவசாயிகளுக்காக உருவாக்கப்பட்ட உள்ளூர் வானிலை எச்சரிக்கைகள், நேரடி மண்டி விலைகள் மற்றும் ஏஐ வேளாண் வழிகாட்டுதலுடன் தொடங்குங்கள்.',
+                    action_pilot_feedback: 'விவசாயி கருத்து படிவம்'
                 },
                 ml: {
                     doc_title: 'കൃഷി വാണി — ഇന്ത്യൻ കർഷകർക്കായുള്ള സ്മാർട്ട് കാർഷിക പ്ലാറ്റ്‌ഫോം',
@@ -1314,7 +1326,8 @@
                     prep3_desc: 'ഈർപ്പം മൂലമുള്ള കേടുപാടുകൾ ഒഴിവാക്കാനും ധാന്യത്തിന്റെ ഗുണനിലവാരം കാക്കാനും വരണ്ട കാലാവസ്ഥയിൽ വിളവെടുപ്പ് ക്രമീകരിക്കുക.',
                     prep3_tip: 'വിൽപ്പനയ്ക്ക് മുമ്പ് മണ്ഡി വിലകൾ താരതമ്യം ചെയ്യുക',
                     cta_title: 'നിങ്ങളുടെ കാർഷിക യാത്രയ്ക്ക് മികച്ച വിവരങ്ങൾ അർഹമാണ്.',
-                    cta_desc: 'ഇന്ത്യൻ കർഷകർക്കായി നിർമ്മിച്ച പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, തത്സമയ മണ്ഡി വിലകൾ, എഐ കാർഷിക നിർദ്ദേശങ്ങൾ എന്നിവയോടെ ആരംഭിക്കൂ.'
+                    cta_desc: 'ഇന്ത്യൻ കർഷകർക്കായി നിർമ്മിച്ച പ്രാദേശിക കാലാവസ്ഥാ മുന്നറിയിപ്പുകൾ, തത്സമയ മണ്ഡി വിലകൾ, എഐ കാർഷിക നിർദ്ദേശങ്ങൾ എന്നിവയോടെ ആരംഭിക്കൂ.',
+                    action_pilot_feedback: 'പൈലറ്റ് ഫീഡ്‌ബാക്ക് നൽകുക'
                 }
             };
 

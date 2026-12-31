@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" href="/assets/images/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+    <title>KRISHI VAANI Farmer Pilot Feedback Form | KRISHI VAANI</title>
+    <meta name="description" content="Share your experience with KRISHI VAANI across Mandi Prices, Weather, Crop Alerts, Agri-News, Subsidies, and Marketplace in English, Hindi, Kannada, and Telugu.">
+    <meta name="theme-color" content="#0f2e1c">
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body.kv-feedback-body {
+            margin: 0;
+            background: var(--bg-cream, #faf8f2);
+            color: var(--text-primary, #132219);
+            font-family: 'Nirmala UI', 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.55;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .kv-fb-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #dce6df;
+            padding: 10px 14px;
+        }
+        .kv-fb-topbar-inner {
+            max-width: 780px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .kv-fb-brand-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .kv-fb-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: #0f2e1c;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+        .kv-fb-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #dce6df;
+            background: #f5f8f6;
+            color: #166534;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            min-height: 36px;
+        }
+        .kv-fb-back:hover { background: #e8f5ec; }
+        .kv-fb-lang-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .kv-fb-lang-pill {
+            min-height: 36px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #dce6df;
+            background: #f8faf8;
+            color: #132219;
+            font-weight: 600;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: 0.15s ease;
+        }
+        .kv-fb-lang-pill.active {
+            background: #15803d;
+            color: #ffffff;
+            border-color: #15803d;
+        }
+        .kv-fb-main {
+            flex: 1;
+            width: 100%;
+            max-width: 780px;
+            margin: 16px auto 32px;
+            padding: 0 12px;
+        }
+        .kv-fb-hero {
+            background: linear-gradient(135deg, #0f2e1c 0%, #166534 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 8px 24px rgba(15, 46, 28, 0.12);
+        }
+        .kv-fb-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #dcfce7;
+            margin-bottom: 8px;
+        }
+        .kv-fb-hero h1 { margin: 0 0 6px; font-size: clamp(1.25rem, 4.5vw, 1.65rem); color: #ffffff; }
+        .kv-fb-hero p { margin: 0 0 10px; font-size: 0.92rem; color: #e2f5ea; }
+        .kv-fb-consent {
+            background: rgba(255, 255, 255, 0.12);
+            border-left: 3px solid #86efac;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 0.83rem;
+            color: #f0fdf4;
+        }
+        .kv-fb-notice {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e3a8a;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+        }
+        .kv-fb-card {
+            background: #ffffff;
+            border: 1px solid #dce6df;
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 10px rgba(15, 46, 28, 0.03);
+        }
+        .kv-fb-q-title { font-size: 1.02rem; font-weight: 700; color: #0f2e1c; margin: 0 0 4px; }
+        .kv-fb-q-desc { font-size: 0.86rem; color: #465a4e; margin: 0 0 12px; }
+        .kv-fb-legend {
+            background: #eef7f1;
+            border: 1px solid #c9e6d3;
+            color: #0f2e1c;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .kv-fb-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 600px) { .kv-fb-field-grid { grid-template-columns: 1fr; } }
+        .kv-fb-lbl { display: block; font-size: 0.82rem; font-weight: 600; color: #0f2e1c; margin-bottom: 4px; }
+        .kv-fb-ctrl {
+            width: 100%;
+            font-size: 16px;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid #c5d6cc;
+            background: #ffffff;
+            color: #132219;
+            font-family: inherit;
+        }
+        .kv-fb-ctrl:focus { outline: 2px solid #15803d; outline-offset: 1px; border-color: #15803d; }
+        .kv-fb-textarea { min-height: 92px; resize: vertical; }
+        .kv-fb-rating-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+        .kv-fb-rate-btn {
+            min-height: 46px;
+            border-radius: 10px;
+            border: 1.5px solid #c5d6cc;
+            background: #f9fbf9;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0f2e1c;
+            cursor: pointer;
+            transition: 0.15s ease;
+        }
+        .kv-fb-rate-btn:hover { border-color: #15803d; background: #eef7f1; }
+        .kv-fb-rate-btn.selected {
+            background: #15803d;
+            color: #ffffff;
+            border-color: #15803d;
+            box-shadow: 0 3px 10px rgba(21, 128, 61, 0.25);
+        }
+        .kv-fb-chip-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+        .kv-fb-chip-opt {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid #dce6df;
+            border-radius: 10px;
+            background: #fafcf9;
+            font-size: 0.9rem;
+            cursor: pointer;
+            min-height: 44px;
+        }
+        .kv-fb-chip-opt input { width: 18px; height: 18px; accent-color: #15803d; flex-shrink: 0; }
+        .kv-fb-error {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 10px 12px;
+            border-radius: 10px;
+            margin-top: 12px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+        .kv-fb-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+        .kv-fb-btn {
+            flex: 1 1 160px;
+            min-height: 48px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            padding: 12px 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .kv-fb-btn-primary { background: #15803d; color: #ffffff; }
+        .kv-fb-btn-primary:hover:not(:disabled) { background: #166534; }
+        .kv-fb-btn-primary:disabled { opacity: 0.7; cursor: wait; }
+        .kv-fb-btn-secondary { background: #ffffff; color: #0f2e1c; border: 1.5px solid #dce6df; }
+        .kv-fb-btn-secondary:hover { background: #f3f7f4; }
+        .kv-fb-hp {
+            position: absolute;
+            left: -9999px;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            opacity: 0;
+        }
+        .kv-fb-success-card { text-align: center; padding: 28px 20px; }
+        .kv-fb-success-icon { font-size: 3rem; color: #15803d; margin-bottom: 10px; }
+        .kv-fb-success-card h2 { margin: 0 0 8px; color: #0f2e1c; font-size: 1.3rem; }
+        .kv-fb-success-card p { margin: 0 0 14px; color: #465a4e; }
+        .kv-fb-ref {
+            display: inline-block;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.85rem;
+            margin-bottom: 12px;
+            word-break: break-all;
+        }
+        @media print {
+            .kv-fb-topbar, .kv-fb-actions, .kv-fb-notice, #krishiFooter { display: none !important; }
+            body.kv-feedback-body { background: #ffffff; }
+            .kv-fb-main { margin: 0; padding: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body class="kv-feedback-body">
+    <header class="kv-fb-topbar">
+        <div class="kv-fb-topbar-inner">
+            <div class="kv-fb-brand-row">
+                <a href="index.html" class="kv-fb-brand" aria-label="Krishi Vaani Homepage">
+                    <img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="30" height="30">
+                    <span>KRISHI VAANI</span>
+                </a>
+                <a href="index.html" class="kv-fb-back" id="feedbackBackLink">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                    <span id="feedbackBackText">Back to Home</span>
+                </a>
+            </div>
+            <div class="kv-fb-lang-pills" role="group" aria-label="Select Feedback Form Language">
+                <button type="button" class="kv-fb-lang-pill active" data-fb-lang="en">English</button>
+                <button type="button" class="kv-fb-lang-pill" data-fb-lang="hi">हिन्दी</button>
+                <button type="button" class="kv-fb-lang-pill" data-fb-lang="kn">ಕನ್ನಡ</button>
+                <button type="button" class="kv-fb-lang-pill" data-fb-lang="te">తెలుగు</button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" class="kv-fb-main">
+        <div id="feedbackFormMount"></div>
+    </main>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
+    <script src="assets/js/pilotFeedback.js"></script>
+</body>
+</html>

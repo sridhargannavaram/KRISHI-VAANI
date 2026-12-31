@@ -1258,6 +1258,10 @@
                 <i class="fas fa-rotate"></i>
                 <span>Mandi Sync &amp; Ops</span>
             </a>
+            <a class="nav-link" onclick="switchTab('feedback')">
+                <i class="fas fa-comment-dots"></i>
+                <span>Pilot Feedback</span>
+            </a>
             <a class="nav-link" onclick="switchTab('settings')">
                 <i class="fas fa-gear"></i>
                 <span>System Settings</span>
@@ -1644,6 +1648,72 @@
             </div>
         </section>
 
+        <!-- =============================================================
+             TAB 8B: PILOT FEEDBACK
+        ============================================================= -->
+        <section class="content-panel" id="panel-feedback">
+            <div class="panel-header" style="flex-wrap: wrap; gap: 0.75rem;">
+                <h3><i class="fas fa-comment-dots" style="color: #4ade80;"></i> Farmer Pilot Feedback Responses</h3>
+                <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+                    <select id="fbFilterLang" class="filter-chip" aria-label="Filter feedback by language" onchange="loadPilotFeedback(1)">
+                        <option value="all">All Languages</option>
+                        <option value="en">English (en)</option>
+                        <option value="hi">Hindi (hi)</option>
+                        <option value="kn">Kannada (kn)</option>
+                        <option value="te">Telugu (te)</option>
+                    </select>
+                    <select id="fbFilterRec" class="filter-chip" aria-label="Filter feedback by recommendation" onchange="loadPilotFeedback(1)">
+                        <option value="all">All Recommendations</option>
+                        <option value="yes">Recommend: Yes</option>
+                        <option value="maybe">Recommend: Maybe</option>
+                        <option value="no">Recommend: No</option>
+                    </select>
+                    <button type="button" id="btnExportFeedbackCsv" onclick="exportPilotFeedbackCsv()" class="btn-view-user" style="background: #16a34a; color: #fff; border: none;">
+                        <i class="fas fa-file-csv"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Total Responses</div>
+                    <strong id="fbKpiTotal" style="font-size: 1.35rem; color: #ffffff;">--</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Avg Satisfaction (1–5)</div>
+                    <strong id="fbKpiAvgSat" style="font-size: 1.35rem; color: #4ade80;">--</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">Would Recommend (Yes / Maybe / No)</div>
+                    <strong id="fbKpiRecommend" style="font-size: 1.05rem; color: #93c5fd;">--</strong>
+                </div>
+                <div style="background: rgba(0,0,0,0.22); padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                    <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.35rem;">By Language (EN / HI / KN / TE)</div>
+                    <strong id="fbKpiLangSplit" style="font-size: 1rem; color: #fde68a;">--</strong>
+                </div>
+            </div>
+
+            <div class="data-table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Submitted</th>
+                            <th>Form Lang</th>
+                            <th>App Pref</th>
+                            <th>Farmer / Location</th>
+                            <th>Device</th>
+                            <th>Satisfaction</th>
+                            <th>Recommend</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pilotFeedbackTableBody">
+                        <tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">Loading pilot feedback...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section class="content-panel" id="panel-settings">
             <div class="panel-header">
                 <h3><i class="fas fa-gear"></i> System Infrastructure & Environment Configuration</h3>
@@ -1661,7 +1731,7 @@
     <div class="modal-overlay" id="userDetailsModal" onclick="handleModalBackdropClick(event)">
         <div class="modal-card">
             <div class="modal-header">
-                <h3><i class="fas fa-user-gear" style="color: #4ade80;"></i> Farmer Profile & Activity</h3>
+                <h3 id="adminModalTitle"><i class="fas fa-user-gear" style="color: #4ade80;"></i> Farmer Profile & Activity</h3>
                 <button type="button" class="btn-modal-close" aria-label="Close farmer details modal" onclick="closeUserModal()"><i class="fas fa-times"></i></button>
             </div>
             <div class="modal-body" id="userModalBody">
@@ -1758,6 +1828,7 @@
                 'buyer-requirements': ['Buyer Requirements', 'Procurement requests from verified buyers and FPOs'],
                 'alerts': ['Weather Alerts Log', 'Real-time and automated weather alert dispatch history'],
                 'mandi-ops': ['Mandi Sync & Operations', 'Monitor Agmarknet synchronization runs and trigger manual refreshes'],
+                'feedback': ['Pilot Feedback', 'Review farmer pilot responses, language breakdown, and CSV export'],
                 'settings': ['System Settings', 'Inspect backend configuration and database health status']
             };
 
@@ -1777,6 +1848,7 @@
             if (tabId === 'buyer-requirements') loadBuyerRequirements();
             if (tabId === 'alerts') loadAlertsLog();
             if (tabId === 'mandi-ops') loadMandiOperationsPanel();
+            if (tabId === 'feedback') loadPilotFeedback(1);
             if (tabId === 'settings') loadSystemSettings();
         }
 
@@ -2075,9 +2147,13 @@
         // -------------------------------------------------------------
         async function viewUserDetails(userId) {
             const modal = document.getElementById('userDetailsModal');
+            const titleEl = document.getElementById('adminModalTitle');
             const body = document.getElementById('userModalBody');
             const actionBtnWrap = document.getElementById('modalAdminActionBtn');
 
+            if (titleEl) {
+                titleEl.innerHTML = '<i class="fas fa-user-gear" style="color: #4ade80;"></i> Farmer Profile & Activity';
+            }
             modal.classList.add('active');
             body.innerHTML = '<div style="text-align: center; padding: 2.5rem; color: var(--text-muted);"><i class="fas fa-spinner fa-spin"></i> Loading full profile...</div>';
             actionBtnWrap.innerHTML = '';
@@ -2535,6 +2611,146 @@
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fas fa-sync-alt"></i> Run Manual Mandi Sync';
                 }
+            }
+        }
+
+        // -------------------------------------------------------------
+        // 11. PILOT FEEDBACK ADMIN VIEWER & CSV EXPORT
+        // -------------------------------------------------------------
+        let cachedPilotFeedbackItems = [];
+
+        async function loadPilotFeedback(page = 1) {
+            const tbody = document.getElementById('pilotFeedbackTableBody');
+            const lang = document.getElementById('fbFilterLang')?.value || 'all';
+            const rec = document.getElementById('fbFilterRec')?.value || 'all';
+            if (!tbody) return;
+
+            try {
+                const params = new URLSearchParams({ page: String(page), limit: '50', lang, recommend: rec });
+                const res = await apiFetch(`${API_BASE_URL}/admin/feedback?${params.toString()}`);
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Failed to load pilot feedback');
+
+                const s = data.summary || {};
+                const recCounts = s.recommendationCounts || {};
+                const langCounts = s.formLanguageCounts || {};
+                const totalEl = document.getElementById('fbKpiTotal');
+                const avgEl = document.getElementById('fbKpiAvgSat');
+                const recEl = document.getElementById('fbKpiRecommend');
+                const langEl = document.getElementById('fbKpiLangSplit');
+
+                if (totalEl) totalEl.innerText = Number(s.totalAll || 0).toLocaleString();
+                if (avgEl) avgEl.innerText = s.avgOverallSatisfaction != null ? `${s.avgOverallSatisfaction} / 5` : 'N/A';
+                if (recEl) recEl.innerText = `${recCounts.yes || 0} / ${recCounts.maybe || 0} / ${recCounts.no || 0}`;
+                if (langEl) langEl.innerText = `${langCounts.en || 0} / ${langCounts.hi || 0} / ${langCounts.kn || 0} / ${langCounts.te || 0}`;
+
+                const items = Array.isArray(data.items) ? data.items : [];
+                cachedPilotFeedbackItems = items;
+
+                if (items.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 2rem; color: var(--text-muted);">No pilot feedback responses match the selected filter.</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = items.map((item, idx) => {
+                    const who = item.farmer_name || item.registered_farmer_name || (item.farmer_id ? 'Registered Farmer' : 'Anonymous');
+                    const where = item.village_district_state || '--';
+                    const dt = item.created_at ? new Date(item.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '--';
+                    const sat = item.overall_satisfaction != null ? `${item.overall_satisfaction} / 5` : '--';
+                    const recVal = item.would_recommend ? item.would_recommend.toUpperCase() : '--';
+                    return `
+                        <tr>
+                            <td style="font-size: 0.78rem;">${escapeHtml(dt)}</td>
+                            <td><span class="badge-status-pill info">${escapeHtml((item.form_language || 'en').toUpperCase())}</span></td>
+                            <td>${escapeHtml((item.preferred_app_language || 'en').toUpperCase())}</td>
+                            <td><strong>${escapeHtml(who)}</strong><div style="font-size: 0.76rem; color: var(--text-muted);">${escapeHtml(where)}</div></td>
+                            <td>${escapeHtml(item.device_type || '--')}</td>
+                            <td><strong>${escapeHtml(sat)}</strong></td>
+                            <td>${escapeHtml(recVal)}</td>
+                            <td><button type="button" class="btn-view-user" onclick="viewPilotFeedbackDetail(${idx})"><i class="fas fa-eye"></i> View</button></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: #fca5a5;">${escapeHtml(e.message || 'Failed to load pilot feedback.')}</td></tr>`;
+            }
+        }
+
+        function viewPilotFeedbackDetail(idx) {
+            const item = cachedPilotFeedbackItems[idx];
+            if (!item) return;
+            const titleEl = document.getElementById('adminModalTitle');
+            const bodyEl = document.getElementById('userModalBody');
+            const footerActionEl = document.getElementById('modalAdminActionBtn');
+            const modalEl = document.getElementById('userDetailsModal');
+            if (!bodyEl || !modalEl) return;
+
+            if (titleEl) {
+                titleEl.innerHTML = '<i class="fas fa-comment-dots" style="color: #4ade80;"></i> Pilot Feedback Details';
+            }
+            if (footerActionEl) footerActionEl.innerHTML = '';
+
+            const r = item.ratings || {};
+            const c = item.comments || {};
+            const moduleNames = [
+                ['reg_login', '2. Registration & Login'],
+                ['dashboard', '3. Dashboard Usefulness'],
+                ['mandi', '4. Mandi Prices'],
+                ['weather', '5. Weather Info'],
+                ['crop_alerts', '6. Crop Alerts'],
+                ['notif_lang', '7. Notification & Language'],
+                ['news_subsidies', '8. News & Subsidies'],
+                ['marketplace', '9. Marketplace']
+            ];
+
+            const ratingsRows = moduleNames.map(([k, lbl]) => `
+                <div style="display: flex; justify-content: space-between; gap: 1rem; padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.07);">
+                    <span>${escapeHtml(lbl)}</span>
+                    <strong>${r[k] != null ? escapeHtml(String(r[k])) + ' / 5' : '--'}</strong>
+                </div>
+                ${c[k] ? `<div style="font-size: 0.8rem; color: #93c5fd; padding-bottom: 0.4rem;">Note: ${escapeHtml(c[k])}</div>` : ''}
+            `).join('');
+
+            const probs = Array.isArray(item.problems_encountered) && item.problems_encountered.length
+                ? item.problems_encountered.map(i => `#${Number(i) + 1}`).join(', ')
+                : 'None selected';
+
+            bodyEl.innerHTML = `
+                <div style="font-size: 0.88rem; line-height: 1.55;">
+                    <p><strong>Farmer / Location:</strong> ${escapeHtml(item.farmer_name || item.registered_farmer_name || 'Anonymous')} — ${escapeHtml(item.village_district_state || 'N/A')}</p>
+                    <p><strong>Form Language:</strong> ${escapeHtml(item.form_language)} | <strong>Preferred App Language:</strong> ${escapeHtml(item.preferred_app_language)} | <strong>Device:</strong> ${escapeHtml(item.device_type || 'N/A')}</p>
+                    <div style="margin: 0.75rem 0;">${ratingsRows}</div>
+                    <p><strong>Problems Reported (Q10):</strong> ${escapeHtml(probs)}</p>
+                    ${item.other_problem ? `<p><strong>Other Problem:</strong> ${escapeHtml(item.other_problem)}</p>` : ''}
+                    ${item.suggestions ? `<p><strong>Suggestions (Q11):</strong> ${escapeHtml(item.suggestions)}</p>` : ''}
+                    <p><strong>Overall Satisfaction (Q12):</strong> ${item.overall_satisfaction != null ? escapeHtml(String(item.overall_satisfaction)) + ' / 5' : 'N/A'} | <strong>Recommend:</strong> ${escapeHtml(item.would_recommend || 'N/A')}</p>
+                </div>
+            `;
+            modalEl.classList.add('active');
+        }
+
+        async function exportPilotFeedbackCsv() {
+            const btn = document.getElementById('btnExportFeedbackCsv');
+            const lang = document.getElementById('fbFilterLang')?.value || 'all';
+            const rec = document.getElementById('fbFilterRec')?.value || 'all';
+            if (btn) btn.disabled = true;
+            try {
+                const params = new URLSearchParams({ lang, recommend: rec });
+                const res = await apiFetch(`${API_BASE_URL}/admin/feedback/export?${params.toString()}`);
+                if (!res.ok) throw new Error('CSV export failed');
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'krishi-vaani-pilot-feedback.csv';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+            } catch (e) {
+                alert(e.message || 'Unable to export CSV right now.');
+            } finally {
+                if (btn) btn.disabled = false;
             }
         }
 
