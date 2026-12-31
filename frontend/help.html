@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Krishi Vaani">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/images/favicon-32.png">
+    <link rel="icon" href="/assets/images/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/images/apple-touch-icon.png">
+    <title>KRISHI VAANI Farmer Help Centre | KRISHI VAANI</title>
+    <meta name="description" content="Step-by-step illustrated guide on how to use every feature in KRISHI VAANI in English, Hindi, Kannada, Telugu, Tamil, and Malayalam.">
+    <meta name="theme-color" content="#0f2e1c">
+    <link rel="stylesheet" href="assets/css/styles.css">
+    <link rel="stylesheet" href="assets/css/footer.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body.kv-help-body {
+            margin: 0;
+            background: #faf8f2;
+            color: #132219;
+            font-family: 'Nirmala UI', 'Segoe UI', system-ui, sans-serif;
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .kv-help-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 60;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #dce6df;
+            padding: 10px 14px;
+        }
+        .kv-help-topbar-inner {
+            max-width: 1220px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .kv-help-brand-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .kv-help-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            color: #0f2e1c;
+            font-weight: 800;
+            font-size: 1rem;
+        }
+        .kv-help-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #cfe0d5;
+            background: #f2f8f4;
+            color: #166534;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            min-height: 36px;
+        }
+        .kv-help-back:hover { background: #e3f2e8; }
+        .kv-help-top-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .kv-help-lang-select {
+            min-height: 38px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            border: 1px solid #c6d8cd;
+            background: #ffffff;
+            color: #132219;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+        .kv-help-main {
+            flex: 1;
+            width: 100%;
+            max-width: 1220px;
+            margin: 16px auto 36px;
+            padding: 0 14px;
+        }
+        .kv-help-hero {
+            background: linear-gradient(135deg, #0f2e1c 0%, #166534 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 22px 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 10px 28px rgba(15, 46, 28, 0.14);
+        }
+        .kv-help-badge {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            color: #dcfce7;
+            margin-bottom: 8px;
+        }
+        .kv-help-hero h1 { margin: 0 0 6px; font-size: clamp(1.35rem, 4vw, 1.9rem); color: #ffffff; }
+        .kv-help-hero p { margin: 0 0 16px; font-size: 0.96rem; color: #e2f5ea; max-width: 820px; }
+        .kv-help-search-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 6px 10px;
+            max-width: 680px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+        }
+        .kv-help-search-wrap i { color: #166534; font-size: 1rem; margin-left: 4px; }
+        .kv-help-search-input {
+            flex: 1;
+            min-width: 0;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            padding: 8px 6px;
+            color: #132219;
+            background: transparent;
+        }
+        .kv-help-clear-btn {
+            border: 1px solid #d1dfd6;
+            background: #f4f8f5;
+            color: #166534;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .kv-help-toolbar-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .kv-help-count { font-size: 0.86rem; font-weight: 600; color: #465a4e; }
+        .kv-help-mobile-toc-btn {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid #c6d8cd;
+            background: #ffffff;
+            color: #0f2e1c;
+            font-weight: 700;
+            font-size: 0.86rem;
+            cursor: pointer;
+        }
+        .kv-help-mobile-pills {
+            display: none;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .kv-help-mobile-pills.is-open { display: flex; }
+        .kv-help-pill {
+            text-decoration: none;
+            padding: 6px 11px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1px solid #dce6df;
+            color: #132219;
+            font-size: 0.82rem;
+            font-weight: 600;
+        }
+        .kv-help-pill.active { background: #15803d; color: #ffffff; border-color: #15803d; }
+
+        .kv-help-layout {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 18px;
+            align-items: start;
+        }
+        .kv-help-sidebar {
+            position: sticky;
+            top: 72px;
+            background: #ffffff;
+            border: 1px solid #dce6df;
+            border-radius: 16px;
+            padding: 14px;
+            max-height: calc(100vh - 90px);
+            overflow-y: auto;
+            box-shadow: 0 3px 14px rgba(15, 46, 28, 0.04);
+        }
+        .kv-help-toc-title {
+            margin: 0 0 10px;
+            font-size: 0.84rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #465a4e;
+        }
+        .kv-help-toc-list { display: flex; flex-direction: column; gap: 4px; }
+        .kv-help-toc-link {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            text-decoration: none;
+            color: #1e293b;
+            font-size: 0.86rem;
+            font-weight: 600;
+            transition: background 0.15s ease;
+        }
+        .kv-help-toc-link:hover { background: #f0f7f2; color: #0f2e1c; }
+        .kv-help-toc-link.active { background: #15803d; color: #ffffff; }
+        .kv-help-toc-num {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(21, 128, 61, 0.12);
+            color: #15803d;
+            font-size: 0.76rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .kv-help-toc-link.active .kv-help-toc-num { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
+
+        .kv-help-gs-card {
+            background: #ffffff;
+            border: 1.5px solid #b8dec5;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 16px rgba(21, 128, 61, 0.06);
+        }
+        .kv-help-gs-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+        .kv-help-eyebrow {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #15803d;
+            margin-bottom: 4px;
+        }
+        .kv-help-gs-head h2 { margin: 0 0 4px; font-size: 1.25rem; color: #0f2e1c; }
+        .kv-help-gs-head p { margin: 0; font-size: 0.9rem; color: #465a4e; max-width: 600px; }
+        .kv-help-gs-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .kv-help-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+            min-height: 42px;
+        }
+        .kv-help-btn-primary { background: #15803d; color: #ffffff; }
+        .kv-help-btn-primary:hover { background: #166534; }
+        .kv-help-btn-secondary { background: #f3f8f4; color: #0f2e1c; border: 1px solid #c6d8cd; }
+        .kv-help-gs-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .kv-help-gs-step {
+            background: #f8fbf9;
+            border: 1px solid #dce6df;
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .kv-help-gs-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: #15803d;
+            color: #ffffff;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .kv-help-gs-step h3 { margin: 0 0 3px; font-size: 0.94rem; color: #0f2e1c; }
+        .kv-help-gs-step p { margin: 0; font-size: 0.84rem; color: #465a4e; }
+
+        .kv-help-topic-card {
+            background: #ffffff;
+            border: 1px solid #dce6df;
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 3px 12px rgba(15, 46, 28, 0.04);
+            scroll-margin-top: 78px;
+        }
+        .kv-help-topic-head {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #edf2ee;
+            margin-bottom: 14px;
+        }
+        .kv-help-topic-title-wrap { display: flex; gap: 12px; align-items: flex-start; flex: 1; min-width: 240px; }
+        .kv-help-topic-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #e9f6ee;
+            color: #15803d;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+        .kv-help-topic-meta-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
+        .kv-help-topic-num { font-size: 0.74rem; font-weight: 800; color: #465a4e; }
+        .kv-help-access-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
+        }
+        .kv-help-access-badge.is-public { background: #dcfce7; color: #166534; }
+        .kv-help-access-badge.is-auth { background: #fef3c7; color: #92400e; }
+        .kv-help-access-badge.is-mixed { background: #e0f2fe; color: #075985; }
+        .kv-help-topic-title { margin: 0 0 4px; font-size: 1.22rem; color: #0f2e1c; }
+        .kv-help-topic-summary { margin: 0; font-size: 0.9rem; color: #465a4e; }
+        .kv-help-open-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: #15803d;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 700;
+            min-height: 38px;
+        }
+        .kv-help-open-link:hover { background: #166534; }
+
+        .kv-help-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .kv-help-info-box {
+            background: #f8fbf9;
+            border: 1px solid #e1ebe4;
+            border-radius: 12px;
+            padding: 12px;
+        }
+        .kv-help-info-box h3 { margin: 0 0 4px; font-size: 0.86rem; color: #15803d; display: flex; align-items: center; gap: 6px; }
+        .kv-help-info-box p { margin: 0; font-size: 0.88rem; color: #1e293b; }
+
+        .kv-help-body-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .kv-help-steps-col h3 { margin: 0 0 8px; font-size: 0.94rem; color: #0f2e1c; display: flex; align-items: center; gap: 6px; }
+        .kv-help-steps { margin: 0 0 12px; padding-left: 20px; }
+        .kv-help-steps li { margin-bottom: 6px; font-size: 0.9rem; color: #1e293b; }
+        .kv-help-example {
+            background: #f0fdf4;
+            border-left: 4px solid #16a34a;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+        .kv-help-example h4 { margin: 0 0 3px; font-size: 0.84rem; color: #166534; display: flex; align-items: center; gap: 6px; }
+        .kv-help-example p { margin: 0; font-size: 0.86rem; color: #14532d; }
+        .kv-help-important {
+            background: #fffbeb;
+            border-left: 4px solid #d97706;
+            border-radius: 8px;
+            padding: 10px 12px;
+        }
+        .kv-help-important h4 { margin: 0 0 4px; font-size: 0.84rem; color: #92400e; display: flex; align-items: center; gap: 6px; }
+        .kv-help-important ul { margin: 0; padding-left: 18px; }
+        .kv-help-important li { font-size: 0.85rem; color: #78350f; margin-bottom: 4px; }
+
+        .kv-help-figure {
+            margin: 0;
+            background: #f8faf8;
+            border: 1px solid #dce6df;
+            border-radius: 12px;
+            padding: 8px;
+        }
+        .kv-help-screenshot {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .kv-help-figure figcaption {
+            margin-top: 7px;
+            font-size: 0.78rem;
+            color: #465a4e;
+            text-align: center;
+        }
+
+        .kv-help-topic-foot {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #edf2ee;
+        }
+        .kv-help-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 9px;
+            border: 1px solid #cfe0d5;
+            background: #f6faf7;
+            color: #166534;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .kv-help-nav-btn:hover { background: #e6f4ea; }
+
+        .kv-help-empty {
+            background: #ffffff;
+            border: 1px solid #dce6df;
+            border-radius: 16px;
+            padding: 36px 20px;
+            text-align: center;
+        }
+        .kv-help-empty i { font-size: 2rem; color: #166534; margin-bottom: 10px; }
+        .kv-help-empty h2 { margin: 0 0 6px; color: #0f2e1c; font-size: 1.2rem; }
+        .kv-help-empty p { margin: 0 0 14px; color: #465a4e; }
+
+        .kv-help-float-top {
+            position: fixed;
+            right: 16px;
+            bottom: 18px;
+            z-index: 50;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            background: #0f2e1c;
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: 0 6px 18px rgba(15, 46, 28, 0.25);
+        }
+
+        @media (max-width: 992px) {
+            .kv-help-layout { grid-template-columns: 1fr; }
+            .kv-help-sidebar { display: none; }
+            .kv-help-mobile-toc-btn { display: inline-flex; }
+            .kv-help-gs-grid { grid-template-columns: 1fr; }
+            .kv-help-body-split { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .kv-help-info-grid { grid-template-columns: 1fr; }
+            .kv-help-hero { padding: 16px; }
+            .kv-help-topic-card { padding: 14px; }
+        }
+    </style>
+</head>
+<body class="kv-help-body">
+    <header class="kv-help-topbar" id="helpTop">
+        <div class="kv-help-topbar-inner">
+            <div class="kv-help-brand-group">
+                <a href="index.html" class="kv-help-brand" aria-label="Krishi Vaani Homepage">
+                    <img src="/assets/images/logo.png" alt="Krishi Vaani logo" width="30" height="30">
+                    <span>KRISHI VAANI</span>
+                </a>
+                <a href="index.html" class="kv-help-back" id="helpBackLink">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i>
+                    <span id="helpBackLabel">Back to Home</span>
+                </a>
+            </div>
+            <div class="kv-help-top-controls">
+                <select id="helpLangSelect" class="kv-help-lang-select nav-lang-select" aria-label="Select Help Centre Language">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी (Hindi)</option>
+                    <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                    <option value="te">తెలుగు (Telugu)</option>
+                    <option value="ta">தமிழ் (Tamil)</option>
+                    <option value="ml">മലയാളം (Malayalam)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" class="kv-help-main">
+        <section class="kv-help-hero" aria-labelledby="helpHeroTitle">
+            <div class="kv-help-badge" id="helpHeroBadge">HELP CENTRE • HOW TO USE KRISHI VAANI</div>
+            <h1 id="helpHeroTitle">KRISHI VAANI Farmer Help Centre</h1>
+            <p id="helpHeroSub">Simple step-by-step instructions for every feature in KRISHI VAANI.</p>
+            <div class="kv-help-search-wrap" role="search">
+                <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                <input id="helpSearchInput" type="search" class="kv-help-search-input" aria-label="Search Help Topics" placeholder="Search help topics...">
+                <button type="button" id="helpSearchClear" class="kv-help-clear-btn" hidden>Clear</button>
+            </div>
+        </section>
+
+        <div class="kv-help-toolbar-meta">
+            <span class="kv-help-count" id="helpTopicsCount">13 of 13 topics shown</span>
+            <button type="button" class="kv-help-mobile-toc-btn" id="helpMobileTocToggle" aria-expanded="false" aria-controls="helpMobileTocPills">
+                <i class="fas fa-list-ul" aria-hidden="true"></i>
+                <span id="helpMobileTocBtnLabel">Browse Topics</span>
+            </button>
+        </div>
+
+        <nav class="kv-help-mobile-pills" id="helpMobileTocPills" aria-label="Help Topics Navigation"></nav>
+
+        <div class="kv-help-layout">
+            <aside class="kv-help-sidebar" aria-label="Help Topics Table of Contents">
+                <h2 class="kv-help-toc-title" id="helpTocHeading">All 13 Help Topics</h2>
+                <nav class="kv-help-toc-list" id="helpTocMount"></nav>
+            </aside>
+
+            <div id="helpContentMount"></div>
+        </div>
+    </main>
+
+    <a href="#helpTop" class="kv-help-float-top" aria-label="Back to Topics">
+        <i class="fas fa-arrow-up" aria-hidden="true"></i>
+        <span id="helpFloatTopLabel">Topics</span>
+    </a>
+
+    <script src="assets/js/app.js"></script>
+    <script src="assets/js/footerConfig.js"></script>
+    <script src="assets/js/footer.js"></script>
+    <script src="assets/js/helpCentreData.js"></script>
+    <script src="assets/js/helpCentre.js"></script>
+</body>
+</html>

@@ -197,9 +197,42 @@
         });
     }
 
+    function ensureHelpNavigation() {
+        const currentFile = getCurrentPageFile();
+        const primaryNav = document.querySelector('.header-nav-primary');
+        if (primaryNav && !primaryNav.querySelector('a[href="help.html"]')) {
+            const tab = document.createElement('a');
+            tab.href = 'help.html';
+            tab.className = `nav-tab ${currentFile === 'help.html' ? 'active' : ''}`;
+            tab.innerHTML = '<i class="fas fa-circle-question kv-nav-help-icon" aria-hidden="true"></i> <span data-i18n="nav_help">Help</span>';
+            primaryNav.appendChild(tab);
+        }
+
+        const dropdown = document.getElementById('navProfileDropdown');
+        if (dropdown && !dropdown.querySelector('a[href="help.html"]')) {
+            const logoutItem = dropdown.querySelector('.popover-logout');
+            const helpLink = document.createElement('a');
+            helpLink.href = 'help.html';
+            helpLink.className = 'popover-item';
+            helpLink.innerHTML = '<i class="fas fa-circle-question" aria-hidden="true" style="width:18px;text-align:center;color:var(--primary,#15803d);"></i> <span data-i18n="nav_help_centre">Help Centre</span>';
+            if (logoutItem) dropdown.insertBefore(helpLink, logoutItem);
+            else dropdown.appendChild(helpLink);
+        }
+
+        const drawerNav = document.querySelector('#mobileNavDrawer .mobile-drawer-nav-section');
+        if (drawerNav && !drawerNav.querySelector('a[href="help.html"]')) {
+            const drawerHelp = document.createElement('a');
+            drawerHelp.href = 'help.html';
+            drawerHelp.className = `mobile-drawer-link ${currentFile === 'help.html' ? 'active' : ''}`;
+            drawerHelp.innerHTML = '<i class="fas fa-circle-question" aria-hidden="true" style="width:18px;text-align:center;color:var(--primary,#15803d);"></i> <span data-i18n="nav_help_centre">Help Centre</span>';
+            drawerNav.appendChild(drawerHelp);
+        }
+    }
+
     function initModernNavigation() {
         if (!document.querySelector('.app-header')) return;
         enhanceTopRowProfileAndInstall();
+        ensureHelpNavigation();
         syncCropAlertsStatusDot();
         ensureMobileBottomDock();
         setupSmartScrollCollapse();
