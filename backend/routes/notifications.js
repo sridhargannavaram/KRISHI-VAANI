@@ -250,7 +250,14 @@ router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async
         // Pick the requested template or a random one
         const keys = Object.keys(templates);
         const chosen = templateKey && templates[templateKey] ? templateKey : keys[Math.floor(Math.random() * keys.length)];
-        const { templateVars, type, priority } = templates[chosen];
+        const { templateVars: baseVars, type, priority } = templates[chosen];
+        const reqCrop = typeof req.body?.crop === 'string' && req.body.crop.trim() ? req.body.crop.trim().slice(0, 50) : null;
+        const reqDistrict = typeof req.body?.district === 'string' && req.body.district.trim() ? req.body.district.trim().slice(0, 80) : null;
+        const templateVars = {
+            ...baseVars,
+            ...(reqCrop && baseVars.crop !== undefined ? { crop: reqCrop } : {}),
+            ...(reqDistrict && (baseVars.district !== undefined || chosen === 'CROP_DISEASE_RISK') ? { district: reqDistrict } : {})
+        };
 
         const result = await notificationService.sendSmartNotification(req.farmerId, {
             templateKey: chosen,

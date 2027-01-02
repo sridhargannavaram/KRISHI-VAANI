@@ -3,6 +3,7 @@ const axios = require('axios');
 const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const { query } = require('../config/db');
 const { buildSafeSayTwiml, buildSafeSmsBody, sanitizeText } = require('../utils/twimlHelper');
+const { getBrandPrefix, resolveEffectiveLanguage } = require('./notificationTemplates');
 
 const NEURAL_VOICE_MAP = {
     en: 'en-IN-NeerjaNeural',
@@ -140,10 +141,13 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
 
     let usedQuota = 0;
 
+    const cleanLang = resolveEffectiveLanguage(lang);
+    const brandPrefix = getBrandPrefix(cleanLang);
+
     // 1. SMS Dispatch
     if (smsEnabled && (sentToday + usedQuota) < capLimit) {
         results.sms.attempted = true;
-        const smsBody = buildSafeSmsBody(cleanMsg, 'Krishi Vaani: ', 160);
+        const smsBody = buildSafeSmsBody(cleanMsg, `${brandPrefix}: `, 160);
         results.sms.preview = smsBody;
 
         if (dryRun || !configured) {
@@ -202,7 +206,7 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         const hasPublicHttps = /^https:\/\//i.test(publicBase) && !/localhost|127\.0\.0\.1/i.test(publicBase);
         const twiml = hasPublicHttps
             ? `<Response><Play>${publicBase}/api/notifications/voice-audio/${audioToken}.mp3</Play></Response>`
-            : buildSafeSayTwiml(`Krishi Vaani Alert: ${cleanMsg}`, 300);
+            : buildSafeSayTwiml(`${brandPrefix}: ${cleanMsg}`, 300);
 
         results.voice.audioToken = audioToken;
         results.voice.usesNeuralMp3Play = hasPublicHttps;

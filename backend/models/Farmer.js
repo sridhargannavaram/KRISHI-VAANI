@@ -139,7 +139,9 @@ const Farmer = {
     lat = 0, 
     accuracy = 0, 
     source = 'GPS', 
-    isVerified = true 
+    isVerified = true,
+    preferredLanguage = 'en',
+    preferred_language = null
   }) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
@@ -147,21 +149,22 @@ const Farmer = {
     const longitude = parseFloat(lng) || 0;
     const latitude = parseFloat(lat) || 0;
     const locAccuracy = parseFloat(accuracy) || 0;
+    const effectiveLang = resolveEffectiveLanguage(preferred_language ?? preferredLanguage);
 
     const res = await query(`
       INSERT INTO farmers (
         name, phone, password, city, state, district, village, postal_code, formatted_address,
-        longitude, latitude, accuracy, location_source, geom, is_verified, is_active, 
-        login_count, last_seen_at, last_activity_at, last_login_at, location_updated_at
+        longitude, latitude, accuracy, location_source, geom, is_verified, is_active,
+        preferred_language, login_count, last_seen_at, last_activity_at, last_login_at, location_updated_at
       ) VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9,
         $10, $11, $12, $13, ST_SetSRID(ST_MakePoint($10, $11), 4326), $14, TRUE,
-        1, NOW(), NOW(), NOW(), NOW()
+        $15, 1, NOW(), NOW(), NOW(), NOW()
       )
       RETURNING *
     `, [
       name, phone, hashedPassword, city, state, district, village, postalCode, formattedAddress,
-      longitude, latitude, locAccuracy, source, isVerified
+      longitude, latitude, locAccuracy, source, isVerified, effectiveLang
     ]);
 
     const createdFarmer = formatFarmer(res.rows[0]);

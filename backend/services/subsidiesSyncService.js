@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const axios = require('axios');
 const { query } = require('../config/db');
 const { callWithProviders } = require('./llmProviderService');
-const { formatTemplate } = require('./notificationTemplates');
+const { formatTemplate, resolveEffectiveLanguage } = require('./notificationTemplates');
 const {
     TRANSLATION_LANG_SPECS,
     getTranslationUnavailableNotice
@@ -1496,9 +1496,9 @@ function prepareSubsidyLifecycleNotifications(transitions = [], { dryRun = true 
             stateScope: tr.stateScope,
             newStatus: tr.newStatus,
             applicationDeadlineAt: tr.applicationDeadlineAt || null,
-            deadlineText: tr.applicationDeadline || tr.applicationDeadlineAt || 'official portal schedule',
+            deadlineText: tr.applicationDeadline || tr.applicationDeadlineAt || null,
             daysRemaining: Number.isFinite(tr.daysRemaining) ? tr.daysRemaining : null,
-            summary: tr.officialSummary || 'official portal notice',
+            summary: tr.officialSummary || null,
             dedupTag: dedupKey,
             dryRun: Boolean(dryRun),
             respectPreferences: true
@@ -1567,9 +1567,9 @@ async function dispatchSubsidyLifecycleNotifications(candidates = [], {
         const priority = cand.templateKey === 'SUBSIDY_DEADLINE_REMINDER' ? 'HIGH' : 'MEDIUM';
         const templateVars = {
             schemeName: cand.schemeName,
-            deadlineText: cand.deadlineText || cand.applicationDeadlineAt || 'official portal schedule',
-            daysRemaining: cand.daysRemaining != null ? String(cand.daysRemaining) : 'few',
-            summary: cand.summary || 'latest notice'
+            deadlineText: cand.deadlineText || cand.applicationDeadlineAt || null,
+            daysRemaining: cand.daysRemaining != null ? String(cand.daysRemaining) : null,
+            summary: cand.summary || null
         };
 
         for (const farmer of targetFarmers) {
@@ -1578,8 +1578,7 @@ async function dispatchSubsidyLifecycleNotifications(candidates = [], {
                 continue;
             }
 
-            const rawLang = String(farmer.preferred_language || 'en').toLowerCase().trim();
-            const lang = ASSISTANT_SUPPORTED_LANGS.has(rawLang) ? rawLang : 'en';
+            const lang = resolveEffectiveLanguage(farmer.preferred_language);
             const unified = await notificationService.getUnifiedPreferences(farmer.id);
             const prefs = unified?.preferences || {};
             if (!notificationService.isNotificationAllowed(prefs, 'SCHEME', priority)) {

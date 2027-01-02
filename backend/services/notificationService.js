@@ -626,6 +626,7 @@ async function sendNotificationToUser(farmerId, {
             const safeBadge = hasPublicHttps ? `${configuredUrl}/assets/images/badge-96.png` : '/assets/images/badge-96.png';
             const safeActionUrl = (hasPublicHttps && !actionPath.startsWith('http')) ? `${configuredUrl}${actionPath}` : actionPath;
 
+            const resolvedPushLang = resolveEffectiveLanguage(metadata?.lang || 'en');
             const webpushPayload = {
                 headers: {
                     Urgency: priority === 'LOW' ? 'normal' : 'high'
@@ -636,12 +637,14 @@ async function sendNotificationToUser(farmerId, {
                     icon: safeIcon,
                     badge: safeBadge,
                     tag: String(computedTag),
+                    actions: getSwActionLabels(resolvedPushLang),
                     requireInteraction: priority === 'CRITICAL' || priority === 'HIGH',
                     renotify: true,
                     data: {
                         actionUrl: String(actionPath),
                         notificationId: String(record.id),
-                        tag: String(computedTag)
+                        tag: String(computedTag),
+                        lang: resolvedPushLang
                     }
                 }
             };
@@ -1153,6 +1156,7 @@ const {
     localizeStoredNotification,
     validateTemplateVariables,
     getTemplateSeverity,
+    getSwActionLabels,
     SUPPORTED_LANGUAGES,
     resolveEffectiveLanguage,
     evaluateRainAlert,

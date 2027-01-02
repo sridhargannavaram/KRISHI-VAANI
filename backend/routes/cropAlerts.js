@@ -6,6 +6,7 @@ const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const notificationService = require('../services/notificationService');
+const { getBrandPrefix, localizeCropName, formatTemplate, resolveEffectiveLanguage } = require('../services/notificationTemplates');
 const { getCurrentWeather, getForecastWeather } = require('../services/weatherService');
 const { computeCropLifecycle } = require('../services/agronomyAdvancedService');
 const { CROP_PROFILES, evaluateCropRisk, getActiveSeasonInfo } = require('../services/cropRiskService');
@@ -86,22 +87,42 @@ const analyzeCropAlertsHandler = async (req, res) => {
             currentSeason: seasonParam
         });
 
+        const reqLangRaw = req.body?.lang || req.query?.lang || '';
+        const explicitLang = reqLangRaw ? resolveEffectiveLanguage(reqLangRaw) : 'en';
         const temp = evalRes.observedMetrics?.temp ?? currentWeather?.main?.temp ?? null;
         const humidity = evalRes.observedMetrics?.humidity ?? currentWeather?.main?.humidity ?? null;
         const windSpeed = evalRes.observedMetrics?.windSpeed ?? currentWeather?.wind?.speed ?? null;
         const isRaining = evalRes.observedMetrics?.observedRain ?? false;
         const rainForecast = evalRes.predictedMetrics?.rainForecast ?? false;
-        const alerts = (evalRes.alerts || []).map(a => ({
-            message: a.message,
-            priority: a.priority,
-            condition: a.condition,
-            ruleCategory: a.ruleCategory,
-            observationType: a.observationType,
-            actions: getActions(a.priority)
-        }));
+        const alerts = (evalRes.alerts || []).map(a => {
+            let localizedMsg = a.message;
+            if (explicitLang !== 'en') {
+                const cond = String(a.condition || '').toLowerCase();
+                const tplKey = cond === 'heavy_rain' ? 'WEATHER_RAIN' : (cond === 'wind_high' ? 'WEATHER_WIND' : 'CROP_DISEASE_RISK');
+                const rendered = formatTemplate(tplKey, explicitLang, {
+                    crop: profile.name,
+                    risk: a.riskLabel || a.condition,
+                    condition: a.condition,
+                    district: location || null,
+                    humidity: humidity != null ? String(humidity) : null,
+                    temp: temp != null ? String(temp) : null,
+                    wind: windSpeed != null ? String(windSpeed) : null
+                });
+                if (rendered?.body) localizedMsg = rendered.body;
+            }
+            return {
+                message: localizedMsg,
+                priority: a.priority,
+                condition: a.condition,
+                ruleCategory: a.ruleCategory,
+                observationType: a.observationType,
+                actions: getActions(a.priority, explicitLang)
+            };
+        });
 
         res.json({
-            crop: profile.name,
+            crop: explicitLang === 'en' ? profile.name : localizeCropName(profile.name, explicitLang),
+            cropKey,
             location: location || 'Custom Location',
             locationFallback,
             ...(locationWarning ? { locationWarning } : {}),
@@ -169,10 +190,11 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
         console.log(`[CropAlert] Sending alert for farmer ${req.farmerId} to registered phone ${maskedPhone} [Priority: ${validPriority}]`);
 
         // Sanitize message for XML / TwiML (capped at 300 chars, stripped of control chars, XML escaped)
-        const generatedTwiml = buildSafeSayTwiml(`Krishi Vaani Urgent Crop Alert: ${cleanMessage}`, 300);
+        const brandPrefix = getBrandPrefix(farmer.preferred_language || 'en');
+        const generatedTwiml = buildSafeSayTwiml(`${brandPrefix}: ${cleanMessage}`, 300);
 
         // SMS body uses sanitized, capped, control-character-free message (capped at 160)
-        const smsBody = buildSafeSmsBody(cleanMessage, '🌾 KRISHI VAANI: ', 160);
+        const smsBody = buildSafeSmsBody(cleanMessage, `🌾 ${brandPrefix}: `, 160);
 
         const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV !== 'production';
         let deliveryStatus = 'in_app_delivered';
@@ -186,19 +208,39 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
             ? String(req.body.humidity)
             : null;
         const safeRisk = req.body?.risk ? String(req.body.risk).trim().slice(0, 60) : (safeCondition || null);
+        const inferredCondition = safeCondition || (
+            /(irrigat|soil moisture)/i.test(cleanMessage) ? 'irrigation' :
+            /(leaf|blight|blast|rust|fungal|bacterial|spot|pest|disease|humidity)/i.test(cleanMessage) ? 'humidity_high' :
+            /(wind|lodging)/i.test(cleanMessage) ? 'wind_high' :
+            /(heavy rain|waterlog)/i.test(cleanMessage) ? 'heavy_rain' :
+            ''
+        );
+        const inferredTemplateKey = inferredCondition === 'irrigation'
+            ? 'IRRIGATION_ADVICE'
+            : (inferredCondition === 'heavy_rain'
+                ? 'WEATHER_RAIN'
+                : (inferredCondition === 'wind_high'
+                    ? 'WEATHER_WIND'
+                    : (inferredCondition ? 'CROP_DISEASE_RISK' : null)));
+        const inferredRisk = safeRisk || (
+            /blast/i.test(cleanMessage) ? 'blast disease' :
+            /rust/i.test(cleanMessage) ? 'rust disease' :
+            /(fungal|blight|spot|bacterial)/i.test(cleanMessage) ? 'fungal disease' :
+            'field risk'
+        );
         try {
             const dispatchRes = await notificationService.sendSmartNotification(farmer.id, {
-                ...(safeCondition ? {
-                    templateKey: 'CROP_DISEASE_RISK',
+                ...(inferredTemplateKey ? {
+                    templateKey: inferredTemplateKey,
                     templateVars: {
                         crop: safeCropLabel || null,
-                        risk: safeRisk,
-                        condition: safeCondition,
+                        risk: inferredRisk,
+                        condition: inferredCondition,
                         district: safeDistrict,
                         humidity: safeHumidity
                     }
                 } : {}),
-                title: safeCropLabel ? `🌾 ${safeCropLabel} Alert [${validPriority}]` : `🌾 Crop Alert [${validPriority}]`,
+                title: safeCropLabel ? `🌾 ${localizeCropName(safeCropLabel, farmer.preferred_language)} [${validPriority}]` : `🌾 [${validPriority}]`,
                 message: cleanMessage,
                 type: 'CROP',
                 priority: validPriority,
@@ -206,7 +248,7 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
                 actionUrl: '/crop-alerts.html',
                 metadata: {
                     ...(safeCropLabel ? { crop: safeCropLabel } : {}),
-                    ...(safeCondition ? { condition: safeCondition } : {}),
+                    ...(inferredCondition ? { condition: inferredCondition } : {}),
                     ...(safeDistrict ? { district: safeDistrict } : {}),
                     ...(safeHumidity ? { humidity: safeHumidity } : {})
                 },
@@ -247,12 +289,22 @@ router.get('/crops', (req, res) => {
     res.json({ crops });
 });
 
-function getActions(priority) {
+const ACTION_CHANNEL_I18N = {
+    en: { sms: 'SMS', voice: 'Voice Call', app: 'App Notification' },
+    hi: { sms: 'SMS', voice: 'वॉइस कॉल', app: 'ऐप सूचना' },
+    kn: { sms: 'SMS', voice: 'ಧ್ವನಿ ಕರೆ', app: 'ಆ್ಯಪ್ ಅಧಿಸೂಚನೆ' },
+    te: { sms: 'SMS', voice: 'వాయిస్ కాల్', app: 'యాప్ నోటిఫికేషన్' },
+    ta: { sms: 'SMS', voice: 'குரல் அழைப்பு', app: 'செயலி அறிவிப்பு' },
+    ml: { sms: 'SMS', voice: 'വോയ്സ് കോൾ', app: 'ആപ്പ് അറിയിപ്പ്' }
+};
+
+function getActions(priority, lang = 'en') {
+    const l = ACTION_CHANNEL_I18N[lang] || ACTION_CHANNEL_I18N.en;
     switch(priority) {
-        case 'HIGH': return ['SMS', 'Voice Call', 'App Notification'];
-        case 'MEDIUM': return ['SMS', 'App Notification'];
-        case 'LOW': return ['App Notification'];
-        default: return ['App Notification'];
+        case 'HIGH': return [l.sms, l.voice, l.app];
+        case 'MEDIUM': return [l.sms, l.app];
+        case 'LOW': return [l.app];
+        default: return [l.app];
     }
 }
 

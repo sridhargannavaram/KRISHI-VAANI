@@ -193,6 +193,9 @@
                 if (res.ok && data.token) {
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                    const dbLang = (data.farmer && data.farmer.preferred_language) ? data.farmer.preferred_language : 'en';
+                    localStorage.setItem('krishiLang', dbLang);
+                    document.documentElement.setAttribute('lang', dbLang);
                     sessionStorage.setItem('freshLogin', 'true');
                     window.location.href = 'dashboard.html';
                     return;
@@ -238,6 +241,9 @@
                 if (response.ok) {
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                    const dbLang = (data.farmer && data.farmer.preferred_language) ? data.farmer.preferred_language : 'en';
+                    localStorage.setItem('krishiLang', dbLang);
+                    document.documentElement.setAttribute('lang', dbLang);
                     sessionStorage.setItem('freshLogin', 'true');
                     window.location.href = 'dashboard.html';
                 } else {

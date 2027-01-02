@@ -26,7 +26,7 @@ router.all(['/send-otp', '/verify-otp'], (req, res) => {
 // Register (password-only: name, phone, password 8+ chars, location)
 router.post('/register', async (req, res) => {
     try {
-        const { name, phone, password, city, state, district, village, postalCode, formattedAddress, lng, lat, accuracy, source } = req.body;
+        const { name, phone, password, city, state, district, village, postalCode, formattedAddress, lng, lat, accuracy, source, preferredLanguage, preferred_language } = req.body;
         if (!name || typeof name !== 'string' || !name.trim()) {
             return res.status(400).json({ error: 'Full name is required.' });
         }
@@ -47,6 +47,7 @@ router.post('/register', async (req, res) => {
         }
 
         const formattedPhone = phone.startsWith('+') ? phone : '+91' + cleanDigits;
+        const resolvedSignupLang = resolveEffectiveLanguage(preferred_language ?? preferredLanguage);
         const farmer = await Farmer.create({
             name: name.trim(),
             phone: formattedPhone,
@@ -61,7 +62,8 @@ router.post('/register', async (req, res) => {
             lat: parseFloat(lat) || 12.9716,
             accuracy: parseFloat(accuracy) || 0,
             source: source || 'GPS',
-            isVerified: true
+            isVerified: true,
+            preferredLanguage: resolvedSignupLang
         });
 
         const token = jwt.sign(

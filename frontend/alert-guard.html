@@ -717,6 +717,7 @@
                 const alertLon = farmer.longitude || farmer.location?.coordinates?.[0] || scopedGps.lon || 77.5946;
                 const alertLocStr = farmer.city || farmer.district || scopedGps.city || 'Bengaluru, Karnataka';
 
+                const agLang = (typeof getAppLanguage === 'function' ? getAppLanguage() : 'en') || 'en';
                 const alertRes = await apiFetch('/api/crop-alerts/analyze', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -724,17 +725,26 @@
                         crop: selectedCropKey || 'rice',
                         location: alertLocStr,
                         lat: alertLat,
-                        lon: alertLon
+                        lon: alertLon,
+                        lang: agLang
                     })
                 });
                 const alertData = await alertRes.json();
 
                 const statusBox = document.getElementById('statusBox');
+                const agCopy = {
+                    en: { triggered: '{n} Active Alert(s) Triggered!', savedNote: 'Preferences saved! In-app and push alerts will trigger when these conditions occur in {loc}.', clearTitle: 'AlertGuard Active — All Conditions Normal in {loc}!', clearBody: 'Current weather at your location is within safe thresholds. You will be notified via in-app and push alerts if thresholds are breached.', savedBtn: 'Saved Successfully!' },
+                    hi: { triggered: '{n} सक्रिय अलर्ट मिले!', savedNote: 'प्राथमिकताएं सहेजी गईं! {loc} में ऐसी स्थिति आने पर इन-ऐप और पुश अलर्ट भेजे जाएंगे।', clearTitle: 'अलर्टगार्ड सक्रिय — {loc} में मौसम सामान्य है!', clearBody: 'आपके स्थान पर वर्तमान मौसम सुरक्षित सीमा में है। सीमा पार होने पर आपको सूचना मिलेगी।', savedBtn: 'सफलतापूर्वक सहेजा गया!' },
+                    kn: { triggered: '{n} ಸಕ್ರಿಯ ಅಲರ್ಟ್‌ಗಳು ಪತ್ತೆಯಾಗಿವೆ!', savedNote: 'ಆದ್ಯತೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ! {loc} ನಲ್ಲಿ ಈ ಪರಿಸ್ಥಿತಿ ಎದುರಾದಾಗ ಆ್ಯಪ್ ಮತ್ತು ಪುಶ್ ಅಲರ್ಟ್ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.', clearTitle: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಸಕ್ರಿಯ — {loc} ನಲ್ಲಿ ಹವಾಮಾನ ಸಾಮಾನ್ಯವಾಗಿದೆ!', clearBody: 'ನಿಮ್ಮ ಪ್ರದೇಶದ ಹವಾಮಾನ ಸುರಕ್ಷಿತ ಮಿತಿಯಲ್ಲಿದೆ. ಮಿತಿ ಮೀರಿದಾಗ ನಿಮಗೆ ಅಲರ್ಟ್ ಕಳುಹಿಸಲಾಗುತ್ತದೆ.', savedBtn: 'ಯಶಸ್ವಿಯಾಗಿ ಉಳಿಸಲಾಗಿದೆ!' },
+                    te: { triggered: '{n} చురుకైన అలర్ట్‌లు గుర్తించబడ్డాయి!', savedNote: 'ప్రాధాన్యతలు సేవ్ చేయబడ్డాయి! {loc} లో ఈ పరిస్థితులు వచ్చినప్పుడు యాప్ మరియు పుష్ అలర్ట్‌లు అందుతాయి.', clearTitle: 'అలర్ట్‌గార్డ్ యాక్టివ్ — {loc} లో వాతావరణం సాధారణంగా ఉంది!', clearBody: 'మీ ప్రాంతంలో ప్రస్తుత వాతావరణం సురక్షిత పరిమితుల్లో ఉంది. పరిమితి దాటినప్పుడు అలర్ట్ వస్తుంది.', savedBtn: 'విజయవంతంగా సేవ్ అయింది!' },
+                    ta: { triggered: '{n} செயலில் உள்ள எச்சரிக்கைகள்!', savedNote: 'அமைப்புகள் சேமிக்கப்பட்டன! {loc} பகுதியில் இச்சூழல் ஏற்படும்போது புஷ் மற்றும் ஆப் அறிவிப்புகள் வரும்.', clearTitle: 'அலர்ட்கார்டு செயலில் — {loc} வானிலை இயல்பாக உள்ளது!', clearBody: 'உங்கள் இடத்தில் தற்போதைய வானிலை பாதுகாப்பான வரம்பில் உள்ளது. வரம்பு மீறினால் அறிவிக்கப்படும்.', savedBtn: 'வெற்றிகரமாக சேமிக்கப்பட்டது!' },
+                    ml: { triggered: '{n} സജീവ അലേർട്ടുകൾ കണ്ടെത്തി!', savedNote: 'മുൻഗണനകൾ സേവ് ചെയ്തു! {loc} പ്രദേശത്ത് ഈ സാഹചര്യമുണ്ടാകുമ്പോൾ ആപ്പ്, പുഷ് അലേർട്ടുകൾ ലഭിക്കും.', clearTitle: 'അലർട്ട്ഗാർഡ് സജീവം — {loc} പ്രദേശത്ത് കാലാവസ്ഥ സാധാരണ നിലയിലാണ്!', clearBody: 'നിങ്ങളുടെ സ്ഥലത്തെ കാലാവസ്ഥ സുരക്ഷിത പരിധിയിലാണ്. പരിധി ലംഘിക്കുമ്പോൾ അറിയിപ്പ് ലഭിക്കും.', savedBtn: 'വിജയകരമായി സേവ് ചെയ്തു!' }
+                }[agLang] || { triggered: '{n} Active Alert(s) Triggered!', savedNote: 'Preferences saved! Alerts active for {loc}.', clearTitle: 'AlertGuard Active — Normal in {loc}!', clearBody: 'Current weather is within safe thresholds.', savedBtn: 'Saved Successfully!' };
 
                 if (alertData.alerts && alertData.alerts.length > 0) {
                     statusBox.className = 'status-box active-alerts';
                     statusBox.innerHTML = `
-                        <strong><i class="fas fa-exclamation-triangle"></i> ${alertData.alerts.length} Active Alert(s) Triggered!</strong>
+                        <strong><i class="fas fa-exclamation-triangle"></i> ${escapeHtml(agCopy.triggered.replace('{n}', String(alertData.alerts.length)))}</strong>
                         <div style="margin-top: 0.5rem;">
                             ${alertData.alerts.map(a => `
                                 <div class="alert-item-mini">
@@ -743,21 +753,20 @@
                             `).join('')}
                         </div>
                         <div style="margin-top: 0.5rem; font-size: 0.8rem;">
-                            <i class="fas fa-check-circle"></i> Preferences saved! In-app and push alerts will trigger when these conditions occur in ${escapeHtml(alertLocStr)}.
+                            <i class="fas fa-check-circle"></i> ${escapeHtml(agCopy.savedNote.replace('{loc}', alertLocStr))}
                         </div>
                     `;
                 } else {
                     statusBox.className = 'status-box all-clear';
                     statusBox.innerHTML = `
-                        <strong><i class="fas fa-check-circle"></i> AlertGuard Active — All Conditions Normal in ${escapeHtml(alertLocStr)}!</strong>
+                        <strong><i class="fas fa-check-circle"></i> ${escapeHtml(agCopy.clearTitle.replace('{loc}', alertLocStr))}</strong>
                         <p style="margin-top: 0.3rem; margin-bottom: 0;">
-                            Current weather at your location is within safe thresholds${selectedCropKey ? ' for ' + escapeHtml(cropProfiles[selectedCropKey].name) : ''}. 
-                            You will be notified via in-app and push alerts if thresholds are breached.
+                            ${escapeHtml(agCopy.clearBody)}
                         </p>
                     `;
                 }
 
-                btn.innerHTML = '<i class="fas fa-check"></i> Saved Successfully!';
+                btn.innerHTML = `<i class="fas fa-check"></i> ${escapeHtml(agCopy.savedBtn)}`;
                 setTimeout(() => {
                     btn.innerHTML = '<i class="fas fa-save"></i> <span data-i18n="ag_save_btn">Save & Check Current Weather</span>';
                     btn.disabled = false;

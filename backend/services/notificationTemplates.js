@@ -55,6 +55,188 @@ const SCHEME_FALLBACKS = {
     ml: 'കർഷക പദ്ധതി'
 };
 
+const SUBSIDY_SCHEDULE_FALLBACKS = {
+    en: 'official portal schedule',
+    hi: 'आधिकारिक पोर्टल कार्यक्रम',
+    kn: 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್ ವೇಳಾಪಟ್ಟಿ',
+    te: 'అధికారిక పోర్టల్ షెడ్యూల్',
+    ta: 'அதிகாரப்பூர்வ இணையதள அட்டவணை',
+    ml: 'ഔദ്യോഗിക പോർട്ടൽ ഷെഡ്യൂൾ'
+};
+
+const SUBSIDY_NOTICE_FALLBACKS = {
+    en: 'latest official notice',
+    hi: 'नवीनतम आधिकारिक सूचना',
+    kn: 'ಇತ್ತೀಚಿನ ಅಧಿಕೃತ ಪ್ರಕಟಣೆ',
+    te: 'తాజా అధికారిక ప్రకటన',
+    ta: 'சமீபத்திய அதிகாரப்பூர்வ அறிவிப்பு',
+    ml: 'ഏറ്റവും പുതിയ ഔദ്യോഗിക അറിയിപ്പ്'
+};
+
+const SUBSIDY_FEW_DAYS_FALLBACKS = {
+    en: 'few',
+    hi: 'कुछ',
+    kn: 'ಕೆಲವು',
+    te: 'కొన్ని',
+    ta: 'சில',
+    ml: 'കുറച്ച്'
+};
+
+const BRAND_PREFIX_I18N = {
+    en: 'Krishi Vaani',
+    hi: 'कृषि वाणी',
+    kn: 'ಕೃಷಿ ವಾಣಿ',
+    te: 'కృషి వాణి',
+    ta: 'கிருஷி வாணி',
+    ml: 'കൃഷി വാണി'
+};
+
+const SW_ACTION_LABELS = {
+    en: [
+        { action: 'view', title: 'View Details' },
+        { action: 'dismiss', title: 'Dismiss' }
+    ],
+    hi: [
+        { action: 'view', title: 'विवरण देखें' },
+        { action: 'dismiss', title: 'खारिज' }
+    ],
+    kn: [
+        { action: 'view', title: 'ವಿವರ ನೋಡಿ' },
+        { action: 'dismiss', title: 'ವಜಾ' }
+    ],
+    te: [
+        { action: 'view', title: 'వివరాలు చూడండి' },
+        { action: 'dismiss', title: 'తోసిపుచ్చు' }
+    ],
+    ta: [
+        { action: 'view', title: 'விவரங்கள் பார்க்க' },
+        { action: 'dismiss', title: 'நிராகரி' }
+    ],
+    ml: [
+        { action: 'view', title: 'വിശദാംശങ്ങൾ' },
+        { action: 'dismiss', title: 'നിരസിക്കുക' }
+    ]
+};
+
+function getBrandPrefix(lang = 'en') {
+    const valid = resolveEffectiveLanguage(lang);
+    return BRAND_PREFIX_I18N[valid] || BRAND_PREFIX_I18N.en;
+}
+
+function getSwActionLabels(lang = 'en') {
+    const valid = resolveEffectiveLanguage(lang);
+    return SW_ACTION_LABELS[valid] || SW_ACTION_LABELS.en;
+}
+
+const CROP_NAMES_I18N = {
+    rice: { en: 'Rice (Paddy)', hi: 'धान', kn: 'ಭತ್ತ', te: 'వరి (ధాన్యం)', ta: 'நெல்', ml: 'നെല്ല്' },
+    paddy: { en: 'Paddy', hi: 'धान', kn: 'ಭತ್ತ', te: 'వరి', ta: 'நெல்', ml: 'നെല്ല്' },
+    tomato: { en: 'Tomato', hi: 'टमाटर', kn: 'ಟೊಮೆಟೊ', te: 'టమోటా', ta: 'தக்காளி', ml: 'തക്കാളി' },
+    wheat: { en: 'Wheat', hi: 'गेहूं', kn: 'ಗೋಧಿ', te: 'గోధుమ', ta: 'கோதுமை', ml: 'ഗോതമ്പ്' },
+    potato: { en: 'Potato', hi: 'आलू', kn: 'ಆಲೂಗಡ್ಡೆ', te: 'బంగాళాదుంప', ta: 'உருளைக்கிழங்கு', ml: 'ഉരുളക്കിഴങ്ങ്' },
+    onion: { en: 'Onion', hi: 'प्याज', kn: 'ಈರುಳ್ಳಿ', te: 'ఉల్లిపాయ', ta: 'வெங்காயம்', ml: 'സവാള' },
+    cotton: { en: 'Cotton', hi: 'कपास', kn: 'ಹತ್ತಿ', te: 'పత్తి', ta: 'பருத்தி', ml: 'പരുത്തി' },
+    sugarcane: { en: 'Sugarcane', hi: 'गन्ना', kn: 'ಕಬ್ಬು', te: 'చెరకు', ta: 'கரும்பு', ml: 'കരിമ്പ്' },
+    chilli: { en: 'Chilli', hi: 'मिर्च', kn: 'ಮೆಣಸಿನಕಾಯಿ', te: 'మిర్చి', ta: 'மிளகாய்', ml: 'മുളക്' },
+    dry_chillies: { en: 'Dry Chillies', hi: 'सूखी मिर्च', kn: 'ಒಣ ಮೆಣಸಿನಕಾಯಿ', te: 'ఎండుమిర్చి', ta: 'காய்ந்த மிளகாய்', ml: 'ഉണക്കമുളക്' },
+    ragi: { en: 'Ragi', hi: 'रागी', kn: 'ರಾಗಿ', te: 'రాగి', ta: 'கேழ்வரகு', ml: 'റാഗി' },
+    groundnut: { en: 'Groundnut', hi: 'मूंगफली', kn: 'ಶೇಂಗಾ', te: 'వేరుశెనಗ', ta: 'நிலக்கடலை', ml: 'നിലക്കടല' },
+    maize: { en: 'Maize', hi: 'मक्का', kn: 'ಮೆಕ್ಕೆಜೋಳ', te: 'మొక్కజొన్న', ta: 'மக்காச்சோளம்', ml: 'ചോളം' },
+    mustard: { en: 'Mustard', hi: 'सरसों', kn: 'ಸಾಸಿವೆ', te: 'ఆవాలు', ta: 'கடுகு', ml: 'കടുക്' },
+    soybean: { en: 'Soybean', hi: 'सोयाबीन', kn: 'ಸೋಯಾಬೀನ್', te: 'సోయాబీన్', ta: 'சோயாபீன்', ml: 'സോയാബീൻ' },
+    banana: { en: 'Banana', hi: 'केला', kn: 'ಬಾಳೆ', te: 'అరటి', ta: 'வாழை', ml: 'വാഴ' },
+    sunflower: { en: 'Sunflower', hi: 'सूरजमुखी', kn: 'ಸೂರ್ಯಕಾಂತಿ', te: 'పొద్దుతిరుగుడు', ta: 'சூரியகாந்தி', ml: 'സൂര്യകാന്തി' },
+    coconut: { en: 'Coconut', hi: 'नारियल', kn: 'ತೆಂಗು', te: 'కొబ్బరి', ta: 'தேங்காய்', ml: 'തേങ്ങ' },
+    turmeric: { en: 'Turmeric', hi: 'हल्दी', kn: 'ಅರಿಶಿನ', te: 'పసుపు', ta: 'மஞ்சள்', ml: 'മഞ്ഞൾ' },
+    pepper: { en: 'Black Pepper', hi: 'काली मिर्च', kn: 'ಕಾಳುಮೆಣಸು', te: 'మిరియాలు', ta: 'மிளகு', ml: 'കുരുമുളക്' },
+    arecanut: { en: 'Arecanut', hi: 'सुपारी', kn: 'ಅಡಿಕೆ', te: 'పోక (వక్క)', ta: 'பாக்கு', ml: 'അടയ്ക്ക' },
+    pomegranate: { en: 'Pomegranate', hi: 'अनार', kn: 'ದಾಳಿಂಬೆ', te: 'దానిమ్మ', ta: 'மாதுளை', ml: 'മാതളനാരങ്ങ' },
+    jowar: { en: 'Jowar', hi: 'ज्वार', kn: 'ಜೋಳ', te: 'జొన్నలు', ta: 'சோளம்', ml: 'ചോളം' },
+    bajra: { en: 'Bajra', hi: 'बाजरा', kn: 'ಸಜ್ಜೆ', te: 'సజ్జలు', ta: 'கம்பு', ml: 'കമ്പ്' },
+    gram: { en: 'Bengal Gram', hi: 'चना', kn: 'ಕಡಲೆ', te: 'శనగలు', ta: 'கொண்டைக்கடலை', ml: 'കടല' },
+    garlic: { en: 'Garlic', hi: 'लहसुन', kn: 'ಬೆಳ್ಳುಳ್ಳಿ', te: 'వెల్లుల్లి', ta: 'பூண்டு', ml: 'വെളുത്തുള്ളി' },
+    ginger: { en: 'Ginger', hi: 'अदरक', kn: 'ಶುಂಠಿ', te: 'అల్లం', ta: 'இஞ்சி', ml: 'ഇഞ്ചി' },
+    brinjal: { en: 'Brinjal', hi: 'बैंगन', kn: 'ಬದನೆಕಾಯಿ', te: 'వంకాయ', ta: 'கத்திரிக்காய்', ml: 'വഴുതനങ്ങ' },
+    cabbage: { en: 'Cabbage', hi: 'पत्ता गोभी', kn: 'ಎಲೆಕೋಸು', te: 'క్యాబేజీ', ta: 'முட்டைக்கோஸ்', ml: 'കാബേജ്' },
+    cauliflower: { en: 'Cauliflower', hi: 'फूलगोभी', kn: 'ಹೂಕೋಸು', te: 'కాలిఫ్లవర్', ta: 'காலிஃபிளவர்', ml: 'കോളിഫ്ലവർ' },
+    okra: { en: 'Okra (Bhindi)', hi: 'भिंडी', kn: 'ಬೆಂಡೆಕಾಯಿ', te: 'బెండకాయ', ta: 'வெண்டைக்காய்', ml: 'വെണ്ടയ്ക്ക' },
+    arhar: { en: 'Arhar (Tur)', hi: 'अरहर (तूर)', kn: 'ತೊಗರಿ', te: 'కందులు', ta: 'துவரை', ml: 'തുവര' },
+    moong: { en: 'Green Gram', hi: 'मूंग', kn: 'ಹೆಸರುಕಾಳು', te: 'పెసలు', ta: 'பச்சைப்பயறு', ml: 'ചെറുപയർ' },
+    urad: { en: 'Black Gram', hi: 'उड़द', kn: 'ಉದ್ದಿನಕಾಳು', te: 'మినుములు', ta: 'உளுந்து', ml: 'ഉഴുന്ന്' },
+    mango: { en: 'Mango', hi: 'आम', kn: 'ಮಾವು', te: 'మామిడి', ta: 'மாம்பழம்', ml: 'മാങ്ങ' },
+    apple: { en: 'Apple', hi: 'सेब', kn: 'ಸೇಬು', te: 'ఆపిల్', ta: 'ஆப்பிள்', ml: 'ആപ്പിൾ' }
+};
+
+const CROP_ALIAS_MAP = {
+    rice: 'rice',
+    'rice (paddy)': 'rice',
+    paddy: 'paddy',
+    'paddy (dhan)': 'paddy',
+    'paddy(dhan)(common)': 'paddy',
+    tomato: 'tomato',
+    wheat: 'wheat',
+    potato: 'potato',
+    onion: 'onion',
+    cotton: 'cotton',
+    sugarcane: 'sugarcane',
+    chilli: 'chilli',
+    chillies: 'chilli',
+    'green chilli': 'chilli',
+    'dry chillies': 'dry_chillies',
+    'chilli red': 'dry_chillies',
+    ragi: 'ragi',
+    'ragi (finger millet)': 'ragi',
+    groundnut: 'groundnut',
+    peanut: 'groundnut',
+    maize: 'maize',
+    corn: 'maize',
+    mustard: 'mustard',
+    soybean: 'soybean',
+    soyabean: 'soybean',
+    banana: 'banana',
+    sunflower: 'sunflower',
+    coconut: 'coconut',
+    turmeric: 'turmeric',
+    pepper: 'pepper',
+    'black pepper': 'pepper',
+    arecanut: 'arecanut',
+    'arecanut(betelnut/supari)': 'arecanut',
+    pomegranate: 'pomegranate',
+    jowar: 'jowar',
+    bajra: 'bajra',
+    gram: 'gram',
+    'bengal gram': 'gram',
+    garlic: 'garlic',
+    ginger: 'ginger',
+    brinjal: 'brinjal',
+    cabbage: 'cabbage',
+    cauliflower: 'cauliflower',
+    okra: 'okra',
+    bhindi: 'okra',
+    arhar: 'arhar',
+    moong: 'moong',
+    urad: 'urad',
+    mango: 'mango',
+    apple: 'apple'
+};
+
+function localizeCropName(rawCrop, lang = 'en') {
+    if (!rawCrop) return '';
+    const clean = String(rawCrop).trim();
+    if (!clean || clean.toLowerCase() === 'crop') return '';
+    const validLang = resolveEffectiveLanguage(lang);
+    const normFull = clean.toLowerCase();
+    const normBase = normFull.replace(/\([^)]*\)/g, '').trim();
+    const canonical = CROP_ALIAS_MAP[normFull] || CROP_ALIAS_MAP[normBase] || null;
+    if (canonical && CROP_NAMES_I18N[canonical]) {
+        if (validLang === 'en') {
+            return clean;
+        }
+        return CROP_NAMES_I18N[canonical][validLang] || CROP_NAMES_I18N[canonical].en;
+    }
+    return clean;
+}
+
 const RISK_LABELS_I18N = {
     humidity_high: {
         en: 'fungal / humidity disease',
@@ -65,12 +247,12 @@ const RISK_LABELS_I18N = {
         ml: 'കുമിൾ / ഈർപ്പം മൂലമുള്ള രോഗം'
     },
     fungal_risk: {
-        en: 'fungal disease risk',
-        hi: 'फफूंद रोग का खतरा',
-        kn: 'ಶಿಲೀಂಧ್ರ ರೋಗ ಅಪಾಯ',
-        te: 'శిలీంధ్ర తెగులు ప్రమాదం',
-        ta: 'பூஞ்சை நோய் ஆபத்து',
-        ml: 'കുമിൾ രോഗ സാധ്യത'
+        en: 'fungal disease',
+        hi: 'फफूंद रोग',
+        kn: 'ಶಿಲೀಂಧ್ರ ರೋಗ',
+        te: 'శిలీంధ్ర తెగులు',
+        ta: 'பூஞ்சை நோய்',
+        ml: 'കുമിൾ രോഗ'
     },
     temp_high: {
         en: 'heat stress',
@@ -1089,10 +1271,11 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
     const hasPrice = isValidPositiveNumber(variables.price) ? String(variables.price).trim() : null;
     const hasChange = isValidNumber(variables.change) ? String(variables.change).trim() : null;
 
-    // Filter out literal "crop" if passed as fallback
+    // Filter out literal "crop" if passed as fallback and translate known crop names for recipient language
     let rawCrop = cleanVal(variables.crop);
     if (rawCrop && rawCrop.toLowerCase() === 'crop') rawCrop = null;
     const hasCrop = !!rawCrop;
+    const crop = hasCrop ? localizeCropName(rawCrop, validLang) : '';
 
     const rawDistrict = cleanVal(variables.district);
     const hasDistrict = !!rawDistrict;
@@ -1203,22 +1386,35 @@ function formatTemplate(templateKey, lang = 'en', variables = {}) {
     }
 
     // Interpolate placeholders
+    const cleanDeadlineInput = cleanVal(variables.deadlineText);
+    const cleanDaysInput = cleanVal(variables.daysRemaining);
+    const cleanSummaryInput = cleanVal(variables.summary);
+    const localizedDeadline = (!cleanDeadlineInput || cleanDeadlineInput.toLowerCase() === 'official portal schedule')
+        ? (SUBSIDY_SCHEDULE_FALLBACKS[validLang] || SUBSIDY_SCHEDULE_FALLBACKS.en)
+        : cleanDeadlineInput;
+    const localizedDays = (!cleanDaysInput || cleanDaysInput.toLowerCase() === 'few')
+        ? (SUBSIDY_FEW_DAYS_FALLBACKS[validLang] || SUBSIDY_FEW_DAYS_FALLBACKS.en)
+        : cleanDaysInput;
+    const localizedSummary = (!cleanSummaryInput || /^(official portal notice|latest notice|latest official notice)$/i.test(cleanSummaryInput))
+        ? (SUBSIDY_NOTICE_FALLBACKS[validLang] || SUBSIDY_NOTICE_FALLBACKS.en)
+        : cleanSummaryInput;
+
     const replacements = {
         district,
         hours,
         rainfall: hasRain || '',
         temp: hasTemp || '',
         wind: hasWind || '',
-        crop: rawCrop || '',
+        crop,
         risk,
         humidity: hasHumidity || '',
         mandi,
         price: hasPrice || '',
         change: hasChange || '',
         schemeName,
-        deadlineText: cleanVal(variables.deadlineText) || 'official portal schedule',
-        daysRemaining: cleanVal(variables.daysRemaining) || 'few',
-        summary: cleanVal(variables.summary) || 'latest notice'
+        deadlineText: localizedDeadline,
+        daysRemaining: localizedDays,
+        summary: localizedSummary
     };
 
     for (const [k, v] of Object.entries(replacements)) {
@@ -1510,6 +1706,7 @@ function formatCustomNotification({
     const normPriority = String(priority || 'MEDIUM').toUpperCase();
 
     const cleanCrop = (crop && String(crop).trim().toLowerCase() !== 'crop') ? String(crop).trim() : null;
+    const localizedCrop = cleanCrop ? localizeCropName(cleanCrop, validLang) : null;
     const cleanDistrict = (district && String(district).trim()) ? String(district).trim() : null;
     const cleanScheme = (schemeName && String(schemeName).trim()) ? String(schemeName).trim() : null;
     const rawTitle = String(title || '').trim();
@@ -1533,13 +1730,14 @@ function formatCustomNotification({
     const titleFn = dict.titleByType[normType] || dict.titleByType.GENERAL;
     const localizedTitle = titleHasNative
         ? rawTitle
-        : `${titleFn(cleanCrop, cleanDistrict, cleanScheme)} [${prioLabel}]`;
+        : `${titleFn(localizedCrop, cleanDistrict, cleanScheme)} [${prioLabel}]`;
 
     let localizedBody = rawMessage;
     const checkMatch = rawMessage.match(/^AlertGuard test check for (.+?) in (.+?)\s*[—-]\s*delivery active\.?$/i);
     const diseaseMatch = rawMessage.match(/^High\s+(.+?)\s+risk(?:\s+for\s+(.+?))?\s+in\s+(.+?)(?:\s*\((\d+(?:\.\d+)?)%\s*humidity\))?\.\s*(?:See recommended steps in the app\.?)?$/i);
     if (checkMatch) {
-        const matchedCrop = cleanCrop || (checkMatch[1] && checkMatch[1].trim().toLowerCase() !== 'your crop' ? checkMatch[1].trim() : null);
+        const matchedCropRaw = cleanCrop || (checkMatch[1] && checkMatch[1].trim().toLowerCase() !== 'your crop' ? checkMatch[1].trim() : null);
+        const matchedCrop = matchedCropRaw ? localizeCropName(matchedCropRaw, validLang) : null;
         const matchedArea = cleanDistrict || checkMatch[2].trim();
         localizedBody = dict.alertGuardCheck(matchedCrop, matchedArea);
     } else if (diseaseMatch) {
@@ -1555,9 +1753,35 @@ function formatCustomNotification({
         };
     } else if (!rawMessage) {
         localizedBody = (NOTIFICATION_TEMPLATES.GENERIC_ALERT[validLang] || NOTIFICATION_TEMPLATES.GENERIC_ALERT.en).body;
+    } else if (!msgHasNative && normType === 'CROP' && /(irrigat|moisture|soil|water)/i.test(rawMessage)) {
+        const tplOut = formatTemplate('IRRIGATION_ADVICE', validLang, {
+            crop: cleanCrop,
+            district: cleanDistrict
+        });
+        return {
+            title: titleHasNative ? rawTitle : tplOut.title,
+            body: tplOut.body
+        };
+    } else if (!msgHasNative && normType === 'CROP' && /(leaf|blight|blast|rust|fungal|bacterial|spot|pest|disease|humidity)/i.test(rawMessage)) {
+        const inferredRisk = /blast/i.test(rawMessage)
+            ? 'blast disease'
+            : /rust/i.test(rawMessage)
+                ? 'rust disease'
+                : /(fungal|blight|spot|bacterial)/i.test(rawMessage)
+                    ? 'fungal disease'
+                    : 'field risk';
+        const tplOut = formatTemplate('CROP_DISEASE_RISK', validLang, {
+            crop: cleanCrop,
+            risk: inferredRisk,
+            district: cleanDistrict
+        });
+        return {
+            title: titleHasNative ? rawTitle : tplOut.title,
+            body: tplOut.body
+        };
     } else if (!msgHasNative) {
         const leadFn = dict.bodyLeadByType[normType] || dict.bodyLeadByType.GENERAL;
-        const lead = leadFn(cleanCrop, cleanDistrict, cleanScheme);
+        const lead = leadFn(localizedCrop, cleanDistrict, cleanScheme);
         localizedBody = `${lead} ${rawMessage}`;
     }
 
@@ -1733,9 +1957,15 @@ module.exports = {
     TEMPLATE_VARIABLES,
     DISTRICT_FALLBACKS,
     RISK_LABELS_I18N,
+    CROP_NAMES_I18N,
+    BRAND_PREFIX_I18N,
+    SW_ACTION_LABELS,
     RAIN_THRESHOLDS,
     evaluateRainAlert,
     localizeRiskLabel,
+    localizeCropName,
+    getBrandPrefix,
+    getSwActionLabels,
     formatTemplate,
     formatCustomNotification,
     localizeStoredNotification,
