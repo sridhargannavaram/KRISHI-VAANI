@@ -311,12 +311,68 @@ const RISK_LABELS_I18N = {
         ml: 'തുരുമ്പ് രോഗം'
     },
     field_risk: {
-        en: 'field risk',
+        en: 'field stress',
         hi: 'खेत जोखिम',
         kn: 'ಬೆಳೆ ಅಪಾಯ',
         te: 'పంట ముప్పు',
         ta: 'பயிர் அபாயம்',
         ml: 'വിള അപകടം'
+    },
+    moderate_rain: {
+        en: 'moderate rain',
+        hi: 'मध्यम बारिश',
+        kn: 'ಸಾಧಾರಣ ಮಳೆ',
+        te: 'మోస్తరు వర్షం',
+        ta: 'மிதமான மழை',
+        ml: 'മിതമായ മഴ'
+    },
+    extreme_rain: {
+        en: 'torrential rain',
+        hi: 'अत्यधिक बारिश',
+        kn: 'ಅತಿ ಭಾರಿ ಮಳೆ',
+        te: 'అతి భారీ వర్షం',
+        ta: 'மிக தீவிர மழை',
+        ml: 'അതിതീവ്ര മഴ'
+    },
+    cyclone: {
+        en: 'severe storm',
+        hi: 'चक्रवात / तूफान',
+        kn: 'ಚಂಡಮಾರುತ / ಬಿರುಗಾಳಿ',
+        te: 'తుఫాను / తీవ్ర గాలుల',
+        ta: 'புயல் / சூறாவளி',
+        ml: 'ചുഴലിക്കാറ്റ് / കൊടുങ്കാറ്റ്'
+    },
+    irrigation_advice: {
+        en: 'dry soil stress',
+        hi: 'मिट्टी की नमी की कमी',
+        kn: 'ಮಣ್ಣಿನ ತೇವಾಂಶ ಕೊರತೆ',
+        te: 'నేల తేమ లోపం',
+        ta: 'மண் ஈரப்பத குறைபாடு',
+        ml: 'മണ്ണിലെ ഈർപ്പക്കുറവ്'
+    },
+    crop_disease_risk: {
+        en: 'plant disease',
+        hi: 'फसल रोग',
+        kn: 'ಬೆಳೆ ರೋಗ',
+        te: 'పంట తెగులు',
+        ta: 'பயிர் நோய்',
+        ml: 'വിള രോഗ'
+    },
+    blight_disease: {
+        en: 'leaf blight',
+        hi: 'पत्ती झुलसा रोग',
+        kn: 'ಎಲೆ ಬ್ಲೈಟ್ ರೋಗ',
+        te: 'ఆకు ఎండు తెగులు',
+        ta: 'இலை கருகல் நோய்',
+        ml: 'ഇലപ്പുള്ളി രോഗം'
+    },
+    pest_risk: {
+        en: 'pest infestation',
+        hi: 'कीट प्रकोप',
+        kn: 'ಕೀಟ ಬಾಧೆ',
+        te: 'పురుగు / కీటక',
+        ta: 'பூச்சித் தாக்குதல்',
+        ml: 'കീടബാധ'
     }
 };
 
@@ -324,26 +380,134 @@ const RISK_ALIAS_TO_CANONICAL = {
     humidity_high: 'humidity_high',
     'fungal / humidity disease': 'humidity_high',
     'fungal/humidity disease': 'humidity_high',
+    fungal_risk: 'fungal_risk',
     'fungal disease': 'fungal_risk',
     'fungal disease risk': 'fungal_risk',
     temp_high: 'temp_high',
+    heat_stress: 'temp_high',
+    heatwave: 'temp_high',
+    weather_heat: 'temp_high',
     'heat stress': 'temp_high',
     temp_low: 'temp_low',
+    cold_stress: 'temp_low',
+    frost: 'temp_low',
     'cold stress': 'temp_low',
     wind_high: 'wind_high',
+    wind_lodging: 'wind_high',
+    strong_wind: 'wind_high',
+    weather_wind: 'wind_high',
     'wind lodging': 'wind_high',
     heavy_rain: 'heavy_rain',
+    rain_heavy: 'heavy_rain',
+    weather_rain: 'heavy_rain',
     'heavy rain / waterlogging': 'heavy_rain',
     'heavy rain/waterlogging': 'heavy_rain',
+    moderate_rain: 'moderate_rain',
+    rain_moderate: 'moderate_rain',
+    weather_rain_moderate: 'moderate_rain',
+    extreme_rain: 'extreme_rain',
+    rain_extreme: 'extreme_rain',
+    torrential_rain: 'extreme_rain',
+    weather_rain_extreme: 'extreme_rain',
+    cyclone: 'cyclone',
+    severe_storm: 'cyclone',
+    weather_cyclone: 'cyclone',
     waterlogging: 'waterlogging',
+    water_logging: 'waterlogging',
+    irrigation: 'irrigation_advice',
+    irrigation_advice: 'irrigation_advice',
+    soil_moisture_low: 'irrigation_advice',
+    dry_spell: 'irrigation_advice',
+    crop_disease_risk: 'crop_disease_risk',
+    disease_risk: 'crop_disease_risk',
+    blast_disease: 'blast_disease',
+    blast: 'blast_disease',
     'blast disease': 'blast_disease',
+    rust_disease: 'rust_disease',
+    rust: 'rust_disease',
     'rust disease': 'rust_disease',
-    'field risk': 'field_risk'
+    blight_disease: 'blight_disease',
+    blight: 'blight_disease',
+    'leaf blight': 'blight_disease',
+    pest_risk: 'pest_risk',
+    pest: 'pest_risk',
+    'pest infestation': 'pest_risk',
+    field_risk: 'field_risk',
+    'field risk': 'field_risk',
+    'field stress': 'field_risk'
 };
 
 /**
+ * Detect internal enum-like tokens (UPPER_SNAKE_CASE or snake_case) that must never be shown raw to farmers.
+ */
+function isRawEnumIdentifier(val) {
+    const s = val != null ? String(val).trim() : '';
+    if (!s) return false;
+    return /^(?:[A-Z][A-Z0-9_]{2,}|[a-z][a-z0-9]*(?:_[a-z0-9]+)+)$/.test(s);
+}
+
+/**
+ * Resolve any canonical condition/risk/template enum into a structured notification templateKey.
+ */
+function resolveConditionTemplateKey(rawCondition, cleanMessage = '') {
+    const norm = rawCondition != null ? String(rawCondition).trim().toUpperCase() : '';
+    if (norm) {
+        if (norm === 'IRRIGATION_ADVICE' || norm === 'IRRIGATION' || norm === 'SOIL_MOISTURE_LOW' || norm === 'DRY_SPELL') return 'IRRIGATION_ADVICE';
+        if (norm === 'WEATHER_RAIN_MODERATE' || norm === 'MODERATE_RAIN' || norm === 'RAIN_MODERATE') return 'WEATHER_RAIN_MODERATE';
+        if (norm === 'WEATHER_RAIN_EXTREME' || norm === 'EXTREME_RAIN' || norm === 'RAIN_EXTREME' || norm === 'TORRENTIAL_RAIN') return 'WEATHER_RAIN_EXTREME';
+        if (norm === 'WEATHER_RAIN' || norm === 'HEAVY_RAIN' || norm === 'RAIN_HEAVY' || norm === 'RAINFALL') return 'WEATHER_RAIN';
+        if (norm === 'WEATHER_HEAT' || norm === 'TEMP_HIGH' || norm === 'HEAT_STRESS' || norm === 'HEATWAVE') return 'WEATHER_HEAT';
+        if (norm === 'WEATHER_WIND' || norm === 'WIND_HIGH' || norm === 'WIND_LODGING' || norm === 'STRONG_WIND') return 'WEATHER_WIND';
+        if (norm === 'WEATHER_CYCLONE' || norm === 'CYCLONE' || norm === 'SEVERE_STORM') return 'WEATHER_CYCLONE';
+        if (norm === 'CROP_DISEASE_RISK' || norm === 'HUMIDITY_HIGH' || norm === 'FUNGAL_RISK' || norm === 'BLAST_DISEASE' ||
+            norm === 'RUST_DISEASE' || norm === 'BLIGHT_DISEASE' || norm === 'BLIGHT' || norm === 'PEST_RISK' || norm === 'PEST' ||
+            norm === 'TEMP_LOW' || norm === 'COLD_STRESS' || norm === 'FROST' || norm === 'WATERLOGGING' || norm === 'WATER_LOGGING' ||
+            norm === 'DISEASE_RISK' || norm === 'FIELD_RISK') {
+            return 'CROP_DISEASE_RISK';
+        }
+        if (Object.prototype.hasOwnProperty.call(NOTIFICATION_TEMPLATES, norm)) {
+            return norm;
+        }
+        if (isRawEnumIdentifier(rawCondition)) {
+            return 'CROP_DISEASE_RISK';
+        }
+    }
+
+    const msg = String(cleanMessage || '');
+    if (/(irrigat|soil moisture)/i.test(msg)) return 'IRRIGATION_ADVICE';
+    if (/(torrential|extreme rain)/i.test(msg)) return 'WEATHER_RAIN_EXTREME';
+    if (/(moderate rain)/i.test(msg)) return 'WEATHER_RAIN_MODERATE';
+    if (/(heavy rain)/i.test(msg)) return 'WEATHER_RAIN';
+    if (/(cyclone|severe storm)/i.test(msg)) return 'WEATHER_CYCLONE';
+    if (/(heatwave|extreme heat|high heat)/i.test(msg)) return 'WEATHER_HEAT';
+    if (/(strong wind|wind speed|gale)/i.test(msg)) return 'WEATHER_WIND';
+    if (/(leaf|blight|blast|rust|fungal|bacterial|spot|pest|disease|humidity|cold|frost|waterlog)/i.test(msg)) return 'CROP_DISEASE_RISK';
+    return null;
+}
+
+/**
+ * Replace any known internal enum tokens embedded inside custom text with natural translated phrases.
+ */
+function replaceKnownEnumsInText(text, lang = 'en') {
+    const validLang = resolveEffectiveLanguage(lang);
+    let out = String(text || '');
+    if (!out) return out;
+    out = out.replace(/\b([A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)+)\b/g, (token) => {
+        const canonical = RISK_ALIAS_TO_CANONICAL[token.toLowerCase()];
+        if (canonical && RISK_LABELS_I18N[canonical]) {
+            return RISK_LABELS_I18N[canonical][validLang] || RISK_LABELS_I18N[canonical].en;
+        }
+        if (isRawEnumIdentifier(token)) {
+            return RISK_LABELS_I18N.crop_disease_risk[validLang] || 'plant disease';
+        }
+        return token;
+    });
+    return out;
+}
+
+/**
  * Resolve a crop/weather risk label into the recipient's target language.
- * Preserves custom native-script labels if already localized.
+ * Preserves custom native-script labels if already localized and never leaks raw enum identifiers.
  */
 function localizeRiskLabel(rawRisk, lang = 'en', condition = null) {
     const validLang = resolveEffectiveLanguage(lang);
@@ -355,16 +519,17 @@ function localizeRiskLabel(rawRisk, lang = 'en', condition = null) {
         || null;
 
     if (canonical && RISK_LABELS_I18N[canonical]) {
-        if (validLang === 'en' && cleanRisk && !RISK_LABELS_I18N[cleanRisk]) {
+        if (validLang === 'en' && cleanRisk && !RISK_LABELS_I18N[cleanRisk] &&
+            !RISK_ALIAS_TO_CANONICAL[cleanRisk.toLowerCase()] && !isRawEnumIdentifier(cleanRisk)) {
             return cleanRisk;
         }
         return RISK_LABELS_I18N[canonical][validLang] || RISK_LABELS_I18N[canonical].en;
     }
 
-    if (cleanRisk && cleanRisk.toLowerCase() !== 'disease') {
+    if (cleanRisk && cleanRisk.toLowerCase() !== 'disease' && !isRawEnumIdentifier(cleanRisk)) {
         return cleanRisk;
     }
-    return RISK_FALLBACKS[validLang] || 'disease';
+    return (RISK_LABELS_I18N.crop_disease_risk && RISK_LABELS_I18N.crop_disease_risk[validLang]) || RISK_FALLBACKS[validLang] || 'disease';
 }
 
 // Raw base templates with variants
@@ -1709,8 +1874,8 @@ function formatCustomNotification({
     const localizedCrop = cleanCrop ? localizeCropName(cleanCrop, validLang) : null;
     const cleanDistrict = (district && String(district).trim()) ? String(district).trim() : null;
     const cleanScheme = (schemeName && String(schemeName).trim()) ? String(schemeName).trim() : null;
-    const rawTitle = String(title || '').trim();
-    const rawMessage = String(message || '').trim();
+    const rawTitle = replaceKnownEnumsInText(String(title || '').trim(), validLang);
+    const rawMessage = replaceKnownEnumsInText(String(message || '').trim(), validLang);
 
     if (validLang === 'en') {
         const titleFn = dict.titleByType[normType] || dict.titleByType.GENERAL;
@@ -1815,7 +1980,10 @@ function localizeStoredNotification(record, targetLang = 'en') {
     // 1. Structured template metadata (all newly created notifications)
     if (meta.templateKey && Object.prototype.hasOwnProperty.call(NOTIFICATION_TEMPLATES, meta.templateKey)) {
         const storedLang = meta.lang ? resolveEffectiveLanguage(meta.lang) : null;
-        if (storedLang === validLang && rawTitle && rawMessage) {
+        const hasRawEnumLeak = `${rawTitle} ${rawMessage}`
+            .split(/\s+/)
+            .some((w) => isRawEnumIdentifier(w.replace(/^[^A-Za-z0-9_]+|[^A-Za-z0-9_]+$/g, '')));
+        if (storedLang === validLang && rawTitle && rawMessage && !hasRawEnumLeak) {
             return record;
         }
         const tplVars = (meta.templateVars && typeof meta.templateVars === 'object')
@@ -1964,6 +2132,9 @@ module.exports = {
     evaluateRainAlert,
     localizeRiskLabel,
     localizeCropName,
+    resolveConditionTemplateKey,
+    isRawEnumIdentifier,
+    replaceKnownEnumsInText,
     getBrandPrefix,
     getSwActionLabels,
     formatTemplate,

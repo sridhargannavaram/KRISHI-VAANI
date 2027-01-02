@@ -6,7 +6,7 @@ const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const notificationService = require('../services/notificationService');
-const { getBrandPrefix, localizeCropName, formatTemplate, resolveEffectiveLanguage } = require('../services/notificationTemplates');
+const { getBrandPrefix, localizeCropName, formatTemplate, resolveEffectiveLanguage, resolveConditionTemplateKey, isRawEnumIdentifier } = require('../services/notificationTemplates');
 const { getCurrentWeather, getForecastWeather } = require('../services/weatherService');
 const { computeCropLifecycle } = require('../services/agronomyAdvancedService');
 const { CROP_PROFILES, evaluateCropRisk, getActiveSeasonInfo } = require('../services/cropRiskService');
@@ -190,11 +190,8 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
         console.log(`[CropAlert] Sending alert for farmer ${req.farmerId} to registered phone ${maskedPhone} [Priority: ${validPriority}]`);
 
         // Sanitize message for XML / TwiML (capped at 300 chars, stripped of control chars, XML escaped)
-        const brandPrefix = getBrandPrefix(farmer.preferred_language || 'en');
-        const generatedTwiml = buildSafeSayTwiml(`${brandPrefix}: ${cleanMessage}`, 300);
-
-        // SMS body uses sanitized, capped, control-character-free message (capped at 160)
-        const smsBody = buildSafeSmsBody(cleanMessage, `🌾 ${brandPrefix}: `, 160);
+        const targetLang = resolveEffectiveLanguage(farmer.preferred_language || 'en');
+        const brandPrefix = getBrandPrefix(targetLang);
 
         const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV !== 'production';
         let deliveryStatus = 'in_app_delivered';
@@ -207,48 +204,68 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
         const safeHumidity = req.body?.humidity != null && Number.isFinite(Number(req.body.humidity))
             ? String(req.body.humidity)
             : null;
-        const safeRisk = req.body?.risk ? String(req.body.risk).trim().slice(0, 60) : (safeCondition || null);
-        const inferredCondition = safeCondition || (
+        const safeRainfall = req.body?.rainfall != null && Number.isFinite(Number(req.body.rainfall))
+            ? String(req.body.rainfall)
+            : null;
+        const safeTemp = req.body?.temp != null && Number.isFinite(Number(req.body.temp))
+            ? String(req.body.temp)
+            : null;
+        const safeWind = req.body?.wind != null && Number.isFinite(Number(req.body.wind))
+            ? String(req.body.wind)
+            : null;
+        const safeRisk = req.body?.risk ? String(req.body.risk).trim().slice(0, 60) : null;
+        const canonicalCondition = safeCondition || (
             /(irrigat|soil moisture)/i.test(cleanMessage) ? 'irrigation' :
-            /(leaf|blight|blast|rust|fungal|bacterial|spot|pest|disease|humidity)/i.test(cleanMessage) ? 'humidity_high' :
-            /(wind|lodging)/i.test(cleanMessage) ? 'wind_high' :
+            /(torrential|extreme rain)/i.test(cleanMessage) ? 'extreme_rain' :
+            /(moderate rain)/i.test(cleanMessage) ? 'moderate_rain' :
             /(heavy rain|waterlog)/i.test(cleanMessage) ? 'heavy_rain' :
+            /(cyclone|severe storm)/i.test(cleanMessage) ? 'cyclone' :
+            /(heatwave|extreme heat|high heat)/i.test(cleanMessage) ? 'temp_high' :
+            /(wind|lodging)/i.test(cleanMessage) ? 'wind_high' :
+            /(leaf|blight|blast|rust|fungal|bacterial|spot|pest|disease|humidity)/i.test(cleanMessage) ? 'humidity_high' :
             ''
         );
-        const inferredTemplateKey = inferredCondition === 'irrigation'
-            ? 'IRRIGATION_ADVICE'
-            : (inferredCondition === 'heavy_rain'
-                ? 'WEATHER_RAIN'
-                : (inferredCondition === 'wind_high'
-                    ? 'WEATHER_WIND'
-                    : (inferredCondition ? 'CROP_DISEASE_RISK' : null)));
+        const inferredTemplateKey = resolveConditionTemplateKey(canonicalCondition, cleanMessage);
         const inferredRisk = safeRisk || (
-            /blast/i.test(cleanMessage) ? 'blast disease' :
-            /rust/i.test(cleanMessage) ? 'rust disease' :
-            /(fungal|blight|spot|bacterial)/i.test(cleanMessage) ? 'fungal disease' :
-            'field risk'
+            canonicalCondition ||
+            (/blast/i.test(cleanMessage) ? 'blast_disease' :
+            /rust/i.test(cleanMessage) ? 'rust_disease' :
+            /(fungal|blight|spot|bacterial)/i.test(cleanMessage) ? 'fungal_risk' :
+            'field_risk')
         );
+        const templateVars = {
+            crop: safeCropLabel || null,
+            risk: inferredRisk,
+            condition: canonicalCondition || null,
+            district: safeDistrict,
+            hours: req.body?.hours ? String(req.body.hours).trim().slice(0, 10) : '3',
+            humidity: safeHumidity,
+            rainfall: safeRainfall,
+            temp: safeTemp,
+            wind: safeWind
+        };
+        const previewFormatted = inferredTemplateKey ? formatTemplate(inferredTemplateKey, targetLang, templateVars) : null;
+        const telecomText = previewFormatted?.body && (isRawEnumIdentifier(cleanMessage) || safeCondition || targetLang !== 'en')
+            ? previewFormatted.body
+            : cleanMessage;
+        const generatedTwiml = buildSafeSayTwiml(`${brandPrefix}: ${telecomText}`, 300);
+        const smsBody = buildSafeSmsBody(telecomText, `🌾 ${brandPrefix}: `, 160);
+
         try {
             const dispatchRes = await notificationService.sendSmartNotification(farmer.id, {
                 ...(inferredTemplateKey ? {
                     templateKey: inferredTemplateKey,
-                    templateVars: {
-                        crop: safeCropLabel || null,
-                        risk: inferredRisk,
-                        condition: inferredCondition,
-                        district: safeDistrict,
-                        humidity: safeHumidity
-                    }
+                    templateVars
                 } : {}),
-                title: safeCropLabel ? `🌾 ${localizeCropName(safeCropLabel, farmer.preferred_language)} [${validPriority}]` : `🌾 [${validPriority}]`,
-                message: cleanMessage,
+                title: previewFormatted?.title || (safeCropLabel ? `🌾 ${localizeCropName(safeCropLabel, targetLang)} [${validPriority}]` : `🌾 [${validPriority}]`),
+                message: previewFormatted?.body || cleanMessage,
                 type: 'CROP',
                 priority: validPriority,
                 source: 'ADVISORY',
                 actionUrl: '/crop-alerts.html',
                 metadata: {
                     ...(safeCropLabel ? { crop: safeCropLabel } : {}),
-                    ...(inferredCondition ? { condition: inferredCondition } : {}),
+                    ...(canonicalCondition ? { condition: canonicalCondition } : {}),
                     ...(safeDistrict ? { district: safeDistrict } : {}),
                     ...(safeHumidity ? { humidity: safeHumidity } : {})
                 },

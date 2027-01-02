@@ -627,8 +627,105 @@ async function main() {
     assert.strictEqual(await page.evaluate(() => document.documentElement.lang), 'kn', 'Language must persist across refresh');
 
     await ctx.close();
+
+    // 7. Comprehensive raw-enum sanitization across all condition/risk enums & all 6 languages + canonical metadata preservation
+    const {
+      formatCustomNotification: formatCustomNotifFn,
+      localizeStoredNotification: localizeStoredFn
+    } = require('../backend/services/notificationTemplates');
+    const allConditionAndRiskEnums = [
+      'WEATHER_RAIN', 'WEATHER_RAIN_MODERATE', 'WEATHER_RAIN_EXTREME',
+      'WEATHER_HEAT', 'WEATHER_WIND', 'WEATHER_CYCLONE',
+      'CROP_DISEASE_RISK', 'IRRIGATION_ADVICE',
+      'humidity_high', 'fungal_risk', 'temp_high', 'temp_low',
+      'wind_high', 'heavy_rain', 'moderate_rain', 'extreme_rain',
+      'cyclone', 'waterlogging', 'soil_moisture_low', 'irrigation',
+      'blast_disease', 'rust_disease', 'blight_disease', 'pest_risk',
+      'field_risk', 'UNKNOWN_INTERNAL_ENUM_XYZ'
+    ];
+    const RAW_ENUM_RE = /\b(?:WEATHER_[A-Z0-9_]+|CROP_DISEASE_RISK|IRRIGATION_ADVICE|UNKNOWN_INTERNAL_ENUM_XYZ|humidity_high|fungal_risk|temp_high|temp_low|wind_high|heavy_rain|moderate_rain|extreme_rain|soil_moisture_low|blast_disease|rust_disease|blight_disease|pest_risk|field_risk)\b/;
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const enumCode of allConditionAndRiskEnums) {
+        const localizedRisk = localizeRiskLabel(enumCode, lang, enumCode);
+        assert(!RAW_ENUM_RE.test(localizedRisk), `Raw enum leaked in localizeRiskLabel(${enumCode}, ${lang}): ${localizedRisk}`);
+        const renderedTpl = formatTemplate('CROP_DISEASE_RISK', lang, {
+          crop: 'Tomato',
+          district: 'Mandya',
+          risk: enumCode,
+          condition: enumCode
+        });
+        assert(!RAW_ENUM_RE.test(renderedTpl.title) && !RAW_ENUM_RE.test(renderedTpl.body),
+          `Raw enum leaked in CROP_DISEASE_RISK (${enumCode}, ${lang}): ${renderedTpl.body}`);
+        const customOut = formatCustomNotifFn({
+          lang,
+          type: 'CROP',
+          priority: 'HIGH',
+          crop: 'Tomato',
+          district: 'Mandya',
+          title: `Alert ${enumCode}`,
+          message: `Condition ${enumCode} observed`
+        });
+        assert(!RAW_ENUM_RE.test(customOut.title) && !RAW_ENUM_RE.test(customOut.body),
+          `Raw enum leaked in formatCustomNotification (${enumCode}, ${lang}): ${customOut.title} | ${customOut.body}`);
+        const legacyStored = localizeStoredFn({
+          title: '🔬 Tomato Disease Risk',
+          message: `High ${enumCode} risk for Tomato in Mandya. See recommended steps in the app.`,
+          type: 'CROP',
+          priority: 'HIGH',
+          metadata: { lang, templateKey: 'CROP_DISEASE_RISK', templateVars: { crop: 'Tomato', district: 'Mandya', risk: enumCode, condition: enumCode } }
+        }, lang);
+        assert(!RAW_ENUM_RE.test(legacyStored.title) && !RAW_ENUM_RE.test(legacyStored.message),
+          `Raw enum leaked in localizeStoredNotification (${enumCode}, ${lang}): ${legacyStored.message}`);
+      }
+    }
+
+    // Live HTTP POST /api/crop-alerts/send-alert with enum condition strings across all 6 isolated farmers
+    const liveEnumCases = [
+      { lang: 'en', crop: 'Tomato', condition: 'WEATHER_RAIN', message: 'Heavy rain risk for Tomato in Mandya.' },
+      { lang: 'hi', crop: 'Wheat', condition: 'IRRIGATION_ADVICE', message: 'IRRIGATION_ADVICE check for Wheat in Mandya.' },
+      { lang: 'kn', crop: 'Rice', condition: 'CROP_DISEASE_RISK', message: 'CROP_DISEASE_RISK alert for Rice in Mandya.' },
+      { lang: 'te', crop: 'Onion', condition: 'WEATHER_HEAT', message: 'WEATHER_HEAT warning in Mandya.' },
+      { lang: 'ta', crop: 'Cotton', condition: 'WEATHER_WIND', message: 'WEATHER_WIND warning in Mandya.' },
+      { lang: 'ml', crop: 'Tomato', condition: 'fungal_risk', message: 'fungal_risk alert for Tomato in Mandya.' }
+    ];
+    for (const c of liveEnumCases) {
+      const fId = farmersByLang[c.lang];
+      const fTok = jwt.sign({ id: fId, role: 'FARMER' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+      const patchRes = await fetch(`${baseUrl}/api/notifications/language`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fTok}` },
+        body: JSON.stringify({ language: c.lang })
+      });
+      assert.strictEqual(patchRes.status, 200);
+      const sendRes = await fetch(`${baseUrl}/api/crop-alerts/send-alert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fTok}` },
+        body: JSON.stringify({ crop: c.crop, district: 'Mandya', condition: c.condition, message: c.message })
+      });
+      assert.strictEqual(sendRes.status, 200, `Live enum send-alert failed for ${c.lang}`);
+      const hRes = await fetch(`${baseUrl}/api/notifications/history?limit=1`, {
+        headers: { Authorization: `Bearer ${fTok}` }
+      });
+      const hData = await hRes.json();
+      const latest = hData.notifications[0];
+      assert(latest, `Expected latest notification for ${c.lang}`);
+      assert(!RAW_ENUM_RE.test(latest.title) && !RAW_ENUM_RE.test(latest.message),
+        `Live notification exposed raw enum (${c.lang}, ${c.condition}): ${latest.title} | ${latest.message}`);
+      if (c.lang !== 'en') {
+        assert(NATIVE_SCRIPT_RE[c.lang].test(latest.title) && NATIVE_SCRIPT_RE[c.lang].test(latest.message),
+          `Live notification missing ${c.lang} script: ${latest.title} | ${latest.message}`);
+      } else {
+        assert(/[A-Za-z]{4,}/.test(latest.title) && /[A-Za-z]{4,}/.test(latest.message),
+          `Live English notification invalid: ${latest.title} | ${latest.message}`);
+      }
+      // Canonical backend metadata.condition preserved!
+      assert.strictEqual(latest.metadata?.condition, c.condition, `Canonical metadata.condition altered for ${c.condition}`);
+    }
+
     results.push({ test: '5_chrome_e2e_language_sync_modal_actions_and_history', pass: true });
     results.push({ test: '6_crop_subsidy_sms_signup_login_lifecycle_fixes', pass: true });
+    results.push({ test: '7_zero_raw_enum_exposure_all_conditions_all_6_langs', pass: true, enumsTested: allConditionAndRiskEnums.length });
 
     console.log('PASS [NOTIFICATION_LOCALIZATION_SUITE]', JSON.stringify(results, null, 2));
   } finally {
