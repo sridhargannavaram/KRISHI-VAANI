@@ -3,6 +3,7 @@ const axios = require('axios');
 const { MsEdgeTTS, OUTPUT_FORMAT } = require('msedge-tts');
 const { query } = require('../config/db');
 const { buildSafeSayTwiml, buildSafeSmsBody, sanitizeText } = require('../utils/twimlHelper');
+const { getBrandPrefix, resolveEffectiveLanguage } = require('./notificationTemplates');
 
 const NEURAL_VOICE_MAP = {
     en: 'en-IN-NeerjaNeural',
@@ -85,6 +86,17 @@ function isTwilioConfigured() {
     );
 }
 
+/**
+ * Paid Twilio SMS and automated Voice (IVR) dispatch is DISABLED BY DEFAULT and fails closed.
+ * It requires explicit opt-in ENABLE_TWILIO_DISPATCH === 'true', ALERTGUARD_DRY_RUN !== 'true',
+ * and valid configured Twilio credentials.
+ */
+function isTwilioDispatchEnabled() {
+    return process.env.ENABLE_TWILIO_DISPATCH === 'true'
+        && process.env.ALERTGUARD_DRY_RUN !== 'true'
+        && isTwilioConfigured();
+}
+
 async function getTodayPaidTelecomCount(farmerId) {
     try {
         const res = await query(
@@ -100,8 +112,9 @@ async function getTodayPaidTelecomCount(farmerId) {
 }
 
 /**
- * Dispatch SMS and/or Automated Voice Call (IVR) via Twilio for critical farm alerts.
- * Strictly honors opt-in preferences, daily_paid_cap, and ALERTGUARD_DRY_RUN.
+ * Dispatch SMS and/or Automated Voice Call (IVR) via Twilio for authorized alerts.
+ * Strictly honors opt-in preferences, daily_paid_cap, fail-closed ENABLE_TWILIO_DISPATCH,
+ * and ALERTGUARD_DRY_RUN. Never called as a fallback for Firebase push.
  * Note: WhatsApp delivery is intentionally omitted.
  */
 async function dispatchSmsAndVoiceAlert(farmerId, {
@@ -121,7 +134,8 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         return { skipped: true, reason: 'missing_phone_or_message' };
     }
 
-    const dryRun = forceSimulate || process.env.ALERTGUARD_DRY_RUN === 'true';
+    const twilioEnabled = isTwilioDispatchEnabled();
+    const dryRun = forceSimulate || !twilioEnabled;
     const configured = isTwilioConfigured();
     const sentToday = await getTodayPaidTelecomCount(farmerId);
     const capLimit = Math.max(1, Math.min(10, Number(dailyCap) || 2));
@@ -131,6 +145,8 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         voice: { attempted: false, status: 'disabled' },
         dryRun,
         twilioConfigured: configured,
+        twilioEnabled,
+        twilioDisabledByDefault: process.env.ENABLE_TWILIO_DISPATCH !== 'true',
         remainingDailyCap: Math.max(0, capLimit - sentToday)
     };
 
@@ -140,10 +156,13 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
 
     let usedQuota = 0;
 
+    const cleanLang = resolveEffectiveLanguage(lang);
+    const brandPrefix = getBrandPrefix(cleanLang);
+
     // 1. SMS Dispatch
     if (smsEnabled && (sentToday + usedQuota) < capLimit) {
         results.sms.attempted = true;
-        const smsBody = buildSafeSmsBody(cleanMsg, 'Krishi Vaani: ', 160);
+        const smsBody = buildSafeSmsBody(cleanMsg, `${brandPrefix}: `, 160);
         results.sms.preview = smsBody;
 
         if (dryRun || !configured) {
@@ -202,7 +221,7 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         const hasPublicHttps = /^https:\/\//i.test(publicBase) && !/localhost|127\.0\.0\.1/i.test(publicBase);
         const twiml = hasPublicHttps
             ? `<Response><Play>${publicBase}/api/notifications/voice-audio/${audioToken}.mp3</Play></Response>`
-            : buildSafeSayTwiml(`Krishi Vaani Alert: ${cleanMsg}`, 300);
+            : buildSafeSayTwiml(`${brandPrefix}: ${cleanMsg}`, 300);
 
         results.voice.audioToken = audioToken;
         results.voice.usesNeuralMp3Play = hasPublicHttps;
@@ -262,5 +281,6 @@ module.exports = {
     verifyAndTakeClipMeta,
     synthesizeClipMp3,
     isTwilioConfigured,
+    isTwilioDispatchEnabled,
     dispatchSmsAndVoiceAlert
 };

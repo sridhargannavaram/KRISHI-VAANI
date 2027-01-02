@@ -33,9 +33,10 @@ function buildSafeSayTwiml(message, maxLength = 300, voice = 'alice') {
 // Formats safe SMS body with prefix and length cap (default 160 for GSM-7 standard)
 function buildSafeSmsBody(message, prefix = '', maxLength = 160) {
     const cleanPrefix = sanitizeText(prefix, maxLength);
-    const maxContentLen = Math.max(0, maxLength - cleanPrefix.length);
+    const spacer = cleanPrefix ? ' ' : '';
+    const maxContentLen = Math.max(0, maxLength - cleanPrefix.length - spacer.length);
     const cleanContent = sanitizeText(message, maxContentLen);
-    return `${cleanPrefix}${cleanContent}`.slice(0, maxLength);
+    return `${cleanPrefix}${cleanContent ? spacer + cleanContent : ''}`.slice(0, maxLength);
 }
 
 module.exports = {

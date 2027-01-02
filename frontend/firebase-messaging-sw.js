@@ -57,11 +57,16 @@ const ACTION_LABELS = {
     ml: { view: 'വിശദാംശങ്ങൾ', dismiss: 'നിരസിക്കുക', defaultTitle: '🌾 കൃഷി വാണി അലേർട്ട്', defaultBody: 'പുതിയ കാർഷിക ഉപദേശം ലഭ്യമാണ്.' }
 };
 
+function normalizeSwLang(raw) {
+    const clean = String(raw || 'en').trim().toLowerCase().split(/[-_]/)[0];
+    return ACTION_LABELS[clean] ? clean : 'en';
+}
+
 /**
  * Build notification options with translated actions
  */
 function buildNotificationOptions(data, priority) {
-    const lang = data?.lang || 'en';
+    const lang = normalizeSwLang(data?.lang);
     const labels = ACTION_LABELS[lang] || ACTION_LABELS.en;
     const actionUrl = data?.actionUrl || '/dashboard.html';
 
@@ -73,7 +78,8 @@ function buildNotificationOptions(data, priority) {
         data: {
             actionUrl: actionUrl,
             notificationId: data?.notificationId,
-            tag: data?.tag
+            tag: data?.tag,
+            lang
         },
         actions: [
             { action: 'view', title: labels.view },
@@ -92,11 +98,11 @@ if (messaging) {
 
         // If message is data-only (no top-level notification object), manually display the notification
         if (!payload.notification) {
-            const lang = payload.data?.lang || 'en';
+            const lang = normalizeSwLang(payload.data?.lang);
             const labels = ACTION_LABELS[lang] || ACTION_LABELS.en;
             const title = payload.data?.title || labels.defaultTitle;
             const priority = payload.data?.priority || 'MEDIUM';
-            const options = buildNotificationOptions(payload.data, priority);
+            const options = buildNotificationOptions({ ...(payload.data || {}), lang }, priority);
             return self.registration.showNotification(title, options);
         }
     });
@@ -123,7 +129,7 @@ self.addEventListener('push', (event) => {
         const notification = data.notification || {};
         const customData = data.data || data;
 
-        const swLang = customData.lang || 'en';
+        const swLang = normalizeSwLang(customData.lang);
         const swLabels = ACTION_LABELS[swLang] || ACTION_LABELS.en;
         const title = notification.title || customData.title || swLabels.defaultTitle;
         const priority = customData.priority || 'MEDIUM';
@@ -133,7 +139,7 @@ self.addEventListener('push', (event) => {
             body: notification.body || customData.body || customData.message,
             actionUrl: customData.actionUrl || data.fcmOptions?.link || '/dashboard.html',
             notificationId: customData.notificationId,
-            lang: customData.lang
+            lang: swLang
         };
 
         const options = buildNotificationOptions(mergedData, priority);

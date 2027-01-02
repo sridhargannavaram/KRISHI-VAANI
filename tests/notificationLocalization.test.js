@@ -28,10 +28,12 @@ const {
   SUPPORTED_LANGUAGES,
   RISK_LABELS_I18N,
   localizeRiskLabel,
+  localizeCropName,
   formatTemplate,
   formatCustomNotification,
   localizeStoredNotification
 } = require('../backend/services/notificationTemplates');
+const { dispatchSmsAndVoiceAlert } = require('../backend/services/telecomAlertService');
 
 assert.strictEqual(db.pool.options.connectionString, testUrl, 'Localization tests must run strictly on TEST_DATABASE_URL');
 
@@ -116,7 +118,10 @@ async function main() {
           assert(NATIVE_SCRIPT_RE[lang].test(rendered.body), `${tplKey}/${lang} body must use ${lang} script`);
           assert(!/fungal\s*\/\s*humidity\s*disease|fungal disease risk|heat stress/i.test(rendered.body), `${tplKey}/${lang} leaked raw English risk text: ${rendered.body}`);
         }
-        if (vars.crop) assert(rendered.body.includes(vars.crop), `${tplKey}/${lang} must preserve crop`);
+        if (vars.crop) {
+          const localizedCrop = localizeCropName(vars.crop, lang);
+          assert(rendered.body.includes(localizedCrop), `${tplKey}/${lang} must localize crop (${localizedCrop}): ${rendered.body}`);
+        }
         if (vars.district) assert(rendered.body.includes(vars.district), `${tplKey}/${lang} must preserve district`);
         if (vars.humidity) assert(rendered.body.includes(vars.humidity), `${tplKey}/${lang} must preserve humidity`);
         if (vars.mandi) assert(rendered.body.includes(vars.mandi), `${tplKey}/${lang} must preserve mandi`);
@@ -201,7 +206,7 @@ async function main() {
       });
       assert.strictEqual(rows[0].title, expected.title, `DB title mismatch for ${lang}`);
       assert.strictEqual(rows[0].message, expected.body, `DB body mismatch for ${lang}`);
-      assert(rows[0].message.includes('Tomato') && rows[0].message.includes('Bengaluru North') && rows[0].message.includes('82'));
+      assert(rows[0].message.includes(localizeCropName('Tomato', lang)) && rows[0].message.includes('Bengaluru North') && rows[0].message.includes('82'));
 
       const tok = `fcm_${RUN_ID}_multi_${lang}`;
       const capturedFcm = fcmCapturesByToken.get(tok);
@@ -247,8 +252,8 @@ async function main() {
     assert(legacyReturnedTe, 'Legacy notification must appear in /history');
     assert(NATIVE_SCRIPT_RE.te.test(legacyReturnedTe.title), `Legacy title should localize to Telugu: ${legacyReturnedTe.title}`);
     assert(NATIVE_SCRIPT_RE.te.test(legacyReturnedTe.message), `Legacy message should localize to Telugu: ${legacyReturnedTe.message}`);
-    assert(legacyReturnedTe.message.includes('Tomato') && legacyReturnedTe.message.includes('Bengaluru North') && legacyReturnedTe.message.includes('82'));
-    assert(!/fungal/i.test(legacyReturnedTe.message), 'Localized Telugu history must not leak English "fungal"');
+    assert(legacyReturnedTe.message.includes(localizeCropName('Tomato', 'te')) && legacyReturnedTe.message.includes('Bengaluru North') && legacyReturnedTe.message.includes('82'));
+    assert(!/fungal|Tomato/i.test(legacyReturnedTe.message), 'Localized Telugu history must not leak English "fungal" or "Tomato"');
 
     // Verify PostgreSQL row was NOT modified or overwritten
     const dbCheckLegacy = await db.query(`SELECT title, message FROM in_app_notifications WHERE id = $1`, [legacyId]);
@@ -462,7 +467,7 @@ async function main() {
     assert(teModalSnapshot.chips.every(c => NATIVE_SCRIPT_RE.te.test(c)), `All category chips must be Telugu: ${teModalSnapshot.chips.join(', ')}`);
     assert(NATIVE_SCRIPT_RE.te.test(teModalSnapshot.cardTitle), `Card title must be Telugu: ${teModalSnapshot.cardTitle}`);
     assert(NATIVE_SCRIPT_RE.te.test(teModalSnapshot.cardBody), `Card body must be Telugu: ${teModalSnapshot.cardBody}`);
-    assert(teModalSnapshot.cardBody.includes('Tomato') && teModalSnapshot.cardBody.includes('Bengaluru North') && teModalSnapshot.cardBody.includes('82'));
+    assert(teModalSnapshot.cardBody.includes(localizeCropName('Tomato', 'te')) && teModalSnapshot.cardBody.includes('Bengaluru North') && teModalSnapshot.cardBody.includes('82'));
     assert(!/View Alerts|Open Mandi|Read News|\bOpen\b/i.test(teModalSnapshot.actionBtn), `Action button must not be English: ${teModalSnapshot.actionBtn}`);
     assert(NATIVE_SCRIPT_RE.te.test(teModalSnapshot.actionBtn), `Action button must be Telugu: ${teModalSnapshot.actionBtn}`);
 
@@ -488,14 +493,239 @@ async function main() {
       });
     });
 
-    // Verify CropAlertsHub alert history renders localized priority & message in Telugu
+    // Verify CropAlertsHub alert history renders localized priority, source badge & message in Telugu
     await page.evaluate(() => window.CropAlertsHub.loadAlertHistory('te', { force: true }));
     await page.waitForFunction(() => /[\u0C00-\u0C7F]/.test(document.getElementById('alertHistoryList')?.innerText || ''), { timeout: 6000 });
     const historyHtmlText = await page.evaluate(() => document.getElementById('alertHistoryList')?.innerText || '');
     assert(NATIVE_SCRIPT_RE.te.test(historyHtmlText), 'CropAlertsHub alert history must render in Telugu');
 
+    // Mobile (390px) & Desktop (1366px) Notification Center rendering across all 6 languages
+    for (const vp of [{ width: 390, height: 844 }, { width: 1366, height: 860 }]) {
+      await page.setViewport(vp);
+      for (const l of SUPPORTED_LANGUAGES) {
+        await page.evaluate((lang) => window.setAppLanguage(lang), l);
+        await new Promise(r => setTimeout(r, 120));
+        await page.evaluate(() => window.krishiFCM.openNotificationCenter());
+        await page.waitForSelector('.notif-modal-box', { timeout: 5000 });
+        const uiCheck = await page.evaluate(() => ({
+          title: document.getElementById('notifCenterTitle')?.innerText || '',
+          ov: document.documentElement.scrollWidth - window.innerWidth
+        }));
+        if (l !== 'en') assert(NATIVE_SCRIPT_RE[l].test(uiCheck.title), `Modal title at ${vp.width}px must be ${l}`);
+        assert(uiCheck.ov <= 0, `Horizontal overflow on Notification Center at ${vp.width}px (${l}): ${uiCheck.ov}`);
+        await page.evaluate(() => window.krishiFCM.closeNotificationCenter());
+        await new Promise(r => setTimeout(r, 100));
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. Extended regression checks: crop names, subsidy fallbacks, custom alerts, SMS prefix, signup & login sync
+    // -----------------------------------------------------------------------
+    // 6a. Crop & Subsidy fallbacks in all 5 regional languages
+    for (const l of SUPPORTED_LANGUAGES.filter(x => x !== 'en')) {
+      for (const c of ['Tomato', 'Rice (Paddy)', 'Wheat', 'Potato', 'Onion']) {
+        const locCrop = localizeCropName(c, l);
+        assert(NATIVE_SCRIPT_RE[l].test(locCrop), `Crop ${c} must translate to ${l}: ${locCrop}`);
+      }
+      const sRem = formatTemplate('SUBSIDY_DEADLINE_REMINDER', l, { schemeName: 'PM-KISAN' });
+      const sOpen = formatTemplate('SUBSIDY_SCHEME_OPENED', l, { schemeName: 'PM-KISAN' });
+      const sAnn = formatTemplate('SUBSIDY_OFFICIAL_ANNOUNCEMENT', l, { schemeName: 'PM-KISAN' });
+      assert(!/\bfew\b|official portal schedule|latest notice/i.test(`${sRem.title} ${sRem.body} ${sOpen.body} ${sAnn.body}`), `Subsidy fallback leaked English in ${l}`);
+    }
+
+    // 6b. POST /api/crop-alerts/send-alert without explicit condition still localizes into recipient's DB language
+    const tokMl = jwt.sign({ id: farmersByLang.ml, role: 'FARMER' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+    const sendNoCondRes = await fetch(`${baseUrl}/api/crop-alerts/send-alert`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tokMl}` },
+      body: JSON.stringify({
+        crop: 'Rice',
+        district: 'Thrissur',
+        message: 'Inspect lower leaves carefully for bacterial leaf spot.',
+        priority: 'HIGH'
+      })
+    });
+    assert.strictEqual(sendNoCondRes.status, 200);
+    const mlHistLatest = (await notificationService.getNotificationHistory(farmersByLang.ml, 1))[0];
+    assert(NATIVE_SCRIPT_RE.ml.test(mlHistLatest.title) && NATIVE_SCRIPT_RE.ml.test(mlHistLatest.message), 'Crop alert without condition must localize cleanly');
+    assert(!/Inspect lower leaves|\bRice\b|സാധ്യത സാധ്യത/i.test(mlHistLatest.message), `Must not leave English crop/advice or duplicate risk word in Malayalam: ${mlHistLatest.message}`);
+
+    // 6c. Localized SMS prefix (dry-run simulation)
+    const smsTe = await dispatchSmsAndVoiceAlert(farmersByLang.te, {
+      phone: '9876543210',
+      crop: 'Tomato',
+      message: 'భారీ వర్షం హెచ్చరిక',
+      priority: 'HIGH',
+      lang: 'te',
+      smsEnabled: true,
+      forceSimulate: true
+    });
+    assert(smsTe.sms.preview.startsWith('కృషి వాణి: '), `SMS preview must use localized Telugu prefix: ${smsTe.sms.preview}`);
+
+    // 6d. Registration persists selected language & login overwrites stale browser krishiLang with DB preferred_language
+    const regPhone = `98997${String(Math.floor(10000 + Math.random() * 89999))}`;
+    const regRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: `RegLang_${RUN_ID}`,
+        phone: regPhone,
+        password: 'TestPassword@123',
+        state: 'Karnataka',
+        city: 'Mandya',
+        preferredLanguage: 'kn'
+      })
+    });
+    assert.strictEqual(regRes.status, 201);
+    const regData = await regRes.json();
+    createdFarmerIds.push(regData.farmer.id);
+    assert.strictEqual(regData.farmer.preferred_language, 'kn', 'Registration must persist preferred_language=kn');
+
+    // Unsupported language during registration safely falls back to English
+    const regUnsupportedPhone = `98998${String(Math.floor(10000 + Math.random() * 89999))}`;
+    const regUnsupRes = await fetch(`${baseUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: `RegUnsup_${RUN_ID}`,
+        phone: regUnsupportedPhone,
+        password: 'TestPassword@123',
+        state: 'Karnataka',
+        city: 'Mandya',
+        preferredLanguage: 'zz_invalid'
+      })
+    });
+    assert.strictEqual(regUnsupRes.status, 201);
+    const regUnsupData = await regUnsupRes.json();
+    createdFarmerIds.push(regUnsupData.farmer.id);
+    assert.strictEqual(regUnsupData.farmer.preferred_language, 'en', 'Unsupported signup language must fall back to English');
+
+    // Browser test on login.html: logout previous session, set stale krishiLang='en', login as kn DB user -> DB preferred_language must win!
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('krishiLang', 'en'); });
+    await page.goto(`${baseUrl}/login.html`, { waitUntil: 'networkidle2' });
+    await page.waitForSelector('#phone', { timeout: 6000 });
+    await page.evaluate(() => localStorage.setItem('krishiLang', 'en'));
+    await page.type('#phone', regPhone);
+    await page.type('#password', 'TestPassword@123');
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+      page.click('#loginSubmitBtn')
+    ]);
+    await page.waitForFunction(() => document.documentElement.lang === 'kn', { timeout: 6000 });
+    const postLoginState = await page.evaluate(() => ({
+      krishiLang: localStorage.getItem('krishiLang'),
+      docLang: document.documentElement.lang,
+      farmerLang: JSON.parse(localStorage.getItem('farmer') || '{}').preferred_language
+    }));
+    assert.strictEqual(postLoginState.krishiLang, 'kn', 'Login must sync localStorage.krishiLang to DB preferred_language');
+    assert.strictEqual(postLoginState.docLang, 'kn');
+    assert.strictEqual(postLoginState.farmerLang, 'kn');
+
+    // Reload browser -> saved preference persists after refresh
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.documentElement.lang === 'kn', { timeout: 6000 });
+    assert.strictEqual(await page.evaluate(() => document.documentElement.lang), 'kn', 'Language must persist across refresh');
+
     await ctx.close();
+
+    // 7. Comprehensive raw-enum sanitization across all condition/risk enums & all 6 languages + canonical metadata preservation
+    const {
+      formatCustomNotification: formatCustomNotifFn,
+      localizeStoredNotification: localizeStoredFn
+    } = require('../backend/services/notificationTemplates');
+    const allConditionAndRiskEnums = [
+      'WEATHER_RAIN', 'WEATHER_RAIN_MODERATE', 'WEATHER_RAIN_EXTREME',
+      'WEATHER_HEAT', 'WEATHER_WIND', 'WEATHER_CYCLONE',
+      'CROP_DISEASE_RISK', 'IRRIGATION_ADVICE',
+      'humidity_high', 'fungal_risk', 'temp_high', 'temp_low',
+      'wind_high', 'heavy_rain', 'moderate_rain', 'extreme_rain',
+      'cyclone', 'waterlogging', 'soil_moisture_low', 'irrigation',
+      'blast_disease', 'rust_disease', 'blight_disease', 'pest_risk',
+      'field_risk', 'UNKNOWN_INTERNAL_ENUM_XYZ'
+    ];
+    const RAW_ENUM_RE = /\b(?:WEATHER_[A-Z0-9_]+|CROP_DISEASE_RISK|IRRIGATION_ADVICE|UNKNOWN_INTERNAL_ENUM_XYZ|humidity_high|fungal_risk|temp_high|temp_low|wind_high|heavy_rain|moderate_rain|extreme_rain|soil_moisture_low|blast_disease|rust_disease|blight_disease|pest_risk|field_risk)\b/;
+
+    for (const lang of SUPPORTED_LANGUAGES) {
+      for (const enumCode of allConditionAndRiskEnums) {
+        const localizedRisk = localizeRiskLabel(enumCode, lang, enumCode);
+        assert(!RAW_ENUM_RE.test(localizedRisk), `Raw enum leaked in localizeRiskLabel(${enumCode}, ${lang}): ${localizedRisk}`);
+        const renderedTpl = formatTemplate('CROP_DISEASE_RISK', lang, {
+          crop: 'Tomato',
+          district: 'Mandya',
+          risk: enumCode,
+          condition: enumCode
+        });
+        assert(!RAW_ENUM_RE.test(renderedTpl.title) && !RAW_ENUM_RE.test(renderedTpl.body),
+          `Raw enum leaked in CROP_DISEASE_RISK (${enumCode}, ${lang}): ${renderedTpl.body}`);
+        const customOut = formatCustomNotifFn({
+          lang,
+          type: 'CROP',
+          priority: 'HIGH',
+          crop: 'Tomato',
+          district: 'Mandya',
+          title: `Alert ${enumCode}`,
+          message: `Condition ${enumCode} observed`
+        });
+        assert(!RAW_ENUM_RE.test(customOut.title) && !RAW_ENUM_RE.test(customOut.body),
+          `Raw enum leaked in formatCustomNotification (${enumCode}, ${lang}): ${customOut.title} | ${customOut.body}`);
+        const legacyStored = localizeStoredFn({
+          title: '🔬 Tomato Disease Risk',
+          message: `High ${enumCode} risk for Tomato in Mandya. See recommended steps in the app.`,
+          type: 'CROP',
+          priority: 'HIGH',
+          metadata: { lang, templateKey: 'CROP_DISEASE_RISK', templateVars: { crop: 'Tomato', district: 'Mandya', risk: enumCode, condition: enumCode } }
+        }, lang);
+        assert(!RAW_ENUM_RE.test(legacyStored.title) && !RAW_ENUM_RE.test(legacyStored.message),
+          `Raw enum leaked in localizeStoredNotification (${enumCode}, ${lang}): ${legacyStored.message}`);
+      }
+    }
+
+    // Live HTTP POST /api/crop-alerts/send-alert with enum condition strings across all 6 isolated farmers
+    const liveEnumCases = [
+      { lang: 'en', crop: 'Tomato', condition: 'WEATHER_RAIN', message: 'Heavy rain risk for Tomato in Mandya.' },
+      { lang: 'hi', crop: 'Wheat', condition: 'IRRIGATION_ADVICE', message: 'IRRIGATION_ADVICE check for Wheat in Mandya.' },
+      { lang: 'kn', crop: 'Rice', condition: 'CROP_DISEASE_RISK', message: 'CROP_DISEASE_RISK alert for Rice in Mandya.' },
+      { lang: 'te', crop: 'Onion', condition: 'WEATHER_HEAT', message: 'WEATHER_HEAT warning in Mandya.' },
+      { lang: 'ta', crop: 'Cotton', condition: 'WEATHER_WIND', message: 'WEATHER_WIND warning in Mandya.' },
+      { lang: 'ml', crop: 'Tomato', condition: 'fungal_risk', message: 'fungal_risk alert for Tomato in Mandya.' }
+    ];
+    for (const c of liveEnumCases) {
+      const fId = farmersByLang[c.lang];
+      const fTok = jwt.sign({ id: fId, role: 'FARMER' }, process.env.JWT_SECRET, { expiresIn: '1h' });
+      const patchRes = await fetch(`${baseUrl}/api/notifications/language`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fTok}` },
+        body: JSON.stringify({ language: c.lang })
+      });
+      assert.strictEqual(patchRes.status, 200);
+      const sendRes = await fetch(`${baseUrl}/api/crop-alerts/send-alert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${fTok}` },
+        body: JSON.stringify({ crop: c.crop, district: 'Mandya', condition: c.condition, message: c.message })
+      });
+      assert.strictEqual(sendRes.status, 200, `Live enum send-alert failed for ${c.lang}`);
+      const hRes = await fetch(`${baseUrl}/api/notifications/history?limit=1`, {
+        headers: { Authorization: `Bearer ${fTok}` }
+      });
+      const hData = await hRes.json();
+      const latest = hData.notifications[0];
+      assert(latest, `Expected latest notification for ${c.lang}`);
+      assert(!RAW_ENUM_RE.test(latest.title) && !RAW_ENUM_RE.test(latest.message),
+        `Live notification exposed raw enum (${c.lang}, ${c.condition}): ${latest.title} | ${latest.message}`);
+      if (c.lang !== 'en') {
+        assert(NATIVE_SCRIPT_RE[c.lang].test(latest.title) && NATIVE_SCRIPT_RE[c.lang].test(latest.message),
+          `Live notification missing ${c.lang} script: ${latest.title} | ${latest.message}`);
+      } else {
+        assert(/[A-Za-z]{4,}/.test(latest.title) && /[A-Za-z]{4,}/.test(latest.message),
+          `Live English notification invalid: ${latest.title} | ${latest.message}`);
+      }
+      // Canonical backend metadata.condition preserved!
+      assert.strictEqual(latest.metadata?.condition, c.condition, `Canonical metadata.condition altered for ${c.condition}`);
+    }
+
     results.push({ test: '5_chrome_e2e_language_sync_modal_actions_and_history', pass: true });
+    results.push({ test: '6_crop_subsidy_sms_signup_login_lifecycle_fixes', pass: true });
+    results.push({ test: '7_zero_raw_enum_exposure_all_conditions_all_6_langs', pass: true, enumsTested: allConditionAndRiskEnums.length });
 
     console.log('PASS [NOTIFICATION_LOCALIZATION_SUITE]', JSON.stringify(results, null, 2));
   } finally {
@@ -505,6 +735,7 @@ async function main() {
       await db.query(`DELETE FROM notification_devices WHERE farmer_id = ANY($1::uuid[])`, [createdFarmerIds]).catch(() => {});
       await db.query(`DELETE FROM in_app_notifications WHERE farmer_id = ANY($1::uuid[])`, [createdFarmerIds]).catch(() => {});
       await db.query(`DELETE FROM notification_preferences WHERE farmer_id = ANY($1::uuid[])`, [createdFarmerIds]).catch(() => {});
+      await db.query(`DELETE FROM weather_alerts_log WHERE farmer_id = ANY($1::uuid[])`, [createdFarmerIds]).catch(() => {});
       await db.query(`DELETE FROM farmers WHERE id = ANY($1::uuid[])`, [createdFarmerIds]).catch(() => {});
     }
     await db.pool?.end?.().catch(() => {});

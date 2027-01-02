@@ -805,6 +805,7 @@
             submitBtn.disabled = true;
             submitBtn.innerText = 'Creating Account...';
 
+            const chosenLang = (typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : null) || currentRegLang || localStorage.getItem('krishiLang') || 'en';
             const payload = {
                 name: document.getElementById('name').value.trim(),
                 phone: document.getElementById('phone').value.trim(),
@@ -812,7 +813,8 @@
                 state: document.getElementById('stateSelect')?.value?.trim() || '',
                 city: document.getElementById('city').value.trim(),
                 lat: document.getElementById('lat').value || 0,
-                lng: document.getElementById('lng').value || 0
+                lng: document.getElementById('lng').value || 0,
+                preferredLanguage: chosenLang
             };
 
             try {
@@ -828,6 +830,9 @@
                         localStorage.setItem('token', data.token);
                         if (data.farmer) {
                             localStorage.setItem('farmer', JSON.stringify(data.farmer));
+                            const savedLang = data.farmer.preferred_language || chosenLang || 'en';
+                            localStorage.setItem('krishiLang', savedLang);
+                            document.documentElement.setAttribute('lang', savedLang);
                         }
                         sessionStorage.setItem('freshLogin', 'true');
                     }

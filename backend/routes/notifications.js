@@ -250,7 +250,14 @@ router.post('/test-weather-alert', requireFarmerAuth, farmerActionLimiter, async
         // Pick the requested template or a random one
         const keys = Object.keys(templates);
         const chosen = templateKey && templates[templateKey] ? templateKey : keys[Math.floor(Math.random() * keys.length)];
-        const { templateVars, type, priority } = templates[chosen];
+        const { templateVars: baseVars, type, priority } = templates[chosen];
+        const reqCrop = typeof req.body?.crop === 'string' && req.body.crop.trim() ? req.body.crop.trim().slice(0, 50) : null;
+        const reqDistrict = typeof req.body?.district === 'string' && req.body.district.trim() ? req.body.district.trim().slice(0, 80) : null;
+        const templateVars = {
+            ...baseVars,
+            ...(reqCrop && baseVars.crop !== undefined ? { crop: reqCrop } : {}),
+            ...(reqDistrict && (baseVars.district !== undefined || chosen === 'CROP_DISEASE_RISK') ? { district: reqDistrict } : {})
+        };
 
         const result = await notificationService.sendSmartNotification(req.farmerId, {
             templateKey: chosen,
@@ -380,7 +387,8 @@ const {
     verifyAndTakeClipMeta,
     synthesizeClipMp3,
     dispatchSmsAndVoiceAlert,
-    isTwilioConfigured
+    isTwilioConfigured,
+    isTwilioDispatchEnabled
 } = require('../services/telecomAlertService');
 
 router.get('/voice-audio/:tokenFile', async (req, res) => {
@@ -424,12 +432,13 @@ router.post('/test-telecom-alert', requireFarmerAuth, farmerActionLimiter, async
             smsEnabled: channel === 'SMS' || channel === 'BOTH' ? true : Boolean(prefs.sms_enabled),
             voiceEnabled: channel === 'VOICE' || channel === 'BOTH' ? true : Boolean(prefs.voice_call_enabled),
             dailyCap: prefs.daily_paid_cap || 2,
-            forceSimulate: process.env.ALERTGUARD_DRY_RUN === 'true' || req.body?.dryRun !== false
+            forceSimulate: !isTwilioDispatchEnabled() || req.body?.dryRun !== false
         });
 
         res.json({
             success: true,
             twilioConfigured: isTwilioConfigured(),
+            twilioEnabled: isTwilioDispatchEnabled(),
             result
         });
     } catch (err) {
@@ -445,10 +454,9 @@ router.post('/test-telecom-alert', requireFarmerAuth, farmerActionLimiter, async
 router.post('/evaluate-weather-self', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
     try {
         const { runAlertGuardCheck } = require('../scheduler/alertGuard');
-        const isGlobalDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
         const stats = await runAlertGuardCheck({
             targetFarmerId: req.farmerId,
-            allowControlledDispatch: !isGlobalDryRun
+            allowControlledDispatch: true
         });
         return res.json({
             success: true,
@@ -491,14 +499,11 @@ router.post('/evaluate-mandi-self', requireFarmerAuth, farmerActionLimiter, asyn
 router.post('/evaluate-crop-self', requireFarmerAuth, farmerActionLimiter, async (req, res) => {
     try {
         const { runAlertGuardCheck } = require('../scheduler/alertGuard');
-        const isGlobalDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
-        const dryRun = isGlobalDryRun
-            ? true
-            : (req.body?.dryRun !== undefined ? Boolean(req.body.dryRun) : true);
+        const dryRun = req.body?.dryRun !== undefined ? Boolean(req.body.dryRun) : false;
 
         const stats = await runAlertGuardCheck({
             targetFarmerId: req.farmerId,
-            allowControlledDispatch: !isGlobalDryRun && !dryRun,
+            allowControlledDispatch: !dryRun,
             cropDryRun: dryRun,
             skipWeatherAlerts: true
         });

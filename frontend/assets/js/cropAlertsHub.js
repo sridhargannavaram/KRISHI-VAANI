@@ -72,13 +72,14 @@
             riskTitle: 'Crop Protection Status', riskHigh: 'HIGH RISK ({count})', riskMod: 'CAUTION ({count})', riskLow: 'LOW RISK ({count})', riskSafe: 'ALL CLEAR',
             timelineTitle: '5-Day Field Outlook', timelineSub: 'Daily summary so you can plan spraying, irrigation & harvest at a glance',
             today: 'Today', tomorrow: 'Tomorrow', safeDay: 'Safe', cautionDay: 'Caution', highDay: 'High Risk',
-            guarding: 'AlertGuard Active:', notConfigured: 'AlertGuard thresholds not saved yet', customCrop: 'Custom Thresholds',
+            guarding: 'AlertGuard Active:', rainOnTag: 'Rain Alerts On', notConfigured: 'AlertGuard thresholds not saved yet', customCrop: 'Custom Thresholds',
             editRules: 'Edit Rules', channelsTitle: 'Alert Delivery Channels', pushChan: 'Push Alert', smsChan: 'SMS Alert', voiceChan: 'Voice Call',
             testBtn: 'Send Test Alert', testing: 'Sending Test Alert...', historyTitle: 'Recent Triggered & Test Alerts',
             historyEmpty: 'No recent weather or crop alerts recorded in the last 5 days.',
             testSaved: 'Test alert queued & saved for {crop} ({city}).',
             testChecked: 'AlertGuard check dispatched.',
             testLogged: 'Test alert logged in Alert History.',
+            sources: { SYSTEM: 'System', ADVISORY: 'Advisory', AGRI_INTEL: 'Crop Intel', ALERT_GUARD: 'AlertGuard', FARMER_CHECK: 'Farm Check', USER_TEST: 'Test Alert', MANDI_MARKET: 'Mandi', SUBSIDIES_LIFECYCLE: 'Subsidy' },
             priorities: { HIGH: 'HIGH', MEDIUM: 'MEDIUM', LOW: 'LOW' }
         },
         te: {
@@ -89,13 +90,14 @@
             riskTitle: 'పంట రక్షణ స్థితి', riskHigh: 'అధిక ప్రమాదం ({count})', riskMod: 'జాగ్రత్త ({count})', riskLow: 'స్వల్ప ప్రమాదం ({count})', riskSafe: 'సురక్షితం',
             timelineTitle: '5-రోజుల క్షేత్ర సూచన', timelineSub: 'స్ప్రే, నీటి పారుదల మరియు కోత ప్రణాళికకు రోజువారీ సారాంశం',
             today: 'ఈరోజు', tomorrow: 'రేపు', safeDay: 'సురక్షితం', cautionDay: 'జాగ్రత్త', highDay: 'అధిక రిస్క్',
-            guarding: 'అలర్ట్‌గార్డ్ యాక్టివ్:', notConfigured: 'అలర్ట్‌గార్డ్ పరిమితులు ఇంకా సేవ్ కాలేదు', customCrop: 'కస్టమ్ నియమాలు',
+            guarding: 'అలర్ట్‌గార్డ్ యాక్టివ్:', rainOnTag: 'వర్షపు అలర్ట్ ఆన్', notConfigured: 'అలర్ట్‌గార్డ్ పరిమితులు ఇంకా సేవ్ కాలేదు', customCrop: 'కస్టమ్ నియమాలు',
             editRules: 'మార్చండి', channelsTitle: 'అలర్ట్ పంపే మార్గాలు', pushChan: 'పుష్ నోటిఫికేషన్', smsChan: 'SMS అలర్ట్', voiceChan: 'వాయిస్ కాల్',
             testBtn: 'టెస్ట్ అలర్ట్ పంపండి', testing: 'టెస్ట్ అలర్ట్ పంపుతోంది...', historyTitle: 'ఇటీవలి అలర్ట్ చరిత్ర',
             historyEmpty: 'గత 5 రోజులలో పంట లేదా వాతావరణ అలర్ట్‌లు లేవు.',
             testSaved: '{crop} ({city}) కోసం టెస్ట్ అలర్ట్ సేవ్ చేయబడింది.',
             testChecked: 'అలర్ట్‌గార్డ్ తనిఖీ పంపబడింది.',
             testLogged: 'అలర్ట్ చరిత్రలో టెస్ట్ అలర్ట్ నమోదైంది.',
+            sources: { SYSTEM: 'సిస్టమ్', ADVISORY: 'సలహా', AGRI_INTEL: 'పంట నిఘా', ALERT_GUARD: 'అలర్ట్‌గార్డ్', FARMER_CHECK: 'పొలం తనిఖీ', USER_TEST: 'టెస్ట్ అలర్ట్', MANDI_MARKET: 'మండీ', SUBSIDIES_LIFECYCLE: 'సబ్సిడీ' },
             priorities: { HIGH: 'అధికం', MEDIUM: 'మధ్యస్థం', LOW: 'తక్కువ' }
         },
         kn: {
@@ -106,13 +108,14 @@
             riskTitle: 'ಬೆಳೆ ರಕ್ಷಣಾ ಸ್ಥಿತಿ', riskHigh: 'ಹೆಚ್ಚು ಅಪಾಯ ({count})', riskMod: 'ಎಚ್ಚರಿಕೆ ({count})', riskLow: 'ಕಡಿಮೆ ಅಪಾಯ ({count})', riskSafe: 'ಸುರಕ್ಷಿತ',
             timelineTitle: '5-ದಿನಗಳ ಹೊಲದ ಮುನ್ಸೂಚನೆ', timelineSub: 'ಸಿಂಪಡಣೆ, ನೀರಾವರಿ ಮತ್ತು ಕೊಯ್ಲು ಯೋಜನೆಗೆ ದೈನಂದಿನ ಸಾರಾಂಶ',
             today: 'ಇಂದು', tomorrow: 'ನಾಳೆ', safeDay: 'ಸುರಕ್ಷಿತ', cautionDay: 'ಎಚ್ಚರಿಕೆ', highDay: 'ಹೆಚ್ಚು ಅಪಾಯ',
-            guarding: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಸಕ್ರಿಯ:', notConfigured: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಮಿತಿಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ', customCrop: 'ಕಸ್ಟಮ್ ನಿಯಮಗಳು',
+            guarding: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಸಕ್ರಿಯ:', rainOnTag: 'ಮಳೆ ಎಚ್ಚರಿಕೆ ಆನ್', notConfigured: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಮಿತಿಗಳನ್ನು ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ', customCrop: 'ಕಸ್ಟಮ್ ನಿಯಮಗಳು',
             editRules: 'ಬದಲಿಸಿ', channelsTitle: 'ಅಲರ್ಟ್ ಚಾನೆಲ್‌ಗಳು', pushChan: 'ಪುಶ್ ಅಲರ್ಟ್', smsChan: 'SMS ಅಲರ್ಟ್', voiceChan: 'ಧ್ವನಿ ಕರೆ',
             testBtn: 'ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ಕಳುಹಿಸಿ', testing: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ...', historyTitle: 'ಇತ್ತೀಚಿನ ಅಲರ್ಟ್ ಇತಿಹಾಸ',
             historyEmpty: 'ಕಳೆದ 5 ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ಹವಾಮಾನ ಅಲರ್ಟ್ ದಾಖಲಾಗಿಲ್ಲ.',
             testSaved: '{crop} ({city}) ಗಾಗಿ ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ಉಳಿಸಲಾಗಿದೆ.',
             testChecked: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್ ಪರಿಶೀಲನೆ ಕಳುಹಿಸಲಾಗಿದೆ.',
             testLogged: 'ಅಲರ್ಟ್ ಇತಿಹಾಸದಲ್ಲಿ ಪರೀಕ್ಷಾ ಅಲರ್ಟ್ ದಾಖಲಾಗಿದೆ.',
+            sources: { SYSTEM: 'ಸಿಸ್ಟಮ್', ADVISORY: 'ಸಲಹೆ', AGRI_INTEL: 'ಬೆಳೆ ಮಾಹಿತಿ', ALERT_GUARD: 'ಅಲರ್ಟ್‌ಗಾರ್ಡ್', FARMER_CHECK: 'ಹೊಲ ಪರಿಶೀಲನೆ', USER_TEST: 'ಪರೀಕ್ಷಾ ಅಲರ್ಟ್', MANDI_MARKET: 'ಮಂಡಿ', SUBSIDIES_LIFECYCLE: 'ಸಬ್ಸಿಡಿ' },
             priorities: { HIGH: 'ಹೆಚ್ಚು', MEDIUM: 'ಮಧ್ಯಮ', LOW: 'ಕಡಿಮೆ' }
         },
         hi: {
@@ -123,13 +126,14 @@
             riskTitle: 'फसल सुरक्षा स्थिति', riskHigh: 'उच्च जोखिम ({count})', riskMod: 'सावधानी ({count})', riskLow: 'कम जोखिम ({count})', riskSafe: 'सुरक्षित',
             timelineTitle: '5-दिन मौसम सारांश', timelineSub: 'छिड़काव, सिंचाई और कटाई की योजना के लिए दैनिक जोखिम स्तर',
             today: 'आज', tomorrow: 'कल', safeDay: 'सुरक्षित', cautionDay: 'सावधानी', highDay: 'उच्च जोखिम',
-            guarding: 'अलर्टगार्ड सक्रिय:', notConfigured: 'अलर्टगार्ड सीमा अभी सेव नहीं है', customCrop: 'कस्टम नियम',
+            guarding: 'अलर्टगार्ड सक्रिय:', rainOnTag: 'बारिश अलर्ट चालू', notConfigured: 'अलर्टगार्ड सीमा अभी सेव नहीं है', customCrop: 'कस्टम नियम',
             editRules: 'बदलें', channelsTitle: 'अलर्ट भेजने के माध्यम', pushChan: 'पुश अलर्ट', smsChan: 'SMS अलर्ट', voiceChan: 'वॉइस कॉल',
             testBtn: 'टेस्ट अलर्ट भेजें', testing: 'भेजा जा रहा है...', historyTitle: 'हाल के अलर्ट इतिहास',
             historyEmpty: 'पिछले 5 दिनों में कोई फसल या मौसम अलर्ट नहीं मिला।',
             testSaved: '{crop} ({city}) के लिए टेस्ट अलर्ट सहेजा गया।',
             testChecked: 'अलर्टगार्ड जांच भेजी गई।',
             testLogged: 'अलर्ट इतिहास में टेस्ट अलर्ट दर्ज किया गया।',
+            sources: { SYSTEM: 'सिस्टम', ADVISORY: 'सलाह', AGRI_INTEL: 'फसल जांच', ALERT_GUARD: 'अलर्टगार्ड', FARMER_CHECK: 'खेत जांच', USER_TEST: 'टेस्ट अलर्ट', MANDI_MARKET: 'मंडी', SUBSIDIES_LIFECYCLE: 'सब्सिडी' },
             priorities: { HIGH: 'उच्च', MEDIUM: 'मध्यम', LOW: 'कम' }
         },
         ta: {
@@ -140,13 +144,14 @@
             riskTitle: 'பயிர் பாதுகாப்பு நிலை', riskHigh: 'அதிக அபாயம் ({count})', riskMod: 'கவனம் ({count})', riskLow: 'குறைந்த அபாயம் ({count})', riskSafe: 'பாதுகாப்பு',
             timelineTitle: '5-நாள் வானிலை சுருக்கம்', timelineSub: 'மருந்து தெளிப்பு மற்றும் அறுவடை திட்டமிட தினசரி நிலை',
             today: 'இன்று', tomorrow: 'நாளை', safeDay: 'பாதுகாப்பு', cautionDay: 'கவனம்', highDay: 'அதிக அபாயம்',
-            guarding: 'அலர்ட்கார்டு செயலில்:', notConfigured: 'வரம்புகள் இன்னும் சேமிக்கப்படவில்லை', customCrop: 'விருப்ப விதிகள்',
+            guarding: 'அலர்ட்கார்டு செயலில்:', rainOnTag: 'மழை எச்சரிக்கை ஆன்', notConfigured: 'வரம்புகள் இன்னும் சேமிக்கப்படவில்லை', customCrop: 'விருப்ப விதிகள்',
             editRules: 'திருத்து', channelsTitle: 'எச்சரிக்கை வழிகள்', pushChan: 'புஷ்', smsChan: 'SMS', voiceChan: 'குரல் அழைப்பு',
             testBtn: 'சோதனை எச்சரிக்கை அனுப்பு', testing: 'அனுப்புகிறது...', historyTitle: 'சமீபத்திய எச்சரிக்கைகள்',
             historyEmpty: 'கடந்த 5 நாட்களில் எச்சரிக்கைகள் இல்லை.',
             testSaved: '{crop} ({city}) க்கான சோதனை எச்சரிக்கை சேமிக்கப்பட்டது.',
             testChecked: 'அலர்ட்கார்டு சோதனை அனுப்பப்பட்டது.',
             testLogged: 'எச்சரிக்கை வரலாற்றில் சோதனை பதிவு செய்யப்பட்டது.',
+            sources: { SYSTEM: 'கணினி', ADVISORY: 'ஆலோசனை', AGRI_INTEL: 'பயிர் தகவல்', ALERT_GUARD: 'அலர்ட்கார்டு', FARMER_CHECK: 'வயல் சோதனை', USER_TEST: 'சோதனை', MANDI_MARKET: 'சந்தை', SUBSIDIES_LIFECYCLE: 'மானியம்' },
             priorities: { HIGH: 'அதிகம்', MEDIUM: 'நடுத்தரம்', LOW: 'குறைவு' }
         },
         ml: {
@@ -157,13 +162,14 @@
             riskTitle: 'വിള സംരക്ഷണ നില', riskHigh: 'ഉയർന്ന അപകടം ({count})', riskMod: 'ജാഗ്രത ({count})', riskLow: 'കുറഞ്ഞ അപകടം ({count})', riskSafe: 'സുരക്ഷിതം',
             timelineTitle: '5-ദിവസത്തെ അവലോകനം', timelineSub: 'കൃഷിപ്പണികൾ ആസൂത്രണം ചെയ്യാൻ ദൈനംദിന അപകട സൂചന',
             today: 'ഇന്ന്', tomorrow: 'നാളെ', safeDay: 'സുരക്ഷിതം', cautionDay: 'ജാഗ്രത', highDay: 'അപകടം',
-            guarding: 'അലർട്ട്ഗാർഡ് സജീവം:', notConfigured: 'അലർട്ട് പരിധികൾ സേവ് ചെയ്തിട്ടില്ല', customCrop: 'കസ്റ്റം പരിധി',
+            guarding: 'അലർട്ട്ഗാർഡ് സജീവം:', rainOnTag: 'മഴ അലർട്ട് ഓൺ', notConfigured: 'അലർട്ട് പരിധികൾ സേവ് ചെയ്തിട്ടില്ല', customCrop: 'കസ്റ്റം പരിധി',
             editRules: 'മാറ്റുക', channelsTitle: 'അലർട്ട് മാർഗ്ഗങ്ങൾ', pushChan: 'പുഷ്', smsChan: 'SMS', voiceChan: 'വോയ്സ് കോൾ',
             testBtn: 'ടെസ്റ്റ് അലർട്ട് അയയ്ക്കുക', testing: 'അയയ്ക്കുന്നു...', historyTitle: 'സമീപകാല അലർട്ടുകൾ',
             historyEmpty: 'കഴിഞ്ഞ 5 ദിവസത്തിനുള്ളിൽ അലർട്ടുകൾ ഒന്നും ഇല്ല.',
             testSaved: '{crop} ({city}) യ്ക്കുള്ള ടെസ്റ്റ് അലേർട്ട് സേവ് ചെയ്തു.',
             testChecked: 'അലേർട്ട്ഗാർഡ് പരിശോധന അയച്ചു.',
             testLogged: 'അലേർട്ട് ചരിത്രത്തിൽ ടെസ്റ്റ് അലേർട്ട് രേഖപ്പെടുത്തി.',
+            sources: { SYSTEM: 'സിസ്റ്റം', ADVISORY: 'ഉപദേശം', AGRI_INTEL: 'വിള വിവരം', ALERT_GUARD: 'അലേർട്ട്ഗാർഡ്', FARMER_CHECK: 'കൃഷി പരിശോധന', USER_TEST: 'ടെസ്റ്റ്', MANDI_MARKET: 'വിപണി', SUBSIDIES_LIFECYCLE: 'സബ്സിഡി' },
             priorities: { HIGH: 'ഉയർന്നത്', MEDIUM: 'മിതമായത്', LOW: 'കുറഞ്ഞത്' }
         }
     };
@@ -329,7 +335,7 @@
                 <span class="guard-shield-pulse"><i class="fas fa-shield-halved"></i></span>
                 <div class="guard-status-text">
                     <strong>${escapeHtml(copy.guarding)}</strong>
-                    <span>${configured ? `${escapeHtml(cropLabel)} (${temp}°C • ${hum}% • ${wind} m/s${rainOn ? ' • Rain On' : ''})` : escapeHtml(copy.notConfigured)}</span>
+                    <span>${configured ? `${escapeHtml(cropLabel)} (${temp}°C • ${hum}% • ${wind} m/s${rainOn ? ` • ${escapeHtml(copy.rainOnTag || 'Rain Alerts On')}` : ''})` : escapeHtml(copy.notConfigured)}</span>
                 </div>
             </div>
             <div class="guard-status-right">
@@ -600,6 +606,8 @@
                 const pr = (n.priority || 'LOW').toUpperCase();
                 const prLabel = (copy.priorities && copy.priorities[pr]) ? copy.priorities[pr] : pr;
                 const when = n.createdAt ? new Date(n.createdAt).toLocaleString(dateLocale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+                const srcKey = String(n.source || 'SYSTEM').toUpperCase();
+                const srcLabel = (copy.sources && copy.sources[srcKey]) ? copy.sources[srcKey] : (n.source || 'SYSTEM');
                 return `
                     <div class="history-item">
                         <div class="history-item-head">
@@ -607,7 +615,7 @@
                             <span class="priority-badge badge-${escapeHtml(pr === 'CRITICAL' ? 'HIGH' : pr)}">${escapeHtml(prLabel)}</span>
                         </div>
                         <div class="history-item-msg">${escapeHtml(n.message || '')}</div>
-                        <div class="history-item-time"><i class="far fa-clock"></i> ${escapeHtml(when)} • ${escapeHtml(n.source || 'SYSTEM')}</div>
+                        <div class="history-item-time"><i class="far fa-clock"></i> ${escapeHtml(when)} • ${escapeHtml(srcLabel)}</div>
                     </div>
                 `;
             }).join('');
@@ -634,7 +642,7 @@
             const res = await fetch(`${window.API_BASE_URL || '/api'}/notifications/test-weather-alert`, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify({ templateKey: 'CROP_DISEASE_RISK' })
+                body: JSON.stringify({ templateKey: 'CROP_DISEASE_RISK', crop: canonicalCrop, district: city || null })
             });
             if (res.ok) {
                 ok = true;

@@ -1800,8 +1800,12 @@ window.I18N_DICT = I18N_DICT;
 window.getAppLanguage = getAppLanguage;
 window.setAppLanguage = setAppLanguage;
 
-function setAppLanguage(lang) {
+function setAppLanguage(lang, opts = {}) {
     if (!SUPPORTED_LANGUAGES.includes(lang)) lang = 'en';
+    const skipRemoteSync = Boolean(opts && opts.skipRemoteSync);
+    if (!skipRemoteSync) {
+        window.__kvLastExplicitLangChangeAt = Date.now();
+    }
     localStorage.setItem('krishiLang', lang);
     document.documentElement.setAttribute('lang', lang);
 
@@ -1822,7 +1826,7 @@ function setAppLanguage(lang) {
         }
         const authToken = localStorage.getItem('token');
         const isAdminPage = window.location.pathname.includes('admin');
-        if (authToken && !isAdminPage && !window.__redirectingToLogin) {
+        if (!skipRemoteSync && authToken && !isAdminPage && !window.__redirectingToLogin) {
             fetch(`${API_BASE_URL}/notifications/language`, {
                 method: 'PATCH',
                 headers: {
@@ -2373,9 +2377,22 @@ if (isAuthenticated() && !window.location.pathname.includes('admin')) {
         })
         .then(data => {
             if (data && data.farmer) {
+                let prevDbLang = '';
+                try {
+                    const prevFarmer = JSON.parse(localStorage.getItem('farmer') || '{}');
+                    prevDbLang = String(prevFarmer.preferred_language || prevFarmer.preferredLanguage || '').trim().toLowerCase();
+                } catch (_) {}
                 localStorage.setItem('farmer', JSON.stringify(data.farmer));
                 ensureFarmerLocationScope();
-                if (typeof syncUserProfileDisplay === 'function') syncUserProfileDisplay();
+                const dbLang = String(data.farmer.preferred_language || '').trim().toLowerCase();
+                const recentExplicit = (Date.now() - (window.__kvLastExplicitLangChangeAt || 0)) < 3000;
+                const hasStoredLang = Boolean(localStorage.getItem('krishiLang'));
+                const remoteChanged = Boolean(dbLang && prevDbLang && dbLang !== prevDbLang);
+                if (!recentExplicit && dbLang && SUPPORTED_LANGUAGES.includes(dbLang) && (!hasStoredLang || remoteChanged)) {
+                    setAppLanguage(dbLang, { skipRemoteSync: true });
+                } else if (typeof syncUserProfileDisplay === 'function') {
+                    syncUserProfileDisplay();
+                }
                 window.dispatchEvent(new CustomEvent('krishi:farmerProfileSynced', { detail: { farmer: data.farmer } }));
             }
         })

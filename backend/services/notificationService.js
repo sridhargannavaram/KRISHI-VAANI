@@ -589,24 +589,21 @@ async function sendNotificationToUser(farmerId, {
     const computedTag = tag || metadata?.tag || `krishi-${type.toLowerCase()}-${eventDistrict || 'all'}-${eventCrop || 'all'}`;
 
     const hasMockFcm = Boolean(fcmMessaging && typeof fcmMessaging.sendEachForMulticast === 'function');
-    const isDryRunPush = process.env.ALERTGUARD_DRY_RUN === 'true';
-    const effectiveSkipPush = skipPush || (isDryRunPush && !hasMockFcm);
+    // Firebase FCM push works independently of ALERTGUARD_DRY_RUN (only farmer preference skipPush disables push)
+    const effectiveSkipPush = Boolean(skipPush);
 
     // 5. Dispatch FCM Web Push Notification if Firebase (or injected mock) is configured and Push is enabled
     let fcmResult = skipPush
         ? {
             sent: false,
             suppressedByPreference: true,
-            ...(isDryRunPush ? { simulatedDryRun: true } : {}),
             attemptedTokens: 0,
             successfulTokens: 0,
             deactivatedTokensCount: 0,
             cleanupAwaited: false,
             reason: 'Push notifications disabled in farmer preferences'
         }
-        : (isDryRunPush && !hasMockFcm)
-            ? { sent: false, simulatedDryRun: true, attemptedTokens: 0, successfulTokens: 0, deactivatedTokensCount: 0, cleanupAwaited: false, reason: 'ALERTGUARD_DRY_RUN active' }
-            : { sent: false, attemptedTokens: 0, successfulTokens: 0, deactivatedTokensCount: 0, cleanupAwaited: false, reason: 'Firebase not configured' };
+        : { sent: false, attemptedTokens: 0, successfulTokens: 0, deactivatedTokensCount: 0, cleanupAwaited: false, reason: 'Firebase not configured' };
 
     if (!effectiveSkipPush && ((isFirebaseConfigured && firebaseApp) || hasMockFcm)) {
         const tokens = await getFarmerActiveTokens(farmerId);
@@ -626,6 +623,7 @@ async function sendNotificationToUser(farmerId, {
             const safeBadge = hasPublicHttps ? `${configuredUrl}/assets/images/badge-96.png` : '/assets/images/badge-96.png';
             const safeActionUrl = (hasPublicHttps && !actionPath.startsWith('http')) ? `${configuredUrl}${actionPath}` : actionPath;
 
+            const resolvedPushLang = resolveEffectiveLanguage(metadata?.lang || 'en');
             const webpushPayload = {
                 headers: {
                     Urgency: priority === 'LOW' ? 'normal' : 'high'
@@ -636,12 +634,14 @@ async function sendNotificationToUser(farmerId, {
                     icon: safeIcon,
                     badge: safeBadge,
                     tag: String(computedTag),
+                    actions: getSwActionLabels(resolvedPushLang),
                     requireInteraction: priority === 'CRITICAL' || priority === 'HIGH',
                     renotify: true,
                     data: {
                         actionUrl: String(actionPath),
                         notificationId: String(record.id),
-                        tag: String(computedTag)
+                        tag: String(computedTag),
+                        lang: resolvedPushLang
                     }
                 }
             };
@@ -1153,6 +1153,7 @@ const {
     localizeStoredNotification,
     validateTemplateVariables,
     getTemplateSeverity,
+    getSwActionLabels,
     SUPPORTED_LANGUAGES,
     resolveEffectiveLanguage,
     evaluateRainAlert,
@@ -1775,10 +1776,10 @@ async function sendSmartNotification(farmerId, {
             fcmMessaging
         });
 
-        // 5. Optional High-Severity Telecom Escalation (SMS & Voice Call IVR only; WhatsApp excluded)
-        if ((priority === 'HIGH' || priority === 'CRITICAL') && (prefs.sms_enabled || prefs.voice_call_enabled) && process.env.ALERTGUARD_DRY_RUN !== 'true') {
+        // 5. Optional High-Severity Telecom Escalation (DISABLED BY DEFAULT unless ENABLE_TWILIO_DISPATCH==='true' and not dry-run)
+        const { dispatchSmsAndVoiceAlert, isTwilioDispatchEnabled } = require('./telecomAlertService');
+        if ((priority === 'HIGH' || priority === 'CRITICAL') && (prefs.sms_enabled || prefs.voice_call_enabled) && isTwilioDispatchEnabled()) {
             try {
-                const { dispatchSmsAndVoiceAlert } = require('./telecomAlertService');
                 const fRes = await query('SELECT phone, preferred_language FROM farmers WHERE id = $1 LIMIT 1', [farmerId]);
                 const fRow = fRes.rows[0];
                 if (fRow && fRow.phone) {
