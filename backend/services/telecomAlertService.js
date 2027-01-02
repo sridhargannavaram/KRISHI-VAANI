@@ -86,6 +86,17 @@ function isTwilioConfigured() {
     );
 }
 
+/**
+ * Paid Twilio SMS and automated Voice (IVR) dispatch is DISABLED BY DEFAULT and fails closed.
+ * It requires explicit opt-in ENABLE_TWILIO_DISPATCH === 'true', ALERTGUARD_DRY_RUN !== 'true',
+ * and valid configured Twilio credentials.
+ */
+function isTwilioDispatchEnabled() {
+    return process.env.ENABLE_TWILIO_DISPATCH === 'true'
+        && process.env.ALERTGUARD_DRY_RUN !== 'true'
+        && isTwilioConfigured();
+}
+
 async function getTodayPaidTelecomCount(farmerId) {
     try {
         const res = await query(
@@ -101,8 +112,9 @@ async function getTodayPaidTelecomCount(farmerId) {
 }
 
 /**
- * Dispatch SMS and/or Automated Voice Call (IVR) via Twilio for critical farm alerts.
- * Strictly honors opt-in preferences, daily_paid_cap, and ALERTGUARD_DRY_RUN.
+ * Dispatch SMS and/or Automated Voice Call (IVR) via Twilio for authorized alerts.
+ * Strictly honors opt-in preferences, daily_paid_cap, fail-closed ENABLE_TWILIO_DISPATCH,
+ * and ALERTGUARD_DRY_RUN. Never called as a fallback for Firebase push.
  * Note: WhatsApp delivery is intentionally omitted.
  */
 async function dispatchSmsAndVoiceAlert(farmerId, {
@@ -122,7 +134,8 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         return { skipped: true, reason: 'missing_phone_or_message' };
     }
 
-    const dryRun = forceSimulate || process.env.ALERTGUARD_DRY_RUN === 'true';
+    const twilioEnabled = isTwilioDispatchEnabled();
+    const dryRun = forceSimulate || !twilioEnabled;
     const configured = isTwilioConfigured();
     const sentToday = await getTodayPaidTelecomCount(farmerId);
     const capLimit = Math.max(1, Math.min(10, Number(dailyCap) || 2));
@@ -132,6 +145,8 @@ async function dispatchSmsAndVoiceAlert(farmerId, {
         voice: { attempted: false, status: 'disabled' },
         dryRun,
         twilioConfigured: configured,
+        twilioEnabled,
+        twilioDisabledByDefault: process.env.ENABLE_TWILIO_DISPATCH !== 'true',
         remainingDailyCap: Math.max(0, capLimit - sentToday)
     };
 
@@ -266,5 +281,6 @@ module.exports = {
     verifyAndTakeClipMeta,
     synthesizeClipMp3,
     isTwilioConfigured,
+    isTwilioDispatchEnabled,
     dispatchSmsAndVoiceAlert
 };

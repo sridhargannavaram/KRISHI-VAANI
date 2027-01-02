@@ -1075,8 +1075,8 @@ async function ensureFreshMandiData(maxRecords = 10000) {
 /**
  * Evaluate farmers' saved mandi price target rules against latest arrival date prices.
  */
-async function evaluateFarmerPriceTargetsAfterSync({ targetFarmerId = null } = {}) {
-  if (process.env.ALERTGUARD_DRY_RUN === 'true') {
+async function evaluateFarmerPriceTargetsAfterSync({ targetFarmerId = null, dryRun = false } = {}) {
+  if (dryRun) {
     return { skipped: true, reason: 'dry_run' };
   }
   const notificationService = require('./notificationService');

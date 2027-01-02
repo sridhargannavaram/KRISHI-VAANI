@@ -6,6 +6,7 @@ const { createSharedRateLimiter } = require('../services/pgRateLimitStore');
 const Farmer = require('../models/Farmer');
 const { query } = require('../config/db');
 const notificationService = require('../services/notificationService');
+const { isTwilioDispatchEnabled } = require('../services/telecomAlertService');
 const { getBrandPrefix, localizeCropName, formatTemplate, resolveEffectiveLanguage, resolveConditionTemplateKey, isRawEnumIdentifier } = require('../services/notificationTemplates');
 const { getCurrentWeather, getForecastWeather } = require('../services/weatherService');
 const { computeCropLifecycle } = require('../services/agronomyAdvancedService');
@@ -193,10 +194,11 @@ router.post('/send-alert', requireFarmerAuth, sendAlertLimiter, async (req, res)
         const targetLang = resolveEffectiveLanguage(farmer.preferred_language || 'en');
         const brandPrefix = getBrandPrefix(targetLang);
 
-        const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV !== 'production';
+        const twilioLive = isTwilioDispatchEnabled();
+        const isDryRun = !twilioLive;
         let deliveryStatus = 'in_app_delivered';
-        let smsStatus = isDryRun ? 'simulated_dry_run' : 'in_app_only';
-        let callStatus = isDryRun ? 'simulated_dry_run' : 'in_app_only';
+        let smsStatus = twilioLive ? 'enabled' : 'disabled_by_default';
+        let callStatus = twilioLive ? 'enabled' : 'disabled_by_default';
 
         const safeCropLabel = req.body?.crop ? String(req.body.crop).trim().slice(0, 50) : '';
         const safeCondition = req.body?.condition ? String(req.body.condition).trim().slice(0, 40) : '';

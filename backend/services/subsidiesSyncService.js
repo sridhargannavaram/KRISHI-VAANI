@@ -1508,7 +1508,7 @@ function prepareSubsidyLifecycleNotifications(transitions = [], { dryRun = true 
 }
 
 async function dispatchSubsidyLifecycleNotifications(candidates = [], {
-    dryRun = (process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV === 'test'),
+    dryRun = (process.env.NODE_ENV === 'test'),
     targetFarmerIds = null,
     persistInAppForTargets = false
 } = {}) {
@@ -1922,7 +1922,7 @@ async function runDailySubsidiesSync({ triggerSource = 'manual', now = new Date(
 
         await persistSubsidiesCatalog(mergedCatalog);
 
-        const isDryRunSync = process.env.ALERTGUARD_DRY_RUN === 'true' || process.env.NODE_ENV === 'test';
+        const isDryRunSync = process.env.NODE_ENV === 'test';
         const preparedNotifications = prepareSubsidyLifecycleNotifications(lifecycleTransitions, {
             dryRun: isDryRunSync
         });

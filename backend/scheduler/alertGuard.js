@@ -318,7 +318,8 @@ async function executeAlertGuardCheck(options = {}) {
     const runId = `ag_${startedAtMs}_${crypto.randomBytes(4).toString('hex')}`;
     const lockToken = crypto.randomBytes(12).toString('hex');
     const targetFarmerId = opts.targetFarmerId ? String(opts.targetFarmerId) : null;
-    const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
+    // Decoupled from ALERTGUARD_DRY_RUN: Firebase/in-app AlertGuard runs independently; only explicit opts.dryRun simulates alerts.
+    const isDryRun = Boolean(opts.dryRun);
     const isProduction = process.env.NODE_ENV === 'production';
     const allowControlledDispatch = !isDryRun && Boolean(targetFarmerId && opts.allowControlledDispatch);
     const cropDryRun = isDryRun || Boolean(opts.cropDryRun);
@@ -341,7 +342,7 @@ async function executeAlertGuardCheck(options = {}) {
 
     console.log(targetFarmerId ? `🕒 Running Controlled AlertGuard Check [${runId}] for farmer ${targetFarmerId}...` : `🕒 Running AlertGuard Check [${runId}]...`);
     if ((isDryRun || !isProduction) && !allowControlledDispatch && !opts.notificationSvc) {
-        console.log(`🧪 Safe mode active (ALERTGUARD_DRY_RUN=${isDryRun}, NODE_ENV=${process.env.NODE_ENV || 'development'}): Simulating alert checks without dispatching real SMS, voice, or push notifications.`);
+        console.log(`🧪 Safe mode active (explicitDryRun=${isDryRun}, NODE_ENV=${process.env.NODE_ENV || 'development'}): Simulating alert checks without dispatching live push notifications.`);
     }
 
     const stats = {
@@ -863,11 +864,10 @@ async function executeAlertGuardCheck(options = {}) {
     return stats;
 }
 
-const isDryRun = process.env.ALERTGUARD_DRY_RUN === 'true';
 const isProduction = process.env.NODE_ENV === 'production';
 const isVercel = Boolean(process.env.VERCEL);
 
-const shouldSchedule = !isVercel && isProduction && !isDryRun;
+const shouldSchedule = !isVercel && isProduction;
 
 if (shouldSchedule) {
     try {
@@ -877,7 +877,7 @@ if (shouldSchedule) {
         console.log('ℹ️ Node-cron scheduler initialization note:', e.message);
     }
 } else {
-    console.log(`ℹ️ AlertGuard local scheduler SKIPPED (ALERTGUARD_DRY_RUN=${isDryRun}, NODE_ENV=${process.env.NODE_ENV || 'development'}, VERCEL=${isVercel}). Real farmers will not be messaged.`);
+    console.log(`ℹ️ AlertGuard local scheduler SKIPPED (NODE_ENV=${process.env.NODE_ENV || 'development'}, VERCEL=${isVercel}).`);
 }
 
 module.exports = {
